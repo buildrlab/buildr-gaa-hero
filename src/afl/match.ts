@@ -53,7 +53,7 @@ export class AflMatch extends Match {
   fallTo(y: number) { const b = this.ball, f = b.vy * b.vy + 19.6 * (b.y - y); return f > 0 ? (b.vy + Math.sqrt(f)) / 9.8 : 0; }
   /** Both ruckmen are there, or it has waited long enough. */
   private ready() { const T = this.stop, near = (r: number) => [0, 1].every(s => { const p = this.pl[s * 18 + 15]; return p.off > 0 || Math.hypot(p.x - T.cx, p.z - T.cz) < r; }); if (near(T.kind === 'centre' ? 4 : 2.4)) return true; if (this.waited < 7) return false; for (const s of [0, 1]) { const p = this.pl[s * 18 + 15]; p.x = T.cx - this.dir[p.side] * 1.1; p.z = T.cz; } return true; }
-  private waited = 0;
+  private waited = 0; private scrum = 0;
   /** Two big men in the air, and a hand to it. */
   private tap() {
     const b = this.ball; if (b.vy >= 0 || b.y > 3.05) return; this.contest = false; const T = this.stop, R = [0, 1].map(s => this.pl[s * 18 + 15]).filter(p => p.off <= 0 && Math.hypot(p.x - b.x, p.z - b.z) < 1.9); this.lastTouch = this.lastKick = -1; if (!R.length) return;
@@ -68,6 +68,7 @@ export class AflMatch extends Match {
     if (this.phase === 'dead' && this.next === 'throwin') this.clock -= this.o.practice ? 0 : DT; // the clock stops until it is thrown up
     super.step(inputs); if (this.phase !== 'set') this.runUp = null; if (this.phase !== 'play') return; const b = this.ball;
     if (!this.cleared && !this.contest && Math.hypot(b.x - this.stop.cx, b.z - this.stop.cz) > 15) { this.cleared = true; if (this.owner >= 0 || this.lastTouch >= 0) this.stats[this.pl[this.owner >= 0 ? this.owner : this.lastTouch].side].clear++; }
+    if (this.owner < 0 && !this.contest && !this.shot && b.y < 1.2 && !this.drill) { let a = 0, c = 0; for (const p of this.pl) if (p.off <= 0 && Math.hypot(p.x - b.x, p.z - b.z) < 3) p.side ? a++ : c++; this.scrum = a > 1 && c > 1 ? this.scrum + DT : Math.max(0, this.scrum - DT * 2); if (this.scrum > .75) { this.scrum = 0; return this.restart('ballup', b.x, b.z, .9); } } // a heap of men on the ball, and nobody getting it out
     for (const s of [0, 1] as Side[]) { const inn = this.gd(s, b.x, b.z) < AFL.arc; if (inn && !this.in50[s] && this.lastTouch >= 0 && this.pl[this.lastTouch].side === s) this.stats[s].in50++; this.in50[s] = inn; }
   }
   protected minds(dt: number) { think(this, dt); }
@@ -88,7 +89,7 @@ export class AflMatch extends Match {
     if (c && c.act !== ACT.fall) { this.go = { p: c.id, side, t: 0, x: c.x, z: c.z, mark: true }; this.owner = c.id; }
   }
   beginSet() {
-    super.beginSet(); const S = this.set; if (!S || this.phase !== 'set') return; const t = this.pl[S.taker]; this.runUp = null; S.hands = true; if (!this.drill) S.shot = S.type !== 'kickout' && wantShot(this, S, t); const k = this.pace; S.think = S.type === 'kickout' ? .8 + this.r.next() * (1 + 3 * k) : S.shot ? 1.4 + this.r.next() + 9 * k : .15 + this.r.next() * (.9 + 7 * k);
+    super.beginSet(); const S = this.set; if (!S || this.phase !== 'set') return; const t = this.pl[S.taker]; this.runUp = null; S.hands = true; if (!this.drill) S.shot = S.type !== 'kickout' && wantShot(this, S, t); const k = this.pace; S.think = S.type === 'kickout' ? .8 + this.r.next() * (1 + 3 * k) : S.shot ? 1.4 + this.r.next() + 9 * k : .15 + 2.5 * k + this.r.next() * (.9 + 10 * k);
   }
   setStance(S: SetPiece): [number, number] { const a = this.setHeading(S), back = S.shot ? 9 : S.type === 'kickout' ? .4 : 3.6; return [S.x - Math.cos(a) * back, S.z - Math.sin(a) * back]; }
   /** Set shots start with a run-up. */
@@ -96,7 +97,7 @@ export class AflMatch extends Match {
     const S = this.set; if (S && S.taker === p.id && this.phase === 'set' && Math.hypot(p.x - S.x, p.z - S.z) > 3.4) { if (this.runUp || this.busy(p)) return false; this.runUp = { p, o, t: 0 }; return true; } return super.shoot(p, o);
   }
   /** The oval ball is harder to land on a man's chest than a round one. */
-  kickpass(p: Pl, to: Pl | null, x?: number, z?: number, over = 0) { const ok = super.kickpass(p, to, x, z, over); if (ok && p.arg && !this.drill) p.arg.err! *= 1.45; return ok; }
+  kickpass(p: Pl, to: Pl | null, x?: number, z?: number, over = 0) { const ok = super.kickpass(p, to, x, z, over); if (ok && p.arg && !this.drill) p.arg.err! *= 1.1; return ok; }
   strike() { const R = this.runUp; this.runUp = null; if (R) super.shoot(R.p, R.o); }
   /** Round the body, bending back towards goal: for a man with somebody on him, or with no angle. */
   shootLow(p: Pl, _aim: number, _pow = .8, mis = 1) {
@@ -127,9 +128,8 @@ export class AflMatch extends Match {
   }
   solo(p: Pl) { if (this.owner !== p.id || p.carry || this.busy(p)) return false; p.carry = 2; p.ct = 0; p.hops++; this.stats[p.side].runs++; this.ev('hop', p.side, p.id); return true; }
   protected grab(d: Pl) {
-    const was = this.held, n = this.stats[d.side].tackles; super.grab(d); this.stats[d.side].tackles = this.held && !was ? n + 1 : n; const H = this.held as Hold | null; if (!H || was) return; H.prior = (this.tick - this.gotAt) / 60 > 1.2; const c = this.pl[H.c], hum = this.isHuman(c.id); H.left = H.prior ? .95 : 1.35;
-    H.pin = this.r.chance(clamp((hum ? .22 : .5) + (d.at.str + d.at.tac - c.at.str - c.at.hands) * .5, .08, .7)); if (this.drill) H.pin = false;
-    if (this.r.chance(.13)) { this.held = null; this.release(c, null); this.lastTouch = c.id; this.lastKick = -1; Object.assign(this.ball, { x: c.x, y: 1, z: c.z, vx: this.r.normal(2.5), vz: this.r.normal(2.5), vy: 1, rest: false }); c.noTouch = .6; this.stats[c.side].turnovers++; } // knocked loose in the tackle
+    const was = this.held, n = this.stats[d.side].tackles; super.grab(d); this.stats[d.side].tackles = (this.held || this.owner < 0) && !was ? n + 1 : n; const H = this.held as Hold | null; if (!H || was) return; H.prior = (this.tick - this.gotAt) / 60 > 1.7; const c = this.pl[H.c], hum = this.isHuman(c.id); H.left = H.prior ? .95 : 1.35;
+    H.pin = this.r.chance(clamp((hum ? .22 : .85) + (d.at.str + d.at.tac - c.at.str - c.at.hands) * .5, .08, .92)); if (this.drill) H.pin = false;
   }
   protected holdStep(dt: number) {
     const H = this.held!, c = this.pl[H.c], d = this.pl[H.d]; if (H.t + dt < H.left || this.busy(c)) return super.holdStep(dt); this.held = null; this.start(c, ACT.fall);
@@ -139,7 +139,10 @@ export class AflMatch extends Match {
 
   // ---------- the ball in the air and over the line
   touches(): boolean { if (this.contest) { this.tap(); return false; } return super.touches(); }
-  protected cleanly(p: Pl, clean: number, high: boolean, contested: boolean) { return high && !this.drill && (contested || this.pl.some(q => q.side !== p.side && q.off <= 0 && this.dist(p, q) < 1.6)) ? clean * (p.id === this.intended ? .34 : .2) * (.5 + .6 * p.at.hands) : high && this.flightKick ? Math.min(.97, clean + .03) : clean; }
+  protected cleanly(p: Pl, clean: number, high: boolean, contested: boolean) {
+    if (!high || this.drill) return clean; let D = 9; for (const q of this.pl) if (q.side !== p.side && q.off <= 0) D = Math.min(D, this.dist(p, q)); if (D > 1.7) return this.flightKick ? Math.min(.97, clean + .03) : clean;
+    return clean * (p.id === this.intended ? lerp(.1, .8, clamp(D - .7, 0, 1)) : .08) * (.5 + .6 * p.at.hands) * (contested ? .9 : 1); // the man it was kicked to has the front position; anybody else has to climb over him
+  }
   /** In a pack somebody gets a fist to it. */
   protected spilled(p: Pl, sp: number, high: boolean, contested: boolean) {
     if (!high || !this.pl.some(q => q.side !== p.side && q.off <= 0 && this.dist(p, q) < 1.6)) return super.spilled(p, sp, high, contested); const b = this.ball, q = this.pl.filter(o => o.side !== p.side && o.off <= 0).sort((x, y) => this.dist(x, p) - this.dist(y, p))[0], a = Math.atan2(b.z || 1, b.x + this.dir[q.side] * 12) + this.r.normal(.7), v = this.r.range(5, 12); /* towards the boundary, and away from his own goal */ b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; b.vy = this.r.range(0, 3); this.lastTouch = q.id; this.lastKick = -1; this.ev('spoil', q.side, q.id, 0, '', p.id);
