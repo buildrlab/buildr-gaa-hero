@@ -5,13 +5,30 @@ They load after the game has opened, from `audio/` beside the page. Until they a
 
 - `fx.bin`: the ball, hands, hurleys, bodies, net, post, whistle, horns, drums. About 0.4 MB.
 - `crowd.bin`: two beds of crowd noise that run all match, and the cheers, groans, boos, whistles and clapping laid over them. About 2.4 MB.
+- `say.bin`, `who/` and `voice.json`: the commentary. Every line once, and every surname and county twice, calm and excited.
+- `shout.bin`: single voices from the stand ("Take your point!") and from the players ("Man on!").
 - `index.json`: where each sound sits in its file.
+
+A computer fetches all but the names at once, after the game has opened, and then the names of the thirty players in the match.
+A phone fetches each spoken line only when it is first said. With data saving on, nobody speaks but the phone's own voice.
 
 ## How it follows the match
 
 - The calm bed is always there. The lively one rises as the ball nears either goal, while a shot is in the air, and in a close finish. It rises fast and falls slowly, as a crowd does.
 - Every reaction belongs to one side. How loud it is depends on that side's share of the ground, so an away goal is a smaller, further cheer and a groan from the home end.
 - What happens on the grass is heard from where the ball is on the screen, with the echo of an open ground.
+
+## The two people in the gantry
+
+Nobody real is imitated and nothing said is a quotation. The words are ours (`src/audio/lines.ts`). The voices are synthetic: made with
+[Chatterbox](https://github.com/resemble-ai/chatterbox) by Resemble AI (MIT licence), which leaves an inaudible mark in the sound that says so.
+How they sound comes from volunteers who recorded sentences so that voices like these could be made: the
+[VCTK Corpus](https://doi.org/10.7488/ds/2645) by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald, University of Edinburgh
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The commentator is speaker p298, the analyst p283, and the shouts are p245, p283, p340 and p364. All are Irish.
+
+- `src/audio/commentary.ts` decides what to say. A goal cuts across anything; naming the man on the ball waits its turn. After a big score the gantry goes quiet for a moment, so the crowd can be heard.
+- A surname is only said if it was recorded. For anybody else the line is one that names nobody. If a line is changed it has to be recorded again, and `tests/commentary.test.ts` fails until it is.
+- Names were spelt for the computer the way we believe they are said (`tools/audio/voice/names.py`). Corrections are welcome.
 
 ## Making it again
 
@@ -20,9 +37,22 @@ They load after the game has opened, from `audio/` beside the page. Until they a
     RAW=raw python3 tools/audio/build.py                    cut and pack them
     node tools/audio/listen.mjs match.wav football 3 60 60  record a minute of a computer match, to measure or to hear
 
+For the voices, in an empty folder (LAB) with one clean sentence or two from each speaker as ref_p298.wav and so on:
+
+    pip install chatterbox-tts faster-whisper "setuptools<81"
+    npx tsx tools/audio/jobs.ts > LAB/jobs.json             every line, surname and county the game needs
+    python names.py; python lines.py                        what to record, spelt the way it sounds
+    BF=q8 python make.py mix p298 lv0.json l0               lines; then lv1.json with p283 into l1, kc.json into mc, kx.json into mx, sh_*.json into sh
+    python cut.py mc kc.json ac; python cut.py mx kx.json ax   one file for each name
+    python check.py l0 l1; python check.py sh               score how clearly each line is said
+    python retake.py l0 r0.json .7 11 12                    list the unclear ones, to be made again into l0r with other seeds
+    LAB=LAB python tools/audio/voice/pack.py
+
+The packer keeps the clearest take of each line and name, and leaves out a name that never came out clearly.
+
 ## Credits
 
-All from [Freesound](https://freesound.org), each under the licence its maker chose. Every one has been cut, filtered, levelled or layered.
+The voices: see above. Everything else is from [Freesound](https://freesound.org), each under the licence its maker chose. Every one has been cut, filtered, levelled or layered.
 Licences: [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 <!-- table -->

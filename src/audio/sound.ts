@@ -1,13 +1,14 @@
 // The sound of the ground. Recordings (deck.ts) once they have arrived; until then, or without them, everything is made here in code.
 import type { Ev } from '../sim/types';
 import { Deck, type Play } from './deck';
+import { Gantry } from './gantry';
 import { Crowd } from './crowd';
 export class Sound {
   fans = new Crowd(this);
   c: AudioContext | null = null; out!: GainNode; crowd!: GainNode; roarG!: GainNode; hum!: GainNode; noise!: AudioBuffer; vol = .8; level = .12; ok = false; hurl = false; musicG!: GainNode; musicT = 0; musicOn = false; rainG!: GainNode;
-  /** The recordings, and the two beds of crowd noise that run all match. */ deck: Deck | null = null; private calm: GainNode | null = null; private lively: GainNode | null = null; /** Where the ball is heard: -1 left to 1 right, and how far off in metres. */ ear = { pan: 0, far: 45 };
+  /** The recordings, and the two beds of crowd noise that run all match. */ deck: Deck | null = null; /** The recorded commentary. */ gantry: Gantry | null = null; private calm: GainNode | null = null; private lively: GainNode | null = null; /** Where the ball is heard: -1 left to 1 right, and how far off in metres. */ ear = { pan: 0, far: 45 };
   start() {
-    if (this.c) { if (!document.hidden) void this.c.resume(); return; } const AC = window.AudioContext ?? (window as never as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!AC) return; const c = this.c = new AC(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; this.out = c.createGain(); this.out.gain.value = this.vol; this.out.connect(comp).connect(c.destination); this.deck = new Deck(c, this.out); void this.deck.load('fx', 'crowd');
+    if (this.c) { if (!document.hidden) void this.c.resume(); return; } const AC = window.AudioContext ?? (window as never as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!AC) return; const c = this.c = new AC(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; this.out = c.createGain(); this.out.gain.value = this.vol; const lim = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .12; const trim = c.createGain(); trim.gain.value = .85; this.out.connect(comp).connect(lim).connect(trim).connect(c.destination); this.deck = new Deck(c, this.out); const g = this.gantry = new Gantry(this.deck), net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection, few = matchMedia('(pointer: coarse)').matches || net?.effectiveType === '3g'; void this.deck.load('fx', 'crowd').then(async () => { if (net?.saveData || net?.effectiveType?.includes('2g')) return; await g.load(few); if (!few) await this.deck?.load('shout'); });
     const n = this.noise = c.createBuffer(2, c.sampleRate * 6, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = n.getChannelData(ch); let a = 0, b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; a = .985 * a + .1 * w; b = .75 * b + .25 * w; d[i] = a * .55 + b * .35; } }
     this.crowd = c.createGain(); this.crowd.gain.value = 0; this.crowd.connect(this.out); this.roarG = c.createGain(); this.roarG.gain.value = 0; this.roarG.connect(this.out); this.hum = c.createGain(); this.hum.gain.value = 0; this.hum.connect(this.out); this.rainG = c.createGain(); this.rainG.gain.value = 0; this.rainG.connect(this.out); this.musicG = c.createGain(); this.musicG.gain.value = 0; this.musicG.connect(this.out);
     const loop = (g: AudioNode, f: number, q: number, k: number, type: BiquadFilterType = 'bandpass', rate = 1) => { const s = c.createBufferSource(); s.buffer = n; s.loop = true; s.playbackRate.value = rate; const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const v = c.createGain(); v.gain.value = k; s.connect(b).connect(v).connect(g); s.start(0, Math.random() * 5); return v; };
@@ -23,11 +24,11 @@ export class Sound {
   ambience(k: number, dt: number) {
     if (!this.ok) return; this.level += (k - this.level) * Math.min(1, dt * (k > this.level ? 2.6 : .7)); const t = this.c!.currentTime, real = this.beds();
     this.crowd.gain.setTargetAtTime(real ? 0 : .24 + this.level * .8, t, .15); this.hum.gain.setTargetAtTime(real ? 0 : this.level * .7, t, .2);
-    if (real) { const L = this.level, n = this.fans.scene.size; this.calm!.gain.setTargetAtTime((.5 + .3 * L) * (.5 + .5 * n), t, .3); this.lively!.gain.setTargetAtTime(1.25 * Math.max(0, L - .16) * n, t, .22); }
+    if (real) { const L = this.level, n = this.fans.scene.size; this.calm!.gain.setTargetAtTime((.68 + .35 * L) * (.5 + .5 * n), t, .3); this.lively!.gain.setTargetAtTime(1.5 * Math.max(0, L - .16) * n, t, .22); }
   }
   /** The real crowd takes over from the made-up one as soon as it has arrived. */
   private beds() { if (!this.calm && this.deck?.has('bed')) { this.calm = this.deck.bed('bed0'); this.lively = this.deck.bed('bed1'); } return !!this.calm && !!this.lively; }
-  quiet() { if (!this.ok) return; const t = this.c!.currentTime; for (const g of [this.crowd, this.hum, this.calm, this.lively]) g?.gain.setTargetAtTime(0, t, .4); this.rainG.gain.setTargetAtTime(0, t, .3); }
+  quiet() { if (!this.ok) return; this.fans.hushBand(.6); const t = this.c!.currentTime; for (const g of [this.crowd, this.hum, this.calm, this.lively]) g?.gain.setTargetAtTime(0, t, .4); this.rainG.gain.setTargetAtTime(0, t, .3); }
   /** A recording of something on the field, from where the ball is. False if there is none. */
   private hit(k: string, v = 1, o: Play = {}) { const d = this.deck, near = Math.max(.45, Math.min(1.1, 48 / (this.ear.far + 8))); return !!d?.has(k) && d.play(k, { pan: this.ear.pan * .7, rate: .95 + Math.random() * .1, echo: .12, ...o, v: v * near * (.88 + Math.random() * .24) }); }
   rain(on: boolean) { if (this.ok) this.rainG.gain.setTargetAtTime(on ? .12 : 0, this.c!.currentTime, .6); }

@@ -253,3 +253,6 @@ Each pass is one look at the running game, one problem found, and one change che
 249. There are four ways to celebrate and four ways to take a miss, with shouting faces. After a goal or a two-pointer, team mates join in and the other side drop their heads.
 250. Held sideways, a phone was drawing about four times more than it needed to. It now draws about a quarter as much.
 251. The picture was soft on phones with sharp screens. A quick phone now sharpens it by itself, and a phone that struggles steps back and stays there for the rest of the match.
+252. The commentary is now recorded: a commentator and an analyst with Irish voices, 588 lines, and 856 surnames and counties said calmly or with excitement. The voices are synthetic and copy no real commentator.
+253. Single supporters shout from the stand, and players call for the ball.
+254. Finals and days at Croke Park open with the last lines of the anthem and the roar that follows.
