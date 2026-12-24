@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { attempt } from '../tools/pupil';
-import { drillsFor } from '../src/sim/drills';
+import { attempt, drillMatch } from '../tools/pupil';
+import { Drill, drillsFor } from '../src/sim/drills';
 import { toPitch } from '../src/game/input';
 import { Match } from '../src/sim/match';
 import { angDiff } from '../src/sim/rng';
 import { noInput } from '../src/sim/types';
 
 describe('training', () => {
-  for (const code of ['football', 'hurling'] as const) {
+  for (const code of ['football', 'hurling', 'rules'] as const) {
     it(`can be passed drill by drill in ${code}, by pressing what the card says`, () => { for (const s of drillsFor(code)) { let ok = false; for (let k = 0; k < 6 && !ok; k++) { const r = attempt(s, code, 100 + k * 7, .04); expect(r.stuck, s.id).toBe(false); ok = r.passed; } expect(ok, s.id).toBe(true); } });
     it(`is not passed in ${code} by doing nothing`, () => { for (const s of drillsFor(code)) { const r = attempt(s, code, 5, 0, 'still'); expect(r.stuck, s.id).toBe(false); expect(r.passed, s.id).toBe(false); } });
   }
+  it('sends the other man at you, or away from you', () => { for (const [id, code] of [['tackle', 'football'], ['tackle', 'hurling'], ['wrap', 'rules'], ['held', 'rules'], ['step', 'football'], ['shoulder', 'football']] as const) { const m = drillMatch(code, 3), d = m.drill = new Drill(m, drillsFor(code).find(s => s.id === id)!), f = m.pl[d.foe], x = f.x; for (let i = 0; i < 50; i++) m.step([noInput(), noInput()]); expect(Math.abs(f.x - x), id).toBeGreaterThan(1.5); } });
   it('explains every miss', () => { for (const s of drillsFor('football')) for (const n of attempt(s, 'football', 9, .3).notes) expect(n.length).toBeGreaterThan(5); });
 });
 

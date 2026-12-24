@@ -87,7 +87,7 @@ export const kitGap = (p: Kit, q: Kit) => { const main = colourGap(p.a, q.a), of
 /** Pick jerseys that do not clash, as a referee would insist. */
 export function pickKits(home: Team, away: Team): { home: Kit; away: Kit; gkHome: Kit; gkAway: Kit } {
   const h = home.kit; let a = away.kit;
-  if (kitGap(h, a) < .32) a = [away.alt, white(away.kit.b === W ? '#20242c' : away.kit.b), dark(W)].map(x => ({ x, v: Math.min(kitGap(h, x), .5) })).sort((x, y) => y.v - x.v)[0].x;
+  if (kitGap(h, a) < .32) a = away.ru && kitGap(h, away.alt) > .32 ? away.alt /* Australia in gold still look like Australia */ : [away.alt, white(away.kit.b === W ? '#20242c' : away.kit.b), dark(W)].map(x => ({ x, v: Math.min(kitGap(h, x), .5) })).sort((x, y) => y.v - x.v)[0].x;
   const free = GK.slice().sort((x, y) => Math.min(colourGap(y, h.a), colourGap(y, a.a)) - Math.min(colourGap(x, h.a), colourGap(x, a.a)));
   const gk = (c: string, s: Kit): Kit => k(c, '#1a1a1a', 'plain', s.shorts, s.socks, c === '#2a2d36' || c === '#7d3fb0' ? W : '#15161a', { hoop: s.hoop, shortsTrim: s.shortsTrim });
   return { home: h, away: a, gkHome: gk(free[0], h), gkAway: gk(free[1], a) };

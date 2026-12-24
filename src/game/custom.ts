@@ -55,7 +55,7 @@ export const RULES_SIZE = 23;
 /** Our pick from the squad of 46 for the 2026 All-Australian team (afl.com.au, 25 August 2026), in the order they line out. A tall defender goes in goal, as Australia have always done. */
 export const AUSTRALIANS = ['Harris Andrews', 'Wayne Milera', 'Callum Wilkie', 'Jarman Impey', 'Jordan Clark', 'Jordan Dawson', 'Lachie Ash', 'Max Gawn', 'Marcus Bontempelli', 'Oliver Dempsey', 'Nick Daicos', 'Bailey Smith', 'Kysaiah Pickett', 'Charlie Curnow', 'Logan Morris', 'Alex Pearce', 'Nasiah Wanganeen-Milera', 'Luke Jackson', 'Zak Butters', 'Murphy Reid', 'Shai Bolton', 'Josh Treacy', 'Nick Watson'];
 /** Professionals: stronger, springier and harder in the tackle than the Irish, but the round ball is new to them. */
-const EDGE: Partial<Record<keyof Person['at'], number>> = { str: .07, jmp: .07, tac: .08, sta: .04, spd: .01, hands: -.02, sho: -.05, free: -.05, gk: -.06 };
+const EDGE: Partial<Record<keyof Person['at'], number>> = { str: .08, jmp: .08, tac: .09, sta: .05, spd: .03, acc: .02, awr: .03, sho: -.015, free: -.015, gk: -.06 };
 const australians = (): Person[] => AUSTRALIANS.map((name, i) => { const p = makePerson(name, `australia${name}rules`, slotOf(i), i < 15 ? .86 : .82, i + 1, i < 15), at = { ...p.at }; for (const k in EDGE) at[k as keyof typeof at] = Math.max(.3, Math.min(.99, at[k as keyof typeof at] + EDGE[k as keyof typeof at]!)); return { ...p, at, ovr: overall(at, slotOf(i)) }; });
 export function enlistRules() {
   const I = irishSquad(), A = australians(); setSquad('ireland', 'rules', I); setSquad('australia', 'rules', A);

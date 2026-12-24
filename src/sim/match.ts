@@ -224,7 +224,7 @@ export class Match {
     return this.start(p, this.hurl ? ACT.strike : ACT.kick, { x: tx, y: 1.5, z: tz, loft, err: (.045 + .06 * (1 - p.at.kick)) * (.45 + sk.err * .55), to: to?.id, kind: 'pass', pow: 1 });
   }
   /** Spread of a shot in radians: skill, distance, tiredness, the angle the body is moving. */
-  spread(p: Pl, d: number, set: boolean) { const sk = set ? p.at.free : p.at.sho, sp = Math.hypot(p.vx, p.vz); return (this.hurl ? .6 : this.ir ? 1.14 : 1) * (set ? .108 : this.hurl ? .15 : .132) * (1.36 - .82 * sk) * (1 + Math.max(0, d - (this.hurl ? 55 : 30)) * (this.hurl ? .012 : .013)) * (1 + (1 - p.stam) * .3) * (set ? 1 : 1 + sp * .018) * (1 + this.o.wet * .1); }
+  spread(p: Pl, d: number, set: boolean) { const sk = set ? p.at.free : p.at.sho, sp = Math.hypot(p.vx, p.vz); return (this.hurl ? .6 : this.ir ? 1.26 : 1) * (set ? .108 : this.hurl ? .15 : .132) * (1.36 - .82 * sk) * (1 + Math.max(0, d - (this.hurl ? 55 : 30)) * (this.hurl ? .012 : .013)) * (1 + (1 - p.stam) * .3) * (set ? 1 : 1 + sp * .018) * (1 + this.o.wet * .1); }
   /** A shot over the bar. `pow` is 1 for perfectly judged; `mis` widens the spread. */
   shoot(p: Pl, o: { pow?: number; mis?: number; aim?: number } = {}) {
     if (this.busy(p) && p.act !== ACT.place) return false; const s = this.dir[p.side], L = this.pitch, set = this.set && this.set.taker === p.id ? this.set : null, sx = set ? set.x : p.x, sz = set ? set.z : p.z, d = this.gd(p.side, sx, sz), sk = this.skill[p.side].err;
@@ -269,7 +269,7 @@ export class Match {
   /** While he is held: he may get the ball away, wriggle free, or be caught with it. */
   private holdStep(dt: number) {
     const H = this.held!, c = this.pl[H.c], d = this.pl[H.d]; if (this.owner !== c.id || this.phase !== 'play' || d.act === ACT.fall || d.off > 0 || c.off > 0) { this.held = null; return; } H.t += dt; const D = this.dist(c, d) || 1, ux = (d.x - c.x) / D, uz = (d.z - c.z) / D; d.x = c.x + ux * .62; d.z = c.z + uz * .62; d.vx = c.vx; d.vz = c.vz; d.look = Math.atan2(-uz, -ux);
-    if (this.busy(c)) return; if (H.t > .3 && this.r.chance(dt * clamp(.12 + (c.at.str - d.at.str) * .9, .03, .6))) { this.held = null; d.stun = .6; this.ev('step', c.side, c.id, 0, 'free', d.id); return; }
+    if (this.busy(c)) return; if (H.t > .3 && !this.drill && this.r.chance(dt * clamp(.12 + (c.at.str - d.at.str) * .9, .03, .6))) { this.held = null; d.stun = .6; this.ev('step', c.side, c.id, 0, 'free', d.id); return; }
     if (H.t < H.left) return; this.held = null; this.stats[c.side].turnovers++; this.stats[c.side].frees++; this.ev('foul', c.side, c.id, 0, 'holding', d.id); this.start(c, ACT.fall); this.awardFree(d.side, c.x, c.z, 'Holding the ball', d.id);
   }
   tackleHit(d: Pl) { if (this.ir) return this.grab(d);
