@@ -110,7 +110,7 @@ export class Match {
     const L = this.pitch, m = this.phase === 'play' ? 1.2 : 3.5; p.x = clamp(p.x, -L.hl - m, L.hl + m); p.z = clamp(p.z, -L.hw - m, L.hw + m);
   }
   bump(dt: number) {
-    for (let i = 0; i < 30; i++) { const a = this.pl[i]; if (a.off > 0) continue; for (let j = i + 1; j < 30; j++) { const b = this.pl[j]; if (b.off > 0) continue; const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz; if (d2 > .5476 || d2 < 1e-6) continue; const d = Math.sqrt(d2), o = (.74 - d) * .5, wa = b.at.str / (a.at.str + b.at.str), nx = dx / d, nz = dz / d; a.x -= nx * o * 2 * wa; a.z -= nz * o * 2 * wa; b.x += nx * o * 2 * (1 - wa); b.z += nz * o * 2 * (1 - wa);
+    for (let i = 0; i < 30; i++) { const a = this.pl[i]; if (a.off > 0) continue; for (let j = i + 1; j < 30; j++) { const b = this.pl[j]; if (b.off > 0) continue; const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz; if (d2 > .7056 || d2 < 1e-6) continue; const d = Math.sqrt(d2), o = (.84 - d) * .5, wa = b.at.str / (a.at.str + b.at.str), nx = dx / d, nz = dz / d; a.x -= nx * o * 2 * wa; a.z -= nz * o * 2 * wa; b.x += nx * o * 2 * (1 - wa); b.z += nz * o * 2 * (1 - wa);
       const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (rv < 0) { const f = Math.min(1, 9 * dt); a.vx += nx * rv * f * wa; a.vz += nz * rv * f * wa; b.vx -= nx * rv * f * (1 - wa); b.vz -= nz * rv * f * (1 - wa); } } }
   }
 
@@ -119,7 +119,7 @@ export class Match {
   busy(p: Pl) { return p.act !== 0 && p.act !== ACT.joy && p.act !== ACT.woe; }
   action(p: Pl, dt: number) {
     if (!p.act) { p.y = 0; return; } p.t += dt; const T = TIMING[p.act];
-    if (p.act === ACT.jump) { const h = .42 + .42 * p.at.jmp, up = .1, air = 2 * Math.sqrt(2 * h / 9.81), k = (p.t - up) / air; p.y = k > 0 && k < 1 ? 4 * h * k * (1 - k) : 0; } else p.y = p.act === ACT.dive && p.t < .7 ? Math.max(0, .1 * Math.sin(p.t / .7 * Math.PI)) : 0;
+    if (p.act === ACT.jump) { const h = .3 + .34 * p.at.jmp, up = .1, air = 2 * Math.sqrt(2 * h / 9.81), k = (p.t - up) / air; p.y = k > 0 && k < 1 ? 4 * h * k * (1 - k) : 0; } else p.y = p.act === ACT.dive && p.t < .7 ? Math.max(0, .1 * Math.sin(p.t / .7 * Math.PI)) : 0;
     if (!p.hit && p.t >= T.m) { p.hit = true; this.contact(p); }
     if (p.t >= T.d) { p.act = 0; p.arg = null; p.y = 0; }
   }
@@ -305,7 +305,7 @@ export class Match {
       if (early >= 0 && p.side !== early) continue;
       if (p.off > 0 || p.noTouch > 0 || p.act === ACT.fall || (p.stun > 0 && p.act !== ACT.jump)) continue; const D = Math.hypot(b.x - p.x, b.z - p.z); if (D > 1.5) continue;
       if (b.y < .75 && b.vy < 2.5) { if (D < 1.05 && !this.busy(p)) { if (p.slot === 0 && sp > 12) { /* keeper: save below */ } else { this.start(p, ACT.pickup); continue; } } }
-      const gk = p.slot === 0 && this.gd((1 - p.side) as Side, p.x, p.z) < 16, dive = p.act === ACT.dive, top = (dive ? 2.3 : 2.2) + p.y * 1.05 + (gk ? .15 : 0), R = dive ? .82 : gk ? .82 : p.id === this.intended ? .95 : p.act === ACT.jump ? .85 : .7; if (b.y > top || (b.y < .55 && !gk)) continue; if (D < R && D < bd) { best = p; bd = D; }
+      const gk = p.slot === 0 && this.gd((1 - p.side) as Side, p.x, p.z) < 16, dive = p.act === ACT.dive, top = (dive ? 2.3 : 2.2) + p.y * 1.35 + (gk ? .15 : 0), R = dive ? .82 : gk ? .82 : p.id === this.intended ? .95 : p.act === ACT.jump ? .85 : .7; if (b.y > top || (b.y < .55 && !gk)) continue; if (D < R && D < bd) { best = p; bd = D; }
     }
     if (!best) return false; const p = best, near = this.pl.filter(q => q !== p && q.off <= 0 && q.act !== ACT.fall && q.noTouch <= 0 && Math.hypot(b.x - q.x, b.z - q.z) < 1.25 && b.y < 2.5 + q.y), foes = near.filter(q => q.side !== p.side);
     const gkSave = p.slot === 0 && this.shot && this.shot.side !== p.side && sp > 12;
