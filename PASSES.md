@@ -163,3 +163,6 @@ Each pass is one look at the running game, one problem found, and one change che
 159. Hurling has ground strokes. Hold the strike button as you reach a loose ball to pull on it first time, or the goal button to pull for goal. The computer does it too when it is under pressure near goal.
 160. Two new training drills: first-time hand passes in both games, and pulling on the ground in hurling. A player now goes to meet the ball when you have already asked for the pass.
 161. Hurlers can hook. Press the block button from behind or beside a man as he swings and you reach in and stop his hurley. The computer does it about six times a match, and scoring stays the same.
+162. The crowd was cardboard cartoons up close. All 64 supporters are now drawn from the game's own 3D people, with their own hair, hats, scarves and glasses, sitting with arms folded or up and clapping. The rows look fuller too.
+163. The white band on the medic's jersey tore at the shoulders. It is gone.
+164. The second commentator now says where a score came from: the turnover that started it, the pass that made it, or the man who won it back himself. He also counts a player's wides, and a scoreless half gets its own line.
