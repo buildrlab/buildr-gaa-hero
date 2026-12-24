@@ -48,7 +48,7 @@ export class Session {
     if (M) {
       if (!holding || this.s.mode === 'host') {
         const slow = this.slow > 0 ? .45 : 1; this.slow -= dt; this.acc += Math.min(dt, .1) * slow; const inp: [Input, Input] = this.s.mode === 'local' ? [this.mine, this.input(1, 1)] : this.s.mode === 'host' ? (this.s.mySide === 0 ? [this.mine, this.friendIn()] : [this.friendIn(), this.mine]) : this.s.mySide === 0 ? [this.mine, noInput()] : [noInput(), this.mine];
-        if (this.intro > 0) this.acc = 0; let n = 0; while (this.acc >= 1 / 60 && n++ < 8) { this.acc -= 1 / 60; copyFrame(this.b, this.a); M.step(inp); capture(M, this.b, M.tick % 30 === 0 || M.phase === 'break' || M.phase === 'full'); if (this.b.m.stats) { this.statsF = this.b; } this.events(M.evs.filter(e => e.n > this.seen)); if (M.tick % 2 === 0) this.remember(this.b); if (this.net?.host && M.tick % 2 === 0) { this.b.evs = M.evs.slice(-14); this.net.frame(encode(this.b)); } }
+        if (this.intro > 0) this.acc = 0; let n = 0; while (this.acc >= 1 / 60 && n++ < 8) { this.acc -= 1 / 60; copyFrame(this.b, this.a); M.step(inp); capture(M, this.b, M.tick % 30 === 0 || M.phase === 'break' || M.phase === 'full'); if (this.b.m.stats) this.statsF = { ...this.b }; this.events(M.evs.filter(e => e.n > this.seen)); if (M.tick % 2 === 0) this.remember(this.b); if (this.net?.host && M.tick % 2 === 0) { this.b.evs = M.evs.slice(-14); this.net.frame(encode(this.b)); } }
         if (n >= 8) this.acc = 0;
       } lerpFrame(this.a, this.b, Math.min(1, this.acc * 60), this.f);
     } else this.guest(dt, holding);
@@ -56,6 +56,8 @@ export class Session {
     if (this.wantReplay && this.t > this.wantReplay.at) { const w = this.wantReplay; this.wantReplay = null; if (this.replays && !this.paused && this.s.mode !== 'host' && this.s.mode !== 'guest') this.startReplay(w.from, w.kind); }
     this.crowd(dt);
   }
+  /** The sheets as they stand now: who is on, who is on the bench, and what each man has done. */
+  sheetsNow() { if (this.match) { const f = newFrame(); capture(this.match, f, true); this.statsF = f; } return this.statsF?.m; }
   /** The first half goes by quickly, with both sides thinking for themselves, while a career man watches from the bench. Call until it returns true. */
   watchHalf(ms = 14) {
     const M = this.match!, was = M.o.human, t = performance.now(); this.intro = 0; this.world.override = null; M.o.human = [false, false]; while (M.half === 1 && M.phase !== 'break' && performance.now() - t < ms) M.step(); M.o.human = was;
