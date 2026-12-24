@@ -147,7 +147,7 @@ export class Match {
     const set = fromSet ? this.set! : null, b = this.ball, press = set ? 0 : this.pressure(p);
     if (set) { b.x = set.x; b.z = set.z; if (set.hands) { b.x = p.x + Math.cos(p.face) * .5; b.z = p.z + Math.sin(p.face) * .5; } }
     else { b.x = p.x + Math.cos(p.face) * .45; b.z = p.z + Math.sin(p.face) * .45; }
-    b.y = a === ACT.place ? .15 : a === ACT.hand || a === ACT.fist ? 1.35 : a === ACT.strike ? 1 : .45; b.rest = false; b.curl = 0;
+    b.y = a === ACT.place ? .15 : a === ACT.hand || a === ACT.fist ? 1 : a === ACT.strike ? 1 : .32; b.rest = false; b.curl = 0;
     // a defender with arms out in front can block a kick
     if (!set && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike)) for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.stun > 0) continue; const dx = d.x - p.x, dz = d.z - p.z, D = Math.hypot(dx, dz), ang = Math.abs(angDiff(Math.atan2(dz, dx), Math.atan2(g.z - p.z, g.x - p.x))); if (D < 1.55 && ang < .5) { const ch = (d.act === ACT.block && d.t < .55 ? .3 : .04) * (.6 + .6 * d.at.tac) * (a === ACT.low ? .7 : 1) * this.skill[d.side].tackle * (this.drill ? 3.2 : 1); if (this.r.chance(ch)) { this.release(p, null); b.y = 1.1; const on = this.gd(p.side, p.x, p.z) < 32 && this.r.chance(.45) ? -3.6 : 1; /* some blocks only take the pace off it */ b.vx = -Math.cos(p.face) * 3 * on + this.r.normal(2.5); b.vz = -Math.sin(p.face) * 3 * on + this.r.normal(2.5) * (on < 0 ? 2 : 1); b.vy = 2 + this.r.next() * 3; this.lastTouch = d.id; d.noTouch = .35; p.noTouch = .5; this.shot = null; this.ev('block', d.side, d.id, 0, '', p.id); this.stats[d.side].tackles++; d.tackles++; return; } } }
     // passes are aimed at where the receiver will be, judged at the moment of contact
@@ -301,6 +301,8 @@ export class Match {
     if (p.carry) { p.ct += dt; if (p.ct >= (p.carry === 1 ? (this.hurl ? 1.6 : .62) : .5)) { p.carry = 0; p.hold = 0; } } else if (this.phase === 'play' && v > 1) p.hold += dt * clamp(v / 5, .6, 1.25); else p.hold += dt * .3;
     if (this.phase === 'play' && !p.carry && !this.busy(p)) { const manual = this.o.manualSolo && this.isHuman(p.id); if (!manual && p.hold > (this.hurl ? .9 : .95)) this.solo(p); if (p.hold > 2.1) { const o = this.pl.filter(q => q.side !== p.side && q.off <= 0).sort((a, c) => this.dist(a, p) - this.dist(c, p))[0] ?? this.pl[(1 - p.side) * 15]; this.ev('foul', p.side, p.id, 0, 'steps', o.id); this.stats[p.side].frees++; this.awardFree(o.side, p.x, p.z, 'Too many steps'); return; } }
     const c = Math.cos(p.face), s = Math.sin(p.face); let f = .32, y = 1.15; if (p.carry === 1 && !this.hurl) { const k = p.ct / .62; f = .32 + .42 * Math.sin(k * Math.PI); y = 1.1 - .8 * Math.sin(k * Math.PI); } else if (p.carry === 2) { const k = p.ct / .5; f = .5; y = .11 + Math.abs(Math.cos(k * Math.PI)); }
+    if (!p.hit && !this.hurl && (p.act === ACT.kick || p.act === ACT.shoot || p.act === ACT.low || p.act === ACT.punt)) { const k = clamp(1 - (TIMING[p.act].m - p.t) / .26, 0, 1); f = lerp(f, .45, k); y = lerp(y, .32, k * k); } // dropped from the hands on to the boot
+    else if (!p.hit && (p.act === ACT.hand || p.act === ACT.fist)) { const k = clamp(p.t / .14, 0, 1); f = lerp(f, .45, k); y = lerp(y, 1, k); }
     b.x = p.x + c * f; b.z = p.z + s * f; b.y = y + p.y; b.vx = p.vx; b.vz = p.vz; b.vy = 0;
     const L = this.pitch; if (this.phase === 'play' && (Math.abs(p.z) > L.hw + .1 || Math.abs(p.x) > L.hl + .1)) { this.lastTouch = p.id; this.owner = -1; this.outOfPlay(Math.abs(p.x) > L.hl + .1, p.x, 1, p.z); }
   }

@@ -26,6 +26,9 @@ const V = { a: [0, 0, 0], b: [0, 0, 0] };
 
 export interface PoseIn { x: number; z: number; y: number; vx: number; vz: number; face: number; act: number; t: number; carry: number; ct: number; dir: number; stam: number; own: boolean; ball: { x: number; y: number; z: number }; look: { x: number; y: number; z: number } | null; hurl: boolean; guard: boolean; excited: number; ax: number; az: number }
 
+/** Seconds after a clip's mark at which the boot, swinging through, actually meets a ball in front of the player. */
+const STRIKE: Record<string, number> = { kick: .05, kickC: .06, kickB: .085, place: .07 };
+
 /** One player's body in motion. */
 export class Animator {
   q = new Float32Array(ST); act = new Float32Array(ST); g = new Float32Array(NB * 4); p = new Float32Array(NB * 3); phase = Math.random(); idle = Math.random() * 8; aw = 0; lastAct = 0; clip = ''; clipT = 0; lx = 0; lz = 0; pvx = 0; pvz = 0; hold = 0; headY = 0; headP = 0; root = [0, 0, 0]; yaw = 0; tilt = [0, 0]; grab = 0; reach = 0; rTgt = [0, 0, 0]; seed = Math.random(); sp = 0; hurley = new Float32Array(16); ballAt = [0, 0, 0]; loc = [0, 0];
@@ -46,8 +49,8 @@ export class Animator {
     let clip = '', ct = 0, w = 0, upper = false; const t = i.t, T = TIMING[i.act];
     if (i.act !== this.lastAct) { this.lastAct = i.act; this.seed = Math.random(); }
     if (T) { const fade = (a: number, b: number) => ss(0, a, t) * (1 - ss(T.d - b, T.d, t)); switch (i.act) {
-      case ACT.kick: case ACT.shoot: case ACT.low: case ACT.punt: { clip = i.act === ACT.shoot ? 'kickB' : this.seed < .5 ? 'kick' : 'kickC'; const mk = M.clips[clip].mark!; ct = t < T.m ? mk - (T.m - t) * (i.act === ACT.punt ? 1 : 1.15) : mk + (t - T.m) * .95; w = fade(.13, .3); break; }
-      case ACT.place: clip = 'place'; ct = t < T.m ? M.clips.place.mark! - (T.m - t) : M.clips.place.mark! + (t - T.m); w = ss(.45, .85, t) * (1 - ss(T.d - .4, T.d, t)); break;
+      case ACT.kick: case ACT.shoot: case ACT.low: case ACT.punt: { clip = i.act === ACT.shoot ? 'kickB' : this.seed < .5 ? 'kick' : 'kickC'; const mk = M.clips[clip].mark! + STRIKE[clip]; ct = t < T.m ? mk - (T.m - t) * (i.act === ACT.punt ? 1 : 1.15) : mk + (t - T.m) * .95; w = fade(.13, .3); break; }
+      case ACT.place: clip = 'place'; ct = M.clips.place.mark! + STRIKE.place + (t - T.m); w = ss(.45, .85, t) * (1 - ss(T.d - .4, T.d, t)); break;
       case ACT.jump: clip = sp > 2.5 ? 'runleap' : 'leap'; ct = M.clips[clip].mark! + (t - T.m) * .95; w = fade(.1, .2); break;
       case ACT.fall: clip = 'getup'; ct = Math.max(0, (t - .55) * 2.25); w = ss(.1, .4, t) * (1 - ss(T.d - .3, T.d, t)); break;
       case ACT.strike: clip = 'swing'; ct = .9 + (t - T.m) * 1.1; w = fade(.12, .25) * (i.hurl ? .9 : 0); break;
