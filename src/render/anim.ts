@@ -71,9 +71,9 @@ export class Animator {
     if (i.act === ACT.shoulder) { roll += .32 * bell; dy = -.06 * bell; } if (i.act === ACT.fall && t < .7) { pitch += .62 * ss(0, .24, t) * (1 - ss(.2, .48, t)); dy = -.55 * ss(0, .42, t) * (1 - ss(.45, .75, t)); }
     let diveRoll = 0; if (i.act === ACT.dive) { diveRoll = 1.36 * ss(0, .34, t) * (1 - ss(.72, .95, t)); dy = -.64 * ss(.04, .42, t) * (1 - ss(.72, .95, t)); }
     // ready, tired or shoulder to shoulder: the back tips forward and the chest rises with his breath
-    const st = this.st, near = i.near ?? ALONE; st.update(near, i.act, i.own, i.hurl, sp, i.stam, dt); const puff = Math.sin(this.idle * (1.7 + 2.2 * (1 - i.stam))) * (.008 + .022 * (1 - i.stam)) * st.free;
+    const st = this.st, near = i.near ?? ALONE; st.update(near, i, sp, dt); const puff = Math.sin(this.idle * (1.7 + 2.2 * (1 - i.stam))) * (.008 + .022 * (1 - i.stam)) * st.free;
     this.bend(B.spine1, st.tip * .55); this.bend(B.spine2, st.tip * .5); this.bend(B.spine3, st.tip * .25 - puff); this.bend(B.neck, -st.tip * .6 + puff * .5);
-    if (st.near > .01) { const x = st.foeAt[0] - i.x, z = st.foeAt[1] - i.z, d = Math.hypot(x, z) || 1, k = .17 * st.near * st.free; pitch += k * .7 * (x * cos + z * sin) / d; roll += k * (x * sin - z * cos) / d; }
+    if (st.near > .01) { const x = st.push[0], z = st.push[1], d = Math.hypot(x, z) || 1, k = .17 * st.near * st.free; pitch += k * .7 * (x * cos + z * sin) / d; roll += k * (x * sin - z * cos) / d; }
     // solo: the right foot swings up to meet the ball
     if (i.carry === 1 && !i.hurl) { const k = Math.sin(clamp(i.ct / .62, 0, 1) * Math.PI) ** 2; this.bend(B.thighR, -.72 * k); this.bend(B.calfR, .1 * k); this.bend(B.spine1, .12 * k); }
     // ----- world transform of every bone
@@ -89,6 +89,7 @@ export class Animator {
   private hands(i: PoseIn, dt: number, bell: number, c: number, s: number) {
     const P = this.p, b = i.ball, lx = s, lz = -c; // unit vector to the player's left
     const holdW = i.own && i.act !== ACT.kick && i.act !== ACT.shoot && i.act !== ACT.low && i.act !== ACT.punt && i.act !== ACT.place ? 1 : 0; this.hold += (holdW - this.hold) * (1 - Math.exp(-dt * 16)); const cx = P[9], cy = P[10], cz = P[11]; void cx; void cy; void cz;
+    this.rest(i, c, s, lx, lz);
     if (this.hold > .02 && !i.hurl) { const run = Math.min(1, this.sp / 6), sway = Math.sin(this.phase * Math.PI * 2) * .05 * run; let bx = i.x + c * .34 + lx * sway, by = P[B.spine3 * 3 + 1] - .02 + Math.abs(Math.sin(this.phase * Math.PI * 2)) * .025, bz = i.z + s * .34 + lz * sway; let l = 1, r = 1;
       if (i.carry) { const k = i.carry === 1 ? i.ct / .62 : i.ct / .5, e = Math.sin(clamp(k, 0, 1) * Math.PI); by = mix(by, by - .16, e); bx += c * .08 * e; bz += s * .08 * e; l = 1 - .3 * e; r = 1 - .55 * e; }
       if (i.act === ACT.hand || i.act === ACT.fist) { const k = clamp(i.t / TIMING[i.act].m, 0, 1), after = clamp((i.t - TIMING[i.act].m) / .22, 0, 1), sw = i.t < TIMING[i.act].m ? mix(-.3, .1, k * k) : mix(.1, .5, after); this.ik(1, bx + lx * .05, by - .14, bz + lz * .05, this.hold); this.ik(0, bx - lx * .16 + c * sw, by - .22 + Math.max(0, sw) * .5 + (k < 1 ? .1 * (1 - k) : 0), bz - lz * .16 + s * sw, 1); }
@@ -99,10 +100,6 @@ export class Animator {
     else if (i.act === ACT.block) { const k = bell; this.ik(1, i.x + c * .55 + lx * .18, 1.15, i.z + s * .55 + lz * .18, k); this.ik(0, i.x + c * .55 - lx * .18, 1.15, i.z + s * .55 - lz * .18, k); }
     else if (i.act === ACT.joy) { const k = ss(0, .25, i.t) * (1 - ss(2, 2.5, i.t)), pump = Math.sin(i.t * 9) * .1, h = P[B.head * 3 + 1]; if (this.seed < .5) this.ik(0, i.x + c * .2 - lx * .3, h + .35 + pump, i.z + s * .2 - lz * .3, k); else { this.ik(0, i.x + c * .1 - lx * .5, h + .4 + pump, i.z + s * .1 - lz * .5, k); this.ik(1, i.x + c * .1 + lx * .5, h + .4 + pump, i.z + s * .1 + lz * .5, k); } }
     else if (i.act === ACT.woe) { const k = ss(0, .3, i.t) * (1 - ss(1.6, 2.1, i.t)), h = P[B.head * 3 + 1]; this.ik(0, P[B.head * 3] - lx * .12 + c * .02, h + .14, P[B.head * 3 + 2] - lz * .12 + s * .02, k); this.ik(1, P[B.head * 3] + lx * .12 + c * .02, h + .14, P[B.head * 3 + 2] + lz * .12 + s * .02, k); }
-    else if (this.st.hips > .02) { const k = this.st.hips; for (const e of [0, 1]) { const g = e ? 1 : -1, J = this.p; this.ik(e, J[0] + lx * g * .19 - c * .01, J[1] + .075, J[2] + lz * g * .19 - s * .01, k); } }
-    else if (this.st.call > .02) { const h = P[B.head * 3 + 1], wave = Math.sin(this.st.t * 7) * .07; this.ik(this.st.seed < .5 && !i.hurl ? 0 : 1, i.x + c * .22 + (this.st.seed < .5 && !i.hurl ? -1 : 1) * lx * (.27 + wave), h + .3, i.z + s * .22 + (this.st.seed < .5 && !i.hurl ? -1 : 1) * lz * (.27 + wave), this.st.call); }
-    else if (this.st.near > .05 && !i.act) this.body(i, c, s, lx, lz);
-    else if (i.guard && this.sp < 4) { const k = .55; this.ik(1, i.x + c * .42 + lx * .42, 1.12, i.z + s * .42 + lz * .42, k); this.ik(0, i.x + c * .42 - lx * .42, 1.12, i.z + s * .42 - lz * .42, k); }
   }
 
   /** The hips come down and sway while the feet stay where they are: a crouch with bent knees, and no skating. */
@@ -120,10 +117,17 @@ export class Animator {
     let px = P[l * 3] - P[S], py = P[l * 3 + 1] - P[S + 1], pz = P[l * 3 + 2] - P[S + 2]; const m = px * dx + py * dy + pz * dz; px += Math.cos(face) * .06 - m * dx; py -= m * dy; pz += Math.sin(face) * .06 - m * dz; const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const pl = Math.hypot(px, py, pz) || 1, a = clamp((La * La + d * d - Lb * Lb) / (2 * d), -La, La), r = Math.sqrt(Math.max(0, La * La - a * a)) / pl;
     this.aim(u, l, dx * a + px * r, dy * a + py * r, dz * a + pz * r, 1); this.fkTo(u, toe); this.aim(l, h, P[S] + dx * d - P[l * 3], P[S + 1] + dy * d - P[l * 3 + 1], P[S + 2] + dz * d - P[l * 3 + 2], 1); this.fkTo(l, toe); this.setGlobal(h, to.slice(3)); this.fkTo(h, toe);
   }
-  /** Arms in a contest: a forearm against the other man, and the free arm out for balance. */
-  private body(i: PoseIn, c: number, s: number, lx: number, lz: number) {
-    const st = this.st, x = st.foeAt[0] - i.x, z = st.foeAt[1] - i.z, d = Math.hypot(x, z) || 1, left = x * lx + z * lz > 0 ? 1 : 0, g = left ? 1 : -1, k = st.near * st.free, r = Math.max(.24, d - .2), h = this.p[B.spine3 * 3 + 1] - .12;
-    if (!(i.hurl && !left)) this.ik(left, i.x + x / d * r + c * .06, h, i.z + z / d * r + s * .06, k * .85); if (!(i.hurl && left)) this.ik(1 - left, i.x + c * .22 - lx * g * .42, h - .1, i.z + s * .22 - lz * g * .42, k * .55);
+  /** Arms with nothing to do on the ball. Every part fades in and out, one over the other, so that a hand never jumps. */
+  private rest(i: PoseIn, c: number, s: number, lx: number, lz: number) {
+    const st = this.st, P = this.p, k = st.near * st.arms, chest = P[B.spine3 * 3 + 1] - .12;
+    for (const e of [0, 1]) {
+      const g = e ? 1 : -1, w = st.guard * st.arms * .55; if (w > .01) this.ik(e, i.x + c * .42 + lx * g * .42, chest - .08, i.z + s * .42 + lz * g * .42, w);
+      // a forearm against the other man, and the free arm out for balance
+      if (k > .01 && !(i.hurl && !e)) { const d = Math.hypot(st.push[0], st.push[1]) || 1, on = clamp(st.side * g, 0, 1), off = clamp(-st.side * g, 0, 1), r = clamp(d - .2, .24, .6);
+        const x = st.push[0] / d * r + c * .06, z = st.push[1] / d * r + s * .06, u = c * .22 + lx * g * .42, v = s * .22 + lz * g * .42; this.ik(e, i.x + x * on + u * (1 - on), chest - .1 * (1 - on), i.z + z * on + v * (1 - on), k * (.3 + .55 * on + .25 * off)); }
+      if (st.hips > .02) this.ik(e, P[0] + lx * g * .19 - c * .01, P[1] + .075, P[2] + lz * g * .19 - s * .01, st.hips);
+    }
+    if (st.call > .02) { const right = st.seed < .5 && !i.hurl, g = right ? -1 : 1, wave = Math.sin(st.t * 7) * .07; this.ik(right ? 0 : 1, i.x + c * .22 + g * lx * (.27 + wave), P[B.head * 3 + 1] + .3, i.z + s * .22 + g * lz * (.27 + wave), st.call); }
   }
 
   // ----- maths

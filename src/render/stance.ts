@@ -16,16 +16,18 @@ const WHOLE = new Set<number>([ACT.kick, ACT.shoot, ACT.low, ACT.punt, ACT.place
 interface Foot { on: boolean; x: number; z: number; yaw: number; fx: number; fz: number; fy: number; t: number; dx: number; dz: number }
 
 export class Stance {
-  alert = 0; free = 1; near = 0; hips = 0; call = 0; lean = [0, 0]; foeAt = [0, 0]; t = Math.random() * 40; seed = Math.random();
+  alert = 0; free = 1; near = 0; hips = 0; call = 0; /** Towards the man beside him, in metres. */ push = [0, 0]; /** Which side he is on: 1 left, -1 right. */ side = 0; guard = 0; arms = 1; t = Math.random() * 40; seed = Math.random();
   /** How far the hips come down, in metres; how far the back tips forward; how far the hips sway to the left. */
   drop = 0; tip = 0; sway = 0;
   /** Left and right. */ feet: [Foot, Foot] = [0, 1].map(() => ({ on: false, x: 0, z: 0, yaw: 0, fx: 0, fz: 0, fy: 0, t: 1, dx: 0, dz: 0 })) as [Foot, Foot];
   private wait = 1 + Math.random() * 3; private next = 0;
 
-  update(a: Around, act: number, own: boolean, hurl: boolean, sp: number, stam: number, dt: number) {
+  update(a: Around, i: { x: number; z: number; face: number; act: number; own: boolean; hurl: boolean; stam: number; guard: boolean }, sp: number, dt: number) {
+    const { act, own, hurl, stam } = i;
     this.t += dt; const e = (r: number) => 1 - Math.exp(-dt * r), still = 1 - ss(.3, 1.4, sp);
     this.free += ((WHOLE.has(act) ? 0 : 1) - this.free) * e(14); this.alert += (a.alert - this.alert) * e(3);
-    const f = a.foe, n = f && act !== ACT.hand && act !== ACT.fist ? ss(1.7, .75, f.d) : 0; this.near += (n - this.near) * e(6); if (f) { this.foeAt[0] = f.x; this.foeAt[1] = f.z; }
+    const f = a.foe, n = f && act !== ACT.hand && act !== ACT.fist ? ss(1.7, .75, f.d) : 0; this.near += (n - this.near) * e(6); if (f) { const x = f.x - i.x, z = f.z - i.z, r = this.near < .08 ? 1 : e(9), s = Math.max(-1, Math.min(1, (x * Math.sin(i.face) - z * Math.cos(i.face)) / f.d * 3)); this.push[0] += (x - this.push[0]) * r; this.push[1] += (z - this.push[1]) * r; this.side += (s - this.side) * r; }
+    this.arms += ((act || own ? 0 : 1) - this.arms) * e(12); this.guard += ((i.guard && sp < 4 ? 1 : 0) - this.guard) * e(7);
     // slow, uneven time slots, different for every man, decide who stands with his hands on his hips and who puts a hand up
     const slot = Math.sin(this.t * .31 + this.seed * 50) + Math.sin(this.t * .173 + this.seed * 90) * .7, idle = still * this.free * (own ? 0 : 1);
     this.hips += ((!hurl && a.easy && !act && slot > .35 - (1 - stam) * .8 ? idle : 0) - this.hips) * e(4);
