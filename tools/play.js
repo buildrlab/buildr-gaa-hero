@@ -1,0 +1,6 @@
+// Pasted into the page by the screenshot tools: starts a match with a scripted player and runs it to a moment worth looking at.
+window.go = async (o = {}) => { const { Bot } = await import('/tools/bots.ts'); app.hold = true; Object.assign(app.p, { home: 'kerry', away: 'mayo', ground: 'croke', code: 'football', level: 'medium', half: 4, weather: 'sunny', cam: 'broadcast', talk: false }, o); const S = app.setup('cpu'); S.seed = o.seed ?? 11; app.kick(S); app.s.intro = 0; app.s.world.snap(app.s.f, app.s.focus); app.s.bot = new Bot(o.bot ?? 'decent', app.p.mySide, 3); };
+window.adv = s => { for (let i = 0; i < s * 30; i++) app.s.update(1 / 30); };
+/** Run until an event of this type; returns the time, or null. */
+window.until = (type, max = 400, f = () => true) => { const s = app.s; let hit = null; const old = s.hooks.event; s.hooks.event = (e, q) => { old(e, q); if (!hit && e.type === type && f(e)) hit = e; }; let i = 0; for (; i < max * 30 && !hit; i++) { s.update(1 / 30); if (s.match.phase === 'break') { app.close(); s.match.resume(); } } s.hooks.event = old; return hit && { t: +(i / 30).toFixed(1), type, side: hit.side, p: hit.p }; };
+window.look = (n = 4, dt = 1 / 30) => { app.frame(dt); app.s.world.snap(app.s.f, app.s.focus); for (let i = 0; i < n; i++) app.frame(dt); };

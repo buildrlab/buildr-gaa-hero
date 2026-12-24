@@ -41,3 +41,6 @@ button, select, input { font: inherit; color: inherit; } button { cursor: pointe
 @media (max-height: 520px) { .panel { padding: 14px 18px; gap: 10px; } .panel h2 { font-size: 28px; } }
 @media (max-width: 760px) and (orientation: portrait) { .cap { max-width: 92vw; bottom: 236px; } .power { bottom: 270px; } }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; } }
+
+/* the match picture stays, the match furniture goes, while a panel is open */
+.under { visibility: hidden; }

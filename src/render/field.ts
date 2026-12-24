@@ -62,8 +62,8 @@ export type Weather = 'sunny' | 'cloudy' | 'rain' | 'night' | 'evening';
 export const WEATHER: Record<Weather, { sun: number; sunC: string; hemi: number; skyA: string; skyB: string; ground: string; cloud: number; dir: [number, number, number]; fog: string; fogD: number; exp: number; crowd: number }> = {
   sunny: { sun: 3.3, sunC: '#fff0d8', hemi: 1.15, skyA: '#2f6fc0', skyB: '#bcd8ec', ground: '#5d6d42', cloud: .42, dir: [-.45, .62, -.5], fog: '#bcd2e2', fogD: .00095, exp: 1.02, crowd: .95 },
   cloudy: { sun: 1.25, sunC: '#f3f4f6', hemi: 2.1, skyA: '#8a9aa8', skyB: '#d4dade', ground: '#66705a', cloud: .95, dir: [-.35, .8, -.4], fog: '#c4ccd2', fogD: .0013, exp: 1.05, crowd: .82 },
-  rain: { sun: .7, sunC: '#dde5ee', hemi: 1.85, skyA: '#66727d', skyB: '#a7b0b7', ground: '#4e5848', cloud: 1, dir: [-.3, .85, -.3], fog: '#98a3ab', fogD: .0028, exp: 1.0, crowd: .66 },
-  evening: { sun: 3.0, sunC: '#ffc68a', hemi: .95, skyA: '#3d5f9c', skyB: '#f2b98a', ground: '#5c5a3e', cloud: .55, dir: [-.8, .3, -.42], fog: '#d8b9a0', fogD: .0011, exp: 1.02, crowd: .86 },
+  rain: { sun: .95, sunC: '#dde5ee', hemi: 2.75, skyA: '#66727d', skyB: '#a7b0b7', ground: '#4e5848', cloud: 1, dir: [-.3, .85, -.3], fog: '#98a3ab', fogD: .0028, exp: 1.12, crowd: .74 },
+  evening: { sun: 3.1, sunC: '#ffeacd', hemi: 1.75, skyA: '#3d5f9c', skyB: '#efc6a2', ground: '#5a6644', cloud: .55, dir: [-.8, .3, -.42], fog: '#d8b9a0', fogD: .0011, exp: 1.02, crowd: .86 },
   night: { sun: 2.5, sunC: '#f4f7ff', hemi: .75, skyA: '#04070f', skyB: '#141d2e', ground: '#2a3324', cloud: .5, dir: [-.3, .85, .35], fog: '#0b111c', fogD: .0014, exp: 1.08, crowd: .78 },
 };
 export function sky(w: Weather, seed: number) {
