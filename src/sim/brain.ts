@@ -91,7 +91,7 @@ function pickTakerLite(m: Match, S: SetPiece) { if (S.taker >= 0) return S.taker
 
 /** The closing minutes of the match: how late it is, from 0 to 1, and how far in front this side is. */
 export function endgame(m: Match, s: Side) {
-  const late = m.hooter ? 1 : m.last ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, gap = total(m.score[s]) - total(m.score[(1 - s) as Side]), lead = m.ir ? Math.trunc(gap / 3 + Math.sign(gap) * .67) : gap; // in compromise rules, counted in overs
+  const late = m.hooter ? 1 : m.last ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, gap = total(m.score[s]) - total(m.score[(1 - s) as Side]) + (m.o.ahead ?? 0) * (s ? -1 : 1), lead = m.ir ? Math.trunc(gap / 3 + Math.sign(gap) * .67) : gap; // in compromise rules, counted in overs
   return { late, lead, chase: lead < 0 ? late : 0, keep: lead > 0 ? late : 0 };
 }
 
@@ -125,7 +125,8 @@ function carrier(m: Match, p: Pl, dt: number) {
   const s = p.side, dir = m.dir[s], sk = m.skill[s]; if (m.phase !== 'play') { p.mx = p.mz = 0; return; }
   const d = m.gd(s, p.x, p.z), u = m.u(s, p.x), press = m.pressure(p), top = m.top(p); p.look = null;
   if (m.busy(p)) { steer(m, p, top * .8); return; }
-  steer(m, p, top); p.think -= dt; if (p.think > 0) return; p.think = sk.think * (.7 + .6 * m.r.next()) * (press > .6 ? .7 : 1);
+  steer(m, p, top); if (m.mine(p.id)) return; // the player decides, from the very first moment he has it
+  p.think -= dt; if (p.think > 0) return; p.think = sk.think * (.7 + .6 * m.r.next()) * (press > .6 ? .7 : 1);
   const kindOut = m.r.normal(.05) / sk.vision, inZone = d < m.range(p); const T = m.possT, { late, lead, chase, keep } = endgame(m, s); p.think *= 1 - .3 * chase; const needGoal = (m.ir ? lead === -2 : lead <= -3 && lead >= -6) && late > .5, held = m.held?.c === p.id;
   if (held) { // wrapped up: get it to anybody in green, or boot it away
     let q: Pl | null = null, v = .3; for (let i = s * 15; i < s * 15 + 15; i++) { const o = m.pl[i]; if (o === p || o.off > 0 || o.act === ACT.fall) continue; const D = m.dist(p, o); if (D < 3 || D > 16) continue; const c = lane(m, p, o, false) + Math.min(3, roomOf(m, o)) * .06; if (c > v) { v = c; q = o; } }

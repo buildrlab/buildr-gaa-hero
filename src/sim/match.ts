@@ -113,7 +113,7 @@ export class Match {
     if (!Number.isFinite(this.ball.x + this.ball.y + this.ball.z)) { Object.assign(this.ball, newBall()); }
   }
   idle(dt: number) {
-    const lead = leadOf(this), win = this.phase === 'full' && lead && this.pt > 1.4 ? (lead > 0 ? 0 : 1) : -1, cap = win < 0 ? null : this.pl[win * 15 + 8];
+    const lead = leadOf(this) + (this.o.ahead ?? 0), win = this.phase === 'full' && lead && this.pt > 1.4 ? (lead > 0 ? 0 : 1) : -1, cap = win < 0 ? null : this.pl[win * 15 + 8];
     for (const p of this.pl) { p.mx = p.mz = 0; p.spd = 0; if (cap && p.side === win && p.off <= 0) this.gather(p, cap); else if (cap && p.side !== win && this.dist(p, cap) < 11) { const d = this.dist(p, cap) || 1, x = (p.x - cap.x) / d + Math.sign(p.x - cap.x || 1), z = (p.z - cap.z) / d, l = Math.hypot(x, z); p.act = 0; p.mx = x / l; p.mz = z / l; p.spd = 4; p.look = null; } this.action(p, dt); this.move(p, dt); }
   }
   /** The winners run to their captain, then jump about around him. */
@@ -224,7 +224,7 @@ export class Match {
     return this.start(p, this.hurl ? ACT.strike : ACT.kick, { x: tx, y: 1.5, z: tz, loft, err: (.045 + .06 * (1 - p.at.kick)) * (.45 + sk.err * .55), to: to?.id, kind: 'pass', pow: 1 });
   }
   /** Spread of a shot in radians: skill, distance, tiredness, the angle the body is moving. */
-  spread(p: Pl, d: number, set: boolean) { const sk = set ? p.at.free : p.at.sho, sp = Math.hypot(p.vx, p.vz); return (this.hurl ? .6 : this.ir ? 1.14 : 1) * (set ? .108 : this.hurl ? .15 : .132) * (1.36 - .82 * sk) * (1 + Math.max(0, d - (this.hurl ? 55 : 30)) * (this.hurl ? .012 : .013)) * (1 + (1 - p.stam) * .3) * (set ? 1 : 1 + sp * .018) * (1 + this.o.wet * .1); }
+  spread(p: Pl, d: number, set: boolean) { const sk = set ? p.at.free : p.at.sho, sp = Math.hypot(p.vx, p.vz); return (this.hurl ? .6 : this.ir ? 1.26 : 1) * (set ? .108 : this.hurl ? .15 : .132) * (1.36 - .82 * sk) * (1 + Math.max(0, d - (this.hurl ? 55 : 30)) * (this.hurl ? .012 : .013)) * (1 + (1 - p.stam) * .3) * (set ? 1 : 1 + sp * .018) * (1 + this.o.wet * .1); }
   /** A shot over the bar. `pow` is 1 for perfectly judged; `mis` widens the spread. */
   shoot(p: Pl, o: { pow?: number; mis?: number; aim?: number } = {}) {
     if (this.busy(p) && p.act !== ACT.place) return false; const s = this.dir[p.side], L = this.pitch, set = this.set && this.set.taker === p.id ? this.set : null, sx = set ? set.x : p.x, sz = set ? set.z : p.z, d = this.gd(p.side, sx, sz), sk = this.skill[p.side].err;
@@ -265,11 +265,13 @@ export class Match {
     const get = clamp((.5 + (d.at.tac * .6 + d.at.str * .5 - c.at.str * .5 - c.at.hands * .3) * .7) * (hum ? 1.25 : .6 + .4 * sk.tackle) * (c.step > 0 ? .4 : 1) * (.7 + .3 * clamp(1.7 - D, 0, 1)), .1, .86), bad = clamp((.075 + Math.max(0, rel - 4) * .03 + (behind < -.6 ? .06 : 0) + (1 - d.at.tac) * .1) * (hum ? 1 : sk.foul), .02, .34), x = this.r.next();
     if (x < bad) return this.foul(d, c, behind < -.6 ? 'push' : this.r.chance(.6) ? 'high' : 'trip', rel > 6 && this.r.chance(.3)); if (x > bad + get * (1 - bad)) { d.stun = c.step > 0 ? .55 : .35; c.vx *= .85; c.vz *= .85; return; }
     const had = (this.tick - this.gotAt) / 60, left = had > 1.3 ? .8 : 1.35; this.held = { c: c.id, d: d.id, t: 0, left }; c.vx *= .4; c.vz *= .4; d.vx = c.vx; d.vz = c.vz; c.think = Math.min(c.think, this.skill[c.side].react * .5 + .06); d.tackles++; this.sheet(d).tackles++; this.ev('held', d.side, d.id, left, '', c.id);
+    // a good hit knocks the ball out of his arms before he can use it
+    if (!this.drill && this.r.chance(hum ? this.o.simple?.[d.side] ? .42 : .24 : .12 * sk.tackle)) { this.held = null; c.stun = .4; c.noTouch = .55; d.noTouch = .15; this.stats[c.side].turnovers++; this.release(c, null); this.lastTouch = c.id; const h = this.r.range(-Math.PI, Math.PI); Object.assign(this.ball, { x: c.x + Math.cos(c.face) * .5, y: 1, z: c.z + Math.sin(c.face) * .5, vx: c.vx * .4 + Math.cos(h) * 2.6, vz: c.vz * .4 + Math.sin(h) * 2.6, vy: 1.4, rest: false }); this.ev('tackle', d.side, d.id, 0, '', c.id); }
   }
   /** While he is held: he may get the ball away, wriggle free, or be caught with it. */
   private holdStep(dt: number) {
     const H = this.held!, c = this.pl[H.c], d = this.pl[H.d]; if (this.owner !== c.id || this.phase !== 'play' || d.act === ACT.fall || d.off > 0 || c.off > 0) { this.held = null; return; } H.t += dt; const D = this.dist(c, d) || 1, ux = (d.x - c.x) / D, uz = (d.z - c.z) / D; d.x = c.x + ux * .62; d.z = c.z + uz * .62; d.vx = c.vx; d.vz = c.vz; d.look = Math.atan2(-uz, -ux);
-    if (this.busy(c)) return; if (H.t > .3 && this.r.chance(dt * clamp(.12 + (c.at.str - d.at.str) * .9, .03, .6))) { this.held = null; d.stun = .6; this.ev('step', c.side, c.id, 0, 'free', d.id); return; }
+    if (this.busy(c)) return; if (H.t > .3 && !this.drill && this.r.chance(dt * clamp(.12 + (c.at.str - d.at.str) * .9, .03, .6))) { this.held = null; d.stun = .6; this.ev('step', c.side, c.id, 0, 'free', d.id); return; }
     if (H.t < H.left) return; this.held = null; this.stats[c.side].turnovers++; this.stats[c.side].frees++; this.ev('foul', c.side, c.id, 0, 'holding', d.id); this.start(c, ACT.fall); this.awardFree(d.side, c.x, c.z, 'Holding the ball', d.id);
   }
   tackleHit(d: Pl) { if (this.ir) return this.grab(d);

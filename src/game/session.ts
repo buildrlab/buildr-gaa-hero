@@ -1,6 +1,7 @@
 // Runs a match for the screen: steps the engine (or listens to a friend's), keeps a short memory for replays, and feeds sound and commentary.
 import * as THREE from 'three';
 import { Match } from '../sim/match';
+import type { FirstTest } from './tests';
 import { leadOf, noInput, scoreline, type Ev, type Input, type MatchOpts, type Score } from '../sim/types';
 import { PITCH } from '../sim/pitch';
 import { DRILLS, Drill } from '../sim/drills';
@@ -16,7 +17,7 @@ import type { Commentary, Talk } from '../audio/commentary';
 import type { Net } from '../net/net';
 
 export type Mode = 'cpu' | 'local' | 'host' | 'guest' | 'demo';
-export interface Setup extends Omit<MatchOpts, 'human'> { mode: Mode; mySide: 0 | 1; ground: string; weather: WorldOpts['weather']; /** A cup for the winners. */ trophy?: boolean; /** What the match is, such as a final. */ title?: string; /** A training drill, by its id. */ drill?: string }
+export interface Setup extends Omit<MatchOpts, 'human'> { mode: Mode; mySide: 0 | 1; ground: string; weather: WorldOpts['weather']; /** A cup for the winners. */ trophy?: boolean; /** What the match is, such as a final. */ title?: string; /** One of two tests, decided on the points of both. The second carries what happened in the first. */ tests?: { first?: FirstTest }; /** A training drill, by its id. */ drill?: string }
 /** Part of the field, from the distance up it towards goal and the distance across. */
 export const whereabouts = (u: number, z: number) => (Math.abs(z) > 33 && u < 48 ? 'side' : u < -24 ? 'back' : u < 20 ? 'mid' : u < 48 ? 'near' : 'close');
 export interface Clip { kind: string; rank: number; title: string; min: number; half: number; score: [Score, Score]; frames: Frame[]; slow: number }
@@ -101,7 +102,7 @@ export class Session {
     const R = this.reel; if (!R) return; const c = R.list[k]; this.world.tp.length = 0; if (!c) { this.reel = null; this.replay = null; this.world.override = null; this.world.snap(this.f, this.focus); R.done(); return; }
     R.k = k; this.replay = { i: 0, from: 0, to: c.frames.length - 2, cam: c.kind === 'goal' ? k % 3 : 1 + (k % 2), kind: c.kind, f: newFrame(), src: c.frames, struck: c.slow, pace: [1, c.kind === 'point' || c.kind === 'over' ? .9 : .5] }; copyFrame(c.frames[0], this.replay.f); this.world.eye.y = 400; // far off, so that the camera cuts instead of gliding
   }
-  private startHawk() { const h = this.b.m.hawk; if (!h) return; const p: THREE.Vector3[] = [], n = Math.min(this.ring.length - 2, this.ringN, Math.max(8, this.ringN - this.shotAt)); for (let i = this.ringN - n; i < this.ringN; i++) { const f = this.ring[i % this.ring.length]; if (f.m && f.m.owner < 0) p.push(new THREE.Vector3(f.ball[0], f.ball[1], f.ball[2])); } this.hawk?.dispose(); this.hawk = new HawkView(p, { ...h, hurl: this.s.code === 'hurling' }); this.hawkT = -1.2; }
+  private startHawk() { const h = this.b.m.hawk; if (!h) return; const p: THREE.Vector3[] = [], n = Math.min(this.ring.length - 2, this.ringN, Math.max(8, this.ringN - this.shotAt)); for (let i = this.ringN - n; i < this.ringN; i++) { const f = this.ring[i % this.ring.length]; if (f.m && f.m.owner < 0) p.push(new THREE.Vector3(f.ball[0], f.ball[1], f.ball[2])); } this.hawk?.dispose(); this.hawk = new HawkView(p, { ...h, hurl: this.s.code === 'hurling', rules: this.s.code === 'rules' }); this.hawkT = -1.2; }
   /** How loud and restless the crowd should be. */
   private crowd(dt: number) {
     const m = this.f.m; if (!m) return; if (this.s.mode !== 'demo' && !this.s.drill) { const live = !this.paused && !this.replay && this.hawkT <= 0 && this.intro <= 0 && m.phase === 'play'; this.snd.fans.tick(this.paused ? 0 : dt, live); if (!this.paused) this.snd.fans.watch(m); }
@@ -111,10 +112,10 @@ export class Session {
   draw(R: THREE.WebGLRenderer, dt: number, aspect: number) {
     if (this.hawk) { this.hawkT += dt; if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.hero = this.hero() >= 0; W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.s.drill) W.rings(this.match!.drill!.marks); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } if (this.b.m?.phase === 'full') this.finale(dt); W.render(R, this.f, this.paused ? 0 : dt, this.focus);
   }
-  fin = 0; counted = false; /** The season has this result. */ settled = false;
+  fin = 0; counted = false; /** The season has this result. */ settled = false; /** The series of tests has this result. */ tested = false;
   /** After the last whistle the camera goes down to the winners. */
   private finale(dt: number) {
-    const W = this.world, d = leadOf(this.f.m); this.fin += dt; if (!d || this.fin < 1.6) return; const i = d > 0 ? 8 : 23, t = this.fin - 1.6; W.cup = this.s.trophy && t > 1.2 ? i : -1; W.joyH = Math.max(W.joyH, d > 0 ? 1.2 : .1); W.joyA = Math.max(W.joyA, d < 0 ? 1.2 : .1);
+    const W = this.world, d = leadOf(this.f.m) + (this.s.trophy ? this.s.ahead ?? 0 : 0); this.fin += dt; if (!d || this.fin < 1.6) return; const i = d > 0 ? 8 : 23, t = this.fin - 1.6; W.cup = this.s.trophy && t > 1.2 ? i : -1; W.joyH = Math.max(W.joyH, d > 0 ? 1.2 : .1); W.joyA = Math.max(W.joyA, d < 0 ? 1.2 : .1);
     W.override = () => { const x = this.f.p[i * PN], z = this.f.p[i * PN + 1], a = Math.PI / 2 - .55 + t * .09, r = 8.4 - Math.min(2, t * .25); W.eye.set(x + Math.cos(a) * r, 1.5 + t * .05, z + Math.sin(a) * r); W.look.set(x, 1.55, z); W.fov = 40 * Math.max(1, 1.2 / W.cam.aspect); W.apply(); };
   }
   private replayCam(r: NonNullable<Session['replay']>, dt: number) { const f = r.f, over = r.kind === 'two' || r.kind === 'point' || r.kind === 'over', k = r.i < r.struck - 8 ? (r.src === this.ring ? r.cam : 1) : over ? 3 : r.cam, kind = r.kind; const W = this.world, b = W.ball.position, e = Math.sign(b.x) || 1; const L = new THREE.Vector3(b.x, b.y * .85 + .4, b.z), E = new THREE.Vector3(); let fov = 34; if (kind === 'goal' && k === 0) { E.set(e * 78.5, 3.4, b.z * .3 - 2.5); fov = 44; } else if (k === 3) { // behind the man who struck it, watching it go over

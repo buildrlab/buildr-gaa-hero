@@ -280,3 +280,15 @@ Each pass is one look at the running game, one problem found, and one change che
 276. A man beaten to a high ball no longer throws his arms up twice, and players in replays move at the speed of the replay.
 277. When a kick or strike was cut short, a foot could jump over a metre in one frame. It no longer does.
 278. In a replay the umpires already had their flags up before the score. The flags and arms now follow the replay, and go up as it is given.
+279. A third game: compromise rules, Ireland against Australia. Goals are six, overs three and behinds one, over four quarters, with the ball thrown up again after a goal and no extra time.
+280. In compromise rules a kick of 15 metres or more caught cleanly is a mark. Take the kick, or play on.
+281. The wrap-around tackle. A held man has a moment to get the ball away, by hand or foot, before the free goes against him. The two men are drawn locked together, and go down together at the whistle.
+282. Behind posts at both ends, a red flag for an over, a white one for a behind, and Hawk-Eye that knows about both.
+283. Real squads for both countries. Australia are picked from the 2026 All-Australian squad, and play in gold against Ireland's green.
+284. Compromise rules has its own training: 19 drills, with three new ones for kicking to a mark, the wrap-around tackle and getting the ball away when held.
+285. Half-time and full-time analysis, shot maps, the scoreboard and the commentary all count goals, overs and behinds. Scores that nobody kicked are listed as rushed.
+286. The commentator never read out the score at half-time or full time. He does now.
+287. In the tackling, shoulder, sidestep and blocking drills the other man stood still, in football and hurling too. He now runs at you or away from you, as he should.
+288. At the moment you won the ball, the computer could very occasionally play it for you. It is yours from the first instant now.
+289. Compromise rules was much harder for a newcomer than football. On medium, a scripted beginner with the two-button controls won 3 of 16 matches, against 12 of 16 in football. A good hit in the wrap-around tackle can now knock the ball loose, and the same beginner wins 7 of 16 on medium and 15 of 16 on easy.
+290. Compromise rules can be played as a series of two tests, at two grounds, decided on the points of both for the Cormac McAnallen Cup. You can stop after the first and play the second another day. A side that is behind over the two chases the game, and the cup is lifted by whoever wins the series.

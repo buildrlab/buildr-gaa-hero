@@ -1,9 +1,12 @@
 // Someone doing the training drills as the card describes them, by pressing buttons only. Shows that every drill can be passed, and how hard it is. Usage: tsx tools/pupil.ts [football|hurling] [goes at each] [slip]
 import { Match } from '../src/sim/match'; import { Drill, drillsFor, type Spec } from '../src/sim/drills'; import { Rng } from '../src/sim/rng'; import { noInput, type Input } from '../src/sim/types';
 import { Bot } from './bots';
-export const drillMatch = (code: 'football' | 'hurling', seed: number, home = 'cork', away = 'clare') => new Match({ code, home, away, seed, halfSecs: 600, level: 'medium', human: [true, false], wind: { x: .5, z: .4 }, wet: 0, extraTime: false, hawkeye: false, practice: true });
+import { enlistAll } from '../src/game/custom';
+import type { Code } from '../src/data/teams';
+enlistAll();
+export const drillMatch = (code: Code, seed: number, home = code === 'rules' ? 'ireland' : 'cork', away = code === 'rules' ? 'australia' : 'clare') => new Match({ code, home, away, seed, halfSecs: 600, level: 'medium', human: [true, false], wind: { x: .5, z: .4 }, wet: 0, extraTime: false, hawkeye: false, practice: true });
 /** `slip` is how far off the ideal this person lets go of the button; 0 never errs. */
-export function attempt(s: Spec, code: 'football' | 'hurling', seed: number, slip = .06, kind: 'pupil' | 'still' | 'masher' = 'pupil') {
+export function attempt(s: Spec, code: Code, seed: number, slip = .06, kind: 'pupil' | 'still' | 'masher' = 'pupil') {
   const m = drillMatch(code, seed), d = m.drill = new Drill(m, s), r = new Rng(seed + 77), bot = new Bot(kind === 'pupil' ? 'decent' : kind, 0, seed); let mis = 0, t = 0, key = -1; const notes: string[] = [];
   while (d.state !== 'done' && t++ < 60 * 400) { if (d.i !== key) { key = d.i; mis = r.normal(slip); } const was = d.log.length; m.step([kind === 'pupil' ? press(d, mis, r, bot) : bot.read(m), noInput()]); if (d.log.length > was) notes.push((d.ok ? '+ ' : '- ') + d.msg); }
   return { passed: d.passed, hits: d.hits, tries: d.log.length, secs: t / 60, notes, stuck: d.state !== 'done' };
@@ -17,7 +20,7 @@ export function press(d: Drill, mis: number, r: Rng, bot: Bot): Input {
     case 'hand': to(T!.x, T!.z); i.hand = d.t > .5 && tap(); break;
     case 'quick': to(T!.x, T!.z); if (m.owner !== p.id && Math.hypot(m.ball.x - p.x, m.ball.z - p.z) > 5 + mis * 8) { i.x = i.z = 0; } else i.hand = tap(); break;
     case 'pull': { const b = m.ball; to(b.x + b.vx * .2, b.z + b.vz * .2); i.low = Math.hypot(b.x - p.x, b.z - p.z) < 5; break; }
-    case 'kick': { const D = to(T!.x, T!.z); if (d.t > .4) i.kick = h.kind ? h.charge < (D - 14) / 38 + mis : m.owner === p.id && m.tick % 10 > 5; break; }
+    case 'mark': case 'kick': { const D = to(T!.x, T!.z); if (d.t > .4) i.kick = h.kind ? h.charge < (D - 14) / 38 + mis : m.owner === p.id && m.tick % 10 > 5; break; }
     case 'point': i.x = .4; if (d.t > .3) shoot('shoot'); break;
     case 'two': case 'free': if (d.t > .3) shoot('shoot'); break;
     case 'pen': i.z = d.i % 2 ? .9 : -.9; if (m.set?.ready) shoot('shoot'); break;
@@ -25,6 +28,8 @@ export function press(d: Drill, mis: number, r: Rng, bot: Bot): Input {
     case 'save': i.z = f!.act && f!.t > (d.h ? .1 : .9) ? Math.sign(Math.sin(f!.face)) : 0; break;
     case 'catch': { const b = m.ball, L = m.path.find(q => q.y < 2.6 && q.t > .05 && b.vy < 6); if (L) { const D = to(L.x - p.vx * .25, L.z - p.vz * .25), k = Math.min(1, D / 1.6); i.x *= k; i.z *= k; } const fall = b.vy < 0 ? (b.y - 2.7) / -b.vy : 9; i.act = fall < .28 && fall > 0; break; }
     case 'tackle': { const D = to(f!.x - 1, f!.z); i.sprint = D > 4; if (m.dist(p, f!) < 1.3) i.shoot = f!.carry > 0 && tap(20); break; }
+    case 'wrap': { const D = to(f!.x - .6, f!.z); i.sprint = D > 4; i.shoot = m.dist(p, f!) < 1.2 && tap(30); break; }
+    case 'held': i.x = i.z = 0; if (m.held) { to(T!.x, T!.z); i.hand = m.held.t > .3 && tap(); } break;
     case 'step': { const D = m.dist(p, f!); i.sprint = true; to(d.marks[0].x, d.marks[0].z); if (p.x < f!.x && D < 2.4 && !d.n) { i.x = .35; i.z = p.z > 0 ? -.94 : .94; } break; }
     case 'shoulder': { const s = Math.sign(p.z - f!.z || 1); to(f!.x + f!.vx * .3, f!.z + s * .6); i.sprint = true; i.low = m.dist(p, f!) < 1.25 && Math.abs(p.x - f!.x) < .5 && tap(20); break; }
     case 'block': { const D = to(f!.x - 1.05 + (f!.act ? 0 : f!.vx * .15), f!.z); if (D < .2) i.x = i.z = 0; i.sprint = D > 3; i.act = f!.act > 0 && f!.t > .14 && tap(8); break; }
@@ -33,4 +38,4 @@ export function press(d: Drill, mis: number, r: Rng, bot: Bot): Input {
     default: return bot.read(m);
   } void r; return i;
 }
-if (typeof process !== 'undefined' && process.argv[1]?.endsWith('pupil.ts')) { const [code = 'football', n = '6', slip = '.06'] = process.argv.slice(2), only = process.argv[5]; for (const s of drillsFor(code as 'football')) { if (only && !only.split(',').includes(s.id)) continue; const R = [...Array(+n)].map((_, k) => attempt(s, code as 'football', k * 13 + 1, +slip)), I = [...Array(2)].map((_, k) => attempt(s, code as 'football', k * 13 + 1, 0, 'still')); const N = new Map<string, number>(); for (const q of R) for (const x of q.notes) N.set(x, (N.get(x) ?? 0) + 1); console.log(`${s.id.padEnd(9)} passed ${R.filter(q => q.passed).length}/${n}  tries good ${R.reduce((a, q) => a + q.hits, 0)}/${R.reduce((a, q) => a + q.tries, 0)}  ${(R.reduce((a, q) => a + q.secs, 0) / +n).toFixed(0)}s ${R.some(q => q.stuck) ? 'STUCK' : ''} still passes ${I.filter(q => q.passed).length}/2`); for (const [k, v] of [...N].sort((a, b) => b[1] - a[1]).slice(0, 4)) console.log('     ', v, k); } }
+if (typeof process !== 'undefined' && process.argv[1]?.endsWith('pupil.ts')) { const [code = 'football', n = '6', slip = '.06'] = process.argv.slice(2), only = process.argv[5]; for (const s of drillsFor(code as Code)) { if (only && !only.split(',').includes(s.id)) continue; const R = [...Array(+n)].map((_, k) => attempt(s, code as Code, k * 13 + 1, +slip)), I = [...Array(2)].map((_, k) => attempt(s, code as Code, k * 13 + 1, 0, 'still')); const N = new Map<string, number>(); for (const q of R) for (const x of q.notes) N.set(x, (N.get(x) ?? 0) + 1); console.log(`${s.id.padEnd(9)} passed ${R.filter(q => q.passed).length}/${n}  tries good ${R.reduce((a, q) => a + q.hits, 0)}/${R.reduce((a, q) => a + q.tries, 0)}  ${(R.reduce((a, q) => a + q.secs, 0) / +n).toFixed(0)}s ${R.some(q => q.stuck) ? 'STUCK' : ''} still passes ${I.filter(q => q.passed).length}/2`); for (const [k, v] of [...N].sort((a, b) => b[1] - a[1]).slice(0, 4)) console.log('     ', v, k); } }
