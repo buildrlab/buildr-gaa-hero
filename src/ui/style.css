@@ -61,3 +61,5 @@ button, select, input { font: inherit; color: inherit; } button { cursor: pointe
 .motm { margin: 8px 0 0; text-align: center; font-size: 15px; } .motm b { color: var(--gold, #ffc93c); font-weight: 700; margin-right: 4px; }
 /* The way on from a long panel is always in sight. */
 .panel > .row:last-child { position: sticky; bottom: 0; margin-inline: -4px; padding: 10px 4px 6px; background: linear-gradient(transparent, rgba(6, 20, 13, .96) 30%); }
+
+.tips > span { background: rgba(4, 14, 9, .62); border-radius: 7px; padding: 3px 9px 3px 4px; }

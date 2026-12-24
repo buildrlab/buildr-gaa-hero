@@ -95,7 +95,9 @@ function carrier(m: Match, p: Pl, dt: number) {
   // goal chance: close, reasonably central, with nobody but the goalkeeper in front
   const ahead = m.pl.filter(o => o.side !== s && o.off <= 0 && o.slot !== 0 && m.gd(s, o.x, o.z) < d - .5 && Math.abs(angDiff(Math.atan2(o.z - p.z, o.x - p.x), Math.atan2(-p.z, m.pitch.hl * dir - p.x))) < .42 && m.dist(o, p) < 9).length;
   const facing = Math.cos(angDiff(Math.atan2(-p.z, m.pitch.hl * dir - p.x), p.face)); const ang = Math.abs(Math.atan2(p.z, m.pitch.hl - u));
-  if (d < (m.hurl ? 19 : 15.5) && ang < .95 && ahead === 0 && facing > .1) { const want = lead <= -3 || late < .5 ? .85 : .55; if (d < 11 || m.r.chance(.6 * want)) { if (m.r.chance(want * (.55 + .45 * sk.vision))) { const k = m.pl[(1 - s) * 15], a = k.z > p.z * .25 ? -1 : 1; m.shootLow(p, a * m.r.range(.55, .98), m.r.next()); return; } } }
+  if (d < (m.hurl ? 21 : 15.5) && ang < .95 && ahead === 0 && facing > .1) { const want = lead <= -3 || late < .5 ? .85 : .55; if (d < 11 || m.r.chance(.6 * want)) { if (m.r.chance(want * (.55 + .45 * sk.vision))) { const k = m.pl[(1 - s) * 15], a = k.z > p.z * .25 ? -1 : 1; m.shootLow(p, a * m.r.range(.55, .98), m.r.next()); return; } } }
+  // the way is open: some men take their point, others put the head down and go for goal
+  if (d >= (m.hurl ? 17 : 13) && d < (m.hurl ? 34 : 27) && ang < .75 && ahead === 0 && press < .75 && facing > .3 && late < .5 && (m.gotAt * 7 + p.id * 13) % 100 < (m.hurl ? 62 : 48)) { p.think = Math.min(p.think, .2); return; }
   // a point, or two
   let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (!m.hurl && outsideArc(m.pitch, p.x, p.z, dir) ? 1.45 + late * .5 : 1); if (d < 6 && ang > 1.1) shot *= .3; }
   const patience = m.hurl ? .52 : lerp(.76, .5, clamp((T - 4) / 24, 0, 1)) - late * .12; if (shot + kindOut > patience && p.hold + p.ct > .15) { const over = m.r.normal(.05 * sk.err); if (!m.hurl && d < 14 && ang < .8 && press > .5 && m.r.chance(.5)) { m.fist(p); return; } m.shoot(p, { pow: 1 + over * .5 }); return; }
@@ -151,6 +153,8 @@ function chase(m: Match) {
 // ---------- goalkeepers
 function keepers(m: Match) {
   for (const s of [0, 1] as Side[]) { const g = m.pl[s * 15]; if (g.off > 0 || m.owner === g.id || (m.set && m.set.taker === g.id)) continue; const dir = m.dir[s], gx = -m.pitch.hl * dir, b = m.ball, dx = b.x - gx, dz = b.z, D = Math.hypot(dx, dz); if (g.act === ACT.dive) continue; if (m.owner < 0 && m.phase === 'play' && g.run) { g.run = null; } const danger = D < 45 || m.owner < 0; g.look = Math.atan2(dz - g.z, b.x - g.x);
+    // a point attempt dropping short under the bar: get under it, and jump for a high one
+    if (m.phase === 'play' && m.owner < 0 && !m.shot?.low && D < 40) { const hit = m.path.find(q => Math.abs(q.x - gx) < .9 && q.y > .15); if (hit && hit.y < 3.1 && Math.abs(hit.z) < 4) { const left = hit.t - m.pathAge / 60; go(g, gx + dir * .5, clamp(hit.z, -3.1, 3.1), m.top(g), .05); if (hit.y > 2 && left < .32 && !g.act) m.start(g, ACT.jump); continue; } }
     if (m.phase === 'play' && m.owner < 0 && D < 20 && (g.mx || g.mz) && !m.shot && Math.hypot(b.x - g.x, b.z - g.z) < 9) continue; // already going for it
     const out = m.phase === 'set' && m.set!.type === 'penalty' ? .2 : clamp(D * .09, .7, m.hurl ? 3.5 : danger ? 4 : 14); let x = gx + dx / (D || 1) * out, z = dz / (D || 1) * out; const c = m.owner >= 0 && m.pl[m.owner].side !== s ? m.pl[m.owner] : null; if (c && D < 13 && Math.abs(c.z) < 9) { x = lerp(x, c.x, .32); z = lerp(z, c.z, .32); if (D < 5 && m.dist(g, c) < 1.4) m.tackle(g); } if (!m.hurl && D > 80 && m.phase === 'play') x = gx + dir * 24; go(g, x, z, m.top(g) * .75, .15); }
 }

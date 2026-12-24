@@ -115,11 +115,11 @@ export class Match {
   }
 
   // ---------- actions
-  start(p: Pl, act: number, arg: Pl['arg'] = null) { if (p.act === ACT.fall || p.off > 0) return false; p.act = act; p.t = 0; p.hit = false; p.arg = arg; return true; }
+  start(p: Pl, act: number, arg: Pl['arg'] = null) { if (p.act === ACT.fall || p.off > 0 || (p.act === ACT.dive && (act === ACT.joy || act === ACT.woe))) return false; p.act = act; p.t = 0; p.hit = false; p.arg = arg; return true; }
   busy(p: Pl) { return p.act !== 0 && p.act !== ACT.joy && p.act !== ACT.woe; }
   action(p: Pl, dt: number) {
     if (!p.act) { p.y = 0; return; } p.t += dt; const T = TIMING[p.act];
-    if (p.act === ACT.jump) { const h = .42 + .42 * p.at.jmp, up = .1, air = 2 * Math.sqrt(2 * h / 9.81), k = (p.t - up) / air; p.y = k > 0 && k < 1 ? 4 * h * k * (1 - k) : 0; } else p.y = p.act === ACT.dive && p.t < .7 ? Math.max(0, .3 * Math.sin(p.t / .7 * Math.PI)) : 0;
+    if (p.act === ACT.jump) { const h = .42 + .42 * p.at.jmp, up = .1, air = 2 * Math.sqrt(2 * h / 9.81), k = (p.t - up) / air; p.y = k > 0 && k < 1 ? 4 * h * k * (1 - k) : 0; } else p.y = p.act === ACT.dive && p.t < .7 ? Math.max(0, .1 * Math.sin(p.t / .7 * Math.PI)) : 0;
     if (!p.hit && p.t >= T.m) { p.hit = true; this.contact(p); }
     if (p.t >= T.d) { p.act = 0; p.arg = null; p.y = 0; }
   }
@@ -134,7 +134,7 @@ export class Match {
     else { b.x = p.x + Math.cos(p.face) * .45; b.z = p.z + Math.sin(p.face) * .45; }
     b.y = a === ACT.place ? .15 : a === ACT.hand || a === ACT.fist ? 1.35 : a === ACT.strike ? 1 : .45; b.rest = false; b.curl = 0;
     // a defender with arms out in front can block a kick
-    if (!set && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike)) for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.stun > 0) continue; const dx = d.x - p.x, dz = d.z - p.z, D = Math.hypot(dx, dz), ang = Math.abs(angDiff(Math.atan2(dz, dx), Math.atan2(g.z - p.z, g.x - p.x))); if (D < 1.55 && ang < .5) { const ch = (d.act === ACT.block && d.t < .55 ? .3 : .04) * (.6 + .6 * d.at.tac) * (a === ACT.low ? .7 : 1) * this.skill[d.side].tackle; if (this.r.chance(ch)) { this.release(p, null); b.y = 1.1; b.vx = -Math.cos(p.face) * 3 + this.r.normal(2.5); b.vz = -Math.sin(p.face) * 3 + this.r.normal(2.5); b.vy = 2 + this.r.next() * 3; this.lastTouch = d.id; d.noTouch = .35; p.noTouch = .5; this.shot = null; this.ev('block', d.side, d.id, 0, '', p.id); this.stats[d.side].tackles++; d.tackles++; return; } } }
+    if (!set && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike)) for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.stun > 0) continue; const dx = d.x - p.x, dz = d.z - p.z, D = Math.hypot(dx, dz), ang = Math.abs(angDiff(Math.atan2(dz, dx), Math.atan2(g.z - p.z, g.x - p.x))); if (D < 1.55 && ang < .5) { const ch = (d.act === ACT.block && d.t < .55 ? .3 : .04) * (.6 + .6 * d.at.tac) * (a === ACT.low ? .7 : 1) * this.skill[d.side].tackle; if (this.r.chance(ch)) { this.release(p, null); b.y = 1.1; const on = this.gd(p.side, p.x, p.z) < 32 && this.r.chance(.45) ? -3.6 : 1; /* some blocks only take the pace off it */ b.vx = -Math.cos(p.face) * 3 * on + this.r.normal(2.5); b.vz = -Math.sin(p.face) * 3 * on + this.r.normal(2.5) * (on < 0 ? 2 : 1); b.vy = 2 + this.r.next() * 3; this.lastTouch = d.id; d.noTouch = .35; p.noTouch = .5; this.shot = null; this.ev('block', d.side, d.id, 0, '', p.id); this.stats[d.side].tackles++; d.tackles++; return; } } }
     // passes are aimed at where the receiver will be, judged at the moment of contact
     if (g.to !== undefined && a !== ACT.fist) { const q = this.pl[g.to], D = Math.hypot(q.x - b.x, q.z - b.z), T = a === ACT.hand ? D / 14.5 : D / (this.hurl ? 24 : 16), k = a === ACT.hand ? .95 : .8, L = this.pitch, R = this.range(p) * 1.05; if (D < R + 6) { g.x = clamp(q.x + q.vx * T * k, -L.hl + 1.5, L.hl - 1.5); g.z = clamp(q.z + q.vz * T * k, -L.hw + 1.2, L.hw - 1.2); } }
     const err = (g.err ?? 0) * (1 + press * .8), yaw = this.r.normal(err), pw = 1 + this.r.normal(err * .42); let v: { vx: number; vy: number; vz: number };
@@ -226,7 +226,7 @@ export class Match {
     if (!card && !hard && how !== 'steps' && !this.adv && u > 5 && this.owner === c.id && this.pressure(c, d.id) < .5 && !inLarge(this.pitch, c.x, c.z, s) && this.r.chance(.6)) { this.adv = { side: c.side, x: c.x, z: c.z, t: 5 }; d.stun = .7; d.cool = Math.max(d.cool, 1); this.ev('adv', c.side, c.id); this.stats[d.side].frees++; return; }
     this.ev('foul', d.side, d.id, 0, how, c.id); this.stats[d.side].frees++;
     if (card) { this.ev('card', d.side, d.id, 0, card); if (card === 'red') d.off = Infinity; if (card === 'black') { d.off = 600; d.black = true; this.ev('sin', d.side, d.id); } if (d.off > 0 && d.slot === 0) this.coverKeeper(d); }
-    if (this.r.chance(.3) || hard) this.start(c, ACT.fall);
+    if (this.r.chance(.45) || hard) this.start(c, ACT.fall);
     const rect = inLarge(this.pitch, c.x, c.z, s), strong = how !== 'tackle' || this.r.chance(.15);
     if ((rect && strong) || inSmall(this.pitch, c.x, c.z, s) || (cyn && card && goalside <= 1 && u > this.pitch.hl - 20)) return this.award({ type: 'penalty', side: c.side, x: (this.pitch.hl - (this.hurl ? LINES.penHurl : LINES.pen)) * s, z: 0 }, 'Penalty');
     this.awardFree(c.side, c.x, c.z, how === 'steps' ? 'Overcarrying' : 'Foul', c.id);
@@ -297,7 +297,7 @@ export class Match {
     }
     if (!best) return false; const p = best, near = this.pl.filter(q => q !== p && q.off <= 0 && q.act !== ACT.fall && q.noTouch <= 0 && Math.hypot(b.x - q.x, b.z - q.z) < 1.25 && b.y < 2.5 + q.y), foes = near.filter(q => q.side !== p.side);
     const gkSave = p.slot === 0 && this.shot && this.shot.side !== p.side && sp > 12;
-    if (gkSave) { const ch = clamp(.9 + (p.at.gk - .8) * .8 - Math.max(0, sp - 15) * .02 - bd * .28, .25, .97) * (this.o.human[1 - p.side] ? .82 + .14 * this.skill[p.side].speed : 1); p.noTouch = .4; if (!this.r.chance(ch)) return false; this.stats[p.side].saves++; this.ev('save', p.side, p.id, sp); if (this.r.chance(b.y > 2 ? .55 : .45) && sp < 24) { this.lastTouch = p.id; this.give(p); return true; } this.lastTouch = p.id; this.shot = null; const s = Math.sign(p.x); b.vx = -s * this.r.range(-3, 7); b.vz = Math.sign(b.z - p.z || 1) * this.r.range(3, 9); b.vy = this.r.range(1, 5); this.pathAge = 99; return false; }
+    if (gkSave) { const ch = clamp(.9 + (p.at.gk - .8) * .8 - Math.max(0, sp - 15) * .02 - bd * .28, .25, .97) * (this.o.human[1 - p.side] ? .82 + .14 * this.skill[p.side].speed : 1); p.noTouch = .4; if (!this.r.chance(ch)) return false; this.stats[p.side].saves++; this.ev('save', p.side, p.id, sp); if (this.r.chance(b.y > 2 ? .55 : .45) && sp < 24) { this.lastTouch = p.id; this.give(p); return true; } this.lastTouch = p.id; this.shot = null; const s = Math.sign(p.x); b.vx = -s * this.r.range(-3, 7); b.vz = Math.sign(b.z - p.z || 1) * this.r.range(3, 9); b.vy = this.r.range(1, 5); if (Math.abs(b.z) > 1.3 && this.r.chance(.45)) { b.vx = s * this.r.range(2.5, 4); b.vz = Math.sign(b.z) * this.r.range(9, 13); } /* turned round the post */ this.pathAge = 99; return false; }
     // contest: height, timing, strength and a bit of luck
     const val = (q: Pl) => q.at.hands * .55 + (b.y > 1.9 ? (q.act === ACT.jump ? .35 + q.y * .4 : 0) + q.at.jmp * .3 + q.at.str * .2 : q.at.awr * .2) - Math.hypot(b.x - q.x, b.z - q.z) * .22 + (q.id === this.intended ? .07 : 0) + (this.gd((1 - q.side) as Side, q.x, q.z) < this.gd((1 - q.side) as Side, p.x, p.z) ? .04 : 0) + this.r.normal(.2); let win = p, wv = val(p); for (const q of foes) { const v = val(q); if (v > wv) { wv = v; win = q; } }
     const own = this.lastTouch >= 0 && this.pl[this.lastTouch].side === win.side && win.id !== this.lastTouch, contested = foes.length > 0, high = b.y > 2;
