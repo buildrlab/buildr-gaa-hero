@@ -64,16 +64,17 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, metalness: 0, side: THREE.DoubleSide });
   const u = {
     uSkin: { value: skinMap }, uHairMap: { value: hairMap }, uKit: { value: kit }, uSkinTint: { value: look.skin }, uHair: { value: look.hair }, uBoots: { value: look.boots },
-    uStubble: { value: look.stubble }, uBuzz: { value: look.buzz }, uMud: { value: 0 }, uWet: { value: 0 },
+    uStubble: { value: look.stubble }, uBuzz: { value: look.buzz }, uMud: { value: 0 }, uWet: { value: 0 }, uLong: { value: 0 }, uSleeve: { value: new THREE.Color() }, uLegs: { value: new THREE.Color() },
   };
   m.userData.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float region; varying float vReg; varying vec2 vU; varying vec3 vRest;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float region; varying float vReg; varying vec2 vU; varying vec3 vRest; uniform float uLong;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (uLong > .5 && region < .5 && (position.y < 1.0 && position.y > .07 && abs(position.x) < .33 || abs(position.x) > .19 && position.y > 1.16)) transformed += normal * .018;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvReg = region; vU = uv; vRest = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying float vReg; varying vec2 vU; varying vec3 vRest;
-      uniform sampler2D uSkin, uHairMap, uKit; uniform vec3 uSkinTint, uHair, uBoots; uniform float uStubble, uBuzz, uMud, uWet;
+      uniform sampler2D uSkin, uHairMap, uKit; uniform vec3 uSkinTint, uHair, uBoots; uniform float uStubble, uBuzz, uMud, uWet, uLong; uniform vec3 uSleeve, uLegs;
       float gRough; vec3 gBump;
       float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
       float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -89,6 +90,9 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           c = mix(c, uHair * .7 + .02, brow * .75 * (.6 + .6 * n3(vRest * vec3(500., 1400., 500.))));
           float line = 1.708 + vRest.z * (vRest.z > 0. ? .80 : 1.0) - smoothstep(.05, .075, ax) * .012;
           float scalp = smoothstep(-.010, .024, vRest.y - line + (n3(vRest * 260.) - .5) * .014) * step(ax, .083); c = mix(c, c * .35 + uHair * (.4 + .5 * n3(vRest * 700.)), scalp * uBuzz);
+          // Tracksuit bottoms and long sleeves, for managers, medics and umpires.
+          if (uLong > .5 && ax < .33 && vRest.y < 1.05 && vRest.y > .07) { c = uLegs * (.85 + .3 * n3(vRest * vec3(60., 9., 60.))); gRough = .9; }
+          else if (uLong > .5 && ax > .19 && dot(vec3(ax, vRest.yz) - vec3(.53, 1.13, .22), vec3(.498, -.498, .71)) < -.03) { c = uSleeve * (.85 + .3 * n3(vRest * 40.)); gRough = .9; }
         } else if (r == 1) { vec2 k; float a = floor(vU.x * .5 + .001) ; if (vU.x < 1.5) k = vec2(vU.x * .5, .5 + vU.y * .5); else if (vU.x < 3.5) k = vec2(.5 + (1. - (vU.x - 2.)) * .5, .5 + vU.y * .5); else k = vec2(.02 + clamp(vU.y, 0., 1.) * .46, .268 + clamp((vU.x - 4.) / .8, 0., 1.) * .206);
           c = texture2D(uKit, k).rgb; gRough = .72;
           c *= .97 + .06 * step(.5, fract(vRest.y * 260.));

@@ -151,3 +151,6 @@ Each pass is one look at the running game, one problem found, and one change che
 147. A button pressed just before the ball reached you was ignored. It is now kept until the catch, so first-time hand passes, kicks and shots work.
 148. After a hand pass, the passer now runs on for the return. A quick exchange happens about 40 per cent more often, and always when you pass while sprinting.
 149. The commentator spots a give and go. The four levels were measured again after the new runs, and are still well spaced.
+150. Each team has a manager on the far sideline. He follows the play and throws his arms up at a score.
+151. A medic runs out to a player who goes down hurt.
+152. Umpires had bare arms and legs under their white coats. They, the managers and the medics now wear long sleeves and trousers.
