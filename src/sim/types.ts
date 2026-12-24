@@ -5,10 +5,10 @@ export type Phase = 'throwin' | 'play' | 'dead' | 'set' | 'hawk' | 'break' | 'fu
 export type SetType = 'kickout' | 'free' | '45' | 'sideline' | 'penalty';
 
 /** What a player's body is doing. The renderer plays the matching movement; `m` is the moment of contact, `d` the full length in seconds. */
-export const ACT = { none: 0, hand: 1, kick: 2, shoot: 3, low: 4, place: 5, jump: 6, dive: 7, tackle: 8, shoulder: 9, pickup: 10, fall: 11, joy: 12, block: 13, fist: 14, woe: 15, punt: 16, strike: 17 } as const;
+export const ACT = { none: 0, hand: 1, kick: 2, shoot: 3, low: 4, place: 5, jump: 6, dive: 7, tackle: 8, shoulder: 9, pickup: 10, fall: 11, joy: 12, block: 13, fist: 14, woe: 15, punt: 16, strike: 17, /** Hurling: a free lifted off the ground with the hurley and struck as it drops. */ lift: 18 } as const;
 export const TIMING: Record<number, { m: number; d: number }> = {
   1: { m: .18, d: .42 }, 2: { m: .32, d: .78 }, 3: { m: .36, d: .95 }, 4: { m: .32, d: .85 }, 5: { m: 1.15, d: 1.95 }, 6: { m: .36, d: .86 }, 7: { m: .3, d: 1.25 }, 8: { m: .17, d: .5 }, 9: { m: .16, d: .5 },
-  10: { m: .2, d: .4 }, 11: { m: .3, d: 2.1 }, 12: { m: .5, d: 2.6 }, 13: { m: .2, d: .6 }, 14: { m: .2, d: .5 }, 15: { m: .5, d: 2.2 }, 16: { m: .85, d: 1.5 }, 17: { m: .3, d: .75 },
+  10: { m: .2, d: .4 }, 11: { m: .3, d: 2.1 }, 12: { m: .5, d: 2.6 }, 13: { m: .2, d: .6 }, 14: { m: .2, d: .5 }, 15: { m: .5, d: 2.2 }, 16: { m: .85, d: 1.5 }, 17: { m: .3, d: .75 }, 18: { m: 1.05, d: 1.55 },
 };
 
 export interface Attr { spd: number; acc: number; sta: number; str: number; jmp: number; hands: number; kick: number; sho: number; free: number; tac: number; awr: number; gk: number }

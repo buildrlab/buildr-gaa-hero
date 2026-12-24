@@ -52,7 +52,8 @@ export class Animator {
     if (i.act !== this.lastAct) { this.lastAct = i.act; this.seed = Math.random(); }
     if (T) { const fade = (a: number, b: number) => ss(0, a, t) * (1 - ss(T.d - b, T.d, t)); switch (i.act) {
       case ACT.kick: case ACT.shoot: case ACT.low: case ACT.punt: { clip = i.act === ACT.shoot ? 'kickB' : this.seed < .5 ? 'kick' : 'kickC'; const mk = M.clips[clip].mark! + STRIKE[clip]; ct = t < T.m ? mk - (T.m - t) * (i.act === ACT.punt ? 1 : 1.15) : mk + (t - T.m) * .95; w = fade(.13, .3); break; }
-      case ACT.place: clip = 'place'; ct = M.clips.place.mark! + STRIKE.place + (t - T.m); w = ss(.45, .85, t) * (1 - ss(T.d - .4, T.d, t)); break;
+      case ACT.lift: clip = 'swing'; ct = .9 + (t - T.m) * 1.1; w = ss(.55, .8, t) * (1 - ss(T.d - .25, T.d, t)) * .9; break;
+      case ACT.place: if (i.hurl) { clip = 'swing'; ct = .9 + (t - T.m) * 1.1; w = ss(.75, .95, t) * (1 - ss(T.d - .4, T.d, t)) * .9; break; } clip = 'place'; ct = M.clips.place.mark! + STRIKE.place + (t - T.m); w = ss(.45, .85, t) * (1 - ss(T.d - .4, T.d, t)); break;
       case ACT.jump: clip = sp > 2.5 ? 'runleap' : 'leap'; ct = M.clips[clip].mark! + (t - T.m) * .95; w = fade(.1, .2); break;
       case ACT.fall: clip = 'getup'; ct = Math.max(0, (t - .55) * 2.25); w = ss(.1, .4, t) * (1 - ss(T.d - .3, T.d, t)); break;
       case ACT.strike: clip = 'swing'; ct = .9 + (t - T.m) * 1.1; w = fade(.12, .25) * (i.hurl ? .9 : 0); break;
@@ -62,6 +63,8 @@ export class Animator {
     const axw = clamp((i.vx - this.pvx) / Math.max(dt, .004), -14, 14), azw = clamp((i.vz - this.pvz) / Math.max(dt, .004), -14, 14); this.pvx = i.vx; this.pvz = i.vz; const af = axw * cos + azw * sin, as = axw * sin - azw * cos, le = 1 - Math.exp(-dt * 7); this.lx += (af * .021 - this.lx) * le; this.lz += (as * .028 - this.lz) * le;
     let pitch = clamp(this.lx, -.2, .3) + sp * .006, roll = clamp(this.lz, -.3, .3), dy = 0; const bell = T ? Math.sin(clamp(t / T.d, 0, 1) * Math.PI) : 0;
     if (i.act === ACT.pickup) { const k = Math.sin(clamp(t / T.d, 0, 1) * Math.PI); dy = -.33 * k; this.bend(B.spine1, .5 * k); this.bend(B.spine2, .42 * k); this.bend(B.spine3, .3 * k); this.bend(B.thighL, -.75 * k); this.bend(B.thighR, -.35 * k); this.bend(B.calfL, 1.0 * k); this.bend(B.calfR, .75 * k); }
+    // over a dead ball in hurling: down to lift it, or down through the whole stroke for a sideline cut
+    if (i.hurl && (i.act === ACT.lift || i.act === ACT.place)) { const cut = i.act === ACT.place, k = cut ? ss(.3, .7, t) * (1 - ss(1.3, 1.7, t)) * .62 : ss(0, .28, t) * (1 - ss(.45, .78, t)) * .9; dy = -.27 * k; this.bend(B.spine1, .42 * k); this.bend(B.spine2, .34 * k); this.bend(B.spine3, .2 * k); this.bend(B.thighL, -.7 * k); this.bend(B.thighR, -.4 * k); this.bend(B.calfL, .95 * k); this.bend(B.calfR, .7 * k); }
     if (i.act === ACT.tackle) { dy = -.1 * bell; this.bend(B.spine2, .28 * bell); this.bend(B.thighR, -.35 * bell); this.bend(B.calfR, .4 * bell); }
     if (i.act === ACT.shoulder) { roll += .32 * bell; dy = -.06 * bell; } if (i.act === ACT.fall && t < .7) { pitch += .62 * ss(0, .24, t) * (1 - ss(.2, .48, t)); dy = -.55 * ss(0, .42, t) * (1 - ss(.45, .75, t)); }
     let diveRoll = 0; if (i.act === ACT.dive) { diveRoll = 1.36 * ss(0, .34, t) * (1 - ss(.72, .95, t)); dy = -.64 * ss(.04, .42, t) * (1 - ss(.72, .95, t)); }

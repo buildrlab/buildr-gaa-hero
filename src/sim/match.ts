@@ -15,7 +15,7 @@ export interface HawkCase { side: Side; by: number; two: boolean; y: number; z: 
 export interface GoChance { p: number; side: Side; t: number; x: number; z: number; mark: boolean }
 
 /** Actions that send the ball somewhere, and how far off square the body may be, in radians, when it goes. */
-const AIMED: Record<number, number> = { [ACT.hand]: .75, [ACT.fist]: .4, [ACT.kick]: .13, [ACT.shoot]: .13, [ACT.low]: .13, [ACT.place]: .13, [ACT.strike]: .13, [ACT.punt]: .13 };
+const AIMED: Record<number, number> = { [ACT.hand]: .75, [ACT.fist]: .4, [ACT.kick]: .13, [ACT.shoot]: .13, [ACT.low]: .13, [ACT.place]: .13, [ACT.strike]: .13, [ACT.punt]: .13, [ACT.lift]: .13 };
 
 /** How fast a goalkeeper goes sideways in a dive, in metres a second. */
 const DIVE = 5.8;
@@ -166,11 +166,11 @@ export class Match {
     const a = p.act; const g = p.arg;
     if (a === ACT.tackle) { if (g?.kind !== 'hook') this.tackleHit(p); return; } if (a === ACT.shoulder) return this.shoulderHit(p); if (a === ACT.pickup) return this.pickupHit(p); if (g?.kind === 'pull' || g?.kind === 'pullgoal') return this.pullHit(p);
     if (!g || a === ACT.dive || a === ACT.jump || a === ACT.fall || a === ACT.joy || a === ACT.woe || a === ACT.block) return;
-    const fromSet = this.phase === 'set' && this.set?.taker === p.id; if (this.owner !== p.id && !(fromSet && (a === ACT.place || (this.hurl && a === ACT.strike)))) return;
+    const fromSet = this.phase === 'set' && this.set?.taker === p.id; if (this.owner !== p.id && !(fromSet && (a === ACT.place || a === ACT.lift || (this.hurl && a === ACT.strike)))) return;
     const set = fromSet ? this.set! : null, b = this.ball, press = set ? 0 : this.pressure(p);
     if (set) { b.x = set.x; b.z = set.z; if (set.hands) { b.x = p.x + Math.cos(p.face) * .5; b.z = p.z + Math.sin(p.face) * .5; } }
     else { b.x = p.x + Math.cos(p.face) * .45; b.z = p.z + Math.sin(p.face) * .45; }
-    b.y = a === ACT.place ? .15 : a === ACT.hand || a === ACT.fist ? 1 : a === ACT.strike ? 1 : .32; b.rest = false; b.curl = 0;
+    b.y = a === ACT.place ? .15 : a === ACT.hand || a === ACT.fist ? 1 : a === ACT.strike ? 1 : a === ACT.lift ? .85 : .32; b.rest = false; b.curl = 0;
     if (!set && this.hurl && a === ACT.strike && this.hooked(p)) return;
     // a defender with arms out in front can block a kick
     if (!set && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike)) for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.stun > 0) continue; const dx = d.x - p.x, dz = d.z - p.z, D = Math.hypot(dx, dz), ang = Math.abs(angDiff(Math.atan2(dz, dx), Math.atan2(g.z - p.z, g.x - p.x))); if (D < 1.55 && ang < .5) { const ch = (d.act === ACT.block && d.t < .55 ? .3 : .04) * (.6 + .6 * d.at.tac) * (a === ACT.low ? .7 : 1) * this.skill[d.side].tackle * (this.drill ? 3.2 : 1); if (this.r.chance(ch)) { this.release(p, null); b.y = 1.1; const on = this.gd(p.side, p.x, p.z) < 32 && this.r.chance(.45) ? -3.6 : 1; /* some blocks only take the pace off it */ b.vx = -Math.cos(p.face) * 3 * on + this.r.normal(2.5); b.vz = -Math.sin(p.face) * 3 * on + this.r.normal(2.5) * (on < 0 ? 2 : 1); b.vy = 2 + this.r.next() * 3; this.lastTouch = d.id; d.noTouch = .35; p.noTouch = .5; if (g.kind === 'point' || g.kind === 'low') this.mark(p, p.x, p.z, 'blocked', false, g.kind === 'low'); this.shot = null; this.ev('block', d.side, d.id, 0, '', p.id); this.stats[d.side].tackles++; d.tackles++; return; } } }
@@ -212,13 +212,15 @@ export class Match {
   shoot(p: Pl, o: { pow?: number; mis?: number; aim?: number } = {}) {
     if (this.busy(p) && p.act !== ACT.place) return false; const s = this.dir[p.side], L = this.pitch, set = this.set && this.set.taker === p.id ? this.set : null, sx = set ? set.x : p.x, sz = set ? set.z : p.z, d = this.gd(p.side, sx, sz), sk = this.skill[p.side].err;
     const err = this.spread(p, d, !!set) * (o.mis ?? 1) * (this.isHuman(p.id) ? 1 : .35 + .65 * sk), foot = (hash(p.who.name) & 7) === 0 ? -1 : 1, curl = this.hurl ? 0 : foot * s * (.02 + .03 * (hash(p.who.name + 'c') % 10) / 10);
-    const act = set ? (set.hands ? ACT.punt : ACT.place) : this.hurl ? ACT.strike : ACT.shoot; const far = clamp((d - 20) / 30, 0, 1);
+    const act = set ? (set.hands ? ACT.punt : this.liftsIt(set) ? ACT.lift : ACT.place) : this.hurl ? ACT.strike : ACT.shoot; const far = clamp((d - 20) / 30, 0, 1);
     return this.start(p, act, { x: L.hl * s, y: lerp(5.6, 4.4, far), z: (o.aim ?? 0) * 3, loft: this.hurl ? .5 : lerp(.86, .7, far), err, curl, kind: 'point', pow: o.pow ?? 1 });
   }
+  /** In hurling a free, a 65 and a penalty are lifted and struck. A sideline ball is cut off the grass, and a puck-out goes from the hand. */
+  liftsIt(S: SetPiece) { return this.hurl && (S.type === 'free' || S.type === '45' || S.type === 'penalty'); }
   /** A shot for goal, low and hard. */
   shootLow(p: Pl, aim: number, pow = .8, mis = 1) {
     if (this.busy(p)) return false; const s = this.dir[p.side], set = this.set && this.set.taker === p.id ? this.set : null, d = this.gd(p.side, p.x, p.z), sk = this.isHuman(p.id) ? 1 : this.skill[p.side].err;
-    return this.start(p, set ? (this.hurl ? ACT.strike : ACT.place) : this.hurl ? ACT.strike : ACT.low, { x: this.pitch.hl * s, y: .35 + this.r.next() * 1.1, z: clamp(aim, -1, 1) * 2.75, err: this.spread(p, d, !!set) * .62 * mis * (.4 + .6 * sk), kind: 'low', pow: (this.hurl ? 31 : 20) + pow * (this.hurl ? 9 : 7) });
+    return this.start(p, set ? (this.hurl ? this.liftsIt(set) ? ACT.lift : ACT.strike : ACT.place) : this.hurl ? ACT.strike : ACT.low, { x: this.pitch.hl * s, y: .35 + this.r.next() * 1.1, z: clamp(aim, -1, 1) * 2.75, err: this.spread(p, d, !!set) * .62 * mis * (.4 + .6 * sk), kind: 'low', pow: (this.hurl ? 31 : 20) + pow * (this.hurl ? 9 : 7) });
   }
   fist(p: Pl) { const s = this.dir[p.side]; if (this.busy(p)) return false; return this.start(p, ACT.fist, { x: this.pitch.hl * s, y: 3.9, z: 0, loft: .75, err: .06, kind: 'point', pow: 1 }); }
   tackle(d: Pl) { if (this.busy(d) || d.cool > 0 || d.stun > 0) return false; d.cool = .75; d.timed = this.isHuman(d.id) ? this.exposed() : 0; return this.start(d, ACT.tackle); }
@@ -448,7 +450,7 @@ export class Match {
      this.ev('sub', s, p.id, 0, `${p.who.name} for ${off.name}`); return true;
   }
   maybeEnd() {
-    const inFlight = this.phase === 'play' && this.owner < 0 && this.shot && this.shot.t < 5, waiting = (this.phase === 'dead' && this.next && this.next !== 'throwin' && (this.next.type === 'free' || this.next.type === 'penalty' || this.next.type === '45') && (this.pt < 0 || !!this.go)) || (this.phase === 'set' && this.set && this.set.type !== 'kickout' && this.set.type !== 'sideline'), busyShot = this.owner >= 0 && [ACT.shoot, ACT.low, ACT.strike, ACT.punt, ACT.place, ACT.fist].includes(this.pl[this.owner].act as never) && !this.pl[this.owner].hit;
+    const inFlight = this.phase === 'play' && this.owner < 0 && this.shot && this.shot.t < 5, waiting = (this.phase === 'dead' && this.next && this.next !== 'throwin' && (this.next.type === 'free' || this.next.type === 'penalty' || this.next.type === '45') && (this.pt < 0 || !!this.go)) || (this.phase === 'set' && this.set && this.set.type !== 'kickout' && this.set.type !== 'sideline'), busyShot = this.owner >= 0 && [ACT.shoot, ACT.low, ACT.strike, ACT.punt, ACT.place, ACT.lift, ACT.fist].includes(this.pl[this.owner].act as never) && !this.pl[this.owner].hit;
     if (inFlight || waiting || busyShot || (this.phase === 'dead' && this.pt < 0)) return; this.ev('whistle', 0, -1, 2); this.shot = null; this.set = null; this.owner = -1; this.go = null; const [a, b] = this.score.map(total), lastHalf = this.half === 2 || this.half === 4;
     if (this.half === 4 && a === b && this.o.extraTime) return this.startPens();
     if (lastHalf && (a !== b || !this.o.extraTime || this.half === 4)) { this.phase = 'full'; this.pt = 0; this.ev('full', a >= b ? 0 : 1); for (const p of this.pl) if (a !== b) this.start(p, (p.side === 0) === a > b ? ACT.joy : ACT.woe); } else { this.phase = 'break'; this.pt = 0; this.ev('half', 0, -1, this.half); }

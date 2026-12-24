@@ -227,6 +227,9 @@ function setMoves(m: Match, dt: number) {
       const k = hash('pen' + p.id) % 20; go(p, S.x - m.dir[S.side] * (13.3 + (k % 5) * 1.2), (k - 9.5) * 1.9, m.top(p) * .8, .6); p.look = m.dir[S.side] > 0 ? 0 : Math.PI; } }
   if (!t.act) { go(t, hx, hz, m.dist(t, S) > 12 ? run : 5.2, .3); t.look = S.ready || m.dist(t, S) < 4 ? m.setHeading(S) : null; if (S.ready && m.owner !== t.id) t.look = Math.atan2(S.z - t.z, S.x - t.x); }
   else if (t.act === ACT.place) { const k = t.t; if (k > .28 && k < 1.12) { const D = Math.hypot(S.x - t.x, S.z - t.z); t.mx = (S.x - t.x) / (D || 1); t.mz = (S.z - t.z) / (D || 1); t.spd = D > .55 ? Math.min(5.4, (D - .42) / Math.max(.06, 1.1 - k)) : .6; } else t.spd = k < .3 ? 0 : 2; }
+  else if (t.act === ACT.lift) { // he steps up, bends, rolls it onto the hurley and throws it up, and it is falling when he meets it
+    const k = t.t, D = Math.hypot(S.x - t.x, S.z - t.z); t.mx = (S.x - t.x) / (D || 1); t.mz = (S.z - t.z) / (D || 1); t.spd = D > .62 && k < .9 ? 1.5 : 0;
+    if (!t.hit) { const u = Math.max(0, k - .42); Object.assign(m.ball, { x: S.x, z: S.z, y: Math.max(m.kind.r, m.kind.r + (4.38 * u - 4.9 * u * u)) }); } }
   else if (t.act === ACT.punt) { t.mx = Math.cos(m.setHeading(S)); t.mz = Math.sin(m.setHeading(S)); t.spd = 2.6; }
   if (S.to !== undefined && !t.act) { // a man is picked: walk round behind the ball until lined up with him, then take it
     const q = m.pl[S.to]; S.since = (S.since ?? 0) + dt; if (q.off > 0) { S.to = undefined; return; } S.aim = angDiff(Math.atan2(q.z - S.z, q.x - S.x), m.setHeading({ ...S, aim: 0 })); const [x, z] = m.setStance(S, t); if ((S.hands || Math.hypot(t.x - x, t.z - z) < .45) && Math.abs(angDiff(m.setHeading(S), t.face)) < .2 || S.since > 2.5) { S.to = undefined; setPass(m, S, t, q); } return; }
@@ -248,5 +251,5 @@ export function bestTarget(m: Match, S: SetPiece, t: Pl, dirX?: number, dirZ?: n
 export function setPass(m: Match, S: SetPiece, t: Pl, q: Pl) {
   const D = Math.hypot(q.x - S.x, q.z - S.z), sk = m.skill[t.side], T = (S.hands ? .85 : 1.15) + D / (m.hurl ? 24 : 17); const err = (.035 + .05 * (1 - t.at.kick)) * (.45 + .55 * sk.err), x = q.x + q.vx * T * .3, z = q.z + q.vz * T * .3;
   if (S.hands && D < 18) { m.start(t, ACT.hand, { x: q.x + q.vx * .8, y: 1.25, z: q.z + q.vz * .8, loft: .1 + D * .017, err: .04, to: q.id, kind: 'hand' }); return; }
-  m.start(t, S.hands ? ACT.punt : m.hurl && S.type !== 'sideline' ? ACT.strike : ACT.place, { x, y: 1.9, z, loft: clamp(.42 + D * .005, .4, .78), err, to: q.id, kind: 'pass', pow: 1 });
+  m.start(t, S.hands ? ACT.punt : m.liftsIt(S) ? ACT.lift : m.hurl && S.type !== 'sideline' ? ACT.strike : ACT.place, { x, y: 1.9, z, loft: clamp(.42 + D * .005, .4, .78), err, to: q.id, kind: 'pass', pow: 1 });
 }
