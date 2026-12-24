@@ -186,3 +186,7 @@ Each pass is one look at the running game, one problem found, and one change che
 182. The coloured cuff on many jerseys showed only as a few torn specks. It is now a full band.
 183. Goalkeepers slid sideways, still standing, while they were meant to be reading a shot, and some then dived past the ball. They now hold their ground, dive for where the ball will pass, and stop there. The number of goals is about the same as before.
 184. A dive began with a leap nearly a metre straight up. The goalkeeper now pushes off low and lands on his side.
+185. Hurling matches started with a football throw-up. The referee now throws the ball in along the ground between two midfielders from each side, as the rule book says, and they pull on it.
+186. Football throw-ins now follow the 2026 rule book too: one man from each side contests it, the other midfielder starts on the sideline, and everybody else waits behind the 45s.
+187. The television camera now closes in on the midfielders for the throw-in and pulls back as the ball comes in, in place of a wide view of empty grass.
+188. Before a throw-in the ball hung in the air by itself and the football midfielders jumped too early for it. The referee now holds it and throws it, and they go up to meet it.

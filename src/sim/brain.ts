@@ -25,7 +25,8 @@ const ATT_H: XZ[][] = [
 ];
 const MARKS = [0, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 
-export function throwInSpot(slot: number): XZ { const T: XZ[] = [[-70, 0], [-50, 17], [-52, 0], [-50, -17], [-28, 26], [-30, 0], [-28, -26], [-1.1, 1], [-14, -9], [17, 27], [15, 3], [17, -27], [44, 17], [48, 0], [44, -17]]; return T[slot]; }
+/** Where a man stands for the throw-in. Everyone but the midfielders waits behind a 45. In hurling both midfielders line up, one behind the other; in football the second one starts on the sideline. */
+export function throwInSpot(slot: number, hurl: boolean): XZ { const T: XZ[] = [[-70, 0], [-50, 17], [-52, 0], [-50, -17], [-28, 26], [-30, 0], [-28, -26], [-1.1, hurl ? .5 : 1], hurl ? [-1.15, -1.1] : [-1, 43], [28.5, 26], [29, 0], [28.5, -26], [44, 17], [48, 0], [44, -17]]; return T[slot]; }
 
 export function shape(m: Match, slot: number, bu: number, bz: number): XZ {
   const A = (m.hurl ? ATT_H : ATT)[slot], k = clamp((bu + 50) / 50, 0, 1), q = clamp(bu / 38, 0, 1); const a = bu < 0 ? lerp(A[0][0], A[1][0], k) : lerp(A[1][0], A[2][0], q), z = bu < 0 ? lerp(A[0][1], A[1][1], k) : lerp(A[1][1], A[2][1], q); return [a, clamp(z + bz * (slot === 0 ? .1 : .17), -41, 41)];
@@ -61,7 +62,7 @@ function pensThink(m: Match, dt: number) {
 export function think(m: Match, dt: number) {
   if (m.pens) return pensThink(m, dt); if (m.drill && !m.drill.full && m.phase !== 'set' && m.phase !== 'dead') return m.drill.think(dt); if (m.drill && m.phase === 'set' && !m.drill.full) { m.drill.think(dt); return setMoves(m, dt); }
   if (m.phase === 'dead') return deadTime(m); if (m.phase === 'hawk') { for (const p of m.pl) { p.mx = p.mz = 0; p.spd = 0; p.look = Math.atan2(m.ball.z - p.z, m.ball.x - p.x); } return; }
-  if (m.phase === 'throwin' && m.pt < 1.75) { for (const p of m.pl) { p.mx = p.mz = 0; p.look = Math.atan2(-p.z, -p.x); p.spd = 0; if (p.slot === 7) { const s = m.dir[p.side]; go(p, -s * .75, s * .25, 3, .15); if (m.pt > 1.62 && !p.act && m.r.chance(.3)) m.jump(p); } } return; }
+  if (m.phase === 'throwin' && m.pt < 1.75) { for (const p of m.pl) { p.mx = p.mz = 0; p.look = Math.atan2(-p.z, -p.x); p.spd = 0; if (m.hurl) { if (p.slot === 7 || p.slot === 8) p.look = Math.PI / 2; /* facing the referee */ continue; } if (p.slot === 7) { const s = m.dir[p.side]; go(p, -s * .75, s * .25, 3, .15); } } return; }
   const sideBall: Side = m.phase === 'set' ? m.set!.side : m.owner >= 0 ? m.pl[m.owner].side : m.intended >= 0 ? m.pl[m.intended].side : m.poss;
   for (const s of [0, 1] as Side[]) if (s === sideBall) attack(m, s, dt); else defend(m, s, dt);
   if (m.owner < 0 && m.phase === 'play') chase(m);

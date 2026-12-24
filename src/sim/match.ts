@@ -63,9 +63,10 @@ export class Match {
   top(p: Pl) { const s = (6.9 + 2.1 * p.at.spd) * (p.hurt ? .65 : 1); return s * this.skill[p.side].speed * (.84 + .16 * Math.min(1, p.stam * 1.7)); }
 
   // ---------- getting set up
+  /** When the ball was last thrown in. */ private thrown = -999;
   toThrowIn() {
-    this.phase = 'throwin'; this.pt = 0; this.owner = -1; this.set = null; this.next = null; this.shot = null; this.go = null; this.live = false; Object.assign(this.ball, newBall(), { y: 1.2 });
-    for (const p of this.pl) { const [u, z] = brain.throwInSpot(p.slot); p.x = u * this.dir[p.side]; p.z = z * this.dir[p.side]; p.vx = p.vz = 0; p.face = this.dir[p.side] > 0 ? 0 : Math.PI; p.act = 0; p.arg = null; p.run = null; p.lagX = p.x; p.lagZ = p.z; p.y = 0; p.carry = 0; p.hold = 0; }
+    this.phase = 'throwin'; this.pt = 0; this.owner = -1; this.set = null; this.next = null; this.shot = null; this.go = null; this.live = false; Object.assign(this.ball, newBall(), this.hurl ? { y: .7, z: 3.4 } : { y: 1.25, z: 1.7 });
+    for (const p of this.pl) { const [u, z] = brain.throwInSpot(p.slot, this.hurl); p.x = u * this.dir[p.side]; p.z = this.hurl && (p.slot === 7 || p.slot === 8) ? z : z * this.dir[p.side]; p.vx = p.vz = 0; p.face = this.dir[p.side] > 0 ? 0 : Math.PI; p.act = 0; p.arg = null; p.run = null; p.lagX = p.x; p.lagZ = p.z; p.y = 0; p.carry = 0; p.hold = 0; }
   }
   /** A career man on the bench gets his chance at half-time, for whoever is doing least in his line. */
   private heroOn() { const H = this.o.hero; if (!H || this.half !== 2) return; const on = this.bench[H.side].find(i => this.panels[H.side][i].name === H.name); if (on === undefined) return; const slot = H.slot, at = this.pl.filter(p => p.side === H.side && p.off <= 0 && (slot === 0 ? p.slot === 0 : lineOf(p.slot) === lineOf(slot))).sort((a, b) => a.who.ovr + a.stam * 10 - b.who.ovr - b.stam * 10)[0]; if (at) this.sub(H.side, at.slot, on); }
@@ -86,7 +87,7 @@ export class Match {
     if (this.owner >= 0) { const s = this.pl[this.owner].side; if (s !== this.poss) { this.poss = s; this.possT = 0; } }
     if (this.live && this.tick % 30 === 0) for (const p of this.pl) if (p.off <= 0) this.sheet(p).min += .5 * (this.extra ? 10 : 35) / this.halfSecs;
     if (this.phase === 'play') { this.possT += dt; if (this.owner >= 0) this.stats[this.poss].poss += dt; }
-    if (this.phase === 'throwin') { if (this.pt > 1.6 && this.ball.vy === 0) { this.ball.vy = 8.6; this.ball.rest = false; this.ev('throwin', 0); } if (this.pt > 1.7) { this.phase = 'play'; this.flight = 0; this.flightKick = false; this.intended = -1; this.lastTouch = -1; this.lastKick = -1; } }
+    if (this.phase === 'throwin') { if (this.pt > 1.6 && this.ball.vy === 0) { if (this.hurl) { this.ball.vy = -1; this.ball.vz = -7; } else { this.ball.vy = 7.2; this.ball.vz = -1.4; } this.ball.rest = false; this.thrown = this.tick; this.ev('throwin', 0); } if (this.pt > 1.7) { this.phase = 'play'; this.flight = 0; this.flightKick = false; this.intended = -1; this.lastTouch = -1; this.lastKick = -1; } }
     if (this.adv && this.phase === 'play') { const a = this.adv; a.t -= dt; if (this.owner >= 0 && this.pl[this.owner].side !== a.side) { this.adv = null; this.ev('advback', a.side); this.awardFree(a.side, a.x, a.z, 'Advantage'); } else if (a.t <= 0) this.adv = null; }
     if (this.phase === 'dead') this.deadStep();
     if (this.phase === 'hawk') { if (this.pt > 7.2) this.hawkResult(); }
@@ -260,7 +261,7 @@ export class Match {
   /** Hurling: pull first time on a loose ball on the ground instead of lifting it. A person holds the strike or the goal button on the way in. */
   pull(p: Pl): boolean {
     const i = this.isHuman(p.id) ? this.inputs[p.side] : null, d = this.gd(p.side, p.x, p.z), s = this.dir[p.side], near = this.pl.some(q => q.side !== p.side && q.off <= 0 && this.dist(q, p) < 1.9); let goal = false;
-    if (i) { if (!i.kick && !i.low) return false; goal = i.low && d < 38; } else { if (this.drill || !near || !this.r.chance(d < 18 ? .45 : .16)) return false; goal = d < 18; }
+    if (i) { if (!i.kick && !i.low) return false; goal = i.low && d < 38; } else { if (this.drill || !near || !this.r.chance(d < 18 ? .45 : this.lastTouch < 0 && this.tick - this.thrown < 240 ? .7 : .16)) return false; goal = d < 18; }
     let x = p.x + s * 24, z = p.z * .85; if (goal) { x = s * this.pitch.hl; z = clamp(i && Math.abs(i.z) > .2 ? i.z : this.r.range(-1, 1), -1, 1) * 2.4; } else if (i && Math.hypot(i.x, i.z) > .2) { const n = Math.hypot(i.x, i.z); x = p.x + i.x / n * 24; z = p.z + i.z / n * 24; }
     return this.start(p, ACT.strike, { x, y: .1, z, kind: goal ? 'pullgoal' : 'pull' });
   }
