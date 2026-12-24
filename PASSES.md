@@ -292,3 +292,4 @@ Each pass is one look at the running game, one problem found, and one change che
 288. At the moment you won the ball, the computer could very occasionally play it for you. It is yours from the first instant now.
 289. Compromise rules was much harder for a newcomer than football. On medium, a scripted beginner with the two-button controls won 3 of 16 matches, against 12 of 16 in football. A good hit in the wrap-around tackle can now knock the ball loose, and the same beginner wins 7 of 16 on medium and 15 of 16 on easy.
 290. Compromise rules can be played as a series of two tests, at two grounds, decided on the points of both for the Cormac McAnallen Cup. You can stop after the first and play the second another day. A side that is behind over the two chases the game, and the cup is lifted by whoever wins the series.
+291. Players dropped onto straight legs after a jump and stopped dead. They now dip before they spring, land on bent knees and run on.
