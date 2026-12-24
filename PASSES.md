@@ -203,3 +203,9 @@ Each pass is one look at the running game, one problem found, and one change che
 199. The substitutes in the dugouts were drawn from the crowd, long hair, dark jumpers and all. They now look like a panel, in the county's colours.
 200. On a puck-out the sliotar lay on the grass and jumped up to the hurley as it was struck. The goalkeeper now stands with it in his hand, throws it up and strikes it.
 201. A beaten goalkeeper sometimes dived after the ball was already in the net. He now stays on his feet when it has gone past him.
+202. A newcomer had six buttons to learn before a match made sense. There are now simple controls with two: one passes or switches player, one shoots or tackles, and he sprints by himself. The full controls are one press away. A scripted newcomer scored after 37 seconds on easy, and still won none of 16 on advanced.
+203. Nothing on the pitch told a first-time player what to do. One short line now says it, such as "In range! Press L to shoot", and stops once it has been seen three times.
+204. On a phone, simple controls show two large buttons, named for what they do at that moment: Pass or Switch, Shoot or Tackle.
+205. The ring that shows where a pass will go only appeared while a button was held. With simple controls it shows all the time.
+206. Changing the controls in the middle of a match did nothing until the next one. It now works at once, online too.
+207. In a career, a man on the bench had to play the whole team until half-time. The first half now goes by quickly and he comes on for the second.

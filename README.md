@@ -26,6 +26,10 @@ Gaelic football and hurling in your browser. Pick any county or any of about 1,6
 
 ## Controls
 
+Simple controls use two buttons. **Space** or **J** passes, or switches player without the ball. **L** or **Enter** shoots, or tackles without the ball. The player sprints by himself. On a gamepad they are A and B, and on a phone two round buttons.
+
+The full controls can be switched on in Settings or before a match:
+
 | | Keyboard | Gamepad |
 |---|---|---|
 | Run | W A S D or arrows | Left stick |

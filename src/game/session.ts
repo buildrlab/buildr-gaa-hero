@@ -56,6 +56,11 @@ export class Session {
     if (this.wantReplay && this.t > this.wantReplay.at) { const w = this.wantReplay; this.wantReplay = null; if (this.replays && !this.paused && this.s.mode !== 'host' && this.s.mode !== 'guest') this.startReplay(w.from, w.kind); }
     this.crowd(dt);
   }
+  /** The first half goes by quickly, with both sides thinking for themselves, while a career man watches from the bench. Call until it returns true. */
+  watchHalf(ms = 14) {
+    const M = this.match!, was = M.o.human, t = performance.now(); this.intro = 0; this.world.override = null; M.o.human = [false, false]; while (M.half === 1 && M.phase !== 'break' && performance.now() - t < ms) M.step(); M.o.human = was;
+    capture(M, this.b, true); copyFrame(this.b, this.a); copyFrame(this.b, this.f); this.statsF = this.b; this.seen = M.evN; this.acc = 0; return M.phase === 'break';
+  }
   private friendIn() { return this.t - this.friendAt < 1.2 ? this.friend : noInput(); }
   /** Listening to the host: play their frames a fraction late so the motion stays smooth. */
   private guest(dt: number, holding: boolean) {

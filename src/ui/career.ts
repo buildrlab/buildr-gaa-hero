@@ -7,7 +7,7 @@ import { SKILLS, afterDay, costOf, heroAt, heroMan, improve, levelOf, nameProble
 import { fixtureName, knockout, myFixture, myTable, newSeason, nextYear, points, standing, tallyText, topKey, type Fixture, type Season, type Tally } from '../game/season';
 import type { Setup } from '../game/session';
 import { available, bestPick, mark } from '../game/squad';
-import type { Level, Sheet } from '../sim/types';
+import { scoreline, type Level, type Sheet } from '../sim/types';
 import { kitPicture } from '../render/kit';
 import type { App } from './app';
 import { el, esc } from './hud';
@@ -44,6 +44,12 @@ export class CareerUI extends SeasonUI {
     const s = this.s!, h = this.h, k = heroAt(s.men, h); s.men[k].who = personOf(h); const pick = bestPick(s.men, this.folk()); if (available(s.men[k])) { const at = pick.indexOf(k), club = h.stage === 'club'; if (club && at !== h.slot) { const was = pick[h.slot]; if (at >= 0) pick[at] = was; else if (pick.length > 25) pick[25] = was; else pick.push(was); pick[h.slot] = k; } else if (at < 0) { if (pick.length > 25) pick[25] = k; else pick.push(k); } } s.pick = pick; return pick;
   }
   protected setupFor(f: Fixture): Setup { const o = super.setupFor(f), s = this.s!, k = heroAt(s.men, this.h); if (s.pick.includes(k)) o.hero = { side: o.mySide, name: this.h.name, slot: this.h.slot }; return o; }
+  /** From the bench: the first half goes by with only the score to look at. */
+  protected play(f: Fixture) {
+    const s = this.s!; super.play(f); if (s.pick.indexOf(heroAt(s.men, this.h)) < 15) return; const a = this.app, q = a.s!, H = team(f.a), A = team(f.b);
+    const e = el(`<div class="panel"><h2>On the bench</h2><p class="status" style="text-align:left">You watch the first half from the sideline. Be ready.</p><div class="final"><div><h3>${esc(H.name)}</h3><div class="n" data-n="0">0-00</div></div><span class="cond" data-n="t">0 min</span><div><h3>${esc(A.name)}</h3><div class="n" data-n="1">0-00</div></div></div></div>`); a.show(e);
+    const go = () => { if (a.s !== q || a.screen !== e) return; const done = q.watchHalf(), m = q.b.m; for (const k of [0, 1]) e.querySelector(`[data-n="${k}"]`)!.textContent = scoreline(m.score[k]); e.querySelector('[data-n=t]')!.textContent = `${Math.min(35, Math.floor(m.min))} min`; if (done) a.close(); else setTimeout(go, 30); }; setTimeout(go, 400);
+  }
   protected settle(f: Fixture, score: [Tally, Tally], pens: string, sheets: [Sheet[], Sheet[]]) {
     const s = this.s!, h = this.h, k = heroAt(s.men, h), home = f.a === s.me, S = sheets[home ? 0 : 1], at = s.pick.indexOf(k), margin = (points(score[0]) - points(score[1])) * (home ? 1 : -1), marks = S.map(x => mark(x, margin)), seed = s.seed + s.past.length * 13; s.train = 'rest';
     super.settle(f, score, pens, sheets); afterDay(h, at >= 0 ? S[at] : undefined, margin, at >= 0 && marks[at] >= Math.max(...marks), seed); s.men[k].who = personOf(h); this.keep();
@@ -52,7 +58,7 @@ export class CareerUI extends SeasonUI {
   // ---------- the week ahead
   hub() {
     const s = this.s!, a = this.app, h = this.h, f = myFixture(s); if (!f) return this.yearEnd(); const pick = this.sheetNow(); this.keep(); const k = heroAt(s.men, h), m = s.men[k], at = pick.indexOf(k), fit = available(m), home = f.a === s.me, me = team(s.me), them = team(home ? f.b : f.a), G = ground(f.ground), T = myTable(s), hurl = s.code === 'hurling', tot = totals(h, m);
-    const role = !fit ? (m.ban > 0 ? `You are suspended for ${m.ban} match${m.ban > 1 ? 'es' : ''}.` : `You are out injured: ${m.what.toLowerCase()}, ${m.out} week${m.out > 1 ? 's' : ''}.`) : at < 15 ? `You start at ${POSITIONS[at].toLowerCase()}.` : 'You start on the bench, and come on at half-time. Until then you play the whole team.';
+    const role = !fit ? (m.ban > 0 ? `You are suspended for ${m.ban} match${m.ban > 1 ? 'es' : ''}.` : `You are out injured: ${m.what.toLowerCase()}, ${m.out} week${m.out > 1 ? 's' : ''}.`) : at < 15 ? `You start at ${POSITIONS[at].toLowerCase()}.` : 'You start on the bench. The first half goes by quickly, and you come on for the second.';
     const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back">Menu</button><h2>${esc(h.name)}</h2>${fit ? '<button class="btn go" data-a="play" data-first>Play</button>' : '<button class="btn go" data-a="sim" data-first>On to the next match</button>'}</header>
       <div class="next" style="--a:${me.kit.a};--b:${them.kit.a}"><div class="kits"></div><div><div class="who">${esc(fixtureName(s, f))}, ${s.year}</div><h3>${home ? me.name : them.name} v ${home ? them.name : me.name}</h3><p>${esc(G.name)}, ${esc(G.town)}. ${knockout(f) ? 'Extra time and penalties if level.' : 'A draw is worth a point.'} ${them.name} are rated ${rating(them, s.code)}, ${me.name} ${rating(me, s.code)}.</p><p><b>${role}</b></p>${fit ? `<p>The manager wants: ${esc(taskNow(h).text)}</p>` : ''}</div></div>
       <div class="desk"><section><h3>Skills <small>${h.xp} point${h.xp === 1 ? '' : 's'} to spend</small></h3><div class="skills">${SKILLS.map(q => { const v = levelOf(h, q), c = costOf(v); return `<div title="${esc(q.note(hurl))}"><span>${skillName(q, s.code)}</span><i><u style="width:${v}%"></u></i><em>${v}</em><button class="btn small" data-up="${q.id}" ${!c || c > h.xp ? 'disabled' : ''} aria-label="Improve ${skillName(q, s.code)} for ${c} points">${c ? `+1 <small>for ${c}</small>` : 'Top'}</button></div>`; }).join('')}</div></section>
