@@ -17,7 +17,7 @@ const ST = NB * 4 + 3;
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x), mix = (a: number, b: number, t: number) => a + (b - a) * t, ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export class Motion {
-  clips: Record<string, Clip>; data: Float32Array;
+  clips: Record<string, Clip>; data: Float32Array; /** How far the ground goes by under a planted foot in one full cycle of a loop, in metres. Measured once by the first player. */ stride: Record<string, number> = {};
   constructor(head: Record<string, Clip>, buf: ArrayBuffer) {
     this.clips = head; const total = Object.values(head).reduce((a, c) => a + c.n, 0); this.data = new Float32Array(total * ST); let o = 0;
     for (const c of Object.values(head)) { const q = new Int16Array(buf, c.off, c.n * ST); void q; const base = o; for (let f = 0; f < c.n; f++) { for (let i = 0; i < NB * 4; i++) this.data[o + i] = q[f * NB * 4 + i] / 32767; for (let i = 0; i < 3; i++) this.data[o + NB * 4 + i] = q[c.n * NB * 4 + f * 3 + i] / 4000; o += ST; } c.off = base; }
@@ -39,10 +39,25 @@ export interface PoseIn { x: number; z: number; y: number; vx: number; vz: numbe
 /** Seconds after a clip's mark at which the boot, swinging through, actually meets a ball in front of the player. */
 const STRIKE: Record<string, number> = { kick: .05, kickC: .06, kickB: .085, place: .07 };
 
+const GAITS = ['walk', 'jog', 'run', 'sprint'];
+/** Full cycles (two steps) a second at a given speed: about 115 steps a minute at a walk, 165 at a jog, 180 to 190 at a run and 250 flat out. */
+const CADENCE = [[0, .55], [.6, .68], [1.4, .95], [2.5, 1.32], [3.5, 1.4], [5.5, 1.56], [7, 1.78], [9, 2.08], [11, 2.3]];
+const cadence = (v: number) => { let j = 1; while (j < CADENCE.length - 1 && v > CADENCE[j][0]) j++; const [a, b] = CADENCE[j - 1], [c, d] = CADENCE[j]; return mix(b, d, clamp((v - a) / (c - a), 0, 1)); };
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
 /** One player's body in motion. */
 export class Animator {
   q = new Float32Array(ST); act = new Float32Array(ST); g = new Float32Array(NB * 4); p = new Float32Array(NB * 3); phase = Math.random(); idle = Math.random() * 8; aw = 0; lastAct = 0; clip = ''; clipT = 0; lx = 0; lz = 0; pvx = 0; pvz = 0; hold = 0; headY = 0; headP = 0; root = [0, 0, 0]; yaw = 0; tilt = [0, 0]; grab = 0; reach = 0; rTgt = [0, 0, 0]; seed = Math.random(); sp = 0; hurley = new Float32Array(16); ballAt = [0, 0, 0]; loc = [0, 0];
   constructor(public M: Motion, public J: Float32Array, public par: number[], public sk: DirectSkeleton) {}
+
+  /** The legs on the move. `still`: 1 while he stands and steps only to turn. `hip`: how far the hips are turned from the chest, towards the way he runs. `dirn`: 1 running forwards, -1 backwards. `off`: how far each foot is held from where the clip has it, so that it stays where it landed. */
+  private gait = { still: 1, hip: 0, back: false, dirn: 1, rho: 0, sag: 0, feet: [0, 1].map(() => ({ on: false, x: 0, z: 0, ox: 0, oz: 0 })) };
+  private measure() {
+    const M = this.M, N = 48, keep = this.q.slice(); for (const n of GAITS) { const c = M.clips[n], at: number[][] = []; for (let j = 0; j < N; j++) { M.sample(n, j / N, this.q); norm(this.q); this.root[0] = this.root[1] = this.root[2] = 0; this.setPelvis(this.q, 0, 0, 0, 0); this.fk(0); at.push([0, 1].flatMap(k => { const T = (k ? B.toeR : B.toeL) * 3; return [this.p[T + 2], this.low(k)]; })); }
+      let go = 0, m = 0; for (let j = 0; j < N; j++) for (const k of [0, 1]) { const a = at[j], b = at[(j + 1) % N]; if (a[k * 2 + 1] < .02 && b[k * 2 + 1] < .02) { go += a[k * 2] - b[k * 2]; m++; } } M.stride[n] = m ? go / m * N : c.speed * c.dur; } this.q.set(keep);
+  }
+  /** Height of the lowest part of a sole: the heel or the ball of the foot. k 0 = left. */
+  private low(k: number) { const f = k ? B.footR : B.footL, t = k ? B.toeR : B.toeL; rotG(this.g, f * 4, 0, -.075, -.05, V.a); return Math.min(this.p[f * 3 + 1] + V.a[1], this.p[t * 3 + 1] - .03); }
 
   /** How tightly each hand is closed, right then left. The fingers are one bone, so a fist is made by drawing them in as well as bending them. */ fist = [0, 0];
   st = new Stance(); private foot = [0, 0, 0, 0];
@@ -53,12 +68,15 @@ export class Animator {
     const ease = 1 - Math.exp(-dt * 12), fv = i.vx * cos + i.vz * sin, sv = i.vx * sin - i.vz * cos; // sv: to the player's left
     this.loc[0] += (fv - this.loc[0]) * ease; this.loc[1] += (sv - this.loc[1]) * ease; const f = this.loc[0], s = this.loc[1], sp = Math.hypot(f, s); this.sp = sp;
     // ----- legs: blend loops by speed and direction, all in step with each other
-    this.idle += dt; const A = Math.abs(f) + Math.abs(s) || 1, wF = Math.max(0, f) / A, wB = Math.max(0, -f) / A, wS = Math.abs(s) / A; const move = ss(.15, .9, sp); let rate = 0; let first = true; const add = (n: string, w: number, ph: number) => { if (w < .004) return; M.sample(n, ph, q, w, first); first = false; const c = M.clips[n]; if (c.loop === 1) rate += w / c.dur * clamp(sp / Math.max(.6, c.speed), .35, 1.5); };
-    const ph = this.phase; if (move < 1) { const g = Math.max(i.guard ? .8 : 0, this.st.alert * .9), tired = i.stam < .35 && sp < 1 ? 1 - i.stam / .35 : 0, e = (1 - move); add('tired', e * tired, this.idle); add('ready', e * (1 - tired) * (.45 + g * .4), this.idle); add('idle', e * (1 - tired) * (.55 - g * .4), this.idle + 3); }
-    if (move > 0) { const w1 = ss(1.6, 3.2, sp), w2 = ss(3.4, 5.6, sp), F = move * wF; add('walk', F * (1 - w1), ph); add('jog', F * w1 * (1 - w2) * .45, ph); add('run', F * w1 * (1 - w2) * .55, ph); add('sprint', F * w2, ph); add('back', move * wB, ph); add(s > 0 ? 'left' : 'right', move * wS, ph); }
-    norm(q); for (let j = 0; j < 3; j++) q[NB * 4 + j] = j === 1 ? q[NB * 4 + 1] : 0; this.phase = (ph + clamp(rate / Math.max(move, .2), 0, 2.45) * dt) % 1;
-    // longer strides at full tilt
-    if (sp > 6) { const k = (sp - 6) * .06; this.amp(B.thighL, k); this.amp(B.thighR, k); this.amp(B.uarmL, k); this.amp(B.uarmR, k); }
+    this.idle += dt; const move = ss(.1, .5, sp); let long = 0, first = true; const add = (n: string, w: number, ph: number) => { if (w < .004) return; M.sample(n, ph, q, w, first); first = false; const c = M.clips[n]; if (c.loop === 1) long += w * M.stride[n]; };
+    if (!M.stride.walk) this.measure(); const G = this.gait, ph = this.phase;
+    // which way the legs go: hips turned towards the run, and the same stride played backwards when he is backing off
+    { const to = sp > .25 ? Math.atan2(-s, f) : 0, a = Math.abs(to); if (a > 1.95) G.back = true; else if (a < 1.6) G.back = false; const line = G.back ? wrap(to + Math.PI) : to, want = clamp(line, -1.15, 1.15) * (.62 + .3 * ss(1, 4, sp)) * move, r = dt * 7.5; G.hip += clamp((want - G.hip) * (1 - Math.exp(-dt * 11)), -r, r); G.rho += clamp(wrap(line - G.hip - G.rho), -dt * 8, dt * 8); { const on = G.still > .5 ? sp < .4 : sp < .22; G.still = clamp(G.still + (on ? dt : -dt) * 9, 0, 1); } G.dirn += clamp((G.back ? -1 : 1) - G.dirn, -dt * 6, dt * 6); }
+    if (move < 1) { const g = Math.max(i.guard ? .8 : 0, this.st.alert * .9), tired = i.stam < .35 && sp < 1 ? 1 - i.stam / .35 : 0, e = (1 - move); add('tired', e * tired, this.idle); add('ready', e * (1 - tired) * (.45 + g * .4), this.idle); add('idle', e * (1 - tired) * (.55 - g * .4), this.idle + 3); }
+    if (move > 0) { const w1 = ss(1.6, 3.2, sp), w2 = ss(3.4, 5.6, sp), F = move; add('walk', F * (1 - w1), ph); add('jog', F * w1 * (1 - w2) * .45, ph); add('run', F * w1 * (1 - w2) * .55, ph); add('sprint', F * w2, ph); }
+    norm(q); for (let j = 0; j < 3; j++) q[NB * 4 + j] = j === 1 ? q[NB * 4 + 1] : 0; const beat = cadence(sp) * (1 + .22 * Math.abs(Math.sin(G.rho)) + (G.back ? .12 : 0)); this.phase = (ph + beat * G.dirn * dt + 1) % 1;
+    const reach = clamp(sp / (beat * Math.max(.5, long / Math.max(move, .05))), .25, 1.75);
+    if (sp > 6) { const k = (sp - 6) * .06; this.amp(B.uarmL, k); this.amp(B.uarmR, k); }
     // ----- one-off actions from the mocap library
     let clip = '', ct = 0, w = 0, upper = false; const t = i.t, T = TIMING[i.act];
     if (i.act !== this.lastAct) { this.lastAct = i.act; this.seed = Math.random(); }
@@ -99,13 +117,18 @@ export class Animator {
     if (st.near > .01) { const x = st.push[0], z = st.push[1], d = Math.hypot(x, z) || 1, k = .17 * st.near * st.free; pitch += k * .7 * (x * cos + z * sin) / d; roll += k * (x * sin - z * cos) / d; }
     // solo: the right foot swings up to meet the ball
     if (i.carry === 1 && !i.hurl) { const k = Math.sin(clamp(i.ct / .62, 0, 1) * Math.PI) ** 2; this.bend(B.thighR, -.72 * k); this.bend(B.calfR, .1 * k); this.bend(B.spine1, .12 * k); }
+    // the hips face the run and the back twists the chest round to where he is looking
+    if (Math.abs(G.hip) > .005) { this.spin(B.spine1, G.hip * .3); this.spin(B.spine2, G.hip * .35); this.spin(B.spine3, G.hip * .35); }
     // ----- world transform of every bone
-    const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x + inX; this.root[1] = i.y + dy; this.root[2] = i.z + inZ; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir); this.fk(0); if (st.free > .02) this.plant(i, 1 - move, dt); if (cut > 0) this.dig(i);
+    const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x + inX; this.root[1] = i.y + dy; this.root[2] = i.z + inZ; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir, G.hip); this.fk(0); const down = i.act === ACT.dive || i.act === ACT.fall; if (!down) { const up = -Math.min(this.low(0), this.low(1)); if (up > 0) for (let b = 0; b < NB; b++) this.p[b * 3 + 1] += up; } /* boots on the grass, not in it */ this.step(i.face, down ? 0 : (1 - G.still) * (1 - w), reach, dt); if (st.free > .02) this.plant(i, G.still, dt); if (cut > 0) this.dig(i);
     if (i.act === ACT.dive || i.act === ACT.fall) { let lo = 9; for (const k of [B.pelvis, B.spine3, B.head]) lo = Math.min(lo, this.p[k * 3 + 1]); for (const k of [B.calfL, B.calfR, B.footL, B.footR]) lo = Math.min(lo, this.p[k * 3 + 1] + .08); const dv = i.act === ACT.dive && t < .75, H = dv ? .17 + .16 * Math.sin(Math.PI * clamp(t / .4, 0, 1)) : .17, up = (H - lo) * (lo < .17 ? 1 : dv ? ss(0, .1, t) : ss(.32, .46, t)); for (let k = 0; k < NB; k++) this.p[k * 3 + 1] += up; } // lies on the ground, never through it or over it
     // ----- eyes follow the ball
     if (moved || Math.abs(this.chin) > .02) { const k = 1 - Math.exp(-dt * 6); this.headY += ((i.act === ACT.joy ? Math.sin(i.t * 1.7) * .35 : 0) - this.headY) * k; this.headP += (this.chin - this.headP) * k; } else if (i.look && i.act !== ACT.fall && i.act !== ACT.dive) { const hx = this.p[15], hy = this.p[16], hz = this.p[17]; const dx = i.look.x - hx, dy2 = i.look.y - hy, dz = i.look.z - hz; let y = Math.atan2(dx, dz) - yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); const pt = Math.atan2(dy2, Math.hypot(dx, dz)); const k = 1 - Math.exp(-dt * 7), lim = Math.abs(y) > 2 ? 0 : 1; this.headY += (clamp(y, -1.15, 1.15) * lim - this.headY) * k; this.headP += (clamp(pt, -.5, .8) - this.headP) * k; } else { this.headY *= .9; this.headP *= .9; }
     if (Math.abs(this.headY) + Math.abs(this.headP) > .01) { this.turn(B.neck, this.headY * .4, -this.headP * .4, yaw); this.turn(B.head, this.headY * .45, -this.headP * .45, yaw); this.fk(B.neck); }
-    this.hands(i, dt, bell, cos, sin); this.clear(i); this.write();
+    this.hands(i, dt, bell, cos, sin); this.clear(i);
+    { // fingers are never flat: loosely curled at rest, half shut on the run
+      this.curl += ((i.act ? 0 : 1) - this.curl) * (1 - Math.exp(-dt * 12)); const k = this.curl * (1 - this.hold) * (.3 + .38 * ss(1.5, 5, sp)); if (k > .02) for (const e of [0, 1]) if (!i.hurl || e) this.grip([0, 1, 0], [0, 0, 0], 0, !!e, k * (1 - .8 * this.st.call)); }
+    this.write();
   }
 
   /** What the arms are doing: cradling, soloing, passing, reaching, celebrating. */
@@ -113,8 +136,11 @@ export class Animator {
     const P = this.p, b = i.ball, lx = s, lz = -c; // unit vector to the player's left
     const holdW = i.own && i.act !== ACT.kick && i.act !== ACT.shoot && i.act !== ACT.low && i.act !== ACT.punt && i.act !== ACT.place ? 1 : 0; this.hold += (holdW - this.hold) * (1 - Math.exp(-dt * 16)); const cx = P[9], cy = P[10], cz = P[11]; void cx; void cy; void cz;
     this.rest(i, c, s, lx, lz, dt);
+    // a ball he has just taken is drawn in to the chest from where his hands met it: a high one takes him about a third of a second
+    { const T = this.taken; if (!i.own) { T.x = b.x - i.x; T.y = b.y - i.y; T.z = b.z - i.z; T.t = T.d = 0; } else if (T.d === 0) { const far = Math.hypot(T.x - c * .34, T.y - 1.25, T.z - s * .34); T.d = far < 1.6 ? .06 + .27 * Math.min(1, far) : -1; if (i.act === ACT.jump && T.d > 0) this.hold = Math.max(this.hold, .9); } else if (T.t < T.d) T.t += dt; }
     if (this.hold > .02 && !i.hurl) { const run = Math.min(1, this.sp / 6), sway = Math.sin(this.phase * Math.PI * 2) * .05 * run; let bx = i.x + c * .34 + lx * sway, by = P[B.spine3 * 3 + 1] - .02 + Math.abs(Math.sin(this.phase * Math.PI * 2)) * .025, bz = i.z + s * .34 + lz * sway; let l = 1, r = 1;
       if (i.carry) { const k = i.carry === 1 ? i.ct / .62 : i.ct / .5, e = Math.sin(clamp(k, 0, 1) * Math.PI); by = mix(by, by - .16, e); bx += c * .08 * e; bz += s * .08 * e; l = 1 - .3 * e; r = 1 - .55 * e; }
+      { const T = this.taken, k = T.d > 0 ? 1 - ss(0, T.d, T.t) : 0; if (k > 0) { bx = mix(bx, i.x + T.x, k); by = mix(by, i.y + T.y, k); bz = mix(bz, i.z + T.z, k); } }
       if (i.act === ACT.hand || i.act === ACT.fist) { const k = clamp(i.t / TIMING[i.act].m, 0, 1), after = clamp((i.t - TIMING[i.act].m) / .22, 0, 1), sw = i.t < TIMING[i.act].m ? mix(-.3, .1, k * k) : mix(.1, .5, after); this.ik(1, bx + lx * .05, by - .14, bz + lz * .05, this.hold); this.ik(0, bx - lx * .16 + c * sw, by - .22 + Math.max(0, sw) * .5 + (k < 1 ? .1 * (1 - k) : 0), bz - lz * .16 + s * sw, 1); }
       else { const g = .115; this.ik(1, bx + lx * g, by - .05, bz + lz * g, this.hold * l); this.ik(0, bx - lx * g, by - .05, bz - lz * g, this.hold * r); } this.ballAt[0] = bx; this.ballAt[1] = by; this.ballAt[2] = bz; return; }
     if (i.act === ACT.jump) { const k = ss(.08, .28, i.t) * (1 - ss(.55, .8, i.t)), g = .13, near = !i.own && Math.hypot(b.x - i.x, b.z - i.z) < 1.6 && b.y > 1.6; const tx = near ? b.x : i.x + c * .25, tz = near ? b.z : i.z + s * .25, ty = near ? b.y : P[B.head * 3 + 1] + .6; this.ik(1, tx + lx * g, ty, tz + lz * g, k); this.ik(0, tx - lx * g, ty, tz - lz * g, k); }
@@ -143,7 +169,7 @@ export class Animator {
       const gap = Math.hypot(x - P[u], y - P[u + 1], z - P[u + 2]) - arm; if (on) miss = gap; this.lay(e, i, x, y, z, k * (on ? 1 : .9) * (1 - ss(.1, .4, gap)), dt); }
     const H = B.head * 3, heads = Math.hypot(P[H] - f.p[H], P[H + 1] - f.p[H + 1], P[H + 2] - f.p[H + 2]) - .29; this.miss = Math.min(miss, heads); /* cheek to cheek at the very nearest */
   }
-  private lead = 0;
+  private lead = 0; private curl = 0; /** Where he took the ball, from his own spot, and how long ago. */ private taken = { x: 0, y: 0, z: 0, t: 0, d: 0 };
   /** How wide his mouth is open, 0 to 1. */ shout = 0; private chin = 0;
   /** What sort of celebration or disappointment this one is: 0 to 3. */ private sort() { return this.seed < .36 ? 0 : this.seed < .6 ? 1 : this.seed < .82 ? 2 : 3; }
   /** The body's part in it, before the arms: chest out and head back, or bent over and head down. */
@@ -214,14 +240,32 @@ export class Animator {
     if (st.call > .02) { const right = st.seed < .5 && !i.hurl, g = right ? -1 : 1, wave = Math.sin(st.t * 7) * .07; this.ik(right ? 0 : 1, i.x + c * .22 + g * lx * (.27 + wave), P[B.head * 3 + 1] + .3, i.z + s * .22 + g * lz * (.27 + wave), st.call); }
   }
 
+  /** Steps as long as the ground he covers, along the way he is going, and each foot kept where it lands until it leaves the grass. */
+  private step(face: number, w: number, reach: number, dt: number) {
+    const D = this.gait, P = this.p, G = this.g, h = face + D.hip, fx = Math.cos(h), fz = Math.sin(h), lx = fz, lz = -fx, ux = Math.cos(h + D.rho), uz = Math.sin(h + D.rho), side = Math.abs(Math.sin(D.rho)), to: number[][] = [], ease = Math.exp(-dt * 13); let sag = 0;
+    if (w < .02) { for (const F of D.feet) { F.on = false; F.ox *= ease; F.oz *= ease; } D.sag *= ease; return; }
+    for (const k of [0, 1] as const) {
+      const F = D.feet[k], t = (k ? B.toeR : B.toeL) * 3, f = (k ? B.footR : B.footL) * 3, hip = (k ? B.thighR : B.thighL) * 3, dx = P[t] - P[0], dz = P[t + 2] - P[2], low = this.low(k), up = ss(.06, .5, low), u0 = dx * fx + dz * fz, u = u0 * (reach > 1 ? mix(reach, u0 < 0 ? .8 : 1, up) : reach), l = dx * lx + dz * lz + (k ? -1 : 1) * .05 * side; /* the long stride is on the ground; behind him the heel folds up under the hip */
+      const x = mix(P[t], P[0] + ux * u + lx * l, w), z = mix(P[t + 2], P[2] + uz * u + lz * l, w), a = -.35 * D.rho * w, c = Math.cos(a), s = Math.sin(a), ax = P[f] - P[t], az = P[f + 2] - P[t + 2];
+      if (low > .034) F.on = false; else if (!F.on && low < .02) { F.on = true; F.x = x + F.ox; F.z = z + F.oz; }
+      if (F.on) { F.ox = F.x - x; F.oz = F.z - z; } else { F.ox *= ease; F.oz *= ease; }
+      const X = x + F.ox * w + ax * c + az * s, Y = P[f + 1] + Math.max(0, -low) + (u0 < 0 ? .1 * up * clamp(reach - .9, 0, 1) * w : 0), Z = z + F.oz * w - ax * s + az * c;
+      const La = dist(P, hip / 3, hip / 3 + 1) + dist(P, hip / 3 + 1, hip / 3 + 2), far = Math.hypot(X - P[hip], Z - P[hip + 2]), need = P[hip + 1] - Y - Math.sqrt(Math.max(0, (La * .995) ** 2 - far * far));
+      if (F.on && need > 0) { sag = Math.max(sag, Math.min(need, .07)); if (need > .11) F.on = false; } to.push([X, Y, Z, ...qmul(qaxis(0, 1, 0, a), [G[f / 3 * 4], G[f / 3 * 4 + 1], G[f / 3 * 4 + 2], G[f / 3 * 4 + 3]])]);
+    }
+    D.sag += (sag * w - D.sag) * (1 - Math.exp(-dt * 24)); for (let b = 0; b < NB; b++) P[b * 3 + 1] -= D.sag; for (const k of [0, 1] as const) this.leg(k, to[k], h);
+  }
+
   // ----- maths
+  /** Twist a joint about the upright axis of the bone below it. */
+  private spin(b: number, a: number) { const q = this.q, o = b * 4, s = Math.sin(a / 2), c = Math.cos(a / 2), x = q[o], y = q[o + 1], z = q[o + 2], w = q[o + 3]; q[o] = c * x + s * z; q[o + 1] = c * y + s * w; q[o + 2] = c * z - s * x; q[o + 3] = c * w - s * y; }
   private amp(b: number, k: number) { const q = this.q, o = b * 4; q[o] *= 1 + k; q[o + 1] *= 1 + k; q[o + 2] *= 1 + k; const l = Math.hypot(q[o], q[o + 1], q[o + 2], q[o + 3]); for (let j = 0; j < 4; j++) q[o + j] /= l; }
   private slerp(a: Float32Array, b: Float32Array, n: number, w: number) { const o = n * 4; let d = 0; for (let j = 0; j < 4; j++) d += a[o + j] * b[o + j]; const s = d < 0 ? -1 : 1; let l = 0; for (let j = 0; j < 4; j++) { a[o + j] = a[o + j] * (1 - w) + b[o + j] * s * w; l += a[o + j] ** 2; } l = 1 / Math.sqrt(l || 1); for (let j = 0; j < 4; j++) a[o + j] *= l; }
   /** Bend a joint forward about the body's side-to-side axis (local x; the rest pose has no joint rotation). */
   private bend(b: number, a: number) { const q = this.q, o = b * 4, s = Math.sin(a / 2), c = Math.cos(a / 2), x = q[o], y = q[o + 1], z = q[o + 2], w = q[o + 3]; q[o] = w * s + x * c; q[o + 1] = y * c + z * s; q[o + 2] = z * c - y * s; q[o + 3] = w * c - x * s; }
-  private setPelvis(q: Float32Array, yaw: number, pitch: number, roll: number, side: number) {
+  private setPelvis(q: Float32Array, yaw: number, pitch: number, roll: number, side: number, hip = 0) {
     // world = yaw * lean * clip
-    const r = [0, 0, 0, 1], m = (a: number[], x: number, y: number, z: number, w: number) => [a[3] * x + a[0] * w + a[1] * z - a[2] * y, a[3] * y - a[0] * z + a[1] * w + a[2] * x, a[3] * z + a[0] * y - a[1] * x + a[2] * w, a[3] * w - a[0] * x - a[1] * y - a[2] * z]; let a = side ? m(r, Math.sin(side / 2), 0, 0, Math.cos(side / 2)) : r; a = m(a, 0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); a = m(a, Math.sin(pitch / 2), 0, 0, Math.cos(pitch / 2)); a = m(a, 0, 0, Math.sin(-roll / 2), Math.cos(-roll / 2)); const l = m(a, q[0], q[1], q[2], q[3]);
+    const r = [0, 0, 0, 1], m = (a: number[], x: number, y: number, z: number, w: number) => [a[3] * x + a[0] * w + a[1] * z - a[2] * y, a[3] * y - a[0] * z + a[1] * w + a[2] * x, a[3] * z + a[0] * y - a[1] * x + a[2] * w, a[3] * w - a[0] * x - a[1] * y - a[2] * z]; let a = side ? m(r, Math.sin(side / 2), 0, 0, Math.cos(side / 2)) : r; a = m(a, 0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); a = m(a, Math.sin(pitch / 2), 0, 0, Math.cos(pitch / 2)); a = m(a, 0, 0, Math.sin(-roll / 2), Math.cos(-roll / 2)); const h2 = hip ? m(a, 0, Math.sin(-hip / 2), 0, Math.cos(hip / 2)) : a, l = m(h2, q[0], q[1], q[2], q[3]);
     this.g[0] = l[0]; this.g[1] = l[1]; this.g[2] = l[2]; this.g[3] = l[3]; const h = q[NB * 4 + 1]; // lean about the feet
     rot(a, 0, h, 0, V.a); this.p[0] = this.root[0] + V.a[0] * (side ? 1 : .5); this.p[1] = this.root[1] + (side ? Math.max(.3, V.a[1]) : V.a[1]); this.p[2] = this.root[2] + V.a[2] * (side ? .55 : .5);
   }
