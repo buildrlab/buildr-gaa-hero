@@ -242,3 +242,4 @@ Each pass is one look at the running game, one problem found, and one change che
 238. A manager had no say in how the team played. The pause and half-time screens now have Tactics: patient or direct attack, sitting back or pressing high, and short or long kick-outs. In my trials no choice was simply the best.
 239. Above Easy, the computer's team has its own plan for each match, and the Tactics screen tells you what it is, so that you can answer it.
 240. A man who stood still with the ball could keep it for a minute or more while his marker stood and watched. He is now closed down by two men, and robbed or fouled within a few seconds.
+241. The computer's manager now reacts at half-time above Easy. Four or more behind, his team presses high and goes forward early. Seven or more ahead, it drops back. The commentator tells you when it happens.

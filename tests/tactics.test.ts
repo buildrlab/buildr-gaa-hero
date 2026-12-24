@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Match } from '../src/sim/match';
 import { EVEN, type Plan } from '../src/sim/types';
-import { cleanPlan, inWords, theirPlan } from '../src/ui/tactics';
+import { cleanPlan, inWords, secondHalf, theirPlan } from '../src/ui/tactics';
 
 /** Plays short matches with this plan for the home side, and measures what the plan is about. */
 function watch(code: 'football' | 'hurling', plan: Partial<Plan>) {
@@ -21,6 +21,7 @@ describe('tactics', () => {
   }
   it('puts right a broken plan', () => { expect(cleanPlan({ attack: 5, defence: '1', kickouts: -1 })).toEqual({ attack: 0, defence: 0, kickouts: -1 }); expect(cleanPlan(null)).toEqual(EVEN); });
   it('keeps the computer simple on easy, and gives it different plans above that', () => { const seen = new Set<string>(); for (let s = 0; s < 60; s++) { expect(theirPlan(s, 'easy')).toEqual(EVEN); seen.add(JSON.stringify(theirPlan(s, 'hard'))); } expect(seen.size).toBeGreaterThan(10); });
+  it('changes its plan at half-time when well behind or well ahead', () => { expect(secondHalf(EVEN, -5, 'hard')).toMatchObject({ attack: 1, defence: 1 }); expect(secondHalf(EVEN, 8, 'hard')).toMatchObject({ attack: -1, defence: -1 }); expect(secondHalf(EVEN, 2, 'hard')).toBe(EVEN); expect(secondHalf(EVEN, -9, 'easy')).toBe(EVEN); });
   it('says a plan in a sentence', () => { expect(inWords('Cork', { attack: 0, defence: 1, kickouts: -1 }, 'hurling')).toBe('Cork are pressing high and going short with puck-outs.'); });
 });
 describe('a man standing on the ball', () => {
