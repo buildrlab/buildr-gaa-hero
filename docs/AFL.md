@@ -9,6 +9,10 @@ The game has the 18 men's clubs of the Australian Football League, about 790 nam
 - **Ratings** are this game's own, judged from each player's 2026 figures.
 - **Captains** of Collingwood, Hawthorn and West Coast are partly inferred, because their 2027 captains were not clearly confirmed.
 
+## Guernseys
+
+Home guernseys follow each club's real colours and pattern, without crests or sponsors. When two sides would be hard to tell apart from the stand, the visitors change into a second guernsey, which is this game's own and not always one the club has worn.
+
 ## Grounds
 
 Playing sizes and capacities are published figures (SEN, Austadiums, Wikipedia). Which sides have stands follows each ground's known layout, but seat colours, roof shapes and the exact height of the stands are close, not surveyed. Grounds go by their own names, not their sponsors'.

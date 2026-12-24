@@ -5,7 +5,7 @@ import { AFL_CLUBS } from '../src/afl/clubs';
 import { AFL_GROUNDS, pitchAt } from '../src/afl/grounds';
 import { AFL_SQUAD, aflId, clubList } from '../src/afl/league';
 import { startMatch, type AflMatch } from '../src/afl/match';
-import { canPlay, teamsFor, rating, team } from '../src/data/teams';
+import { canPlay, chartColours, colourGap, ovalGap, pickKits, teamsFor, rating, team } from '../src/data/teams';
 import { ground } from '../src/data/grounds';
 import { capture, decode, encode, newFrame } from '../src/game/frame';
 import { enlistAll } from '../src/game/custom';
@@ -24,6 +24,7 @@ describe('the AFL clubs', () => {
     expect(all.size).toBeGreaterThan(700);
   });
   it('keeps the games apart', () => { expect(canPlay('kerry', 'afl')).toBe(false); expect(canPlay('afl:geelong', 'football')).toBe(false); expect(teamsFor('football').some(t => t.id.startsWith('afl:'))).toBe(false); expect(rating(team('afl:geelong'), 'afl')).toBeGreaterThan(70); });
+  it('dresses every pair of clubs so that they can be told apart, on the field and in the charts', () => { for (const h of AFL_CLUBS) for (const a of AFL_CLUBS) if (h !== a) { const K = pickKits(team(aflId(h.id)), team(aflId(a.id))), n = `${h.name} v ${a.name}`; expect(ovalGap(K.home, K.away), n).toBeGreaterThan(.33); const [x, y] = chartColours(K.home, K.away); expect(colourGap(x, y), n).toBeGreaterThan(.2); expect(colourGap(x, '#0a1410'), n).toBeGreaterThan(.08); } const K = pickKits(team('afl:collingwood'), team('afl:carlton')); expect(K.away.a).toBe(team('afl:carlton').kit.a); });
   it('gives every club a real oval to play on', () => { for (const c of AFL_CLUBS) { const g = ground(team(aflId(c.id)).ground), p = pitchAt(g); expect(p?.oval, c.name).toBe(true); } for (const g of AFL_GROUNDS) { expect(g.oval![0], g.name).toBeGreaterThanOrEqual(150); expect(g.oval![0]).toBeLessThanOrEqual(185); expect(g.oval![1]).toBeGreaterThanOrEqual(110); expect(g.oval![1]).toBeLessThanOrEqual(155); } });
 });
 

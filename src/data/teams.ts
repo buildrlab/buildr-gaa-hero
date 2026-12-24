@@ -84,10 +84,27 @@ const SHARE: Partial<Record<Pattern, number>> = { hoops: .45, stripes: .48, halv
 const overall = (q: Kit) => { const s = SHARE[q.pattern] ?? 0, a = rgb(q.a), b = rgb(q.b); return '#' + a.map((v, i) => Math.round(v * (1 - s) + b[i] * s).toString(16).padStart(2, '0')).join(''); };
 /** How different two jerseys look from the stand: by main colour and, when they share a colour, by the blend you see at a distance. */
 export const kitGap = (p: Kit, q: Kit) => { const main = colourGap(p.a, q.a), of = (x: Kit) => (SHARE[x.pattern] ? [x.a, x.b] : [x.a]); return of(p).some(x => of(q).some(y => colourGap(x, y) < .16)) ? Math.min(main, colourGap(overall(p), overall(q)) * 1.2) : main; };
+/** The colours the eye makes of an Aussie rules guernsey from the stand. Fine stripes mix as light does, so black and white make a pale grey, not a middling one. */
+const BLEND: Partial<Record<Pattern, number>> = { ...SHARE, vee: .2, chevrons: .3 };
+const afar = (q: Kit) => { const s = BLEND[q.pattern] ?? 0, a = rgb(q.a), b = rgb(q.b); return '#' + a.map((v, i) => Math.round((v ** 2.2 * (1 - s) + b[i] ** 2.2 * s) ** (1 / 2.2)).toString(16).padStart(2, '0')).join(''); };
+const light = (c: string) => { const q = rgb(c); return (q[0] * .3 + q[1] * .59 + q[2] * .11) / 255; };
+/** How easily two sides are told apart on an oval: colour, and above all dark against light, in the guernsey first and the shorts second. */
+export const ovalGap = (p: Kit, q: Kit) => { const [x, y] = [afar(p), afar(q)]; return .5 * colourGap(x, y) + .5 * Math.abs(light(x) - light(y)) + .15 * colourGap(p.shorts, q.shorts); };
+/** Visitors wear their own guernsey if it stands out well enough, with white shorts against dark ones, as the AFL has it. If not, whichever of theirs, light or dark, stands out most. */
+function ovalKit(h: Kit, away: Team): Kit {
+  const inWhite = (q: Kit): Kit => (light(h.shorts) < .5 && light(q.shorts) < .5 ? { ...q, shorts: W, shortsTrim: q.a === W ? q.b : q.a } : q), own = away.kit.a === W ? away.kit.b : away.kit.a;
+  const L = [away.kit, inWhite(away.kit), away.alt, inWhite(away.alt)], good = L.find((q, i) => ovalGap(h, q) >= (i < 2 ? .42 : .34)); if (good) return good;
+  return [...L, white(own), k(own, W, 'plain', W, own, W)].sort((x, y) => ovalGap(h, y) - ovalGap(h, x))[0];
+}
+/** One colour for each side in a chart on the dark panel: the main colour of the jersey, unless the two look alike or one is lost against the panel. */
+export function chartColours(h: Kit, a: Kit): [string, string] {
+  let best: [string, string] = [h.a, a.a], v = -1; for (const [i, x] of [h.a, h.b].entries()) for (const [j, y] of [a.a, a.b].entries()) { const q = Math.min(colourGap(x, y), .3) + Math.min(colourGap(x, PANEL), .2) + Math.min(colourGap(y, PANEL), .2) - (i + j) * .05; if (q > v + 1e-6) { v = q; best = [x, y]; } } return best.map(c => (colourGap(c, PANEL) < .12 ? '#' + rgb(c).map(n => Math.round(n + (255 - n) * .35).toString(16).padStart(2, '0')).join('') : c)) as [string, string]; // black and navy are lifted to where they show
+}
+const PANEL = '#0a1410';
 /** Pick jerseys that do not clash, as a referee would insist. */
 export function pickKits(home: Team, away: Team): { home: Kit; away: Kit; gkHome: Kit; gkAway: Kit } {
   const h = home.kit; let a = away.kit;
-  if (kitGap(h, a) < .32) a = away.ru && kitGap(h, away.alt) > .32 ? away.alt /* Australia in gold still look like Australia */ : [away.alt, white(away.kit.b === W ? '#20242c' : away.kit.b), dark(W)].map(x => ({ x, v: Math.min(kitGap(h, x), .5) })).sort((x, y) => y.v - x.v)[0].x;
+  if (home.au && away.au) a = ovalKit(h, away); else if (kitGap(h, a) < .32) a = away.ru && kitGap(h, away.alt) > .32 ? away.alt /* Australia in gold still look like Australia */ : [away.alt, white(away.kit.b === W ? '#20242c' : away.kit.b), dark(W)].map(x => ({ x, v: Math.min(kitGap(h, x), .5) })).sort((x, y) => y.v - x.v)[0].x;
   const free = GK.slice().sort((x, y) => Math.min(colourGap(y, h.a), colourGap(y, a.a)) - Math.min(colourGap(x, h.a), colourGap(x, a.a)));
   const gk = (c: string, s: Kit): Kit => k(c, '#1a1a1a', 'plain', s.shorts, s.socks, c === '#2a2d36' || c === '#7d3fb0' ? W : '#15161a', { hoop: s.hoop, shortsTrim: s.shortsTrim });
   return { home: h, away: a, gkHome: gk(free[0], h), gkAway: gk(free[1], a) };
