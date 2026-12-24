@@ -42,7 +42,7 @@ export class Commentary {
     const t = this.talk; if (!t || t.half() < 1 || this.now < this.busy + 2.2 || this.now - this.asked < 24 || t.min() < 4) return; const S = t.stats(); if (!S) return; this.asked = this.now; const h = t.half(), out: [string, string][] = [], add = (k: string, s: string) => { if (!this.told.has(k + h)) out.push([k + h, s]); }, pc = (a: number, all: number) => Math.round(100 * a / Math.max(1, all)), kick = t.hurl ? 'puck-out' : 'kick-out';
     for (const s of [0, 1]) {
       const o = 1 - s, C = t.county(s), O = t.county(o), A = S[s], B = S[o], poss = pc(A.poss, A.poss + B.poss);
-      if (poss >= 58) add('poss' + s, `${C} have had ${poss} per cent of the ball. ${O} are chasing shadows.`);
+      if (poss >= 58 && poss <= 85) add('poss' + s, `${C} have had ${poss} per cent of the ball. ${O} are chasing shadows.`);
       if (A.wides >= 4 && A.wides >= B.wides + 2) add('wides' + s, `That's ${A.wides} wides for ${C} now. You can't win a match like that.`);
       if (B.koAll >= 4 && pc(B.koWon, B.koAll) <= 45) add('ko' + s, `${O} are in trouble on their own ${kick}s. They have won only ${B.koWon} of ${B.koAll}.`);
       if (A.shots >= 5 && pc(A.scores, A.shots) >= 75) add('eff' + s, `${C} have been very sharp. ${A.scores} scores from ${A.shots} shots.`);

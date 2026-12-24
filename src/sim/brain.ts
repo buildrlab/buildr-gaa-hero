@@ -30,8 +30,12 @@ export function throwInSpot(slot: number): XZ { const T: XZ[] = [[-70, 0], [-50,
 export function shape(m: Match, slot: number, bu: number, bz: number): XZ {
   const A = (m.hurl ? ATT_H : ATT)[slot], k = clamp((bu + 50) / 50, 0, 1), q = clamp(bu / 38, 0, 1); const a = bu < 0 ? lerp(A[0][0], A[1][0], k) : lerp(A[1][0], A[2][0], q), z = bu < 0 ? lerp(A[0][1], A[1][1], k) : lerp(A[1][1], A[2][1], q); return [a, clamp(z + bz * (slot === 0 ? .1 : .17), -41, 41)];
 }
-/** Forwards interchange: each line of three turns over every so often, so no one man lives in front of goal. */
-const swap = (m: Match, slot: number, s: Side) => { if (slot < 9) return slot; const line = slot < 12 ? 9 : 12, k = Math.floor((m.tick / 60 + s * 9 + line * 2) / (m.hurl ? 34 : 24)); return line + (slot - line + k) % 3; };
+/** Who fills which place in attack. The six forwards change over every so often, and now and then a half-back or a midfielder goes up while a forward covers for him. */
+const swap = (m: Match, slot: number, s: Side) => {
+  if (slot < 4) return slot; const T = m.tick / 60 + s * 9, k = Math.floor(T / (m.hurl ? 34 : 24)), up = ((Math.imul(Math.floor(T / 29) + s * 7 + 1, 2654435761) >>> 9) % (m.hurl ? 9 : 7)) + 4, down = 9 + (up * 5 + Math.floor(T / 29)) % (m.hurl ? 3 : 6);
+  const turn = (q: number) => { if (q < 9) return q; if (!m.hurl) return 9 + (q - 9 + k) % 6; const line = q < 12 ? 9 : 12, far = Math.floor(k / 2) % 3 === q - line; return (far ? 21 - line : line) + (q - line + k) % 3; };
+  if (up < 9) { if (slot === up) return turn(down); if (slot === down) return up; } return turn(slot);
+};
 export const go = (p: Pl, x: number, z: number, speed: number, stop = .5) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < stop) { p.mx = p.mz = 0; p.spd = 0; return d; } p.mx = dx / d; p.mz = dz / d; p.spd = Math.min(speed, 1 + d * 1.6); return d; };
 
 /** Fraction of shots expected to go over from here, from the same error model the ball uses. */
@@ -80,7 +84,9 @@ function attack(m: Match, s: Side, dt: number) {
     // little shifts so nobody is ever a statue
     m.fed[p.id] *= 1 - dt * .012; const w = m.tick / 60 + p.id * 1.7; u += Math.sin(w * .5) * 1.8; z += Math.cos(w * .37) * 2.6;
     if (own && m.phase === 'play' && p.slot > 3 && p.think <= 0) { p.think = 1 + m.r.next() * 3.2; const D = m.dist(p, own), r = m.r.next(), room = roomOf(m, p); p.run = null;
-      if (bu > 8 && r < (p.slot > 6 ? .3 : .2) && (p.slot > 6 || !m.hurl) && D < 34) p.run = { kind: 'cut', x: (m.pitch.hl - m.r.range(9, 19)) * dir, z: clamp(p.z * .35 + m.r.normal(6), -15, 15), t: 2 }; else if (r < .66 && D < 30 && room < 5) { const k = clamp(9 / D, .25, .75); p.run = { kind: 'show', x: lerp(own.x, p.x, k) + m.r.normal(3) - dir * 2, z: lerp(own.z, p.z, k) + m.r.normal(4), t: 1.5 }; } else if (r < .82 && D < 17 && m.u(s, p.x) < bu + 6) p.run = { kind: 'loop', x: own.x + dir * m.r.range(7, 14), z: own.z + Math.sign(p.z - own.z || 1) * m.r.range(4, 9), t: 1.9 }; }
+      // a half-back or a midfielder comes late off the shoulder, one at a time, when the attack is set
+      if (p.slot >= 4 && p.slot <= 8 && bu > (m.hurl ? -2 : 16) && r < (p.slot > 6 ? .5 : .36) && !m.pl.some(q => q.side === s && q !== p && q.slot >= 4 && q.slot <= 8 && q.run?.late)) p.run = { kind: 'cut', x: (m.pitch.hl - (m.hurl ? m.r.range(40, 58) : m.r.range(17, 33))) * dir, z: clamp(p.z * .6 + m.r.normal(8), -20, 20), t: 2.8, late: true };
+      else if (bu > 8 && r < (p.slot > 6 ? .3 : .2) && (p.slot > 6 || !m.hurl) && D < 34) p.run = { kind: 'cut', x: (m.pitch.hl - m.r.range(9, 19)) * dir, z: clamp(p.z * .35 + m.r.normal(6), -15, 15), t: 2 }; else if (r < .66 && D < 30 && room < 5) { const k = clamp(9 / D, .25, .75); p.run = { kind: 'show', x: lerp(own.x, p.x, k) + m.r.normal(3) - dir * 2, z: lerp(own.z, p.z, k) + m.r.normal(4), t: 1.5 }; } else if (r < .82 && D < 17 && m.u(s, p.x) < bu + 6) p.run = { kind: 'loop', x: own.x + dir * m.r.range(7, 14), z: own.z + Math.sign(p.z - own.z || 1) * m.r.range(4, 9), t: 1.9 }; }
     if (p.run && (p.run.t -= dt) > 0 && m.phase === 'play') { u = p.run.x * dir; z = p.run.z * dir; speed = m.top(p) * (p.run.kind === 'show' ? .85 : .97); } else p.run = null;
     // keep clear of the carrier and of each other
     let x = u * dir, zz = z * dir; if (own) { const D = Math.hypot(x - own.x, zz - own.z); if (D < 6.5) { x = own.x + (x - own.x) / (D || 1) * 6.5; zz = own.z + ((zz - own.z) / (D || 1)) * 6.5; } }
@@ -105,13 +111,13 @@ function carrier(m: Match, p: Pl, dt: number) {
   // the way is open: some men take their point, others put the head down and go for goal
   if (d >= (m.hurl ? 17 : 13) && d < (m.hurl ? 34 : 27) && ang < .75 && ahead === 0 && press < .75 && facing > .3 && late < .5 && (m.gotAt * 7 + p.id * 13) % 100 < (m.hurl ? 62 : 48) * lerp(1, .45, clamp((m.o.halfSecs - 240) / 660, 0, 1)) * Math.min(1, sk.vision ** 3)) { p.think = Math.min(p.think, .2); return; }
   // a point, or two
-  let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (!m.hurl && outsideArc(m.pitch, p.x, p.z, dir) ? 1.8 + late * .3 : 1); if (d < 6 && ang > 1.1) shot *= .3; }
+  let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (!m.hurl && outsideArc(m.pitch, p.x, p.z, dir) ? 1.62 + late * .4 : 1); if (d < 6 && ang > 1.1) shot *= .3; }
   const patience = m.hurl ? .52 : lerp(.76, .5, clamp((T - 4) / 24, 0, 1)) - late * .12; if (shot + kindOut > patience && p.hold + p.ct > .15) { const over = m.r.normal(.05 * sk.err); if (!m.hurl && d < 14 && ang < .8 && press > .5 && m.r.chance(.5)) { m.fist(p); return; } m.shoot(p, { pow: 1 + over * .5 }); return; }
   // look for a pass
   let best: Pl | null = null, bv = 0, bk = false; const here = Math.max(shot, worth(m, p, p.x, p.z, 4 * (1 - press)) - .02), lossCost = u < -30 ? .85 : .45;
   for (let i = s * 15; i < s * 15 + 15; i++) { const q = m.pl[i]; if (q === p || q.off > 0 || q.act === ACT.fall) continue; const D = m.dist(p, q); if (D < 3) continue; if (q.slot === 0 && !m.hurl && m.u(s, q.x) < 1) { const g = -dir; if (!(inLarge(m.pitch, p.x, p.z, g) && inLarge(m.pitch, q.x, q.z, g))) continue; }
     const kick = D > (m.hurl ? 14 : 17), R = m.range(p) * .92; if (D > R) continue; if (kick && press > .85 && D > 30) continue; const back = Math.cos(angDiff(Math.atan2(q.z - p.z, q.x - p.x), p.face)); const c = lane(m, p, q, kick) * (back < -.5 ? .9 : 1), T2 = D / 16, rm = roomOf(m, q), qx = q.x + q.vx * T2, qz = q.z + q.vz * T2; if (Math.abs(qz) > m.pitch.hw - 2) continue;
-    const v = c * worth(m, q, qx, qz, rm) - (1 - c) * lossCost - (rm < 1.6 ? .07 : 0) + (q.run && q.run.kind !== 'show' ? .05 : 0) + (q.slot <= 3 && u > 10 ? -.05 : 0) - (q.id === m.prevOwner && T < 60 ? .05 : 0) + (m.hurl ? 0 : kick ? -.1 - clamp((3.2 - rm) * .07, 0, .2) : .05) + m.r.normal(.055 / sk.vision); if (!best || v > bv) { best = q; bv = v; bk = kick; } }
+    const v = c * worth(m, q, qx, qz, rm) - (1 - c) * lossCost - (rm < 1.6 ? .07 : 0) + (q.run ? q.run.late ? .16 : q.run.kind !== 'show' ? .05 : 0 : 0) + (q.slot <= 3 && u > 10 ? -.05 : 0) - (q.id === m.prevOwner && T < 60 ? .05 : 0) + (m.hurl ? 0 : kick ? -.1 - clamp((3.2 - rm) * .07, 0, .2) : .05) + m.r.normal(.055 / sk.vision); if (!best || v > bv) { best = q; bv = v; bk = kick; } }
   if (!best) return; const settled = p.hold + p.ct > .25 + (sk.think - .15), hurry = press > .55 ? .13 : 0, stale = clamp((p.hold + (p.carry ? .5 : 0) - .7) * .03, 0, .06) + clamp(((m.tick - m.gotAt) / 60 - 3.5) * .06, 0, .5), gain = bv - here + hurry + stale;
   if (settled && gain > (m.hurl ? -.02 : .045)) { m.fed[best.id]++; if (bk) m.kickpass(p, best); else m.handpass(p, best); }
 }

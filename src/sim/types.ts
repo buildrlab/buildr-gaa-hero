@@ -32,7 +32,7 @@ export interface Pl {
   yellow: number; black: boolean; run: Run | null; lagX: number; lagZ: number; gain: number; tx: number; tz: number;
   goals: number; twos: number; points: number; tackles: number; wonKick: number; ran: number; cx: number; cz: number; subOn: boolean; /** How well timed the tackle he is making was, 0 to 1. Only for a man under a person's control. */ timed: number; /** Hurt, and playing on until the ball goes dead. */ hurt: boolean;
 }
-export interface Run { kind: 'cut' | 'show' | 'loop'; x: number; z: number; t: number }
+export interface Run { kind: 'cut' | 'show' | 'loop'; x: number; z: number; t: number; /** From deep, off the shoulder. */ late?: boolean }
 export interface Arg { x: number; y: number; z: number; loft?: number; err?: number; curl?: number; to?: number; pow?: number; kind?: string; dir?: number; two?: boolean }
 
 export interface SetPiece { type: SetType; side: Side; x: number; z: number; taker: number; t: number; ready: boolean; hands: boolean; think: number; aim: number; note?: string; shot: boolean; pen?: boolean; moved?: boolean; to?: number; since?: number }

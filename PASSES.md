@@ -166,3 +166,7 @@ Each pass is one look at the running game, one problem found, and one change che
 162. The crowd was cardboard cartoons up close. All 64 supporters are now drawn from the game's own 3D people, with their own hair, hats, scarves and glasses, sitting with arms folded or up and clapping. The rows look fuller too.
 163. The white band on the medic's jersey tore at the shoulders. It is gone.
 164. The second commentator now says where a score came from: the turnover that started it, the pass that made it, or the man who won it back himself. He also counts a player's wides, and a scoreless half gets its own line.
+165. Long captions broke into two lines too early and sat on top of the button hints. They now use the width they have. The analyst no longer claims a team has had 100 per cent of the ball.
+166. Half-backs and midfielders almost never scored: 3 in every 100 scores in football. Forwards now change places all over the attack, and a man from deep comes late off the shoulder, so it is about 10 in 100, and the half-forwards score more too.
+167. Shots from outside the arc were too wild. They now go over about three times in ten instead of two, so there are more two-pointers in a match.
+168. A hook from right behind a man often fell short, because the tackler could not keep up with the stride into the strike. He now lunges with him, and a well-timed hook works about seven times in ten.
