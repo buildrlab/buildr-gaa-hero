@@ -119,6 +119,7 @@ export class Animator {
     // ready, tired or shoulder to shoulder: the back tips forward and the chest rises with his breath
     const st = this.st, near = i.near ?? ALONE; st.update(near, i, sp, dt); const puff = Math.sin(this.idle * (1.7 + 2.2 * (1 - i.stam))) * (.008 + .022 * (1 - i.stam)) * st.free;
     this.bend(B.spine1, st.tip * .55); this.bend(B.spine2, st.tip * .5); this.bend(B.spine3, st.tip * .25 - puff); this.bend(B.neck, -st.tip * .6 + puff * .5);
+    this.land(i, sp, dt); { const g = this.give; if (g > .002) { this.bend(B.spine1, g * .9); this.bend(B.spine2, g * .8); this.bend(B.neck, -g * .9); } }
     let inX = 0, inZ = 0; { // the way to him is eased as a whole, so that he never jumps when the other man moves off or another comes nearer
       const I = this.into, f = near.foe, d = f ? Math.hypot(f.x - i.x, f.z - i.z) || 1 : 1, k = f ? this.short / d : 0, ex = (f ? (f.x - i.x) * k : 0) - I[0], ez = (f ? (f.z - i.z) * k : 0) - I[1], e = Math.hypot(ex, ez), m = e > 1e-5 ? Math.min(1, dt * 2.6 / e) : 0; I[0] += ex * m; I[1] += ez * m;
       const all = Math.hypot(I[0], I[1]); if (all > .004) { const x = I[0] / all, z = I[1] / all, step = Math.min(all, .27), k = (all - step) / 1.3; pitch += k * (x * cos + z * sin) * (i.act === ACT.shoulder ? .4 : 1); roll += k * (x * sin - z * cos); /* most of it is a step in, for a man bent double looks as if he were butting */ inX = x * step; inZ = z * step; } }
@@ -132,7 +133,7 @@ export class Animator {
     // the hips face the run and the back twists the chest round to where he is looking
     if (Math.abs(G.hip) > .005) { this.spin(B.spine1, G.hip * .3); this.spin(B.spine2, G.hip * .35); this.spin(B.spine3, G.hip * .35); }
     // ----- world transform of every bone
-    const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x + inX; this.root[1] = i.y + dy; this.root[2] = i.z + inZ; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir, G.hip); this.fk(0); const down = i.act === ACT.dive || i.act === ACT.fall; if (!down) { const up = -Math.min(this.low(0), this.low(1)); if (up > 0) for (let b = 0; b < NB; b++) this.p[b * 3 + 1] += up; } /* boots on the grass, not in it */ this.step(i.face, down ? 0 : (1 - G.still) * (1 - Math.max(w, ss(0, 1, this.cutW))), reach, dt); this.brace(i, clip && !down && (i.act !== ACT.jump || i.y < .02) ? ss(.05, .5, w) : 0, !clip ? 9 : clip.startsWith('kick') || clip === 'place' ? t - T.m : 9, sp, dt); if (st.free > .02) this.plant(i, G.still, dt); if (cut > 0) this.dig(i); if (Math.abs(this.crouch) > .002 && !down) this.sink(i.face, this.crouch);
+    const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x + inX; this.root[1] = i.y + dy; this.root[2] = i.z + inZ; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir, G.hip); this.fk(0); const down = i.act === ACT.dive || i.act === ACT.fall; if (!down) { const up = -Math.min(this.low(0), this.low(1)); if (up > 0) for (let b = 0; b < NB; b++) this.p[b * 3 + 1] += up; } /* boots on the grass, not in it */ this.step(i.face, down ? 0 : (1 - G.still) * (1 - Math.max(w, ss(0, 1, this.cutW))), reach, dt); this.brace(i, clip && !down && (i.act !== ACT.jump || i.y < .02) ? (i.act === ACT.jump && t < .3 ? ss(0, .035, t) : ss(.05, .5, w)) : 0, !clip ? 9 : clip.startsWith('kick') || clip === 'place' ? t - T.m : 9, sp, dt); if (st.free > .02) this.plant(i, G.still, dt); if (cut > 0) this.dig(i); { const d = this.crouch + this.give; if (Math.abs(d) > .002 && !down) this.sink(i.face, d); }
     if (i.act === ACT.dive || i.act === ACT.fall) { let lo = 9; for (const k of [B.pelvis, B.spine3, B.head]) lo = Math.min(lo, this.p[k * 3 + 1]); for (const k of [B.calfL, B.calfR, B.footL, B.footR]) lo = Math.min(lo, this.p[k * 3 + 1] + .08); const dv = i.act === ACT.dive && t < .75, H = dv ? .17 + .16 * Math.sin(Math.PI * clamp(t / .4, 0, 1)) : .17, up = (H - lo) * (lo < .17 ? 1 : dv ? ss(0, .1, t) : ss(.32, .46, t)); for (let k = 0; k < NB; k++) this.p[k * 3 + 1] += up; } // lies on the ground, never through it or over it
     // ----- eyes follow the ball
     if (moved || Math.abs(this.chin) > .02) { const k = 1 - Math.exp(-dt * 6); this.headY += ((i.act === ACT.joy ? Math.sin(i.t * 1.7) * .35 : 0) - this.headY) * k; this.headP += (this.chin - this.headP) * k; } else if (i.look && i.act !== ACT.fall && i.act !== ACT.dive) { const hx = this.p[15], hy = this.p[16], hz = this.p[17]; const dx = i.look.x - hx, dy2 = i.look.y - hy, dz = i.look.z - hz; let y = Math.atan2(dx, dz) - yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); const pt = Math.atan2(dy2, Math.hypot(dx, dz)); const k = 1 - Math.exp(-dt * 7), lim = Math.abs(y) > 2 ? 0 : 1; this.headY += (clamp(y, -1.15, 1.15) * lim - this.headY) * k; this.headP += (clamp(pt, -.5, .8) - this.headP) * k; } else { this.headY *= .9; this.headP *= .9; }
@@ -224,6 +225,17 @@ export class Animator {
     const C = this.cut, k = C.side > 0 ? 1 : 0, f = k ? B.footR : B.footL, P = this.p, G = this.g, t = .5 - C.left, w = ss(0, .06, t) * (1 - ss(.11, .22, t)); if (w < .01) return; const p = f * 3, g = f * 4;
     const rest = qaxis(0, 1, 0, this.yaw - C.side * .3); let d = 0; for (let j = 0; j < 4; j++) d += rest[j] * G[g + j]; const q = [0, 1, 2, 3].map(j => G[g + j] * (1 - w) + rest[j] * (d < 0 ? -1 : 1) * w), n = Math.hypot(...q);
     this.leg(k, [mix(P[p], C.x, w), mix(P[p + 1], .095, w), mix(P[p + 2], C.z, w), ...q.map(v => v / n)], i.face);
+  }
+
+  /** How far his knees have given, how fast they are giving, how fast he is falling and how high he was a moment ago. */
+  private give = 0; private giveV = 0; private drop = 0; private wasY = 0;
+  /** A jump starts from bent knees and ends in them: his hips carry on down at the speed he fell, and come back up. On the run he comes out of it sooner. */
+  private land(i: PoseIn, sp: number, dt: number) {
+    const load = i.act === ACT.jump && i.t < .1 ? .13 * ss(0, .07, i.t) : 0;
+    if (i.y > .02) { this.drop = clamp((this.wasY - i.y) / Math.max(dt, .004), 0, 4); this.giveV = 0; this.give *= Math.exp(-dt * 14); }
+    else if (load) { this.give = Math.max(this.give, load); this.giveV = 0; }
+    else { if (this.wasY > .02 && i.act !== ACT.dive) this.giveV = Math.max(this.giveV, this.drop); this.drop = 0; const w = 7.5 + Math.min(4, sp * .6), a = this.giveV + w * this.give, e = Math.exp(-w * dt); this.give = (this.give + a * dt) * e; this.giveV = a * e - w * this.give; }
+    this.wasY = i.y;
   }
 
   private wrapped: Wrap | null = null; private wrapW = 0; private crouch = 0;

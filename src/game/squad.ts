@@ -60,7 +60,7 @@ const HURTS: [string, number, number][] = [['Dead leg', 1, 5], ['Ankle knock', 1
 export function diagnose(r: Rng): [string, number] { let x = r.next() * HURTS.reduce((a, h) => a + h[2], 0); for (const [n, w, k] of HURTS) if ((x -= k) <= 0) return [n, w]; return ['Ankle knock', 1]; }
 
 /** A mark out of ten for the day's work. */
-export function mark(l: Sheet, margin: number) { if (l.min < 10) return 0; return clamp(Math.round((6.1 + l.goals * .9 + l.points * .28 + l.tackles * .22 + l.catches * .15 + l.saves * .45 - l.wides * .2 - l.fouls * .12 - l.yellow * .3 - l.red * 1.8 + clamp(margin, -8, 8) * .05) * 10) / 10, 3, 10); }
+export function mark(l: Sheet, margin: number) { if (l.min < 10) return 0; if (l.kicks + l.hands + l.taps) return clamp(Math.round((5.4 + (l.kicks * 3 + l.hands * 2 + l.marks * 3 + l.tackles * 4 + l.taps + l.goals * 6 + l.behinds - l.fouls * 3) / Math.max(20, l.min) * 80 * .022 + clamp(margin, -40, 40) * .008) * 10) / 10, 3, 10); /* Aussie rules: the weights are those of the AFL's own fantasy points */ return clamp(Math.round((6.1 + l.goals * .9 + l.points * .28 + l.tackles * .22 + l.catches * .15 + l.saves * .45 - l.wides * .2 - l.fouls * .12 - l.yellow * .3 - l.red * 1.8 + clamp(margin, -8, 8) * .05) * 10) / 10, 3, 10); }
 export interface News { k: number; text: string; bad: boolean }
 /** Settle up after a match: serve bans, heal, tire, and hand out what the day brought. `sent` is the men in jersey order. */
 export function afterMatch(men: Man[], P: Person[], sent: number[], day: Sheet[], margin: number, seed: number): News[] {

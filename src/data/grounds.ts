@@ -3,7 +3,7 @@ import { club } from './clubs';
 export type SideName = 'far' | 'near' | 'left' | 'right';
 export interface Tier { d: number; y: number; depth: number; rise: number; kind: 'seat' | 'terrace' | 'bank' | 'box'; /** Colours of the seats, or of the concrete, block by block. Without it they take the stand's own colour. */ hue?: string[] }
 export interface Stand { from: number; to: number; tiers: Tier[]; roof?: { over: number; h: number; style: 'cantilever' | 'posts' | 'arch'; colour: string; /** How much lower the back is than the front. */ drop?: number; /** The front edge bows out over each bay. */ scallop?: boolean; /** Open steelwork shows underneath. */ lattice?: boolean }; seats: string; name?: string; fill?: number; home?: number }
-export interface Ground { id: string; name: string; town: string; cap: number; stands: Stand[]; back: 'city' | 'town' | 'hills' | 'mountains' | 'coast'; lights: number; wall: string; hawk?: boolean; sea?: number; /** Colour of the running strip round the grass. */ track?: string; /** Where the big screens stand, as places round the pitch. */ screens?: number[]; /** Lamp masts behind a stand, as places round the pitch. */ masts?: number[]; /** Hoardings along the top of the terraces. */ hoards?: boolean; /** No floodlights of its own: lamps are only brought in for a night match. */ unlit?: boolean }
+export interface Ground { id: string; name: string; town: string; cap: number; stands: Stand[]; back: 'city' | 'town' | 'hills' | 'mountains' | 'coast'; lights: number; wall: string; hawk?: boolean; sea?: number; /** Colour of the running strip round the grass. */ track?: string; /** Where the big screens stand, as places round the pitch. */ screens?: number[]; /** Lamp masts behind a stand, as places round the pitch. */ masts?: number[]; /** Hoardings along the top of the terraces. */ hoards?: boolean; /** No floodlights of its own: lamps are only brought in for a night match. */ unlit?: boolean; /** Aussie rules: the length and width of the oval, in metres. */ oval?: [number, number] }
 
 // Perimeter position: 0..1 far touchline (left to right), 1..2 right end, 2..3 near touchline (right to left), 3..4 left end
 const t = (d: number, y: number, depth: number, rise: number, kind: Tier['kind'] = 'seat', hue?: string[]): Tier => ({ d, y, depth, rise, kind, hue });
@@ -11,14 +11,16 @@ const t = (d: number, y: number, depth: number, rise: number, kind: Tier['kind']
 const LOWER = ['#8f97a3', '#8f97a3', '#7f8896', '#99a0aa'], UPPER = ['#2f558f', '#2f558f', '#294b80'];
 const big = (from: number, to: number, over: number, name: string): Stand => ({ from, to, seats: UPPER[0], name, tiers: [t(0, 1.4, 21, 8.2, 'seat', LOWER), t(17.5, 11.2, 7, 3.3, 'seat', ['#26436f']), t(17.5, 16.2, 7, 2, 'box'), t(17, 19.4, 21, 14.4, 'seat', UPPER)], roof: { over, h: 39, drop: 1.8, style: 'cantilever', colour: '#c9ced4', scallop: true } });
 const covered = (from: number, to: number, seats: string, depth = 17, name?: string, colour = '#9fb0ba'): Stand => ({ from, to, seats, name, tiers: [t(0, 1.2, depth, depth * .56)], roof: { over: depth * .86, h: 1.2 + depth * .56 + 4.4, style: 'posts', colour } });
-const open = (from: number, to: number, seats: string, depth = 14, name?: string): Stand => ({ from, to, seats, name, tiers: [t(0, .9, depth, depth * .47)] });
+export const open = (from: number, to: number, seats: string, depth = 14, name?: string): Stand => ({ from, to, seats, name, tiers: [t(0, .9, depth, depth * .47)] });
 const terrace = (from: number, to: number, depth = 12, name?: string, fill = .8): Stand => ({ from, to, seats: '#8d9093', name, fill, tiers: [t(0, .5, depth, depth * .42, 'terrace')] });
 const benches = ['#a3a5a3', '#999b99'];
 /** A newer stand: the roof hangs from steelwork behind, with no pillars in the way. */
-const modern = (from: number, to: number, seats: string, depth: number, name: string, colour: string, hue?: string[]): Stand => ({ from, to, seats, name, tiers: [t(0, 1.3, depth, depth * .56, 'seat', hue)], roof: { over: depth * .94, h: 1.3 + depth * .56 + 5.2, drop: 1.6, style: 'cantilever', colour } });
+export const modern = (from: number, to: number, seats: string, depth: number, name: string, colour: string, hue?: string[]): Stand => ({ from, to, seats, name, tiers: [t(0, 1.3, depth, depth * .56, 'seat', hue)], roof: { over: depth * .94, h: 1.3 + depth * .56 + 5.2, drop: 1.6, style: 'cantilever', colour } });
 /** A terrace with a roof over it. */
 const shed = (from: number, to: number, depth: number, name: string, seats?: string): Stand => ({ from, to, seats: seats ?? '#8d9093', name, fill: .85, tiers: [t(0, .5, depth, depth * .44, seats ? 'seat' : 'terrace')], roof: { over: depth * .85, h: depth * .44 + 4.6, style: 'posts', colour: '#98a4ab' } });
-const bank = (from: number, to: number, depth = 12, fill = .22): Stand => ({ from, to, seats: '#4d7a3a', fill, tiers: [t(0, .2, depth, depth * .34, 'bank')] });
+export const bank = (from: number, to: number, depth = 12, fill = .22): Stand => ({ from, to, seats: '#4d7a3a', fill, tiers: [t(0, .2, depth, depth * .34, 'bank')] });
+/** A stand made to order. */
+export const stand = (from: number, to: number, seats: string, name: string, tiers: Tier[], roof?: Stand['roof'], fill?: number): Stand => ({ from, to, seats, name, tiers, ...(roof ? { roof } : {}), ...(fill ? { fill } : {}) });
 const ko = (over: Partial<Ground>, id: string, name: string, town: string, cap: number, back: Ground['back'], stands: Stand[]): Ground => ({ id, name, town, cap, back, stands, lights: 4, wall: '#5c656d', ...over });
 
 const PUC = ['#8b9094', '#b9bdc0', '#3b4046', '#8b9094'];
@@ -59,9 +61,12 @@ export const GROUNDS: Ground[] = [
   ko({ unlit: true }, 'mcgovern', 'McGovern Park', 'Ruislip, London', 3000, 'town', [covered(.26, .74, '#1a7d48', 9), bank(1.15, 1.85, 4), terrace(2.3, 2.7, 4), bank(3.15, 3.85, 4)]),
   ko({}, 'gaelicpark', 'Gaelic Park', 'The Bronx, New York', 2000, 'city', [open(.3, .7, '#2347a0', 9), bank(1.15, 1.85, 6), terrace(2.2, 2.8, 6), bank(3.15, 3.85, 6)]),
 ];
+/** Grounds that are not for Gaelic games. They are found by id, but are not in the list of county grounds. */
+const MORE = new Map<string, Ground>();
+export const addGrounds = (L: Ground[]) => { for (const g of L) MORE.set(g.id, g); };
 /** Where a club plays: one small stand, a grass bank and a rail round the pitch. The club's own name for it goes on the front. */
 const CLUB: Ground = { ...ko({ lights: 4, wall: '#e8ebee' }, 'club', 'The club grounds', 'Ireland', 1200, 'hills', [{ ...covered(.4, .6, '#3b6ea8', 6), fill: .85 }, bank(2.2, 2.8, 4, .3)]) };
-export const ground = (id: string): Ground => { if (id === 'club') return CLUB; const c = id.startsWith('c:') ? club(id) : undefined; return c ? { ...CLUB, id, name: c.home || `${c.name} GAA grounds`, town: `Co. ${c.county[0].toUpperCase()}${c.county.slice(1)}`, stands: CLUB.stands.map((s, i) => (i ? s : { ...s, seats: c.kit.a })), back: COAST.has(c.county) && c.name.length % 3 === 0 ? 'coast' : c.county === 'dublin' ? 'town' : 'hills' } : GROUNDS.find(g => g.id === id) ?? GROUNDS[0]; };
+export const ground = (id: string): Ground => { if (id === 'club') return CLUB; const other = MORE.get(id); if (other) return other; const c = id.startsWith('c:') ? club(id) : undefined; return c ? { ...CLUB, id, name: c.home || `${c.name} GAA grounds`, town: `Co. ${c.county[0].toUpperCase()}${c.county.slice(1)}`, stands: CLUB.stands.map((s, i) => (i ? s : { ...s, seats: c.kit.a })), back: COAST.has(c.county) && c.name.length % 3 === 0 ? 'coast' : c.county === 'dublin' ? 'town' : 'hills' } : GROUNDS.find(g => g.id === id) ?? GROUNDS[0]; };
 const COAST = new Set(['kerry', 'cork', 'clare', 'galway', 'mayo', 'sligo', 'donegal', 'down', 'louth', 'wexford', 'waterford', 'wicklow', 'antrim']);
 /** The ground a team calls home: a county ground, or the club's own. */
 export const homeOf = (t: { id: string; ground: string }) => (t.ground === 'club' ? t.id : t.ground);
