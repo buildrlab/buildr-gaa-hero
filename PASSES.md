@@ -231,3 +231,7 @@ Each pass is one look at the running game, one problem found, and one change che
 227. Two friends on different versions of the game could be connected and then see nonsense. Both are now told to reload the page.
 228. In hurling, a puck-out aimed with the stick went only about 30 metres. It now looks for a man further out, with a clear line to him.
 229. Season and career set-up now ask whether you want the simple controls or the full ones, as a single match does.
+230. Faces, skin and hair look more real from two or three metres, as in replays.
+231. The goal net bulges where the ball hits it and shakes out to its edges, in slow replays too.
+232. A loose ball far from the camera is easier to pick out.
+233. A sidestep is a hard lean off a planted foot, instead of a change of direction with no effort.
