@@ -73,7 +73,7 @@ export class Session {
   draw(R: THREE.WebGLRenderer, dt: number, aspect: number) {
     if (this.hawk) { this.hawkT += dt; if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r.f, r.cam, r.kind, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } if (this.b.m?.phase === 'full') this.finale(dt); W.render(R, this.f, this.paused ? 0 : dt, this.focus);
   }
-  fin = 0;
+  fin = 0; counted = false;
   /** After the last whistle the camera goes down to the winners. */
   private finale(dt: number) {
     const W = this.world, d = total(this.f.m.score[0]) - total(this.f.m.score[1]); this.fin += dt; if (!d || this.fin < 1.6) return; const i = d > 0 ? 8 : 23, t = this.fin - 1.6; W.cup = this.s.trophy && t > 1.2 ? i : -1; W.joyH = Math.max(W.joyH, d > 0 ? 1.2 : .1); W.joyA = Math.max(W.joyA, d < 0 ? 1.2 : .1);

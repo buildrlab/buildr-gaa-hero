@@ -32,7 +32,7 @@ export interface SetPiece { type: SetType; side: Side; x: number; z: number; tak
 export interface Input { x: number; z: number; sprint: boolean; hand: boolean; kick: boolean; shoot: boolean; low: boolean; act: boolean }
 export const noInput = (): Input => ({ x: 0, z: 0, sprint: false, hand: false, kick: false, shoot: false, low: false, act: false });
 
-export type EvType = 'whistle' | 'throwin' | 'kick' | 'hand' | 'catch' | 'pickup' | 'bounce' | 'post' | 'point' | 'two' | 'goal' | 'wide' | '45' | 'save' | 'block' | 'tackle' | 'steal' | 'foul' | 'card' | 'kickout' | 'free' | 'sideline' | 'penalty' | 'mark' | 'hawk' | 'verdict' | 'half' | 'full' | 'hooter' | 'sub' | 'hit' | 'fall' | 'solo' | 'hop' | 'shot' | 'go' | 'short' | 'back' | 'sin' | 'advance' | 'strike';
+export type EvType = 'whistle' | 'throwin' | 'kick' | 'hand' | 'catch' | 'pickup' | 'bounce' | 'post' | 'point' | 'two' | 'goal' | 'wide' | '45' | 'save' | 'block' | 'tackle' | 'steal' | 'foul' | 'card' | 'kickout' | 'free' | 'sideline' | 'penalty' | 'mark' | 'hawk' | 'verdict' | 'half' | 'full' | 'hooter' | 'sub' | 'hit' | 'fall' | 'solo' | 'hop' | 'shot' | 'go' | 'short' | 'back' | 'sin' | 'advance' | 'strike' | 'adv' | 'advback';
 export interface Ev { n: number; type: EvType; side: Side; p: number; q?: number; v?: number; s?: string }
 
 export interface Stats { shots: number; scores: number; wides: number; poss: number; frees: number; turnovers: number; koWon: number; koAll: number; tackles: number; twoTry: number; twoHit: number; goalTry: number; passes: number; passOk: number; saves: number; short: number }

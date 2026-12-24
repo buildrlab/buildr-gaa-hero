@@ -18,7 +18,7 @@ const ROWS: Row[] = [
   ['cavan', 'Cavan', 'An Cabhán', 'CAV', 'Ulster', 'breffni', 70, 0, k('#1846a8', W, 'plain', W, '#1846a8', W)],
   ['clare', 'Clare', 'An Clár', 'CLA', 'Munster', 'ennis', 65, 86, k('#f4c414', '#17469e', 'hoop', '#17469e', '#17469e', '#17469e', { hoop: '#f4c414' })],
   ['cork', 'Cork', 'Corcaigh', 'COR', 'Munster', 'chaoimh', 80, 89, k('#d2182b', W, 'plain', W, '#d2182b', W)],
-  ['derry', 'Derry', 'Doire', 'DER', 'Ulster', 'celtic', 78, 50, k(W, '#cc1f2d', 'chest', W, W, '#cc1f2d', { hoop: '#cc1f2d' }), k('#cc1f2d', W, 'chest', W, '#cc1f2d', W)],
+  ['derry', 'Derry', 'Doire', 'DER', 'Ulster', 'celtic', 78, 50, k(W, '#cc1f2d', 'chest', W, W, '#15171c', { hoop: '#cc1f2d' }), k('#cc1f2d', W, 'chest', W, '#cc1f2d', W)],
   ['donegal', 'Donegal', 'Dún na nGall', 'DON', 'Ulster', 'maccumhaill', 87, 0, k('#f3c318', '#14743a', 'halves', '#14743a', '#f3c318', '#14743a', { hoop: '#14743a' })],
   ['down', 'Down', 'An Dún', 'DOW', 'Ulster', 'esler', 70, 56, k('#d01f2f', '#15161a', 'shoulders', '#15161a', '#d01f2f', W, { hoop: '#15161a' })],
   ['dublin', 'Dublin', 'Áth Cliath', 'DUB', 'Leinster', 'croke', 82, 78, k('#6db6e8', '#14264f', 'shoulders', '#14264f', '#14264f', '#14264f', { hoop: '#6db6e8' })],

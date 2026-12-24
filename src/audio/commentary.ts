@@ -8,16 +8,23 @@ export class Commentary {
   say(s: string, pri = 1, excited = 0) {
     if (this.now < this.busy && pri <= this.pri) return; this.pri = pri; const len = .9 + s.length * .058; this.busy = this.now + len; this.caption(s, pri > 2); if (!this.on || !globalThis.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s); if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; } else u.lang = 'en-IE'; u.rate = 1.08 + excited * .14; u.pitch = 1 + excited * .22; u.volume = this.vol; speechSynthesis.speak(u); } catch { /* captions only */ }
   }
+  run = { side: -1, n: 0 }; tally = new Map<number, number>(); before = 0; extra = '';
+  /** What the score means: a run, a lead taken, a level match, a man on fire. Said once the score itself has been called. */
+  private score(e: Ev, t: Talk) {
+    if (this.run.side === e.side) this.run.n++; else this.run = { side: e.side, n: 1 }; const n = (this.tally.get(e.p) ?? 0) + 1; this.tally.set(e.p, n); const d = t.lead() * (e.side ? -1 : 1), was = d - (e.type === 'goal' ? 3 : e.type === 'two' ? 2 : 1), C = t.county(e.side), O = t.county(1 - e.side), l = e.p >= 0 ? t.last(e.p) : C;
+    this.extra = d === 0 ? ['All square!', `${C} are level.`][n % 2] : was <= 0 && d > 0 ? (this.run.n > 1 || was < 0 ? `And that puts ${C} in front.` : `${C} edge ahead.`) : this.run.n >= 3 ? `That's ${this.run.n} in a row for ${C}. ${O} need a response.` : n >= 4 && e.p >= 0 ? `That is ${n} scores for ${l}. He's having some day.` : d < 0 && d >= -2 ? `${C} are right back in this.` : d >= 9 ? `${C} are pulling well clear now.` : '';
+  }
   stop() { try { speechSynthesis.cancel(); } catch { /* fine */ } this.busy = 0; }
-  tick(dt: number) { this.now += dt; this.idle += dt; }
+  tick(dt: number) { this.now += dt; this.idle += dt; if (this.extra && this.now > this.busy + .25) { const s = this.extra; this.extra = ''; this.say(s, 3, .3); } }
   event(e: Ev, t: Talk) {
     const p = e.p >= 0 ? t.name(e.p) : t.county(e.side), l = e.p >= 0 ? t.last(e.p) : t.county(e.side), C = t.county(e.side), O = t.county(1 - e.side), S = this.seen, P = (a: L, pri = 1, x = 0) => this.say(pick(a, S), pri, x); if (!['bounce', 'solo', 'hop'].includes(e.type)) this.idle = 0;
+    const scored = e.type === 'goal' || e.type === 'two' || e.type === 'point'; if (scored) this.score(e, t); if (e.type === 'throwin' && t.half() === 1) this.run = { side: -1, n: 0 };
     switch (e.type) {
       case 'throwin': P(t.half() === 1 ? [`The ball is thrown in and we are away here at ${t.ground}!`, `Up it goes, and it's game on in ${t.ground}!`] : ['The second half is under way!', 'And we go again.', 'They get us started for the second period.'], 3, .3); break;
       case 'goal': P([`Goal! ${p}! The net is dancing!`, `It's a goal for ${C}! ${p} buries it!`, `${p}... Goal! Would you believe it!`, `He's done it! ${p} rattles the net for ${C}!`, `Green flag! ${p} finds the corner and ${C} supporters are out of their seats!`], 5, 1); break;
       case 'two': P([`Two points! What a strike from ${p}!`, `${p}, from way out... it's over! Orange flag, two points!`, `That is sensational from ${l}. Two for ${C}!`, `Outside the arc, and straight over the black spot! ${p}!`], 4, .8); break;
-      case 'point': { const f = e.s === 'free', d = e.v ?? 0; if (f) P([`${p} makes no mistake from the free.`, `${l} strokes it over. Never in doubt.`, `Over it goes. ${l} is deadly from there.`], 3, .15); else if (e.s === '45') P([`Straight over from the forty-five! Lovely technique from ${l}.`, `${p} lands the forty-five.`], 3, .4); else if (d > 36) P([`What a score! ${p} from distance!`, `${l} takes it on from far out, and it's over the bar!`], 3, .6); else P([`${p}... over the bar!`, `${l} with the point for ${C}.`, `White flag! ${p} splits the posts.`, `Lovely score from ${p}.`, `He makes that look easy. ${l}, over the bar.`, `${C} tick over another one through ${l}.`, `${p}, on the run, and it sails over!`], 3, .35); break; }
-      case 'wide': if (e.s === 'shot') P([`${l} drags it wide.`, `Wide! ${l} won't be happy with that.`, `It's off target from ${p}.`, `The umpire waves it wide. A let-off for ${O}.`, `Ah, ${l} should do better there.`], 3); break;
+      case 'point': { const f = e.s === 'free', d = e.v ?? 0; if (f) P([`${p} makes no mistake from the free.`, `${l} strokes it over. Never in doubt.`, `Over it goes. ${l} is deadly from there.`], 3, .15); else if (e.s === '45') P([`Straight over from the forty-five! Lovely technique from ${l}.`, `${p} lands the forty-five.`], 3, .4); else if (d > 36) P([`What a score! ${p} from distance!`, `${l} takes it on from far out, and it's over the bar!`], 3, .6); else P([`${p}... over the bar!`, `${l} with the point for ${C}.`, `White flag! ${p} splits the posts.`, `Lovely score from ${p}.`, `${l}... that's a beauty.`, `Curling, curling, and over from ${l}!`, `${p} has the time, and he has the point.`, `He makes that look easy. ${l}, over the bar.`, `${C} tick over another one through ${l}.`, `${p}, on the run, and it sails over!`], 3, .35); break; }
+      case 'wide': if (e.s === 'shot') P([`${l} drags it wide.`, `Wide! ${l} won't be happy with that.`, `It's off target from ${p}.`, `${l} snatched at that one.`, `Plenty of legs, but no accuracy from ${l}.`, `The umpire waves it wide. A let-off for ${O}.`, `Ah, ${l} should do better there.`], 3); break;
       case 'save': P([`What a save! ${p} keeps it out!`, `${p} gets down brilliantly!`, `Denied by ${l}! Magnificent goalkeeping!`], 4, .8); break;
       case 'post': P(['Off the woodwork!', 'It comes back off the post!', 'The upright saves them!'], 4, .7); break;
       case 'block': P([`Blocked down by ${p}!`, `Super block from ${l}! That's worth a score.`], 3, .4); break;
@@ -35,6 +42,8 @@ export class Commentary {
       case 'sub': this.say(`A change for ${C}. ${e.s}.`, 1); break;
       case 'advance': P(['And the free is brought forward fifty metres!'], 3); break;
       case 'back': P(['That is a pass back to the goalkeeper. Free to the opposition.'], 3); break;
+      case 'adv': P([`The referee plays the advantage to ${C}.`, `Arm out, play on. Advantage ${C}.`], 2); break;
+      case 'advback': P([`Nothing came of it, so back we go for the ${C} free.`, `No advantage there. Free to ${C}.`], 2); break;
       case 'hooter': P(['There goes the hooter!'], 3, .3); break;
       case 'half': this.say(`Half-time at ${t.ground}. It's ${t.score()}.`, 5); break;
       case 'full': { const d = t.lead(); this.say(d === 0 ? `It's all over and there is nothing between them! ${t.score()}.` : `It's all over! ${t.county(d > 0 ? 0 : 1)} win it! ${t.score()}.`, 6, .7); break; }

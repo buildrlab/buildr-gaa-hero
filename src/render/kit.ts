@@ -19,9 +19,9 @@ function pattern(x: CanvasRenderingContext2D, k: Kit, ox: number, oy: number, w:
     default: x.globalAlpha = .16; for (let i = 0; i < 9; i++) x.fillRect(ox + w * i / 9, oy, w / 40, h); x.globalAlpha = 1;
   }
   // side panels and a faint woven sheen
-  x.globalAlpha = .13; x.fillStyle = '#000'; x.fillRect(ox, oy, w * .06, h); x.fillRect(ox + w * .94, oy, w * .06, h); x.globalAlpha = 1; x.restore();
+  x.globalAlpha = .13; x.fillStyle = '#000'; x.fillRect(ox, oy + h * .5, w * .06, h * .5); x.fillRect(ox + w * .94, oy + h * .5, w * .06, h * .5); x.globalAlpha = 1; x.restore();
 }
-const outline = (x: CanvasRenderingContext2D, s: string, px: number, py: number, fill: string, edge: string, lw: number) => { x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = edge; x.strokeText(s, px, py); x.fillStyle = fill; x.fillText(s, px, py); };
+const outline = (x: CanvasRenderingContext2D, s: string, px: number, py: number, fill: string, edge: string, lw: number, max = 999) => { x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = edge; x.strokeText(s, px, py, max); x.fillStyle = fill; x.fillText(s, px, py, max); };
 const lum = (c: string) => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return v[0] * .3 + v[1] * .59 + v[2] * .11; };
 
 export function kitTexture(k: Kit, num: number, word: string, plain = false): THREE.CanvasTexture {
@@ -32,8 +32,8 @@ export function kitTexture(k: Kit, num: number, word: string, plain = false): TH
   if (!plain) {
     // front: invented shield, county name in Irish, small number
     const bx = H * .7, by = H * .235; x.fillStyle = k.b === k.a ? '#ddd' : k.b; x.beginPath(); x.moveTo(bx - 9, by - 11); x.lineTo(bx + 9, by - 11); x.lineTo(bx + 9, by + 3); x.quadraticCurveTo(bx + 8, by + 10, bx, by + 14); x.quadraticCurveTo(bx - 8, by + 10, bx - 9, by + 3); x.fill(); x.strokeStyle = k.num; x.lineWidth = 1.6; x.stroke(); x.fillStyle = k.a; x.fillRect(bx - 1.5, by - 8, 3, 18); x.fillRect(bx - 7, by - 2, 14, 3);
-    x.font = `800 ${word.length > 10 ? 19 : word.length > 7 ? 23 : 28}px "Arial Narrow", Arial, sans-serif`; outline(x, word.toUpperCase(), H * .5, H * .43, k.num, edge, 5); x.font = '800 24px Arial, sans-serif'; outline(x, String(num), H * .31, H * .25, k.num, edge, 4);
-    x.font = '900 118px "Arial Narrow", Arial, sans-serif'; outline(x, String(num), H * 1.5, H * .46, k.num, edge, 9); x.font = '700 17px Arial, sans-serif'; outline(x, word.toUpperCase(), H * 1.5, H * .16, k.num, edge, 4);
+    x.font = `800 ${word.length > 10 ? 19 : word.length > 7 ? 23 : 28}px "Arial Narrow", Arial, sans-serif`; outline(x, word.toUpperCase(), H * .5, H * .43, k.num, edge, 5, H * .4); x.font = '800 24px Arial, sans-serif'; outline(x, String(num), H * .31, H * .25, k.num, edge, 4);
+    x.font = '900 118px "Arial Narrow", Arial, sans-serif'; outline(x, String(num), H * 1.5, H * .49, k.num, edge, 9); x.font = '700 15px Arial, sans-serif'; outline(x, word.toUpperCase(), H * 1.5, H * .205, k.num, edge, 3, H * .34);
   }
   // shorts: body colour, side stripe, hem, number
   const sx = S * .51, sy = S * .52, sw = S * .48, sh = S * .22; x.fillStyle = k.shorts; x.fillRect(sx - 4, sy - 4, sw + 8, sh + 8); x.fillStyle = k.shortsTrim; for (const u of [0, .47, .94]) x.fillRect(sx + sw * u, sy, sw * .06, sh); x.fillRect(sx, sy + sh * .92, sw, sh * .08);

@@ -81,15 +81,15 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
                    mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
       .replace('#include <map_fragment>', `
       { int r = int(vReg + .5); vec3 c; gRough = .8;
-        if (r == 0) { c = texture2D(uSkin, vU).rgb * uSkinTint; gRough = .55;
+        if (r == 0) { float sx = abs(vRest.x); if (sx > .098 && sx < .215 && vRest.y < 1.545 - (sx - .098) * .1 && vRest.y > 1.2) discard; c = texture2D(uSkin, vU).rgb * uSkinTint; gRough = .55;
           float jaw = smoothstep(1.665, 1.635, vRest.y) * smoothstep(1.54, 1.575, vRest.y) * smoothstep(-.005, .05, vRest.z); float ax = abs(vRest.x);
           c = mix(c, c * mix(vec3(.62,.56,.52), uHair * 1.2 + .15, .4), jaw * uStubble * (.7 + .5 * n3(vRest * 900.)));
           float by = 1.7345 + .006 * smoothstep(.012, .04, ax) - .012 * smoothstep(.04, .062, ax);
           float brow = smoothstep(.0062, .002, abs(vRest.y - by)) * smoothstep(.010, .018, ax) * smoothstep(.062, .05, ax) * smoothstep(.06, .08, vRest.z);
           c = mix(c, uHair * .7 + .02, brow * .75 * (.6 + .6 * n3(vRest * vec3(500., 1400., 500.))));
           float line = 1.708 + vRest.z * (vRest.z > 0. ? .80 : 1.0) - smoothstep(.05, .075, ax) * .012;
-          float scalp = smoothstep(-.004, .010, vRest.y - line) * step(ax, .083); c = mix(c, uHair * (.75 + .5 * n3(vRest * 700.)), scalp * uBuzz);
-        } else if (r == 1) { vec2 k; float a = floor(vU.x * .5 + .001) ; if (vU.x < 1.5) k = vec2(vU.x * .5, .5 + vU.y * .5); else if (vU.x < 3.5) k = vec2(.5 + (1. - (vU.x - 2.)) * .5, .5 + vU.y * .5); else k = vec2((vU.x - 4.) * .5, .26 + vU.y * .22);
+          float scalp = smoothstep(-.010, .024, vRest.y - line + (n3(vRest * 260.) - .5) * .014) * step(ax, .083); c = mix(c, c * .35 + uHair * (.4 + .5 * n3(vRest * 700.)), scalp * uBuzz);
+        } else if (r == 1) { vec2 k; float a = floor(vU.x * .5 + .001) ; if (vU.x < 1.5) k = vec2(vU.x * .5, .5 + vU.y * .5); else if (vU.x < 3.5) k = vec2(.5 + (1. - (vU.x - 2.)) * .5, .5 + vU.y * .5); else k = vec2(.02 + clamp(vU.y, 0., 1.) * .46, .268 + clamp((vU.x - 4.) / .8, 0., 1.) * .206);
           c = texture2D(uKit, k).rgb; gRough = .72;
           c *= .97 + .06 * step(.5, fract(vRest.y * 260.));
         } else if (r == 2) { c = texture2D(uKit, vec2(.51 + clamp(vU.x, 0., 1.) * .48, .26 + clamp(vU.y, 0., 1.) * .22)).rgb; gRough = .75; }
@@ -109,6 +109,6 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           float a = n3(q + n3(q*.6)*2.); vec3 g = vec3(n3(q+vec3(e*16.,0,0) + n3(q*.6)*2.) - a, n3(q+vec3(0,e*9.,0) + n3(q*.6)*2.) - a, n3(q+vec3(0,0,e*16.) + n3(q*.6)*2.) - a);
           normal = normalize(normal - (viewMatrix * vec4(g, 0.)).xyz * .9); } }`);
   };
-  m.customProgramCacheKey = () => 'player-v1';
+  m.customProgramCacheKey = () => 'player-v3';
   return m;
 }
