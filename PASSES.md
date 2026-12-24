@@ -97,3 +97,20 @@ Each pass is one look at the running game, one problem found, and one change che
 93. The commentator said Wexford were level when they were a point up, because the score was read a moment too early. Every line about what a score means was affected. Fixed.
 94. On short screens the results showed through behind the buttons. The button bar is solid now.
 95. Hawk-Eye was rarely needed in a short match. It now looks at anything within about 40 cm of a football post or 25 cm of a hurling one, which is about once a match. Watched a "Tá" and a "Níl" through and checked the picture against the distance shown.
+96. Damien noticed the goalkeeper kicking one way while the ball went another. Measured at the moment of every kick: on kick-outs the chest was up to 85 degrees off, and half were more than 27 degrees off. The body now turns with the run-up, and the swing waits a moment if it is still turning. Nine in ten kick-outs are now within about 10 degrees (`tools/facing.ts`).
+97. A kicker running across the pitch carried on across it as he struck. He now steps into the kick, so the run bends towards the target.
+98. For kick-outs and frees the taker now walks round behind the ball until he is lined up with the man he has picked, then starts his run.
+99. Hand passes used to leave up to 125 degrees off the body. Players now turn to the man first, so nine in ten are within about 17 degrees.
+100. If you kept holding the direction of your pass, the man receiving it ran away from the ball. He now comes to meet it until you move the stick.
+101. When you faced a penalty, the game said to hold A or D, but those keys did nothing, so the computer always chose the side. Now they dive the way you see on the screen, and the goalkeeper is the man marked as yours.
+102. Computer goalkeepers guess the right side for a penalty more often, but hold fewer of them. About two in three football penalties and three in four hurling ones are scored.
+103. New: training. 17 drills in football and 15 in hurling, each with a card, a pass mark, and a word on what went wrong. Passing one opens the next.
+104. A scripted learner that only presses the buttons on the card passed every drill, and doing nothing passed none. That found four drills that were too hard, and two that could be passed without playing.
+105. Training is in an empty ground, with a closer camera for drills about the man beside you, and a referee who no longer stands in the rings.
+106. Enter and Space did not press the highlighted button once a match had started. Fixed, and the arrow keys and a gamepad now move through every menu.
+107. Your own kick-outs are now seen from behind the goalkeeper. The TV camera left most of the men you could pick off the screen.
+108. Frame by frame, the ball left four to six frames before the boot arrived. Every kick is now timed so that boot meets ball.
+109. The ball jumped up to the chest for one frame as it was kicked, and from the ground to the head in a hand pass out of a solo. Both gone.
+110. Kick-outs were a coin toss. The man picked now breaks into space as the kicker runs up, and team mates fight for the break. The side kicking out wins about 60%.
+111. Watched catches, tackles and penalty saves again frame by frame after these changes. No faults seen.
+112. New tests: every drill can be passed, none by standing still, the body faces the ball on every kick, and the penalty keys go the right way.

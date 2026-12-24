@@ -16,7 +16,7 @@ Gaelic football and hurling in your browser. Pick any county, play at any of 35 
 - **Four levels:** easy, medium, hard and advanced.
 - **Hawk-Eye** for shots that pass within 22 cm of a post. The umpires can be wrong. The flight of the ball is not.
 - **A championship** from the provinces to an All-Ireland final in Croke Park.
-- **Practice** for frees, a little further out each time you put one over.
+- **Training**: 17 football and 15 hurling drills, from running and hand passing to frees, penalties, tackling and kick-outs. Pass one to open the next. There is also a free-taking challenge that moves further out each time you score.
 - **A friend** on the same keyboard, on gamepads, or online with a code.
 - Movement from motion capture, weather, wind, replays, substitutions and spoken commentary.
 
