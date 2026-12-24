@@ -9,7 +9,7 @@ const HAIR = ['#2a1a10', '#4a2f1a', '#15100c', '#8a5a2c', '#c79a56', '#a9a6a0', 
 type Pose = 'rest' | 'fold' | 'one' | 'both' | 'clap' | 'shout';
 
 /** The style the game gives a player of this name; below nought is a shaved head. */
-const hairOf = (name: string) => { const s = (hash(name) >>> 4) % 10; return s < 3 ? -1 : s % 3; };
+const hairOf = (name: string) => { const s = (hash(name) >>> 4) % 10; return s < 1 ? -1 : s % 3; };
 
 /** The colours, and beside them a sheet that is white wherever the clothes take the county's colour. */
 export async function bake(app: any): Promise<[string, string]> {
