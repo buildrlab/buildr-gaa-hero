@@ -71,7 +71,7 @@ export class Animator {
     // over a dead ball in hurling: down to lift it, or down through the whole stroke for a sideline cut
     if (i.hurl && (i.act === ACT.lift || i.act === ACT.place)) { const cut = i.act === ACT.place, k = cut ? ss(.3, .7, t) * (1 - ss(1.3, 1.7, t)) * .62 : ss(0, .28, t) * (1 - ss(.45, .78, t)) * .9; dy = -.27 * k; this.bend(B.spine1, .42 * k); this.bend(B.spine2, .34 * k); this.bend(B.spine3, .2 * k); this.bend(B.thighL, -.7 * k); this.bend(B.thighR, -.4 * k); this.bend(B.calfL, .95 * k); this.bend(B.calfR, .7 * k); }
     if (i.act === ACT.tackle) { dy = -.1 * bell; this.bend(B.spine2, .28 * bell); this.bend(B.thighR, -.35 * bell); this.bend(B.calfR, .4 * bell); }
-    if (i.act === ACT.shoulder) { roll += .32 * bell; dy = -.06 * bell; } if (i.act === ACT.fall && t < .7) { pitch += .62 * ss(0, .24, t) * (1 - ss(.2, .48, t)); dy = -.55 * ss(0, .42, t) * (1 - ss(.45, .75, t)); }
+    if (i.act === ACT.shoulder) { roll += .32 * bell; dy = -.06 * bell; } if (i.act === ACT.fall && t < .7) { pitch -= .4 * ss(0, .2, t) * (1 - ss(.16, .42, t)); dy = -.55 * ss(0, .42, t) * (1 - ss(.45, .75, t)); }
     let diveRoll = 0; if (i.act === ACT.dive) { diveRoll = 1.36 * ss(0, .34, t) * (1 - ss(.72, .95, t)); dy = -.64 * ss(.04, .42, t) * (1 - ss(.72, .95, t)); }
     // ready, tired or shoulder to shoulder: the back tips forward and the chest rises with his breath
     const st = this.st, near = i.near ?? ALONE; st.update(near, i, sp, dt); const puff = Math.sin(this.idle * (1.7 + 2.2 * (1 - i.stam))) * (.008 + .022 * (1 - i.stam)) * st.free;

@@ -236,3 +236,5 @@ Each pass is one look at the running game, one problem found, and one change che
 232. A loose ball far from the camera is easier to pick out.
 233. A sidestep is a hard lean off a planted foot, instead of a change of direction with no effort.
 234. Hurlers struck nearly every pass. They now play about 100 hand passes to 170 stick passes in a full-length match. The GAA counted 104 and 145 a match in the 2023 league.
+235. The sliotar looked as big as a football from the television camera. It is now drawn smaller and brighter.
+236. A man pulled down tipped upside down for a moment before he landed. His legs now go from under him and he lands on his back.
