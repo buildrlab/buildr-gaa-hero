@@ -52,5 +52,5 @@ export const LEVELS: Record<Level, Skill> = {
   easy: { speed: .82, react: .8, err: 2.7, tackle: .28, think: .9, vision: .28, foul: 1.3 },
   medium: { speed: .92, react: .46, err: 1.55, tackle: .62, think: .46, vision: .68, foul: 1.1 },
   hard: { speed: .99, react: .28, err: 1.03, tackle: 1.02, think: .29, vision: 1, foul: 1 },
-  advanced: { speed: 1.035, react: .16, err: .76, tackle: 1.25, think: .18, vision: 1.22, foul: .85 },
+  advanced: { speed: 1.045, react: .15, err: .72, tackle: 1.35, think: .18, vision: 1.22, foul: .85 },
 };

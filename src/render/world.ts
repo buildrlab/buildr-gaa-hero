@@ -75,6 +75,8 @@ export class World {
     const P = f.p, m = f.m, hurl = this.o.code === 'hurling', ballP = { x: f.ball[0], y: f.ball[1], z: f.ball[2] }; const oc = m.owner >= 0 ? m.owner * PN : -1;
     for (let i = 0; i < 30; i++) { const o = i * PN, s = i < 15 ? 0 : 1, own = m.owner === i; const d = oc >= 0 ? Math.hypot(P[oc] - P[o], P[oc + 1] - P[o + 1]) : 99; const foe = m.owner >= 0 && (m.owner < 15 ? 0 : 1) !== s; const pi: PoseIn = { x: P[o], z: P[o + 1], y: P[o + 2], vx: P[o + 3], vz: P[o + 4], face: P[o + 5], act: P[o + 6], t: P[o + 7], carry: own ? P[o + 8] : 0, ct: P[o + 9], dir: P[o + 10], stam: P[o + 12], own, ball: ballP, look: own ? null : ballP, hurl, guard: foe && d < 5 && m.phase === 'play', excited: 0, ax: 0, az: 0 }; const b = this.bodies[i]; b.an.update(pi, Math.min(dt, .05)); b.mesh.visible = !(P[o + 11] > 0 && Math.abs(P[o + 1]) > PITCH.hw + 6); if (b.stick) this.stick(b, pi, own); if (i === this.cup) this.lift(b, pi); } this.trophy.visible = this.cup >= 0;
   }
+  /** A phone on its side: closer pictures, so the players can be made out. */
+  small = false;
   cup = -1; trophy = new THREE.Group();
   /** A plain silver cup of our own design, held up in both hands. */
   private lift(b: Body, p: PoseIn) {
@@ -120,14 +122,14 @@ export class World {
     else if (this.mode === 'high') { tgt.set(b.x + lead.x, 0, b.z * .5); eye.set(tgt.x * .9, 46, 58); fov = 34; }
     else if (this.mode === 'close') { tgt.set(b.x + lead.x * 1.2, .9 + b.y * .35, b.z * .92 + lead.z); eye.set(tgt.x * .97, 9.5, Math.max(tgt.z + 24, PITCH.hw - 12)); fov = 32 / Math.min(1.2, a / 1.5); }
     else { tgt.set(b.x + lead.x * 1.5, .6 + b.y * .3, b.z * .82 + lead.z - 4); tgt.x = Math.max(-PITCH.hl + 9, Math.min(PITCH.hl - 9, tgt.x)); eye.set(tgt.x * .9, 18.5, PITCH.hw + 16); const d = eye.distanceTo(tgt); fov = Math.max(17, Math.min(40, 2 * Math.atan(10.7 / d) * 57.3 * Math.max(1, 1.55 / a))) + Math.min(5, b.y * .35); }
-    this.near = this.mode === 'broadcast' ? 15 : this.mode === 'high' ? 30 : this.mode === 'close' ? 9 : .2; if (a < 1) fov *= 1.12; this.eye.lerp(eye, k); this.look.lerp(tgt, 1 - Math.exp(-dt * 4.2)); this.fov += (fov - this.fov) * k; this.apply();
+    this.near = this.mode === 'broadcast' ? 15 : this.mode === 'high' ? 30 : this.mode === 'close' ? 9 : .2; if (a < 1) fov *= 1.12; if (this.small && a >= 1 && this.mode !== 'behind') { fov *= .76; tgt.lerp(new THREE.Vector3(b.x, tgt.y, b.z), .4); } this.eye.lerp(eye, k); this.look.lerp(tgt, 1 - Math.exp(-dt * 4.2)); this.fov += (fov - this.fov) * k; this.apply();
   }
   cut(eye: THREE.Vector3, tgt: THREE.Vector3, fov: number, dt: number, rate = 3) { const far = this.eye.distanceTo(eye) > 26; const k = far ? 1 : 1 - Math.exp(-dt * rate); this.eye.lerp(eye, k); this.look.lerp(tgt, far ? 1 : k); this.fov += (fov - this.fov) * k; this.apply(); }
   /** How close to the lens things are drawn: the TV cameras sit in the near stand, so whatever is in front of them is left out. */
   near = .2;
   apply() { const s = this.shake, near = this.override ? .2 : this.near; if (this.cam.near !== near) { this.cam.near = near; this.cam.updateProjectionMatrix(); } this.cam.position.set(this.eye.x + .013 + (Math.random() - .5) * s, this.eye.y + (Math.random() - .5) * s, this.eye.z); this.shake *= .9; this.cam.lookAt(this.look); if (Math.abs(this.cam.fov - this.fov) > .01) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); } }
   snap(f: Frame, focus: number) { for (let i = 0; i < 40; i++) this.camera(f, .2, focus); }
-  resize(w: number, h: number) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  resize(w: number, h: number) { this.small = h > 300 && h < 480; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   dispose() { this.stadium.dispose(); this.scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m as unknown as THREE.SkinnedMesh).skeleton?.dispose(); for (const k of m.material ? [m.material].flat() : []) { if (this.mats.includes(k)) continue; const vals = [...Object.values(k), ...Object.values((k as THREE.ShaderMaterial).uniforms ?? {}).map(u => u?.value)]; for (const v of vals) if (v instanceof THREE.Texture) v.dispose(); k.dispose(); } }); this.sun.shadow.map?.dispose(); for (const m of this.mats) { (m.userData.u?.uKit.value as THREE.Texture | undefined)?.dispose(); m.dispose(); } this.geos.clear(); }
 }
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x); void GOAL;

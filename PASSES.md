@@ -47,3 +47,12 @@ Each pass is one look at the running game, one problem found, and one change che
 43. Hurlers dragged the hurley along the grass as they ran. They now carry it.
 44. The buttons said "Kick" in hurling. They now say "Strike" and "Puck".
 45. The match used to stop dead at the last whistle. The winners now run to their captain, the camera goes down to them, and in a provincial or All-Ireland final the captain lifts a cup.
+46. Played every county once in both codes. No match got stuck and nobody ran out of the ground.
+47. The number 14 scored about half of everything, because passes always went to whoever was nearest goal. The ball now goes round the team, and forwards swap places. He now gets about a quarter to a third of the scores from play.
+48. About three-quarters of football shots from play came from inside 16 metres. Players now take on points from 20 to 40 metres, and two-pointers without overdoing them.
+49. With the attack spread out, goals had become too rare. A forward clean through now goes for goal more often.
+50. Loaded all 35 grounds in five kinds of weather. No errors.
+51. Players were tiny on a phone held sideways. The camera now moves in on small screens.
+52. Some computer players kept the ball for 14 to 18 seconds. They now look for a pass sooner, and nobody held it past 14 in 34 matches.
+53. Half-backs never joined the attack. In football they now make overlapping runs.
+54. Croke Park's skyline was a row of grey spikes, because tall buildings were stretched houses. City grounds now have flat-roofed blocks with windows, lit at night.
