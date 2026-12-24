@@ -12,7 +12,14 @@ export const TIMING: Record<number, { m: number; d: number }> = {
 };
 
 export interface Attr { spd: number; acc: number; sta: number; str: number; jmp: number; hands: number; kick: number; sho: number; free: number; tac: number; awr: number; gk: number }
-export interface Person { name: string; num: number; ovr: number; at: Attr; starter: boolean }
+export interface Person { /** Set on a county man who is playing for his club. */ county?: string; name: string; num: number; ovr: number; at: Attr; starter: boolean; /** In a season: how he is playing, -1 to 1, and how tired he starts, 0 to 1. */ form?: number; tired?: number }
+/** One player's day, for the match report. Points count a two-pointer as two. */
+export interface Sheet { min: number; goals: number; points: number; shots: number; wides: number; tackles: number; catches: number; saves: number; fouls: number; yellow: number; black: number; red: number; straight: boolean; hurt: boolean }
+export const newSheet = (): Sheet => ({ min: 0, goals: 0, points: 0, shots: 0, wides: 0, tackles: 0, catches: 0, saves: 0, fouls: 0, yellow: 0, black: 0, red: 0, straight: false, hurt: false });
+
+/** Every shot at the posts and what became of it. x is measured towards the goal being attacked, z across the pitch as that team sees it. */
+export interface ShotMark { side: Side; p: string; x: number; z: number; res: 'goal' | 'two' | 'point' | 'wide' | 'saved' | 'short' | 'blocked'; free: boolean; low: boolean; min: number; half: number }
+export interface CardMark { side: Side; p: string; kind: 'yellow' | 'black' | 'red'; min: number; half: number }
 
 export interface Pl {
   id: number; side: Side; slot: number; who: Person; at: Attr;
@@ -23,7 +30,7 @@ export interface Pl {
   slow?: number; steps: number; carry: 0 | 1 | 2; ct: number; lastHop: boolean; hold: number; idle: number;
   cool: number; noTouch: number; stun: number; think: number; off: number; // off: seconds left in the sin bin, Infinity when sent off
   yellow: number; black: boolean; run: Run | null; lagX: number; lagZ: number; gain: number; tx: number; tz: number;
-  goals: number; twos: number; points: number; tackles: number; wonKick: number; ran: number; cx: number; cz: number; subOn: boolean;
+  goals: number; twos: number; points: number; tackles: number; wonKick: number; ran: number; cx: number; cz: number; subOn: boolean; /** Hurt, and playing on until the ball goes dead. */ hurt: boolean;
 }
 export interface Run { kind: 'cut' | 'show' | 'loop'; x: number; z: number; t: number }
 export interface Arg { x: number; y: number; z: number; loft?: number; err?: number; curl?: number; to?: number; pow?: number; kind?: string; dir?: number; two?: boolean }
@@ -32,7 +39,7 @@ export interface SetPiece { type: SetType; side: Side; x: number; z: number; tak
 export interface Input { x: number; z: number; sprint: boolean; hand: boolean; kick: boolean; shoot: boolean; low: boolean; act: boolean }
 export const noInput = (): Input => ({ x: 0, z: 0, sprint: false, hand: false, kick: false, shoot: false, low: false, act: false });
 
-export type EvType = 'whistle' | 'throwin' | 'kick' | 'hand' | 'catch' | 'pickup' | 'bounce' | 'post' | 'point' | 'two' | 'goal' | 'wide' | '45' | 'save' | 'block' | 'tackle' | 'steal' | 'foul' | 'card' | 'kickout' | 'free' | 'sideline' | 'penalty' | 'mark' | 'hawk' | 'verdict' | 'half' | 'full' | 'hooter' | 'sub' | 'hit' | 'fall' | 'solo' | 'hop' | 'shot' | 'go' | 'short' | 'back' | 'sin' | 'advance' | 'strike' | 'adv' | 'advback' | 'pens' | 'pen';
+export type EvType = 'whistle' | 'throwin' | 'kick' | 'hand' | 'catch' | 'pickup' | 'bounce' | 'post' | 'point' | 'two' | 'goal' | 'wide' | '45' | 'save' | 'block' | 'tackle' | 'steal' | 'foul' | 'card' | 'kickout' | 'free' | 'sideline' | 'penalty' | 'mark' | 'hawk' | 'verdict' | 'half' | 'full' | 'hooter' | 'sub' | 'hit' | 'fall' | 'solo' | 'hop' | 'shot' | 'go' | 'short' | 'back' | 'sin' | 'advance' | 'strike' | 'adv' | 'advback' | 'pens' | 'pen' | 'injury';
 export interface Ev { n: number; type: EvType; side: Side; p: number; q?: number; v?: number; s?: string }
 
 export interface Stats { shots: number; scores: number; wides: number; poss: number; frees: number; turnovers: number; koWon: number; koAll: number; tackles: number; twoTry: number; twoHit: number; goalTry: number; passes: number; passOk: number; saves: number; short: number }
@@ -50,7 +57,7 @@ export const scoreline = (s: Score) => `${s.g}-${String(s.p + s.two * 2).padStar
 
 export interface MatchOpts {
   code: Code; home: string; away: string; seed: number; halfSecs: number; level: Level; human: [boolean, boolean];
-  wind: { x: number; z: number }; wet: number; extraTime: boolean; hawkeye: boolean; manualSolo?: boolean; trial2027?: boolean; neutral?: boolean; /** No match, just one free after another. */ practice?: boolean;
+  wind: { x: number; z: number }; wet: number; extraTime: boolean; hawkeye: boolean; manualSolo?: boolean; /** The football league's trial rules for 2027. */ trial2027?: boolean; /** Match-day squads from a season or a dream team, in jersey order. */ squads?: [Person[] | null, Person[] | null]; /** Players can be hurt. */ injuries?: boolean; neutral?: boolean; /** No match, just one free after another. */ practice?: boolean;
 }
 export interface Skill { speed: number; react: number; err: number; tackle: number; think: number; vision: number; foul: number }
 export const LEVELS: Record<Level, Skill> = {

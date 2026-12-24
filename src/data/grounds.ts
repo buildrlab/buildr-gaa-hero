@@ -1,3 +1,4 @@
+import { club } from './clubs';
 // Every county ground, described by its real layout: which sides have stands, how big, which are roofed, what lies beyond.
 export type SideName = 'far' | 'near' | 'left' | 'right';
 export interface Tier { d: number; y: number; depth: number; rise: number; kind: 'seat' | 'terrace' | 'bank' | 'box' }
@@ -50,4 +51,9 @@ export const GROUNDS: Ground[] = [
   ko({}, 'mcgovern', 'McGovern Park', 'Ruislip, London', 3000, 'town', [covered(.3, .7, '#1a7d48', 10), bank(1.15, 1.85, 6), terrace(2.25, 2.75, 6), bank(3.15, 3.85, 6)]),
   ko({}, 'gaelicpark', 'Gaelic Park', 'The Bronx, New York', 2000, 'city', [open(.3, .7, '#2347a0', 9), bank(1.15, 1.85, 6), terrace(2.2, 2.8, 6), bank(3.15, 3.85, 6)]),
 ];
-export const ground = (id: string) => GROUNDS.find(g => g.id === id) ?? GROUNDS[0];
+/** Where a club plays: one small stand, a grass bank and a rail round the pitch. The club's own name for it goes on the front. */
+const CLUB: Ground = { ...ko({ lights: 4, wall: '#e8ebee' }, 'club', 'The club grounds', 'Ireland', 1200, 'hills', [{ ...covered(.4, .6, '#3b6ea8', 6), fill: .85 }, bank(2.2, 2.8, 4, .3)]) };
+export const ground = (id: string): Ground => { if (id === 'club') return CLUB; const c = id.startsWith('c:') ? club(id) : undefined; return c ? { ...CLUB, id, name: c.home || `${c.name} GAA grounds`, town: `Co. ${c.county[0].toUpperCase()}${c.county.slice(1)}`, stands: CLUB.stands.map((s, i) => (i ? s : { ...s, seats: c.kit.a })), back: COAST.has(c.county) && c.name.length % 3 === 0 ? 'coast' : c.county === 'dublin' ? 'town' : 'hills' } : GROUNDS.find(g => g.id === id) ?? GROUNDS[0]; };
+const COAST = new Set(['kerry', 'cork', 'clare', 'galway', 'mayo', 'sligo', 'donegal', 'down', 'louth', 'wexford', 'waterford', 'wicklow', 'antrim']);
+/** The ground a team calls home: a county ground, or the club's own. */
+export const homeOf = (t: { id: string; ground: string }) => (t.ground === 'club' ? t.id : t.ground);

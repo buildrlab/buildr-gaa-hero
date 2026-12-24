@@ -1,3 +1,4 @@
+import { club, clubPanel, isClub } from './clubs';
 import { FOOTBALL_PANELS, HURLING_PANELS, PARTIAL_FOOTBALL, PARTIAL_HURLING } from './panels';
 
 export type Code = 'football' | 'hurling';
@@ -56,15 +57,23 @@ export const TEAMS: Team[] = ROWS.map(([id, name, irish, short, province, ground
   id, name, irish, short, province, ground, fb, hu, kit, alt: alt ?? white(kit.a === W ? kit.b : kit.a), gk: k(GK[0], '#1a1a1a', 'plain', '#1f232b', '#1f232b', '#15161a'),
   crowd: [kit.a, kit.b === '#e8e8ec' ? W : kit.b, ...(kit.c ? [kit.c] : [])],
 }));
-export const team = (id: string) => TEAMS.find(t => t.id === id)!;
+const BY_ID = new Map(TEAMS.map(t => [t.id, t]));
+/** Teams that are not counties: provinces, clubs and dream teams join here. */
+export const register = (t: Team) => { BY_ID.set(t.id, t); };
+export const team = (id: string) => (BY_ID.get(id) ?? club(id))!;
+/** Make a kit from two or three colours, with the small details that suit them. */
+export const makeKit = k;
+export const plainWhite = white;
 
 /** Teams that can play a code. Kilkenny has no senior football team, so it borrows its hurlers there. */
 export const teamsFor = (code: Code) => TEAMS.filter(t => (code === 'football' ? true : HURLING_PANELS[t.id]));
 export const rating = (t: Team, code: Code) => (code === 'football' ? t.fb : t.hu);
+/** Every county has footballers of some kind, but hurling, and any club, only where they really play it. */
+export const canPlay = (id: string, code: Code) => { const t = team(id); return !!t && (rating(t, code) > 0 || (code === 'football' && !isClub(id))); };
 export const partialPanel = (id: string, code: Code) => (code === 'football' ? PARTIAL_FOOTBALL : PARTIAL_HURLING).includes(id);
 export function panel(id: string, code: Code): { starters: string[]; subs: string[]; borrowed: boolean } {
-  const src = (code === 'football' ? FOOTBALL_PANELS : HURLING_PANELS)[id], raw = src ?? HURLING_PANELS[id] ?? FOOTBALL_PANELS[id];
-  const [s, b] = raw.split('|').map(x => x.split(',').map(n => n.trim()).filter(Boolean));
+  if (isClub(id)) return clubPanel(id, code); const src = (code === 'football' ? FOOTBALL_PANELS : HURLING_PANELS)[id], raw = src ?? HURLING_PANELS[id] ?? FOOTBALL_PANELS[id];
+  if (!raw) return { starters: [], subs: [], borrowed: false }; const [s, b] = raw.split('|').map(x => x.split(',').map(n => n.trim()).filter(Boolean));
   return { starters: s, subs: b, borrowed: !src };
 }
 /** Pick jerseys that do not clash, as a referee would insist. */
