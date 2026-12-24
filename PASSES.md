@@ -219,3 +219,5 @@ Each pass is one look at the running game, one problem found, and one change che
 215. Football teams kicked the ball as often as they hand passed it. The GAA's report on 2026 has 418 hand passes to 103 kick passes in a championship match. They now hand pass three times for every kick, work the ball through more men, and score as much as before.
 216. Every football kick-out was contested, and the kicking team kept 54% of them. Real teams keep 60 to 67%. Defenders now sometimes stand off and allow a short one to a half-back, and the kicking team keeps 63%.
 217. Players looked small from the TV camera. It now moves closer while a man has the ball, and out again for a high ball or a long pass.
+218. There was no way to beat a man except by outrunning him. A sharp turn on the run now sells him a sidestep: he is left wrong-footed for a moment, more often if your man has quick feet. It works with both sets of controls, and the computer's players do it too.
+219. Opening a new ground froze the picture. A cloth in the two teams' colours now hangs behind the title while the ground is got ready, and the match waits for it.
