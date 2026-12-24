@@ -1,7 +1,7 @@
 // Faults found by playing, kept from coming back.
 import { describe, expect, it } from 'vitest';
 import { Match } from '../src/sim/match';
-import type { MatchOpts } from '../src/sim/types';
+import { leadOf, penGoals, type MatchOpts } from '../src/sim/types';
 import { Bot } from '../tools/bots';
 const opts = (o: Partial<MatchOpts>): MatchOpts => ({ code: 'football', home: 'kerry', away: 'mayo', seed: 5, halfSecs: 240, level: 'medium', human: [false, false], wind: { x: 0, z: 1 }, wet: 0, extraTime: false, hawkeye: true, ...o });
 const play = (m: Match, bot?: Bot) => { let t = 0; while (m.phase !== 'full' && t++ < 90000) { if (bot) m.step([bot.read(m), m.inputs[1]]); else m.step(); if (m.phase === 'break') m.resume(); } return m; };
@@ -11,4 +11,12 @@ describe('found by playing', () => {
   it('gives a person a fair share of their own puck-outs', () => { let won = 0, n = 0; for (let g = 0; g < 4; g++) { const m = play(new Match(opts({ code: 'hurling', home: 'limerick', away: 'clare', seed: 9 + g * 5, human: [true, false] })), new Bot('decent', 0, g + 1)); won += m.stats[0].koWon; n += m.stats[0].koAll; } expect(n).toBeGreaterThan(20); expect(won / n).toBeGreaterThan(.25); });
   it('keeps setting up frees in practice, with no clock', () => { for (const code of ['football', 'hurling'] as const) { const m = new Match(opts({ code, home: 'cork', away: 'clare', human: [true, false], practice: true })), b = new Bot('decent', 0, 2); for (let t = 0; t < 60 * 90; t++) m.step([b.read(m), m.inputs[1]]); expect(m.stats[0].shots).toBeGreaterThan(5); expect(m.clock).toBe(0); expect(m.stats[1].shots).toBe(0); } });
   it('brings the winners to their captain', () => { let m = play(new Match(opts({ seed: 31 }))); for (let g = 0; m.score[0].p + m.score[0].g * 3 + m.score[0].two * 2 === m.score[1].p + m.score[1].g * 3 + m.score[1].two * 2 && g < 5; g++) m = play(new Match(opts({ seed: 40 + g }))); for (let i = 0; i < 60 * 14; i++) m.step(); const near = [0, 15].map(s => m.pl.filter(p => p.id >= s && p.id < s + 15 && m.dist(p, m.pl[s + 8]) < 5).length); expect(Math.max(...near)).toBeGreaterThan(10); });
+});
+
+describe('penalties', () => {
+  const level = (o: Partial<MatchOpts>) => { const m = new Match(opts({ halfSecs: 20, extraTime: true, ...o })); let t = 0; while (m.phase !== 'full' && t++ < 60 * 600) { if (!m.pens) m.score = [{ g: 0, two: 0, p: 5 }, { g: 0, two: 0, p: 5 }]; m.step(); if (m.phase === 'break') m.resume(); } return m; };
+  it('settle a match still level after extra time, in both codes', () => {
+    let made = 0, all = 0; for (const code of ['football', 'hurling'] as const) for (let seed = 1; seed < 7; seed++) { const m = level({ code, seed, home: 'cork', away: 'clare' }), [a, b] = penGoals(m.pens!); expect(m.phase).toBe('full'); expect(a).not.toBe(b); expect(Math.abs(m.pens!.log[0].length - m.pens!.log[1].length)).toBeLessThan(2); expect(m.score).toEqual([{ g: 0, two: 0, p: 5 }, { g: 0, two: 0, p: 5 }]); expect(Math.sign(leadOf(m))).toBe(Math.sign(a - b)); made += a + b; all += m.pens!.log[0].length + m.pens!.log[1].length; }
+    expect(made / all).toBeGreaterThan(.45); expect(made / all).toBeLessThan(.92);
+  });
 });

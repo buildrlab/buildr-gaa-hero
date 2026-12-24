@@ -32,7 +32,7 @@ export interface SetPiece { type: SetType; side: Side; x: number; z: number; tak
 export interface Input { x: number; z: number; sprint: boolean; hand: boolean; kick: boolean; shoot: boolean; low: boolean; act: boolean }
 export const noInput = (): Input => ({ x: 0, z: 0, sprint: false, hand: false, kick: false, shoot: false, low: false, act: false });
 
-export type EvType = 'whistle' | 'throwin' | 'kick' | 'hand' | 'catch' | 'pickup' | 'bounce' | 'post' | 'point' | 'two' | 'goal' | 'wide' | '45' | 'save' | 'block' | 'tackle' | 'steal' | 'foul' | 'card' | 'kickout' | 'free' | 'sideline' | 'penalty' | 'mark' | 'hawk' | 'verdict' | 'half' | 'full' | 'hooter' | 'sub' | 'hit' | 'fall' | 'solo' | 'hop' | 'shot' | 'go' | 'short' | 'back' | 'sin' | 'advance' | 'strike' | 'adv' | 'advback';
+export type EvType = 'whistle' | 'throwin' | 'kick' | 'hand' | 'catch' | 'pickup' | 'bounce' | 'post' | 'point' | 'two' | 'goal' | 'wide' | '45' | 'save' | 'block' | 'tackle' | 'steal' | 'foul' | 'card' | 'kickout' | 'free' | 'sideline' | 'penalty' | 'mark' | 'hawk' | 'verdict' | 'half' | 'full' | 'hooter' | 'sub' | 'hit' | 'fall' | 'solo' | 'hop' | 'shot' | 'go' | 'short' | 'back' | 'sin' | 'advance' | 'strike' | 'adv' | 'advback' | 'pens' | 'pen';
 export interface Ev { n: number; type: EvType; side: Side; p: number; q?: number; v?: number; s?: string }
 
 export interface Stats { shots: number; scores: number; wides: number; poss: number; frees: number; turnovers: number; koWon: number; koAll: number; tackles: number; twoTry: number; twoHit: number; goalTry: number; passes: number; passOk: number; saves: number; short: number }
@@ -40,6 +40,11 @@ export const newStats = (): Stats => ({ shots: 0, scores: 0, wides: 0, poss: 0, 
 
 export interface Score { g: number; two: number; p: number }
 export const total = (s: Score) => s.g * 3 + s.two * 2 + s.p;
+/** A penalty shoot-out: five each, then one each until somebody misses. */
+export interface Pens { turn: Side; log: [boolean[], boolean[]]; order: [number[], number[]]; done: boolean; pending: boolean }
+export const penGoals = (p: Pens) => p.log.map(l => l.filter(Boolean).length) as [number, number];
+/** How far the home side is ahead; if they finished level, by the penalties. */
+export const leadOf = (m: { score: [Score, Score]; pens?: Pens | null }) => { const d = total(m.score[0]) - total(m.score[1]); if (d || !m.pens) return d; const [a, b] = penGoals(m.pens); return a - b; };
 /** GAA scorelines are written goals-points, with two-pointers counted inside the points. */
 export const scoreline = (s: Score) => `${s.g}-${String(s.p + s.two * 2).padStart(2, '0')}`;
 

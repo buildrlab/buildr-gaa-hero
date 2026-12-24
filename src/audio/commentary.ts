@@ -18,7 +18,7 @@ export class Commentary {
   tick(dt: number) { this.now += dt; this.idle += dt; if (this.extra && this.now > this.busy + .25) { const s = this.extra; this.extra = ''; this.say(s, 3, .3); } }
   event(e: Ev, t: Talk) {
     const p = e.p >= 0 ? t.name(e.p) : t.county(e.side), l = e.p >= 0 ? t.last(e.p) : t.county(e.side), C = t.county(e.side), O = t.county(1 - e.side), S = this.seen, P = (a: L, pri = 1, x = 0) => this.say(pick(a, S), pri, x); if (!['bounce', 'solo', 'hop'].includes(e.type)) this.idle = 0;
-    const scored = e.type === 'goal' || e.type === 'two' || e.type === 'point'; if (scored) this.score(e, t); if (e.type === 'throwin' && t.half() === 1) this.run = { side: -1, n: 0 };
+    const scored = e.type === 'goal' || e.type === 'two' || e.type === 'point'; if (scored && e.s !== 'pens') this.score(e, t); if (e.type === 'throwin' && t.half() === 1) this.run = { side: -1, n: 0 };
     switch (e.type) {
       case 'throwin': P(t.half() === 1 ? [`The ball is thrown in and we are away here at ${t.ground}!`, `Up it goes, and it's game on in ${t.ground}!`] : ['The second half is under way!', 'And we go again.', 'They get us started for the second period.'], 3, .3); break;
       case 'goal': P([`Goal! ${p}! The net is dancing!`, `It's a goal for ${C}! ${p} buries it!`, `${p}... Goal! Would you believe it!`, `He's done it! ${p} rattles the net for ${C}!`, `Green flag! ${p} finds the corner and ${C} supporters are out of their seats!`], 5, 1); break;
@@ -34,7 +34,9 @@ export class Commentary {
       case 'mark': P(e.v ? [`${p} claims the mark!`] : [`A clean catch, and a mark for ${l}.`], 2, .2); break;
       case 'foul': if (e.s === 'steps') P([`Too many steps from ${l}. Free out.`], 2); else if (e.s === 'three up' || e.s === 'four back') P([`${C} are caught by the ${e.s === 'three up' ? 'three up' : 'four back'} rule! That's a costly free.`], 3); else P([`Free in. ${l} was the culprit.`, `The referee has seen that one. ${l} is penalised.`, `He's brought down. Free to ${O}.`], 1); break;
       case 'card': P(e.s === 'red' ? [`It's a red card! ${p} is off!`, `Straight to the line for ${p}. ${C} are down a man!`] : e.s === 'black' ? [`Black card for ${p}. Ten minutes in the sin bin.`] : [`Yellow card for ${p}. He'll have to be careful now.`], 4, .5); break;
-      case 'penalty': P([`Penalty! Penalty to ${C}!`, `He's pointed to the spot! ${C} have a penalty!`], 4, .8); break;
+      case 'pens': this.say(`Still nothing between them after extra time! This will be settled by penalties, five each. ${C} go first.`, 6, .5); break;
+      case 'pen': if (!e.v) P([`${l} has missed! Oh, the agony!`, `No goal! ${C} have not scored from this one.`, `It stays out! What a moment for ${O}!`], 5, .8); break;
+      case 'penalty': if (e.s === 'Shoot-out') { P([`Up steps the next man for ${C}.`, `${C} to take.`, `The long walk for the ${C} man.`], 2); break; } P([`Penalty! Penalty to ${C}!`, `He's pointed to the spot! ${C} have a penalty!`], 4, .8); break;
       case '45': P(t.hurl ? [`That's out for a sixty-five to ${C}.`] : [`${O} get the last touch. Forty-five to ${C}.`, `A forty-five for ${C}.`], 2); break;
       case 'hawk': P(['Was that over? They are going upstairs to Hawk-Eye.', `The umpires aren't sure. Let's see what Hawk-Eye says.`], 4, .3); break;
       case 'verdict': P(e.v ? ['Tá! It is a point!', 'Hawk-Eye says Tá! The score stands!'] : ['Níl! It is wide!', `Hawk-Eye says Níl. No score.`], 5, .6); break;
@@ -46,7 +48,7 @@ export class Commentary {
       case 'advback': P([`Nothing came of it, so back we go for the ${C} free.`, `No advantage there. Free to ${C}.`], 2); break;
       case 'hooter': P(['There goes the hooter!'], 3, .3); break;
       case 'half': this.say(`Half-time at ${t.ground}. It's ${t.score()}.`, 5); break;
-      case 'full': { const d = t.lead(); this.say(d === 0 ? `It's all over and there is nothing between them! ${t.score()}.` : `It's all over! ${t.county(d > 0 ? 0 : 1)} win it! ${t.score()}.`, 6, .7); break; }
+      case 'full': { const d = t.lead(); this.say(d === 0 ? `It's all over and there is nothing between them! ${t.score()}.` : e.s === 'pens' ? `${t.county(d > 0 ? 0 : 1)} win it on penalties! Scenes here in ${t.ground}!` : `It's all over! ${t.county(d > 0 ? 0 : 1)} win it! ${t.score()}.`, 6, .7); break; }
       case 'shot': if (e.s === 'low') this.say(`${l} goes for goal!`, 2, .7); else if (e.s === 'two' && Math.random() < .5) this.say(`${l} from outside the arc...`, 1, .3); break;
       case 'kick': case 'hand': case 'pickup': case 'strike': if (this.now - this.lastPlay > 3.6 && e.p >= 0 && this.now > this.busy + .3) { this.lastPlay = this.now; const c = t.last(e.p); this.say(pick(e.type === 'pickup' ? [`${c} gathers.`, `${c} wins the break.`] : [`${c}.`, `${p}.`, `${c} moves it on.`, `${c} for ${C}.`, `Here's ${c}.`, `Popped off by ${c}.`], S), 0); } break;
     }

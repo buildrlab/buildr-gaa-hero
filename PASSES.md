@@ -59,3 +59,26 @@ Each pass is one look at the running game, one problem found, and one change che
 55. New: practise frees, in football or hurling. Each one you put over moves the next one further out.
 56. The title menu ran off short screens and narrow phones after that. Rearranged and checked at three sizes.
 57. The faults found by playing now have tests of their own: spread of scores, puck-outs won, practice, and the winners' celebration.
+58. Derry's numbers vanished against the red band. They are black now.
+59. New: the referee plays advantage for five seconds, and brings it back for the free if nothing comes of it.
+60. The commentary now notices level scores, a lead changing hands, runs of scores and a man having a big day.
+61. New: a player of the match, with his scores and tackles, on the final screen.
+62. New: your record at each level is kept in the browser.
+63. The button on the final screen could sit below the fold on short screens. It now stays in view.
+64. Close-ups showed small dark triangles torn into jersey sleeves and shoulders. Fixed in how the pattern wraps the sleeve.
+65. Skin showed through the back of the collar. Cut away under the jersey.
+66. County names ran off the chest into the armpits. Lettering is now fitted, and the name sits lower on the back.
+67. Shaved heads looked painted on. Softer hairline.
+68. Two out of three hurling goals were points attempts that dropped short while the goalkeeper watched. Goalkeepers now get under them, and jump for the high ones.
+69. That left goals too rare, so a forward with a clear road now often runs at goal instead of taking the point. Football has about 2.4 goals in a ten-minute match, most of them struck.
+70. Forty-fives hardly ever happened. Some saves are now turned round the post, and some blocks run on over the end line.
+71. Diving goalkeepers jumped upright first, then sank into the ground or floated. They now go down sideways, land on the grass and get up.
+72. Men knocked over did a headstand. They now go down on their backs.
+73. The rows beside the pitch, the ones seen closest, now fill up first.
+74. Gamepads shake, and phones buzz, for goals, saves, hard shoulders and the woodwork.
+75. The key hints were hard to read over pitch lines. They have a dark backing now.
+76. At penalties everybody crowded round the spot, and the kicking side was then penalised for not keeping four men back. Both sides now keep the men back and up that the rules want.
+77. Killarney's mountains were smooth lumps. They have ridges, heather and haze now.
+78. Trees were blocky. They are rounder, with shade underneath.
+79. New: a match still level after extra time goes to penalties, five each and then one each.
+80. New: when you face a penalty, hold a side to pick which way your goalkeeper dives.
