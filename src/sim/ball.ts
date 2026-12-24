@@ -1,9 +1,11 @@
 // Flight of a size 5 football (490 g) or a sliotar (113 g): gravity, air drag, wind, curl, bounce, posts and net.
-import { BEHIND, GOAL, type Pitch } from './pitch';
+import { AFL, BEHIND, GOAL, type Pitch } from './pitch';
 
 export interface BallKind { r: number; k: number; bounce: number; roll: number }
 export const FOOTBALL: BallKind = { r: .11, k: .0105, bounce: .62, roll: 1.9 };
 export const SLIOTAR: BallKind = { r: .035, k: .0072, bounce: .52, roll: 2.6 };
+/** An Aussie rules ball: 720 by 545 mm round, between 450 and 500 grams, and it never bounces twice the same way. */
+export const SHERRIN: BallKind = { r: .1, k: .0098, bounce: .5, roll: 2.3 };
 export const G = 9.81;
 
 export interface Ball { x: number; y: number; z: number; vx: number; vy: number; vz: number; curl: number; spin: number; rest: boolean }
@@ -32,6 +34,7 @@ export function stepBall(b: Ball, kind: BallKind, w: Wind, p: Pitch, dt: number,
     b.y = kind.r;
     if (b.vy < -.5) { const v = -b.vy; b.vy = v * kind.bounce * (1 - wet * .22) * (v > 12 ? .9 : 1); const f = .78 + wet * .1; b.vx *= f; b.vz *= f; b.curl *= .3; if (v > 1.2) hit = 'bounce'; if (b.vy < .55) b.vy = 0; } else b.vy = 0;
   }
+  if (p.oval) return tallPosts(b, kind, p) ? 'post' : hit;
   // goalposts, crossbar and net at both ends
   for (const s of [-1, 1]) {
     const gx = p.hl * s; if (Math.abs(b.x - gx) > 3) continue;
@@ -52,6 +55,13 @@ export function stepBall(b: Ball, kind: BallKind, w: Wind, p: Pitch, dt: number,
     }
   }
   return hit;
+}
+
+/** Aussie rules: two tall posts and two shorter ones at each end, and nothing between them. */
+function tallPosts(b: Ball, kind: BallKind, p: Pitch): boolean {
+  const s = Math.sign(b.x), gx = p.hl * s; if (Math.abs(b.x - gx) > 1.5) return false;
+  for (const z of [-AFL.behind, -AFL.goal, AFL.goal, AFL.behind]) { const dx = b.x - gx, dz = b.z - z, d = Math.hypot(dx, dz), R = kind.r + AFL.r; if (d >= R || b.y > (Math.abs(z) > 5 ? AFL.short : AFL.tall)) continue; const nx = dx / (d || 1), nz = dz / (d || 1), v = b.vx * nx + b.vz * nz; b.x = gx + nx * R; b.z = z + nz * R; if (v < 0) { b.vx -= 1.5 * v * nx; b.vz -= 1.5 * v * nz; return true; } }
+  return false;
 }
 
 const tmp = newBall();

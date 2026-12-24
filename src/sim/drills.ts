@@ -1,7 +1,7 @@
 // The training ground: short drills with a pass mark, each one opening the next. A drill sets up one small situation at a time on the real match engine,
 // so a ball kicked here flies, drops and is caught exactly as it will be in a match.
 import { solveKick } from './ball';
-import { chase, keepers, shape } from './brain';
+import { chase, keepers } from './brain';
 import type { Code } from '../data/teams';
 import type { Match } from './match';
 import { LINES } from './pitch';
@@ -23,7 +23,7 @@ const LINE = (d: number, z: number, m: Match): [number, number] => [m.dir[0] * (
 export class Drill {
   i = -1; hits = 0; log: boolean[] = []; state: 'wait' | 'live' | 'after' | 'done' = 'wait'; t = 0; left = 0; msg = ''; ok = false; /** The last try did not count either way. */ void = false; marks: Mark[] = []; meter = ''; want = -1; me: Pl; foe = -1; n = 0; full = false; /** This time the learner gets no help from the computer. */ alone = false; seen = 0; shotGone = false; passed = false; v: number[] = [];
   constructor(public m: Match, public s: Spec) {
-    m.drill = this; m.o.practice = true; m.o.hawkeye = false; m.dir = [1, -1]; this.me = m.pl.slice(1, 15).reduce((a, b) => (b.at.sho + b.at.kick > a.at.sho + a.at.kick ? b : a)); this.next();
+    m.drill = this; m.o.practice = true; m.o.hawkeye = false; m.dir = [1, -1]; this.me = m.pl.slice(m.afl ? 0 : 1, m.n).reduce((a, b) => (b.at.sho + b.at.kick > a.at.sho + a.at.kick ? b : a)); this.next();
   }
   get h() { return this.m.hurl; }
   // ---------- laying out a try
@@ -36,11 +36,11 @@ export class Drill {
   put(p: Pl | number, x: number, z: number, face = 0) { const q = typeof p === 'number' ? this.m.pl[p] : p; q.off = 0; q.x = x; q.z = z; q.face = face; return q; }
   give(p: Pl) { const m = this.m; m.owner = p.id; m.poss = p.side; m.gotAt = m.tick; if (p.side === 0) m.hs[0].active = p.id; Object.assign(m.ball, { x: p.x, z: p.z, y: 1.1 }); }
   /** Team mates other than the one being trained, then opponents. */
-  mates(n: number) { return this.m.pl.filter(p => p.side === 0 && p.slot > 0 && p !== this.me).slice(0, n); }
-  keeper(s: Side) { return this.put(s * 15, -this.m.dir[s] * (this.m.pitch.hl - .8), 0, this.m.dir[s] > 0 ? 0 : Math.PI); }
+  mates(n: number) { return this.m.pl.filter(p => p.side === 0 && !this.m.gk(p) && p !== this.me).slice(0, n); }
+  keeper(s: Side) { return this.put(s * this.m.n, -this.m.dir[s] * (this.m.pitch.hl - .8), 0, this.m.dir[s] > 0 ? 0 : Math.PI); }
   placed(type: SetType, side: Side, x: number, z: number, taker: Pl, shot: boolean) { const m = this.m; m.next = { type, side, x, z, taker: taker.id, t: 0, ready: false, hands: false, think: 0, aim: 0, note: '', shot }; const a = Math.atan2(-z, m.dir[side] * m.pitch.hl - x); this.put(taker, x - Math.cos(a) * 3.4, z - Math.sin(a) * 3.4, a); m.beginSet(); }
   /** All thirty players, in their usual places for a ball at this spot. */
-  everyone(x: number, z: number) { const m = this.m; this.full = true; for (const p of m.pl) { const s = m.dir[p.side], [u, w] = shape(m, p.slot, x * s, z * s); this.put(p, u * s, w * s, s > 0 ? 0 : Math.PI); } }
+  everyone(x: number, z: number) { const m = this.m; this.full = true; for (const p of m.pl) { const s = m.dir[p.side], [u, w] = m.spot(p.slot, x * s, z * s); this.put(p, u * s, w * s, s > 0 ? 0 : Math.PI); } }
 
   // ---------- the end of a try
   end(ok: boolean, msg: string) {
@@ -66,7 +66,7 @@ export class Drill {
   /** Everybody a person is not controlling. */
   think(dt: number) {
     const m = this.m; void dt; for (const p of m.pl) { if (p.off > 0) continue; p.mx = p.mz = p.spd = 0; if (p.id !== m.owner) p.look = Math.atan2(m.ball.z - p.z, m.ball.x - p.x); }
-    if (this.state !== 'live') return; if (m.owner < 0 && m.phase === 'play' && !m.shot) chase(m); keepers(m);
+    if (this.state !== 'live') return; if (m.owner < 0 && m.phase === 'play' && !m.shot) chase(m); if (!m.afl) keepers(m);
   }
 }
 
