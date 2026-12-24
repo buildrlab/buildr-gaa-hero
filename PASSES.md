@@ -256,3 +256,6 @@ Each pass is one look at the running game, one problem found, and one change che
 252. The commentary is now recorded: a commentator and an analyst with Irish voices, 588 lines, and 856 surnames and counties said calmly or with excitement. The voices are synthetic and copy no real commentator.
 253. Single supporters shout from the stand, and players call for the ball.
 254. Finals and days at Croke Park open with the last lines of the anthem and the roar that follows.
+255. Croke Park was rebuilt from photos: grey seats below and blue above, a separate premium deck, a curved roof that reaches further over the Hogan Stand, the big screen at the corner of Hill 16, a red-brown strip round the pitch and only houses behind the Hill.
+256. Semple Stadium had its two ends on the wrong sides. Killinan and the Town End have swapped places, and the seats, terraces and boards follow photos.
+257. Páirc Uí Chaoimh has its North Stand roof, a three-deck South Stand under a tall lattice roof, and grey seats in place of red.
