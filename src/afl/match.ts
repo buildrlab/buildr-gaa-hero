@@ -14,7 +14,7 @@ export interface Stop { kind: 'centre' | 'ballup' | 'boundary'; x: number; z: nu
 const CENTRE: Stop = { kind: 'centre', x: 0, z: 0, cx: 0, cz: 0 };
 
 export class AflMatch extends Match {
-  stop: Stop = CENTRE; private due: Stop | null = null; /** The ball is up and nobody has touched it yet. */ contest = false; /** How well each side's ruckman was timed by a person, 0 to 1. */ leap: [number, number] = [0, 0]; /** Running in to kick a set shot. */ runUp: { p: Pl; o: { pow?: number; mis?: number; aim?: number }; t: number } | null = null; private cleared = true; private in50: [boolean, boolean] = [false, false]; private before: Input[] = []; private rested = new Map<string, number>();
+  override stop: Stop = CENTRE; private due: Stop | null = null; /** How well each side's ruckman was timed by a person, 0 to 1. */ leap: [number, number] = [0, 0]; /** Running in to kick a set shot. */ runUp: { p: Pl; o: { pow?: number; mis?: number; aim?: number }; t: number } | null = null; private cleared = true; private in50: [boolean, boolean] = [false, false]; private before: Input[] = []; private rested = new Map<string, number>();
   constructor(o: MatchOpts) { super({ ...o, pitch: o.pitch ?? AFL_PITCH }); this.kind = SHERRIN; this.bench = [0, 1].map(s => this.panels[s].map((_, i) => i).slice(18, 23)) as [number[], number[]]; this.toThrowIn(); }
 
   // ---------- the oval
@@ -171,7 +171,6 @@ export class AflMatch extends Match {
   }
 
   // ---------- interchange
-  get maxSubs() { return 300; }
   maybeSub() { this.makeAsked(); this.helpOff(); if (!this.drill) this.autoSubs(); }
   protected centre(wait: number) { super.centre(wait); if (this.stats) this.maybeSub(); }
   helpOff() { for (const p of this.pl) if (p.hurt && p.off <= 0) this.sub(p.side, p.slot); }
@@ -188,3 +187,5 @@ export class AflMatch extends Match {
   suggest(S: SetPiece, t: Pl) { return bestTarget(this, S, t); }
 }
 export type { Ev };
+/** The right engine for the game. */
+export const startMatch = (o: MatchOpts): Match => (o.code === 'afl' ? new AflMatch(o) : new Match(o));

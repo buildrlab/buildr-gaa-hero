@@ -29,7 +29,7 @@ const guide = (m: Match) => (m.hurl ? { easy: .8, medium: .62, hard: .62, advanc
 /** On the ball with simple controls. Press once to pass or shoot; there is no power to judge. */
 function simpleBall(m: Match, s: Side, h: HumanState, p: Pl, pass: boolean, shoot: boolean, ix: number, iz: number, push: number) {
   const q = easyPass(m, p, ix, iz, push); h.kind = ''; h.charge = 0; h.target = q ? q.id : -1; h.hint = !!q; if (m.busy(p)) return;
-  if (pass) { h.early = ''; if (q) { if (m.dist(p, q) < (m.afl ? 14.5 : 21)) m.handpass(p, q); else m.kickpass(p, q); } return; }
+  if (pass) { h.early = ''; if (q) { if (m.dist(p, q) < (m.hurl ? 21 : m.law.handFar + .5)) m.handpass(p, q); else m.kickpass(p, q); } return; }
   if (!shoot) return; h.early = ''; const d = m.gd(s, p.x, p.z), u = Math.abs(Math.atan2(p.z, m.pitch.hl - p.x * m.dir[s]));
   if (d > m.range(p) * 1.05) { const g = m.dir[s] * m.pitch.hl, R = m.range(p) * .9; m.kickpass(p, null, p.x + (g - p.x) / d * R, p.z - p.z / d * R); return; } // too far out to score: a long ball in
   const k = m.pl[(1 - s) * m.n]; if (!m.afl && d < (m.hurl ? 19 : 14) && u < 1) { m.shootLow(p, Math.abs(iz) > .5 ? Math.sign(iz) * .8 : k.z > p.z * .2 ? -.8 : .8, .7); return; }
@@ -62,7 +62,7 @@ export function humanControl(m: Match, s: Side, i: Input, dt: number) {
   if (!has) h.target = -1;
   if (has) {
     if (!h.kind && !m.busy(p)) { for (const k of ['shoot', 'low', 'kick'] as const) if (!h.kind && (down(k) || first(k))) { start(h, k); h.early = ''; } }
-    if (h.kind) charge(m, h, p, i, up, ix, iz, dt); else if (down('hand') || first('hand')) { h.early = ''; const q = passTo(m, p, ix, iz, push, 5, m.afl ? 13 : 23); if (q) m.handpass(p, q); } if (down('act')) m.solo(p); return finish(h, i);
+    if (h.kind) charge(m, h, p, i, up, ix, iz, dt); else if (down('hand') || first('hand')) { h.early = ''; const q = passTo(m, p, ix, iz, push, 5, m.hurl ? 23 : m.law.handFar + 2); if (q) m.handpass(p, q); } if (down('act')) m.solo(p); return finish(h, i);
   }
   h.kind = ''; h.charge = 0;
   if (own && own.side !== s) { // defending

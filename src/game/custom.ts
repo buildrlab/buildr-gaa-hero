@@ -3,6 +3,8 @@ import { makeKit, parent, plainWhite, register, team, teamsFor, TEAMS, type Code
 import { clubOf } from '../data/clubs';
 import { makePanel, makePerson, overall, setSquad, slotOf } from '../sim/people';
 import type { Person } from '../sim/types';
+import { enlistAfl } from '../afl/league';
+import { enlistGrounds } from '../afl/grounds';
 
 export interface Pick { county: string; name: string }
 export interface Dream { name: string; a: string; b: string; pattern: Pattern; shorts: string; ground: string; picks: Record<'football' | 'hurling', (Pick | null)[]> }
@@ -73,7 +75,7 @@ export function cleanDream(x: unknown): Dream {
 }
 export function loadDream(): Dream { try { return cleanDream(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return cleanDream(null); } }
 /** Provinces and the dream team, ready to be chosen by id. */
-export function enlistAll() { for (const c of ['football', 'hurling'] as Code[]) provinceTeams(c); enlistRules(); enlist(loadDream()); }
+export function enlistAll() { for (const c of ['football', 'hurling'] as Code[]) provinceTeams(c); enlistRules(); enlist(loadDream()); enlistGrounds(); enlistAfl(); }
 export function saveDream(d: Dream) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private window */ } }
 const light = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return r * .3 + g * .59 + b * .11 > 150; };
 /** Put a dream team on the list of teams under this id, with `takes` when it stands in for a county in a season. */

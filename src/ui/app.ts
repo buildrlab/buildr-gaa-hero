@@ -30,9 +30,9 @@ const DEF: Prefs = { home: 'kerry', away: 'mayo', ground: 'croke', code: 'footba
 const load = (): Prefs => { try { const p: Prefs = { ...DEF, ...JSON.parse(localStorage.getItem('gaa-hero') ?? '{}') }; p.half = Math.min(15, p.half); return p; } catch { return { ...DEF }; } };
 const LV: [Level, string][] = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['advanced', 'Advanced']], WX: [Weather | 'any', string][] = [['sunny', 'Sunny'], ['cloudy', 'Cloudy'], ['rain', 'Rain'], ['evening', 'Evening'], ['night', 'Night'], ['any', 'Surprise me']], CAMS: [CamMode, string][] = [['broadcast', 'TV'], ['close', 'Close'], ['behind', 'Behind'], ['high', 'High']];
 
-const CODES: [Code, string][] = [['football', 'Football'], ['hurling', 'Hurling'], ['rules', 'Compromise rules']];
+const CODES: [Code, string][] = [['football', 'Football'], ['hurling', 'Hurling'], ['rules', 'Compromise rules'], ['afl', 'Aussie rules']];
 /** Who lines out when the teams chosen before don't play this game. */
-const USUAL: Record<Code, string[]> = { football: ['kerry', 'mayo'], hurling: ['limerick', 'galway'], rules: ['ireland', 'australia'] };
+const USUAL: Record<Code, string[]> = { football: ['kerry', 'mayo'], hurling: ['limerick', 'galway'], rules: ['ireland', 'australia'], afl: ['afl:collingwood', 'afl:carlton'] };
 const usual = (code: Code, not = '') => USUAL[code].find(t => t !== not)!;
 const LENGTHS: [number, string][] = [[2, '2'], [4, '4'], [6, '6'], [10, '10'], [15, '15']], QUARTERS: [number, string][] = [[2, '1'], [4, '2'], [6, '3'], [10, '5'], [15, '8']];
 const PART = ['', 'Quarter-time', 'Half-time', 'Three-quarter time'], NTH = ['', 'first', 'second', 'third', 'last'];
@@ -115,7 +115,7 @@ export class App {
     this.on(e, { f: () => go('football'), h: () => go('hurling'), r: () => go('rules'), back: () => this.train() }); this.show(e);
   }
   // ---------- training
-  private trained(): Record<Code, Record<string, number>> { try { const t = JSON.parse(localStorage.getItem('gaa-hero-train') ?? '{}'); return { football: { ...t.football }, hurling: { ...t.hurling }, rules: { ...t.rules } }; } catch { return { football: {}, hurling: {}, rules: {} }; } }
+  private trained(): Record<Code, Record<string, number>> { try { const t = JSON.parse(localStorage.getItem('gaa-hero-train') ?? '{}'); return { football: { ...t.football }, hurling: { ...t.hurling }, rules: { ...t.rules }, afl: { ...t.afl } }; } catch { return { football: {}, hurling: {}, rules: {}, afl: {} }; } }
   private trainedLine() { const n = Object.keys(this.trained()[this.p.code]).length, of = drillsFor(this.p.code).length; return n ? n >= of ? 'All drills passed' : `${n} of ${of} drills passed` : 'Learn every skill, drill by drill'; }
   train() {
     if (!this.s || this.s.s.mode !== 'demo') this.demo(); const c = this.p.code, L = drillsFor(c), T = this.trained()[c], next = L.findIndex(d => !T[d.id]);
