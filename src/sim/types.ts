@@ -57,7 +57,7 @@ export const scoreline = (s: Score) => `${s.g}-${String(s.p + s.two * 2).padStar
 
 export interface MatchOpts {
   code: Code; home: string; away: string; seed: number; halfSecs: number; level: Level; human: [boolean, boolean];
-  wind: { x: number; z: number }; wet: number; extraTime: boolean; hawkeye: boolean; manualSolo?: boolean; /** The football league's trial rules for 2027. */ trial2027?: boolean; /** Match-day squads from a season or a dream team, in jersey order. */ squads?: [Person[] | null, Person[] | null]; /** Players can be hurt. */ injuries?: boolean; neutral?: boolean; /** No match, just one free after another. */ practice?: boolean; /** A career: the person plays as this one man, and the rest of his team think for themselves. */ hero?: { side: Side; name: string; /** His position. */ slot: number };
+  wind: { x: number; z: number }; wet: number; extraTime: boolean; hawkeye: boolean; manualSolo?: boolean; /** Which people play with two buttons: one passes or switches, the other shoots or tackles. */ simple?: [boolean, boolean]; /** The football league's trial rules for 2027. */ trial2027?: boolean; /** Match-day squads from a season or a dream team, in jersey order. */ squads?: [Person[] | null, Person[] | null]; /** Players can be hurt. */ injuries?: boolean; neutral?: boolean; /** No match, just one free after another. */ practice?: boolean; /** A career: the person plays as this one man, and the rest of his team think for themselves. */ hero?: { side: Side; name: string; /** His position. */ slot: number };
 }
 export interface Skill { speed: number; react: number; err: number; tackle: number; think: number; vision: number; foul: number }
 export const LEVELS: Record<Level, Skill> = {

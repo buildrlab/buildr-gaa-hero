@@ -1,15 +1,42 @@
 // Turning buttons into football. One human controls one player at a time; the other fourteen think for themselves.
-import { bestTarget, setPass } from './brain';
+import { bestTarget, lane, roomOf, setPass } from './brain';
 import type { Match } from './match';
 import { outsideArc } from './pitch';
 import { angDiff, clamp } from './rng';
 import { ACT, noInput, type Input, type Pl, type Side } from './types';
 
-export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number; picked: boolean; since: number; /** The direction still held from the pass that is on its way. */ held: number | null; /** A button pressed just before the ball arrives, kept until it is in the hands. */ early: '' | 'hand' | 'shoot' | 'low' | 'kick'; earlyT: number; /** What the last tackle was like: 1 too far away, 2 the ball was safe in his hands, 3 good timing, 4 perfect. */ tackle: number; tackleT: number }
-export const newHuman = (): HumanState => ({ active: 7, prev: noInput(), charge: 0, kind: '', ideal: 0, aim: 0, fresh: true, lock: 0, press: 0, judged: 0, judgedT: 0, two: false, target: -1, picked: false, since: 0, held: null, early: '', earlyT: 0, tackle: 0, tackleT: 0 });
+export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number; picked: boolean; since: number; /** The direction still held from the pass that is on its way. */ held: number | null; /** A button pressed just before the ball arrives, kept until it is in the hands. */ early: '' | 'hand' | 'shoot' | 'low' | 'kick'; earlyT: number; /** What the last tackle was like: 1 too far away, 2 the ball was safe in his hands, 3 good timing, 4 perfect. */ tackle: number; tackleT: number; /** Simple controls: the man a pass would go to is marked before the button is pressed. */ hint: boolean; /** Simple controls: a tackle asked for, waiting for the ball to leave his hands. */ wantT: number }
+export const newHuman = (): HumanState => ({ active: 7, prev: noInput(), charge: 0, kind: '', ideal: 0, aim: 0, fresh: true, lock: 0, press: 0, judged: 0, judgedT: 0, two: false, target: -1, picked: false, since: 0, held: null, early: '', earlyT: 0, tackle: 0, tackleT: 0, hint: false, wantT: 0 });
 const CHARGE = 1.05; // seconds from nothing to a full swing
 
+/** Two buttons instead of six. He sprints when the stick is pushed all the way, as long as he has the legs for it. */
+function simplify(m: Match, h: HumanState, i: Input): Input {
+  const p = m.pl[h.active]; return { ...i, hand: i.hand || i.kick || i.act, kick: false, act: false, shoot: i.shoot || i.low, low: false, sprint: i.sprint || (Math.hypot(i.x, i.z) > .8 && p.stam > .22) };
+}
+/** The best man to give it to: where the stick points, or with no direction held, whoever is free and nearest to goal. */
+export function easyPass(m: Match, p: Pl, x: number, z: number, push: number): Pl | null {
+  const a = Math.atan2(z, x), far = Math.min(40, m.range(p) * .9); let best: Pl | null = null, bv = -9;
+  for (let k = p.side * 15; k < p.side * 15 + 15; k++) {
+    const q = m.pl[k]; if (q === p || q.off > 0 || q.act === ACT.fall || (q.slot === 0 && !m.hurl)) continue; const D = m.dist(p, q); if (D < 4 || D > far) continue;
+    const c = Math.cos(angDiff(Math.atan2(q.z + q.vz * .4 - p.z, q.x + q.vx * .4 - p.x), a)); if (push > .2 && c < .1) continue;
+    const v = lane(m, p, q, D > 21) * 2.2 + Math.min(6, roomOf(m, q)) * .12 + (q.x - p.x) * m.dir[p.side] * .02 - D * .014 + (push > .2 ? c * 1.7 : 0) + (q.id === m.hs[p.side].target ? .25 : 0); if (v > bv) { bv = v; best = q; }
+  } return best;
+}
+/** How true a one-press shot is: always short of what good timing gives with the full controls, and less forgiving on the harder levels. */
+const plain = (m: Match) => ({ easy: .55, medium: .75, hard: .95, advanced: 1.1 })[m.o.level] + (m.hurl ? .75 : 0);
+/** How much of the better line he is given off the ball. Hurling needs less help than football, because the ball does the running. */
+const guide = (m: Match) => (m.hurl ? { easy: .8, medium: .5, hard: .3, advanced: .15 }[m.o.level] : 1);
+/** On the ball with simple controls. Press once to pass or shoot; there is no power to judge. */
+function simpleBall(m: Match, s: Side, h: HumanState, p: Pl, pass: boolean, shoot: boolean, ix: number, iz: number, push: number) {
+  const q = easyPass(m, p, ix, iz, push); h.kind = ''; h.charge = 0; h.target = q ? q.id : -1; h.hint = !!q; if (m.busy(p)) return;
+  if (pass) { h.early = ''; if (q) { if (m.dist(p, q) < 21) m.handpass(p, q); else m.kickpass(p, q); } return; }
+  if (!shoot) return; h.early = ''; const d = m.gd(s, p.x, p.z), u = Math.abs(Math.atan2(p.z, m.pitch.hl - p.x * m.dir[s]));
+  if (d > m.range(p) * 1.05) { const g = m.dir[s] * m.pitch.hl, R = m.range(p) * .9; m.kickpass(p, null, p.x + (g - p.x) / d * R, p.z - p.z / d * R); return; } // too far out to score: a long ball in
+  const k = m.pl[(1 - s) * 15]; if (d < (m.hurl ? 19 : 14) && u < 1) { m.shootLow(p, Math.abs(iz) > .5 ? Math.sign(iz) * .8 : k.z > p.z * .2 ? -.8 : .8, .7); return; }
+  m.shoot(p, { mis: plain(m), pow: 1, aim: 0 });
+}
 export function humanControl(m: Match, s: Side, i: Input, dt: number) {
+  const easy = !!m.o.simple?.[s]; if (easy) i = simplify(m, m.hs[s], i); m.hs[s].hint = false;
   const h = m.hs[s], pr = h.prev, down = (k: keyof Input) => !!i[k] && !pr[k], up = (k: keyof Input) => !i[k] && !!pr[k]; h.lock -= dt; h.judgedT -= dt; h.tackleT -= dt; if ((h.earlyT -= dt) < 0 && !(h.early && h.early !== 'hand' && i[h.early])) h.early = ''; if (!i.sprint) h.fresh = true;
   const mag = Math.hypot(i.x, i.z), ix = mag > 1 ? i.x / mag : i.x, iz = mag > 1 ? i.z / mag : i.z, push = Math.min(1, mag);
   // who am I? In a career, always the same man; otherwise whoever matters most
@@ -24,21 +51,28 @@ export function humanControl(m: Match, s: Side, i: Input, dt: number) {
   // A long ball: the steer leans towards where it will come down, unless you clearly run the other way.
   const drop = chasing && h.active === m.intended && m.flight < 4 && m.ball.y > 2.2 ? m.path.find(q => q.y < 2.3 && q.t > .12) : undefined;
   // Holding the way you passed must not send the receiver running off with his back to the ball: until the stick changes, he goes to meet it himself.
-  if (has) h.held = push > .2 ? Math.atan2(iz, ix) : null; else if (h.held !== null && (h.active !== m.intended || push < .2 || Math.abs(angDiff(Math.atan2(iz, ix), h.held)) > .5)) h.held = null; const meet = chasing && (h.held !== null || (h.early === 'hand' && h.active === m.intended));
-  if (meet) { /* the brain has already sent him */ } else if (push > .12) { let x = ix, z = iz; if (drop) { const D = Math.hypot(drop.x - p.x, drop.z - p.z), a = (drop.x - p.x) / (D || 1), b = (drop.z - p.z) / (D || 1), k = a * ix + b * iz > -.85 ? clamp(D / 2, 0, .72) : 0; x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } else if (chasing && m.path.length && m.flight > .1) { const B = m.ball, D = Math.hypot(B.x - p.x, B.z - p.z), k = clamp(1 - D / 9, 0, .55); if (B.y < 3.2 && D > .3) { const a = (B.x + B.vx * .2 - p.x) / D, b = (B.z + B.vz * .2 - p.z) / D; if (a * ix + b * iz > .1) { x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } } } const n = Math.hypot(x, z) || 1; p.mx = x / n; p.mz = z / n; p.spd = run * push; } else if (has || (H < 0 && !(chasing && h.active === m.intended))) { p.mx = p.mz = 0; p.spd = 0; }
+  if (has) h.held = push > .2 ? Math.atan2(iz, ix) : null; else if (h.held !== null && (h.active !== m.intended || push < .2 || Math.abs(angDiff(Math.atan2(iz, ix), h.held)) > .5)) h.held = null; const meet = chasing && ((easy && h.active === m.intended && (!m.hurl || m.o.level === 'easy' || m.o.level === 'medium')) || h.held !== null || (h.early === 'hand' && h.active === m.intended));
+  // Simple controls: the man already knows where he would go by himself. If the stick points roughly that way, he takes the better line.
+  const line = easy && push > .12 && (p.mx || p.mz) ? angDiff(Math.atan2(p.mz, p.mx), Math.atan2(iz, ix)) : 9, helped = Math.abs(line) < (has ? 1 : 1.3);
+  if (meet) { /* the brain has already sent him */ } else if (helped) { const a = Math.atan2(iz, ix) + line * (has ? .6 : guide(m)); p.mx = Math.cos(a); p.mz = Math.sin(a); p.spd = has ? run * push : Math.max(Math.min(p.spd, top), D2(m, p) < 2.5 ? 0 : run * push); } else if (push > .12) { let x = ix, z = iz; if (drop) { const D = Math.hypot(drop.x - p.x, drop.z - p.z), a = (drop.x - p.x) / (D || 1), b = (drop.z - p.z) / (D || 1), k = a * ix + b * iz > -.85 ? clamp(D / 2, 0, .72) : 0; x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } else if (chasing && m.path.length && m.flight > .1) { const B = m.ball, D = Math.hypot(B.x - p.x, B.z - p.z), k = clamp(1 - D / 9, 0, .55); if (B.y < 3.2 && D > .3) { const a = (B.x + B.vx * .2 - p.x) / D, b = (B.z + B.vz * .2 - p.z) / D; if (a * ix + b * iz > .1) { x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } } } const n = Math.hypot(x, z) || 1; p.mx = x / n; p.mz = z / n; p.spd = run * push; } else if (easy && !has && H < 0) { /* with the stick let go he does the sensible thing himself */ } else if (has || (H < 0 && !(chasing && h.active === m.intended))) { p.mx = p.mz = 0; p.spd = 0; }
   p.look = own && own.side !== s && m.dist(p, own) < 7 && !i.sprint ? Math.atan2(own.z - p.z, own.x - p.x) : push > .12 && !meet ? null : Math.atan2(m.ball.z - p.z, m.ball.x - p.x); if (has) { p.look = push > .12 ? null : p.face; p.think = 1; }
   if (!has && h.active === m.intended) for (const k of ['hand', 'kick', 'low', 'shoot'] as const) if (down(k) && (k !== 'shoot' || m.ball.y < 1.9)) { h.early = k; h.earlyT = .6; }
-  const ready = has && !m.busy(p), first = (k: 'hand' | 'shoot' | 'low' | 'kick') => ready && h.early === k && (k === 'hand' || !!i[k]);
+  const ready = has && !m.busy(p), first = (k: 'hand' | 'shoot' | 'low' | 'kick') => ready && h.early === k && (k === 'hand' || easy || !!i[k]);
+  if (has && easy) { simpleBall(m, s, h, p, down('hand') || first('hand'), down('shoot') || first('shoot'), ix, iz, push); return finish(h, i); }
+  if (!has) h.target = -1;
   if (has) {
     if (!h.kind && !m.busy(p)) { for (const k of ['shoot', 'low', 'kick'] as const) if (!h.kind && (down(k) || first(k))) { start(h, k); h.early = ''; } }
     if (h.kind) charge(m, h, p, i, up, ix, iz, dt); else if (down('hand') || first('hand')) { h.early = ''; const q = passTo(m, p, ix, iz, push, 5, 23); if (q) m.handpass(p, q); } if (down('act')) m.solo(p); return finish(h, i);
   }
   h.kind = ''; h.charge = 0;
   if (own && own.side !== s) { // defending
-    if (down('shoot')) m.tackle(p); if (down('low')) m.shoulder(p); if (down('act')) { if (m.busy(own) && m.dist(p, own) < 2.4) m.block(p); else m.jump(p); } h.press = i.kick && H < 0 ? 1 : 0; if (i.kick && H < 0) { const q = nearest(m, s, p.id); const D = m.dist(q, own); q.mx = (own.x - q.x) / (D || 1); q.mz = (own.z - q.z) / (D || 1); q.spd = m.top(q); if (D < 1.4 && own.carry) m.tackle(q); }
+    if (easy) { if (down('shoot')) h.wantT = .55; if (h.wantT > 0 && !m.busy(p)) { h.wantT -= dt; if (m.dist(p, own) < 1.5 && (own.carry || h.wantT < .06)) { h.wantT = 0; if (m.busy(own)) m.block(p); else m.tackle(p); } } } else if (down('shoot')) m.tackle(p);
+    if (down('low')) m.shoulder(p); if (down('act')) { if (m.busy(own) && m.dist(p, own) < 2.4) m.block(p); else m.jump(p); } h.press = i.kick && H < 0 ? 1 : 0; if (i.kick && H < 0) { const q = nearest(m, s, p.id); const D = m.dist(q, own); q.mx = (own.x - q.x) / (D || 1); q.mz = (own.z - q.z) / (D || 1); q.spd = m.top(q); if (D < 1.4 && own.carry) m.tackle(q); }
   } else if (chasing) { if (down('act') || (down('shoot') && h.early !== 'shoot')) m.jump(p); }
   finish(h, i);
 }
+/** How far he is from the ball. */
+const D2 = (m: Match, p: Pl) => Math.hypot(m.ball.x - p.x, m.ball.z - p.z);
 const finish = (h: HumanState, i: Input) => { h.prev = { ...i }; };
 const start = (h: HumanState, k: 'shoot' | 'low' | 'kick') => { h.kind = k; h.charge = 0; h.aim = 0; };
 const danger = (m: Match, p: Pl) => { const b = m.owner >= 0 ? m.pl[m.owner] : m.ball; const D = Math.hypot(p.x - b.x, p.z - b.z), s = p.side, behind = m.owner >= 0 && m.gd((1 - s) as Side, p.x, p.z) > m.gd((1 - s) as Side, b.x, b.z) ? 4 : 0; return D + behind; };
@@ -62,7 +96,7 @@ function charge(m: Match, h: HumanState, p: Pl, i: Input, up: (k: keyof Input) =
 /** Stick position as left/right across the goal, whichever way the team is playing. */
 function lateral(_m: Match, _p: Pl, _ix: number, iz: number) { return clamp(iz, -1, 1); }
 function setPiece(m: Match, s: Side, h: HumanState, t: Pl, i: Input, down: (k: keyof Input) => boolean, up: (k: keyof Input) => boolean, ix: number, iz: number, dt: number) {
-  const S = m.set!; if (t.act || S.to !== undefined) { h.kind = ''; return; } if (S.ready && S.t > 16 && !m.drill && !h.kind) { h.target = -1; h.picked = false; if (S.shot) m.shoot(t, { mis: 1, pow: 1, aim: 0 }); else { const q = bestTarget(m, S, t); if (q) setPass(m, S, t, q); } return; }
+  const S = m.set!; if (t.act || S.to !== undefined) { h.kind = ''; return; } if (S.ready && S.t > (m.o.simple?.[s] ? 11 : 16) && !m.drill && !h.kind) { h.target = -1; h.picked = false; if (S.shot) m.shoot(t, { mis: 1, pow: 1, aim: 0 }); else { const q = bestTarget(m, S, t); if (q) setPass(m, S, t, q); } return; }
   const d = m.gd(s, S.x, S.z), push = Math.hypot(ix, iz);
   if (S.type === 'kickout' || !S.shot) { // The stick picks a man and he stays picked. Until then the marker follows whoever is free, looking again twice a second.
     h.since += dt; if (push > .25) h.picked = true; const keep = h.target >= 0 && m.pl[h.target].side === s && m.pl[h.target].off <= 0 && h.target !== t.id && (h.picked || h.since < .45);
@@ -70,6 +104,6 @@ function setPiece(m: Match, s: Side, h: HumanState, t: Pl, i: Input, down: (k: k
     if (q && (up('kick') || up('hand') || up('act'))) { h.target = -1; h.picked = false; S.to = q.id; S.since = 0; return; } if (down('shoot') && S.type !== 'kickout') { S.shot = true; S.aim = 0; S.hands = false; S.ready = false; } return; }
   // a shot at the posts: line it up, then hold and release
   S.aim = 0; h.aim = clamp(h.aim + iz * dt * 1.5, -1.6, 1.6); if (!S.ready) return; h.ideal = S.type === 'penalty' ? .7 : idealFor(m, t, d); h.two = !m.hurl && S.type === 'free' && outsideArc(m.pitch, S.x, S.z, m.dir[s]);
-  if (!h.kind) { if (S.type !== 'penalty' && down('kick')) { S.shot = false; S.hands = !m.hurl; return; } if (down('shoot') || down('low') || down('act')) { h.kind = 'shoot'; h.charge = 0; } return; }
+  if (!h.kind) { if (S.type !== 'penalty' && (down('kick') || (m.o.simple?.[s] && down('hand')))) { S.shot = false; S.hands = !m.hurl; return; } if (down('shoot') || down('low') || down('act')) { if (m.o.simple?.[s]) { if (S.type === 'penalty') m.shootLow(t, Math.abs(iz) > .3 ? Math.sign(iz) * .85 : m.r.chance(.5) ? .85 : -.85, .75); else m.shoot(t, { mis: plain(m) * .9, pow: 1, aim: h.aim }); h.aim = 0; return; } h.kind = 'shoot'; h.charge = 0; } return; }
   h.charge += dt / (CHARGE * 1.15); if (i.shoot || i.low || i.act) if (h.charge < 1.12) return; const c = Math.min(1, h.charge), miss = c - h.ideal; h.kind = ''; h.charge = 0; if (S.type === 'penalty') m.shootLow(t, clamp(iz || h.aim * .7, -1, 1), c, 1 + Math.abs(miss) * 2.2); else { judge(h, miss); m.shoot(t, { ...penalty(miss), aim: h.aim }); } h.aim = 0;
 }
