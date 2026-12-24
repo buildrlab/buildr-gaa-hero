@@ -250,6 +250,6 @@ export function bestTarget(m: Match, S: SetPiece, t: Pl, dirX?: number, dirZ?: n
 }
 export function setPass(m: Match, S: SetPiece, t: Pl, q: Pl) {
   const D = Math.hypot(q.x - S.x, q.z - S.z), sk = m.skill[t.side], T = (S.hands ? .85 : 1.15) + D / (m.hurl ? 24 : 17); const err = (.035 + .05 * (1 - t.at.kick)) * (.45 + .55 * sk.err), x = q.x + q.vx * T * .3, z = q.z + q.vz * T * .3;
-  if (S.hands && D < 18) { m.start(t, ACT.hand, { x: q.x + q.vx * .8, y: 1.25, z: q.z + q.vz * .8, loft: .1 + D * .017, err: .04, to: q.id, kind: 'hand' }); return; }
-  m.start(t, S.hands ? ACT.punt : m.liftsIt(S) ? ACT.lift : m.hurl && S.type !== 'sideline' ? ACT.strike : ACT.place, { x, y: 1.9, z, loft: clamp(.42 + D * .005, .4, .78), err, to: q.id, kind: 'pass', pow: 1 });
+  if (S.hands && D < 18 && !m.hurl) { m.start(t, ACT.hand, { x: q.x + q.vx * .8, y: 1.25, z: q.z + q.vz * .8, loft: .1 + D * .017, err: .04, to: q.id, kind: 'hand' }); return; }
+  m.start(t, S.hands && !m.hurl ? ACT.punt : m.liftsIt(S) ? ACT.lift : m.hurl && S.type !== 'sideline' ? ACT.strike : ACT.place, { x, y: 1.9, z, loft: clamp(.42 + D * .005, .4, .78), err, to: q.id, kind: 'pass', pow: 1 });
 }

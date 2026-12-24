@@ -212,7 +212,7 @@ export class Match {
   shoot(p: Pl, o: { pow?: number; mis?: number; aim?: number } = {}) {
     if (this.busy(p) && p.act !== ACT.place) return false; const s = this.dir[p.side], L = this.pitch, set = this.set && this.set.taker === p.id ? this.set : null, sx = set ? set.x : p.x, sz = set ? set.z : p.z, d = this.gd(p.side, sx, sz), sk = this.skill[p.side].err;
     const err = this.spread(p, d, !!set) * (o.mis ?? 1) * (this.isHuman(p.id) ? 1 : .35 + .65 * sk), foot = (hash(p.who.name) & 7) === 0 ? -1 : 1, curl = this.hurl ? 0 : foot * s * (.02 + .03 * (hash(p.who.name + 'c') % 10) / 10);
-    const act = set ? (set.hands ? ACT.punt : this.liftsIt(set) ? ACT.lift : ACT.place) : this.hurl ? ACT.strike : ACT.shoot; const far = clamp((d - 20) / 30, 0, 1);
+    const act = set ? (set.hands ? this.hurl ? ACT.strike : ACT.punt : this.liftsIt(set) ? ACT.lift : ACT.place) : this.hurl ? ACT.strike : ACT.shoot; const far = clamp((d - 20) / 30, 0, 1);
     return this.start(p, act, { x: L.hl * s, y: lerp(5.6, 4.4, far), z: (o.aim ?? 0) * 3, loft: this.hurl ? .5 : lerp(.86, .7, far), err, curl, kind: 'point', pow: o.pow ?? 1 });
   }
   /** In hurling a free, a 65 and a penalty are lifted and struck. A sideline ball is cut off the grass, and a puck-out goes from the hand. */
@@ -334,7 +334,7 @@ export class Match {
   }
   beginSet() {
     if (this.next === 'throwin' || !this.next) return this.toThrowIn(); if (this.hooter && (this.next.type === 'kickout' || this.next.type === 'sideline')) return;
-    if (this.pens) { const s = this.pens.turn; this.dir[s] = 1; this.dir[1 - s] = -1; } const S = this.next; this.next = null; this.phase = 'set'; this.pt = 0; this.owner = -1; this.set = S; S.taker = brain.pickTaker(this, S); S.think = .5 + this.r.next() * .7; const d = this.gd(S.side, S.x, S.z), t = this.pl[S.taker]; S.shot = S.type === 'penalty' || (S.type !== 'kickout' && brain.worthShot(this, S, t)); S.hands = !this.hurl && S.type !== 'kickout' && S.type !== 'penalty' && (S.type === 'sideline' || !S.shot || (hash(t.who.name) % 5 < 3 && d < 44));
+    if (this.pens) { const s = this.pens.turn; this.dir[s] = 1; this.dir[1 - s] = -1; } const S = this.next; this.next = null; this.phase = 'set'; this.pt = 0; this.owner = -1; this.set = S; S.taker = brain.pickTaker(this, S); S.think = .5 + this.r.next() * .7; const d = this.gd(S.side, S.x, S.z), t = this.pl[S.taker]; S.shot = S.type === 'penalty' || (S.type !== 'kickout' && brain.worthShot(this, S, t)); S.hands = this.hurl ? S.type === 'kickout' /* a puck-out goes from the hand */ : S.type !== 'kickout' && S.type !== 'penalty' && (S.type === 'sideline' || !S.shot || (hash(t.who.name) % 5 < 3 && d < 44));
     Object.assign(this.ball, newBall(), { x: S.x, z: S.z, y: this.kind.r }); this.intended = -1; this.shot = null; this.lastTouch = -1; for (const p of this.pl) { p.run = null; if (p.act === ACT.joy || p.act === ACT.woe) p.act = 0; } if (this.drill) { if (S.type === 'kickout') S.shot = false; } else if (this.o.practice) { S.shot = true; t.x = S.x - this.dir[S.side] * 3; t.z = S.z; } else if (this.pens) { t.x = S.x - 7; t.z = S.z - 2; const g = this.pl[(1 - S.side) * 15]; g.x = this.pitch.hl - .3; g.z = 0; g.act = 0; } else this.maybeSub();
   }
   setStep(dt: number) {
