@@ -24,7 +24,15 @@ it('solos with a foot that is coming forward, whatever stride he is in', () => {
   for (const v of [2, 4, 6, 8]) for (const wait of [0, 7, 14, 21, 28]) { const a = new Animator(M, J, people.parent, { boneMatrices: new Float32Array(24 * 16), update() { /* no picture */ } } as never); for (let i = 0; i <= 118 + wait; i++) { const x = v * i * dt, ct = (i - 100 - wait) / 60; a.update({ ...still, x, vx: v, own: true, carry: ct >= 0 ? 1 : 0, ct: Math.max(0, ct) }, dt); } const t = [B.toeL, B.toeR][a.tap] * 3; expect(a.p[t] - a.p[0], `${v} m/s, ${wait} frames in`).toBeGreaterThan(.4); expect(a.p[t + 1]).toBeGreaterThan(.2); }
 });
 it('comes out of a kick or a strike smoothly when he is stopped in the middle of it', () => {
-  for (const hurl of [false, true]) for (const v of [2, 4, 6]) for (let cut = 4; cut < 45; cut += 5) { const a = new Animator(M, J, people.parent, { boneMatrices: new Float32Array(24 * 16), update() { /* no picture */ } } as never); let was = [0, 0]; for (let i = 0; i < 90 + cut; i++) { const n = i - 60, x = v * i * dt; a.update({ ...still, hurl, x, vx: v, act: n >= 0 && n < cut ? (hurl ? ACT.strike : ACT.shoot) : 0, t: n >= 0 && n < cut ? n / 60 : 0 }, dt); const now = [B.toeL, B.toeR].map(t => a.p[t * 3] - x); if (n >= cut) now.forEach((q, k) => expect(Math.abs(q - was[k]), `${hurl ? 'strike' : 'kick'} at ${v} m/s stopped after ${cut} frames`).toBeLessThan(.4)); was = now; } }
+  // The first random number is where in his stride he starts, the later ones pick between the two kicks from hand: all are tried in turn.
+  const real = Math.random, over: string[] = []; let worst = 0;
+  try {
+    for (const [name, act, seed] of [['shot', ACT.shoot, 0], ['kick', ACT.kick, 0], ['other kick', ACT.kick, .9], ['low kick', ACT.low, 0], ['strike', ACT.strike, 0]] as const) for (let from = 0; from < 1; from += 1 / 12) for (const v of [2, 4, 6]) for (let cut = 4; cut < 45; cut += 5) {
+      let n0 = 0; Math.random = () => (n0++ ? seed : from); const hurl = act === ACT.strike, a = new Animator(M, J, people.parent, { boneMatrices: new Float32Array(24 * 16), update() { /* no picture */ } } as never); let was = [0, 0];
+      for (let i = 0; i < 90 + cut; i++) { const n = i - 60, on = n >= 0 && n < cut, x = v * i * dt; a.update({ ...still, hurl, x, vx: v, act: on ? act : 0, t: on ? n / 60 : 0 }, dt); const now = [B.toeL, B.toeR].map(t => a.p[t * 3] - x), far = Math.max(...now.map((q, k) => Math.abs(q - was[k]))); if (n >= cut) { worst = Math.max(worst, far); if (far > .4) over.push(`${name} at ${v} m/s from ${from.toFixed(2)} stopped after ${cut} frames: ${far.toFixed(3)}`); } was = now; }
+    }
+  } finally { Math.random = real; }
+  expect(over).toEqual([]); expect(worst).toBeGreaterThan(.1);
 });
 it('wraps both arms round the man he has caught, on either side of him, and keeps his feet on the grass', () => {
   const man = () => new Animator(M, J, people.parent, { boneMatrices: new Float32Array(24 * 16), update() { /* no picture */ } } as never), c = man(), d = man();
