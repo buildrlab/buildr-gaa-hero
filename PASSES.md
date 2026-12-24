@@ -256,3 +256,10 @@ Each pass is one look at the running game, one problem found, and one change che
 252. The commentary is now recorded: a commentator and an analyst with Irish voices, 588 lines, and 856 surnames and counties said calmly or with excitement. The voices are synthetic and copy no real commentator.
 253. Single supporters shout from the stand, and players call for the ball.
 254. Finals and days at Croke Park open with the last lines of the anthem and the roar that follows.
+255. Croke Park was rebuilt from photos: grey seats below and blue above, a separate premium deck, a curved roof that reaches further over the Hogan Stand, the big screen at the corner of Hill 16, a red-brown strip round the pitch and only houses behind the Hill.
+256. Semple Stadium had its two ends on the wrong sides. Killinan and the Town End have swapped places, and the seats, terraces and boards follow photos.
+257. Páirc Uí Chaoimh has its North Stand roof, a three-deck South Stand under a tall lattice roof, and grey seats in place of red.
+258. Weaker counties hardly ever shot from distance, because every man judged a chance by a top county's standard. Each side now judges by its own, so Leitrim, Carlow and the like take on more points and two-pointers. The same goes for hurling.
+259. Too many scores between weaker counties were goals, about one in four. A weaker goalkeeper is no longer beaten so easily, and weaker sides take their point more often.
+260. Twenty-three more county grounds were corrected: which sides have stands and terraces, their roofs and their seat colours. Nowlan Park is covered on four sides, Clones has its Hill, and Navan has its new stand. docs/GROUNDS.md says what is confirmed and what is a guess.
+261. Small grounds have shorter lamps and smaller scoreboards, and seven that seem to have no floodlights no longer show any by day.
