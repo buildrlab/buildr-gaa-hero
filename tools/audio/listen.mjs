@@ -1,4 +1,4 @@
-// Records a computer match to a wav file, with what happened when. node tools/audio/listen.mjs out.wav [football|hurling] [seed] [seconds] [half seconds] [old]
+// Records a computer match to a wav file, with what happened when. node tools/audio/listen.mjs out.wav [football|hurling|rules] [seed] [seconds] [half seconds] [old]
 import { writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { createRequire } from 'node:module';

@@ -31,6 +31,7 @@ How they sound comes from volunteers who recorded sentences so that voices like 
 - Names were spelt for the computer the way we believe they are said (`tools/audio/voice/names.py`). Eighteen of the hardest follow published guides: the [Irish Post](https://www.irishpost.com) for O'Dea, Keogh, Moran and O'Mahony, [Meanwhile in Ireland](https://meanwhileinireland.com) for Bolger, Behan, Breathnach, Callaghan and McDonagh, and [Sloinnte Gaelacha in Ultaibh](https://www.teanga.info/oduibhin/sloinnte_ultacha.htm) for Ó Cathasaigh and Ó Beaglaoich. No native speaker has checked them, and corrections are welcome.
 - `node tools/audio/follow.mjs` plays four whole matches and measures, in decibels, whether the crowd rises and falls with the play and whether the commentator can be heard over it.
 - `npx tsx tools/audio/repeats.ts` plays ten matches and counts how often a line comes round again. That is where more lines are worth writing.
+- Lines that only one game needs are kept in a file of their own (`packOf` in `src/audio/lines.ts`): `say-rules.bin` for compromise rules and `say-totals.bin` for scores past 35. They are fetched when such a match starts. The Australian surnames are said the way we believe they are; Bontempelli, Daicos, Milera, Wanganeen and Curnow are guesses.
 - On the training ground the analyst is the coach: she says what a drill is for, has a word after some of the good tries, and gives a verdict at the end.
 
 ## Making it again
