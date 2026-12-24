@@ -111,8 +111,8 @@ export class World {
   }
   /** From the stand a ball is only a few dots wide and is lost in the grass, so a loose one is drawn no smaller than the eye can follow, and a little brighter. Close up it is its true size. */
   private showBall(loose: boolean, dt: number) {
-    const h = this.o.code === 'hurling', r = h ? .036 : .112, b = this.ball, tall = 2 * this.cam.position.distanceTo(b.position) * Math.tan(this.cam.fov * Math.PI / 360), least = loose ? h ? .0085 : .0115 : h ? .005 : .008, want = Math.min(h ? 3.4 : 2, Math.max(1, least * tall / (2 * r)));
-    const k = b.scale.x + (want - b.scale.x) * (1 - Math.exp(-dt * 9)); b.scale.setScalar(k); if (loose) b.position.y += r * (k - 1); (b.material as THREE.MeshStandardMaterial).emissiveIntensity = .06 + .26 * Math.min(1, k - 1);
+    const h = this.o.code === 'hurling', r = h ? .036 : .112, b = this.ball, tall = 2 * this.cam.position.distanceTo(b.position) * Math.tan(this.cam.fov * Math.PI / 360), least = loose ? h ? .0072 : .0115 : h ? .005 : .008, want = Math.min(h ? 2.3 /* any more and it passes for a football beside a man */ : 2, Math.max(1, least * tall / (2 * r)));
+    const k = b.scale.x + (want - b.scale.x) * (1 - Math.exp(-dt * 9)); b.scale.setScalar(k); if (loose) b.position.y += r * (k - 1); (b.material as THREE.MeshStandardMaterial).emissiveIntensity = .06 + (h ? .5 : .26) * Math.min(1, k - 1);
   }
   private poseAll(f: Frame, dt: number) {
     const P = f.p, m = f.m, hurl = this.o.code === 'hurling', ballP = { x: f.ball[0], y: f.ball[1], z: f.ball[2] }; const oc = m.owner >= 0 ? m.owner * PN : -1;
