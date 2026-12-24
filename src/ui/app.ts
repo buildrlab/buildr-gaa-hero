@@ -74,7 +74,7 @@ export class App {
     const s = this.s, p = this.p, L = s?.s.simple; if (!s || !L || s.s.mode === 'demo') return; const side = s.s.mySide; L[side] = p.simple; if (s.s.mode === 'local') L[1] = p.simple; s.s.manualSolo = p.manual && !p.simple; if (s.match) s.match.o.manualSolo = s.s.manualSolo; if (s.s.mode === 'guest') this.net?.send({ t: 'grip', simple: p.simple });
     this.ctl.touch.hand = this.ctl.touch.shoot = this.ctl.touch.kick = this.ctl.touch.low = this.ctl.touch.act = false; this.head(); if (this.screen) { this.hud!.root.classList.add('under'); this.ui.append(this.screen); }
   }
-  kick(o: Setup) { this.season.live = this.career.live = false; this.close(); this.snd.music(false); this.open(o); this.ctl.live = true; const s = this.s!; s.intro = 6.5; this.head(); if (!o.drill) this.com.say(`Welcome to ${ground(o.ground).name}, where ${team(o.home).name} take on ${team(o.away).name}.`, 3); }
+  kick(o: Setup) { this.season.live = this.career.live = false; this.close(); this.snd.music(false); this.open(o); this.ctl.live = true; const s = this.s!; s.intro = 6.5; this.head(); if (!o.drill) this.com.welcome(); }
   /** How far apart the two teams are, on the scale of 100. */
   private gap() { const { code, home, away } = this.p; return Math.abs(strengthOf(makePanel(home, code)) - strengthOf(makePanel(away, code))); }
   /** Who lines out. A county man who plays for the club on the other side stays with his club, and the weaker side is brought up to the stronger if asked for. */

@@ -1,5 +1,6 @@
 // The supporters: cheers, groans, horns, drums, clapping, whistles and chants. Recordings when they have arrived (deck.ts), and made here in code when they have not.
 import type { Ev, Side } from '../sim/types';
+import { slug } from './gantry';
 import type { Sound } from './sound';
 
 export const RATE = 22050;
@@ -32,13 +33,17 @@ export function claps(at: number[], n = 30, seed = 3): Float32Array {
 /** The name twice over and a clap to finish, as it comes down off a terrace. */
 export function chantOf(name: string): Note[] { const B = beats(name), one = B.length > 2 ? .24 : .32, N: Note[] = []; for (const rep of [0, 1]) B.forEach((v, i) => { const last = i === B.length - 1; N.push({ t: rep * (one * B.length + .42) + i * one, d: last ? one + .12 : one * .82, f: last ? 294 : 349, v }); }); return N; }
 
-interface Scene { /** How full of noise the place is, 0 to 1. */ size: number; /** How much of the crowd is the home side's. */ share: number }
+interface Scene { /** How full of noise the place is, 0 to 1. */ size: number; /** How much of the crowd is the home side's. */ share: number; /** A final, or a day in Croke Park. */ big?: boolean }
 export class Crowd {
   B = new Map<string, AudioBuffer>(); names: [string, string] = ['', '']; scene: Scene = { size: 1, share: .5 }; next = 9; streak = 0; side: Side = 0; busy = 0; now = 0; making: (() => void)[] = [];
   constructor(public snd: Sound) {}
+  /** The end of the anthem and the roar that follows it, before the big days. Nobody in the gantry talks over it. */
+  private band: { g: GainNode; end: number } | null = null;
+  get solemn() { return !!this.band && !!this.snd.c && this.snd.c.currentTime < this.band.end; }
+  private anthem() { const d = this.real, n = d?.pick('anthem'); if (!d || !n || !d.has('anthem')) return; const h = d.once(n, { v: .95, from: 5.2, echo: .1, bus: d.crowd }); if (h) this.band = { g: h.g, end: this.snd.c!.currentTime + 6.3 }; }
   /** Learn the songs for this match. They are made one at a time, so that nothing stutters. */
   meet(home: string, away: string, scene: Scene) {
-    this.names = [home, away]; this.scene = scene; this.next = 8 + Math.random() * 8; this.streak = 0; this.busy = 0; for (const k of [...this.B.keys()]) if (k.startsWith('sing')) this.B.delete(k); const put = (k: string, f: () => Float32Array) => { if (!this.B.has(k)) this.making.push(() => { if (!this.snd.c) return; const d = f(), b = this.snd.c.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); this.B.set(k, b); }); };
+    this.names = [home, away]; this.scene = scene; this.next = 8 + Math.random() * 8; this.streak = 0; this.busy = 0; this.hushBand(.3); if (scene.big) this.anthem(); for (const k of [...this.B.keys()]) if (k.startsWith('sing')) this.B.delete(k); const put = (k: string, f: () => Float32Array) => { if (!this.B.has(k)) this.making.push(() => { if (!this.snd.c) return; const d = f(), b = this.snd.c.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); this.B.set(k, b); }); };
     this.making = []; put('sing0', () => voices(chantOf(home), 20, 5)); put('sing1', () => voices(chantOf(away), 16, 9)); put('ooh', () => voices([{ t: 0, d: 1.15, f: 392, to: 262, v: 'o' }], 26, 2)); put('yes', () => voices([{ t: 0, d: .22, f: 330, to: 440, v: 'e' }, { t: .2, d: 1.3, f: 440, to: 392, v: 'a' }], 26, 4)); put('clap3', () => claps([0, .3, .6])); put('clap5', () => claps([0, .36, .72, .9, 1.08])); put('jeer', () => voices([{ t: 0, d: 1.5, f: 247, to: 220, v: 'u' }], 22, 7)); put('ole', () => voices([{ t: 0, d: .3, f: 330, v: 'o' }, { t: .34, d: .8, f: 392, v: 'e' }], 24, 8));
   }
   private play(k: string, v: number, at = 0, pan = 0, rate = 1) { const c = this.snd.c, b = this.B.get(k); if (!c || !b || v < .004) return; const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v * this.scene.size; p.pan.value = pan; s.connect(g).connect(p).connect(this.snd.out); s.start(c.currentTime + at); }
@@ -46,6 +51,8 @@ export class Crowd {
   private get real() { const d = this.snd.deck; return d?.has('goal') ? d : null; }
   /** One recorded reaction from one side's supporters: louder the more of them there are, and from their end of the ground. */
   private cry(k: string, s: Side, v: number, at = 0, len?: number) { const d = this.real; if (!d) return; const p = this.part(s); d.play(k, { v: v * (.35 + .75 * p) * (.35 + .65 * this.scene.size), pan: (s ? .35 : -.35) * (1 - p) * 1.4, rate: .96 + Math.random() * .08, at, len, bus: d.crowd }); }
+  /** Thrown in before the band had finished. */
+  hushBand(secs: number) { const b = this.band; if (b && this.snd.c) b.g.gain.setTargetAtTime(0, this.snd.c.currentTime, secs / 3); this.band = null; }
   private part(s: Side) { return s === 0 ? this.scene.share : 1 - this.scene.share; }
   /** An air horn from somewhere in the stand. */
   horn(s: Side, at = 0, d = .5, v = 1) { const c = this.snd.c, D = this.real; if (!c) return; if (D) { const n = d > .5 ? ['horn0', 'horn1', 'horn2'] : ['horn3', 'horn4', 'horn0']; D.play(n[Math.floor(Math.random() * 3)], { v: .13 * v * this.scene.size * (.5 + this.part(s)), pan: (s ? .5 : -.5) + (Math.random() - .5) * .6, rate: .92 + Math.random() * .14, at, len: d, echo: .25, bus: D.crowd }); return; } const t = c.currentTime + at, g = c.createGain(), f = c.createBiquadFilter(), p = c.createStereoPanner(), base = (s ? 392 : 415) * (.97 + Math.random() * .06), k = .05 * v * this.scene.size * (.5 + this.part(s)); f.type = 'bandpass'; f.frequency.value = 1150; f.Q.value = .7; p.pan.value = (s ? .5 : -.5) + (Math.random() - .5) * .6; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + .025); g.gain.setValueAtTime(k, t + d); g.gain.linearRampToValueAtTime(0, t + d + .07); for (const m of [1, 1.26, 1.502]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(base * m * .96, t); o.frequency.linearRampToValueAtTime(base * m, t + .05); o.connect(f); o.start(t); o.stop(t + d + .1); } f.connect(g).connect(p).connect(this.snd.out); }
@@ -55,11 +62,20 @@ export class Crowd {
   /** One side finds its voice. */
   sing(s: Side, v = 1) { if (this.real) { this.rally(s, v); return; } const k = this.part(s) * v, pan = s ? .3 : -.3, len = this.B.get('sing' + s)?.duration ?? 2; this.busy = this.now + len + 1.4; this.play('sing' + s, .55 * k, 0, pan); this.play('clap3', .42 * k, len - .35, pan); for (const q of [0, .3, .6]) this.drum(len - .35 + q, .2 * k); if (Math.random() < .5) { this.play('sing' + s, .62 * k, len + .7, pan); this.play('clap3', .46 * k, len * 2 + .35, pan); this.busy += len + 1; } }
   /** Drums and hands from one end, building. */
-  private rally(s: Side, v = 1) { const k = this.part(s) * v, beat = .5 + Math.random() * .08, x = Math.random(), pat = x < .5 ? [0, 1, 2, 2.5, 3] : x < .8 ? [0, 1, 1.5, 2, 3] : [0, .5, 1, 2, 2.5, 3]; const bars = 3 + Math.floor(Math.random() * 3); for (let b = 0; b < bars; b++) for (const q of pat) this.drum((b * 4 + q) * beat + Math.random() * .012, (.13 + .05 * b / bars) * k); this.cry('clap', s, .5 * v, beat * 4); this.busy = this.now + bars * 4 * beat + 2; }
+  private rally(s: Side, v = 1) { const k = this.part(s) * v, beat = .5 + Math.random() * .08, x = Math.random(), pat = x < .5 ? [0, 1, 2, 2.5, 3] : x < .8 ? [0, 1, 1.5, 2, 3] : [0, .5, 1, 2, 2.5, 3]; const bars = 3 + Math.floor(Math.random() * 3); for (let b = 0; b < bars; b++) for (const q of pat) this.drum((b * 4 + q) * beat + Math.random() * .012, (.13 + .05 * b / bars) * k); this.urge(s, bars * 4 * beat - .4); this.cry('clap', s, .5 * v, beat * 4); this.busy = this.now + bars * 4 * beat + 2; }
   private clapping(s: Side) { if (this.real) { this.cry('clap', s, .75); this.busy = this.now + 7; return; } const k = this.part(s), pan = s ? .3 : -.3; for (const r of [0, 1, 2]) { this.play('clap5', (.26 + r * .1) * k, r * 1.62, pan); for (const q of [0, .36, .72, .9, 1.08]) this.drum(r * 1.62 + q, (.13 + r * .05) * k); } this.busy = this.now + 5; }
+  private shoutIn = 6; private callIn = 4;
+  /** One person near the microphone, who says what one person in the stand would. */
+  private heckle(which: number[], at = 0, v = 1) { const d = this.snd.deck, n = 'fan' + which[Math.floor(Math.random() * which.length)]; if (d?.has('fan')) { d.play(n, { v: .2 * v * (.6 + Math.random() * .5), pan: Math.random() * 1.6 - .8, rate: .93 + Math.random() * .13, at, echo: .2, bus: d.crowd }); this.shoutIn = 9 + Math.random() * 14; } }
+  /** The supporters calling for their county, and the players calling for the ball. */
+  private urge(s: Side, at = 0) { const d = this.snd.deck, k = `up-${slug(this.names[s])}-`; if (d?.has(k)) d.play(k, { v: .24 * (.4 + this.part(s)), pan: (s ? .5 : -.5) + Math.random() * .4 - .2, rate: .94 + Math.random() * .12, at, echo: .22, bus: d.crowd }); }
+  private chatter(dt: number) {
+    const d = this.snd.deck, near = this.snd.level > .5; if ((this.shoutIn -= dt) <= 0) { if (Math.random() < .35) { this.urge(Math.random() < this.scene.share ? 0 : 1); this.shoutIn = 8 + Math.random() * 14; } else this.heckle(near ? [2, 3, 5, 9] : [1, 6, 7, 9, 12]); }
+    if ((this.callIn -= dt) <= 0) { this.callIn = 5 + Math.random() * 9; if (d?.has('call')) d.play(Math.random() < .8 ? 'call' : 'keep', { v: .17 + Math.random() * .1, pan: this.snd.ear.pan * .7 + Math.random() * .5 - .25, rate: .93 + Math.random() * .14, echo: .25 }); }
+  }
   /** Between big moments: whoever is on top makes the noise. */
   tick(dt: number, live: boolean) {
-    this.now += dt; if (this.snd.ok) this.making.shift()?.(); if (!live || (this.next -= dt) > 0 || this.now < this.busy) return; this.next = 10 + Math.random() * 15; const s: Side = Math.random() < (Math.abs(this.streak) > 1 ? .8 : .5) ? this.side : Math.random() < this.scene.share ? 0 : 1, x = Math.random(); if (x < .45) this.sing(s); else if (x < .72) this.clapping(s); else for (let i = 0, t = 0; i < 2 + Math.floor(Math.random() * 3); i++) { const d = .16 + Math.random() * .4; this.horn(s, t, d); t += d + .14; }
+    this.now += dt; if (this.snd.ok) this.making.shift()?.(); if (live) this.chatter(dt); if (!live || (this.next -= dt) > 0 || this.now < this.busy) return; this.next = 10 + Math.random() * 15; const s: Side = Math.random() < (Math.abs(this.streak) > 1 ? .8 : .5) ? this.side : Math.random() < this.scene.share ? 0 : 1, x = Math.random(); if (x < .45) this.sing(s); else if (x < .72) this.clapping(s); else for (let i = 0, t = 0; i < 2 + Math.floor(Math.random() * 3); i++) { const d = .16 + Math.random() * .4; this.horn(s, t, d); t += d + .14; }
   }
   event(e: Ev) {
     if (!this.snd.ok) return; const s = e.side, o = (1 - s) as Side, scored = e.type === 'goal' || e.type === 'two' || e.type === 'point'; if (scored) { this.streak = this.side === s ? this.streak + 1 : 1; this.side = s; }
@@ -86,15 +102,16 @@ export class Crowd {
       case 'goal': cry('goal', s, 1.1, .05); cry('ooh', o, .25, .15); for (let i = 0; i < 4; i++) this.horn(s, 1.1 + i * .5 + Math.random() * .3, .3 + Math.random() * .6, 1.1); if (this.part(s) > .4) for (let i = 0; i < 8; i++) this.drum(2.4 + i * .3, .15 * this.part(s)); this.next = 3; this.busy = this.now + 8; break;
       case 'two': cry('cheer', s, .95, .04); cry('goal', s, .4, .1, 4); this.horn(s, .9, .6); this.horn(s, 1.7, .3); this.next = Math.min(this.next, 6); break;
       case 'point': cry('cheer', s, (e.s === 'free' ? .42 : .55) + Math.min(.2, this.streak * .05), .06, 3 + Math.random() * 2); if (Math.random() < .3) this.horn(s, .8, .4, .8); if (this.streak >= 3) this.next = Math.min(this.next, 5); break;
-      case 'wide': if (e.s === 'shot') { cry('ooh', s, .6, .02); if (Math.random() < .4) cry('cheer', o, .22, .5, 2); } break;
+      case 'wide': if (e.s === 'shot') { if (Math.random() < .3) this.heckle([10], .5); cry('ooh', s, .6, .02); if (Math.random() < .4) cry('cheer', o, .22, .5, 2); } break;
       case 'short': cry('ooh', s, .3); break;
       case 'save': cry('ooh', o, .85); cry('cheer', s, .5, .5, 3); break;
       case 'post': cry('ooh', 0, .75); cry('ooh', 1, .75, .05); break;
       case 'block': cry('ooh', s, .4, 0, 1.6); break;
       case 'steal': case 'tackle': if (Math.random() < .35) cry('cheer', s, .26, .1, 1.6); break;
+      case 'step': cry('cheer', s, .32, .1, 1.8); break;
       case 'hit': if ((e.v ?? 0) > 3) cry('ooh', s, .4, .05, 1.5); break;
       case 'catch': if (e.v === 1 && e.s === 'contest') cry('cheer', s, .36, .08, 2); break;
-      case 'foul': if (e.p >= 0 && Math.random() < .55) cry('ooh4', o, .4, .1, 2.4); break;
+      case 'foul': if (e.p >= 0 && Math.random() < .55) cry('ooh4', o, .4, .1, 2.4); if (Math.random() < .5) this.heckle([0, 4, 11, 13], .4 + Math.random() * .8, 1.2); break;
       case 'penalty': cry('cheer', s, .9); cry('boo', o, .5, .4); break;
       case 'card': cry(e.s === 'red' ? 'boo' : 'ooh4', s, e.s === 'red' ? .8 : .45, .3); if (e.s === 'red') cry('cheer', o, .5, .2, 3); break;
       case 'hawk': cry('ooh', 0, .3); break;
@@ -103,7 +120,7 @@ export class Crowd {
       case 'free': if (e.v) this.jeer(o); break;
       case 'half': cry('clap', 0, .8, .8); cry('clap', 1, .6, 1.1); break;
       case 'full': { const w = e.side; cry('goal', w, 1.05, .6); cry('cheer', w, .8, 3); cry('clap', o, .5, 5); for (let i = 0; i < 6; i++) this.horn(w, 1.4 + i * .7 + Math.random() * .4, .3 + Math.random() * .7, 1.1); this.next = 9; break; }
-      case 'throwin': cry('cheer', 0, .75, .1); cry('cheer', 1, .7, .2); this.horn(0, .6, .7); this.horn(1, 1.6, .5); break;
+      case 'throwin': if (this.solemn) this.hushBand(1); cry('cheer', 0, .75, .1); cry('cheer', 1, .7, .2); this.horn(0, .6, .7); this.horn(1, 1.6, .5); break;
     }
   }
 }

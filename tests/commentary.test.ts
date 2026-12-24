@@ -1,0 +1,15 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { countySlug, slug } from '../src/audio/gantry';
+import { bits, GOALS, idOf, LINES, POINTS, type Say } from '../src/audio/lines';
+import { FOOTBALL_PANELS, HURLING_PANELS } from '../src/data/panels';
+import { TEAMS } from '../src/data/teams';
+const dir = new URL('../public/audio/', import.meta.url), V = JSON.parse(readFileSync(new URL('voice.json', dir), 'utf8')) as { say: Record<string, [number, number, number]>; who: Record<string, [number, number]>; same: Record<string, string> };
+const lines = Object.entries(LINES).flatMap(([k, L]) => (L as Say).t.map(t => ({ k, v: (L as Say).v, t })));
+describe('the commentary', () => {
+  it('has something to say about anybody, named or not', () => { for (const [k, L] of Object.entries(LINES)) if (!['has', 'leadBy', 'subOn'].includes(k)) expect((L as Say).t.some(t => !t.includes('{')), k).toBe(true); });
+  it('leaves names as a breath of their own', () => { for (const { t } of lines) for (const m of t.matchAll(/\{[PCO]\}(.?)/g)) expect('.!,', t).toContain(m[1] || '.'); });
+  it('has every line recorded', () => { const lost: string[] = []; for (const { v, t } of lines) for (const c of t.includes('{K}') ? TEAMS.map(q => q.name) : ['']) for (const b of bits(t.replace('{K}', c))) if ('say' in b && !V.say[idOf(v, b.say)]) lost.push(b.say); for (const s of [...GOALS.slice(1), ...POINTS]) if (!V.say[idOf(0, s)]) lost.push(s); expect(lost).toEqual([]); });
+  it('knows every county, and nearly every county player', () => { const has = (k: string) => !!V.who[V.same[k] ?? k]; for (const t of TEAMS) expect(has(countySlug(t.name)), t.name).toBe(true); const all = [FOOTBALL_PANELS, HURLING_PANELS].flatMap(P => Object.values(P)).flatMap(v => v.split(/[,|]/)).map(s => s.trim()).filter(Boolean).map(n => slug(n.split(' ').slice(1).join(' ').replace(/^(Óg|Bán|Aodh|Michael|C) (?=\S)/, ''))), lost = [...new Set(all.filter(k => !has(k)))]; expect(lost.length, lost.join(' ')).toBeLessThan(all.length * .03); });
+  it('has each recording where the list says', () => { const f = readFileSync(new URL('say.bin', dir)); let at = 0; for (const [a, n] of Object.values(V.say)) { expect(a).toBe(at); expect(f[a]).toBe(0xff); at += n; } expect(at).toBe(f.length); const who = new Set(readdirSync(new URL('who', dir))); for (const [k, [a, b]] of Object.entries(V.who)) { const u = new URL(`who/${k}.bin`, dir); expect(existsSync(u), k).toBe(true); expect(readFileSync(u).length, k).toBe(a + b); who.delete(k + '.bin'); } expect([...who]).toEqual([]); });
+});

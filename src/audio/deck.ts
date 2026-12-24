@@ -38,6 +38,8 @@ export class Deck {
   secs(n: string) { return this.bufs.get(n)?.duration ?? 0; }
   /** Play one of a family ("kick"), or one by its full name ("kick2"). False when there is none. */
   play(k: string, o: Play = {}): boolean { const n = this.bufs.has(k) ? k : this.pick(k), b = this.bufs.get(n); if (!b) return false; this.start(b, o); return true; }
+  /** The same, handing back its gain, so that it can be faded. */
+  once(n: string, o: Play) { const b = this.bufs.get(n); return b ? this.start(b, o) : null; }
   start(b: AudioBuffer, { v = 1, pan = 0, rate = 1, at = 0, from = 0, len, echo = 0, bus = this.fx }: Play): { s: AudioBufferSourceNode; g: GainNode } | null {
     if (v < .004) return null; const c = this.c, t = c.currentTime + at, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; let end: AudioNode = s.connect(g);
     if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); end = g.connect(p); } end.connect(bus); if (echo) { const e = c.createGain(); e.gain.value = echo; end.connect(e).connect(this.echo); }
