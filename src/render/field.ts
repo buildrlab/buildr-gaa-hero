@@ -4,22 +4,19 @@ import type { Ground } from '../data/grounds';
 import { GOAL, PITCH } from '../sim/pitch';
 import { Rng } from '../sim/rng';
 
-export function grassMaterial(hurl: boolean, wet: number, seed: number) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 - wet * .35 }); const u = { uHurl: { value: hurl ? 1 : 0 }, uWetG: { value: wet }, uSeed: { value: seed % 10 }, uAim: { value: new THREE.Vector4(0, 0, 0, 0) }, uAimC: { value: new THREE.Color(1, 1, 1) }, uArcHi: { value: new THREE.Vector2(0, 0) }, uTg: { value: 0 } }; m.userData.u = u;
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = vec2(position.x, position.z);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vP; uniform float uHurl, uWetG, uSeed, uTg; uniform vec4 uAim; uniform vec3 uAimC; uniform vec2 uArcHi; float gR;
+/** The colour of the turf at a point, lines and wear included. The ground and the blades of grass near the camera share it. */
+const TURF = `
       float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
       float fb(vec2 p){ return n2(p)*.5 + n2(p*2.03)*.25 + n2(p*4.1)*.125 + n2(p*8.3)*.0625; }
       float ln(float d, float fw){ return 1. - smoothstep(.045 - fw * .3, .045 + fw * .9, abs(d)); }
-      float bx(float v, float a, float fw){ return smoothstep(a + fw, a, abs(v)); }`)
-      .replace('#include <map_fragment>', `{
-        vec2 p = vP; float fw = max(fwidth(p.x), fwidth(p.y)); float HL = ${PITCH.hl.toFixed(1)}, HW = ${PITCH.hw.toFixed(1)}; float nearK = 1. - smoothstep(.01, .09, fw), midK = 1. - smoothstep(.05, .45, fw);
+      float bx(float v, float a, float fw){ return smoothstep(a + fw, a, abs(v)); }
+      vec3 turf(vec2 p, float fw, float detail) {
+        float HL = ${PITCH.hl.toFixed(1)}, HW = ${PITCH.hw.toFixed(1)}; float nearK = detail * (1. - smoothstep(.01, .09, fw)), midK = 1. - smoothstep(.05, .45, fw);
         float big = fb(p * .055 + uSeed), mid = fb(p * .5 + uSeed * 3.), fine = n2(p * 21.), blade = n2(p * vec2(95., 60.));
         vec3 a = vec3(.062,.135,.030), b = vec3(.115,.205,.050); vec3 c = mix(a, b, .28 + big * .62); c = mix(c, c * vec3(1.22,1.1,.75), smoothstep(.45,.75,mid) * .35);
         float stripe = smoothstep(-.02,.02, sin(p.x * 3.14159265 / 6.5)); float cross2 = smoothstep(-.03,.03, sin(p.y * 3.14159265 / 8.8)); float inP = step(abs(p.x), HL + 2.) * step(abs(p.y), HW + 2.); c *= mix(1., mix(.84, 1.14, stripe) * mix(.97, 1.03, cross2), inP);
-        c *= mix(1., .72 + .56 * fine, midK * .55); c *= mix(1., .55 + .9 * blade, nearK * .75);
+        c *= mix(1., .72 + .56 * fine, midK * .55); c *= mix(1., .55 + .9 * blade, nearK * .75); c *= mix(1., .5 + n2(p * vec2(310., 230.)), nearK * .6 * (1. - smoothstep(.003, .009, fw)));
         float ax = HL - abs(p.x); float wear = smoothstep(9., 0., length(vec2(ax - 3., p.y))) * .55 + smoothstep(6., 0., length(p)) * .3 + smoothstep(3., 0., abs(ax - 20.)) * smoothstep(4., 0., abs(p.y)) * .3; c = mix(c, vec3(.21,.165,.085), clamp(wear * smoothstep(.25,.7,mid + fine * .25), 0., .6) * inP);
         // lines
         float L = 0.; float iz = bx(p.y, HW, fw), ix = bx(p.x, HL, fw); L = max(L, ln(abs(p.x) - HL, fw) * iz); L = max(L, ln(abs(p.y) - HW, fw) * ix); L = max(L, ln(ax - 13., fw) * iz); L = max(L, ln(ax - 20., fw) * iz); L = max(L, ln(ax - 45., fw) * iz); if (uHurl > .5) L = max(L, ln(ax - 65., fw) * iz);
@@ -27,6 +24,17 @@ export function grassMaterial(hurl: boolean, wet: number, seed: number) {
         L = max(L, ln(ax - 4.5, fw) * bx(p.y, 7., fw)); L = max(L, ln(abs(p.y) - 7., fw) * step(ax, 4.5) * step(0., ax)); L = max(L, ln(ax - 13., fw) * bx(p.y, 9.5, fw)); L = max(L, ln(abs(p.y) - 9.5, fw) * step(ax, 13.) * step(0., ax));
         float dg = length(vec2(ax, p.y)); if (uHurl < .5) L = max(L, ln(dg - 40., fw) * step(20., ax)); float dd = length(vec2(ax - 20., p.y)); L = max(L, ln(dd - 13., fw) * step(20., ax)); if (uHurl < .5) L = max(L, (1. - smoothstep(.1, .1 + fw, length(vec2(ax - 11., p.y)))));
         float worn = mix(1., .62 + .5 * fine, midK); c = mix(c, vec3(.86,.88,.84), clamp(L * worn, 0., 1.) * .93);
+        return c;
+      }`;
+
+export function grassMaterial(hurl: boolean, wet: number, seed: number) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 - wet * .35 }); const u = { uHurl: { value: hurl ? 1 : 0 }, uWetG: { value: wet }, uSeed: { value: seed % 10 }, uAim: { value: new THREE.Vector4(0, 0, 0, 0) }, uAimC: { value: new THREE.Color(1, 1, 1) }, uArcHi: { value: new THREE.Vector2(0, 0) }, uTg: { value: 0 } }; m.userData.u = u;
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = vec2(position.x, position.z);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec2 vP; uniform float uHurl, uWetG, uSeed, uTg; uniform vec4 uAim; uniform vec3 uAimC; uniform vec2 uArcHi; float gR;
+${TURF}`)
+      .replace('#include <map_fragment>', `{
+        vec2 p = vP; float HL = ${PITCH.hl.toFixed(1)}, fw = max(fwidth(p.x), fwidth(p.y)); vec3 c = turf(p, fw, 1.); float mid = fb(p * .5 + uSeed * 3.);
         // the arc glows when a two-pointer is on, and an aiming ring shows where to stand or who gets the pass
         if (uArcHi.x > 0.) { float e = HL - p.x * uArcHi.y; float r = length(vec2(e, p.y)); c += vec3(1.,.55,.1) * (1. - smoothstep(0., .5, abs(r - 40.))) * step(20., e) * .55 * uArcHi.x * (.7 + .3 * sin(uTg * 5. + p.y * .4)); }
         if (uAim.z > 0.) { float r = length(p - uAim.xy); float ring = (1. - smoothstep(.0, .09 + fw, abs(r - uAim.z))) + .25 * (1. - smoothstep(0., uAim.z, r)); c = mix(c, uAimC, clamp(ring, 0., 1.) * uAim.w); }
@@ -34,6 +42,29 @@ export function grassMaterial(hurl: boolean, wet: number, seed: number) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;')
       .replace('#include <normal_fragment_maps>', '{ float fw3 = fwidth(vP.x); float k = 1. - smoothstep(.01, .12, fw3); vec2 q = vP * 40.; vec3 g = vec3(n2(q) - .5, 0., n2(q + 17.) - .5); normal = normalize(normal + (viewMatrix * vec4(g, 0.)).xyz * .7 * k); }'); };
   return m;
+}
+
+/** Blades of grass standing round the camera when it is down near the pitch. One patch, wrapped so that it always lies ahead of the camera. */
+export class Blades {
+  mesh: THREE.Mesh; u = { uC: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector3() }, uT: { value: 0 }, uHurl: { value: 0 }, uSeed: { value: 0 }, uWetG: { value: 0 } };
+  constructor(hurl: boolean, wet: number, seed: number, n = 52000, size = 13) {
+    const pos = new Float32Array(n * 9), root = new Float32Array(n * 9), r = (k: number) => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < n; i++) { const x = r(i) * size, z = r(i + .37) * size, a = r(i + .71) * Math.PI, w = .0035 + r(i + .13) * .004, h = .02 + r(i + .53) * .026, lx = (r(i + .91) - .5) * .03, lz = (r(i + .29) - .5) * .03, c = Math.cos(a) * w, s = Math.sin(a) * w; pos.set([-c, 0, -s, c, 0, s, lx, h, lz], i * 9); for (let k = 0; k < 3; k++) root.set([x, z, k === 2 ? 1 : 0], i * 9 + k * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('root', new THREE.BufferAttribute(root, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 9).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    this.u.uHurl.value = hurl ? 1 : 0; this.u.uSeed.value = seed % 10; this.u.uWetG.value = wet; const m = new THREE.MeshStandardMaterial({ roughness: .9 - wet * .3, side: THREE.DoubleSide });
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, this.u);
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec3 root; uniform vec2 uC; uniform vec3 uEye; uniform float uT, uHurl, uWetG, uSeed; varying vec3 vTurf;\n${TURF}`).replace('#include <begin_vertex>', `
+        vec2 at = uC + mod(root.xy - uC, ${size.toFixed(1)}) - ${(size / 2).toFixed(1)}; float far = distance(vec3(at.x, 0., at.y), uEye), up = 1. - smoothstep(5., 10.5, far); up *= 1. - smoothstep(.72, 1., length(at - uC) / ${(size / 2).toFixed(1)});
+        vec3 transformed = position * vec3(1. + far * .14, up * (.75 + .5 * n2(at * 1.7)), 1. + far * .14); transformed.xz += at + root.z * .006 * vec2(sin(uT * 2.1 + at.x * 3.), cos(uT * 1.7 + at.y * 3.)); if (up < .02) transformed.y = -1.;
+        vTurf = turf(at, .02, 0.) * mix(.66, 1.1 + .45 * h2(root.xy), root.z);`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTurf;').replace('#include <map_fragment>', 'diffuseColor.rgb = vTurf;').replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
+    this.mesh = new THREE.Mesh(g, m); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.visible = false;
+  }
+  /** Follow the camera, and stay away while it is too high to see them. */
+  update(cam: THREE.PerspectiveCamera, dt: number) {
+    const e = cam.position; this.mesh.visible = e.y < 6; if (!this.mesh.visible) return; this.u.uT.value += dt; this.u.uEye.value.copy(e); const d = cam.getWorldDirection(new THREE.Vector3()), l = Math.hypot(d.x, d.z) || 1; this.u.uC.value.set(e.x + d.x / l * 5.8, e.z + d.z / l * 5.8);
+  }
 }
 
 export class Field {

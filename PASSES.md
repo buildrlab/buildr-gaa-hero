@@ -178,3 +178,6 @@ Each pass is one look at the running game, one problem found, and one change che
 174. New: highlights. The best scores and saves are recorded as they happen, and you can watch them from the half-time and full-time screens, with the build-up at full speed and the finish in slow motion.
 175. Replays of points and two-pointers used to follow the ball up into the sky. A new camera behind the kicker shows the shot sailing between the posts.
 176. Hair ended in black shards at the temples and looked like plastic. It now has real strands and a natural hairline.
+177. Low cameras showed the pitch as green noise. Real blades of grass now stand around the camera in replays and close views, bending slightly in the wind and carrying the white of the lines.
+178. The commentator had one or two lines for tackles, saves, blocks, frees and cards, so they came round often. There are now about 35 more.
+179. A man sent off for a second card was called as a straight red. The commentator now says he was already on a card.
