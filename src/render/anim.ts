@@ -91,6 +91,10 @@ export class Animator {
     let inX = 0, inZ = 0; { // the way to him is eased as a whole, so that he never jumps when the other man moves off or another comes nearer
       const I = this.into, f = near.foe, d = f ? Math.hypot(f.x - i.x, f.z - i.z) || 1 : 1, k = f ? this.short / d : 0, ex = (f ? (f.x - i.x) * k : 0) - I[0], ez = (f ? (f.z - i.z) * k : 0) - I[1], e = Math.hypot(ex, ez), m = e > 1e-5 ? Math.min(1, dt * 2.6 / e) : 0; I[0] += ex * m; I[1] += ez * m;
       const all = Math.hypot(I[0], I[1]); if (all > .004) { const x = I[0] / all, z = I[1] / all, step = Math.min(all, .27), k = (all - step) / 1.3; pitch += k * (x * cos + z * sin) * (i.act === ACT.shoulder ? .4 : 1); roll += k * (x * sin - z * cos); /* most of it is a step in, for a man bent double looks as if he were butting */ inX = x * step; inZ = z * step; } }
+    { // two heads never share a place: each man holds his back from the other's
+      const A = this.away, f = near.foe, H = B.head * 3, hx = f ? this.p[H] - f.p[H] : 0, hz = f ? this.p[H + 2] - f.p[H + 2] : 0, l = Math.hypot(hx, hz) || 1, gap = f ? Math.hypot(l, this.p[H + 1] - f.p[H + 1]) : 9;
+      if (gap < .33) { const k = Math.min(1, dt * 16) * (.33 - gap) / l; A[0] += hx * k; A[1] += hz * k; const n = Math.hypot(A[0], A[1]); if (n > .24) { A[0] *= .24 / n; A[1] *= .24 / n; } } else { const k = Math.exp(-dt * 3.5); A[0] *= k; A[1] *= k; }
+      if (Math.abs(A[0]) + Math.abs(A[1]) > .002) { pitch += (A[0] * cos + A[1] * sin) / 1.6; roll += (A[0] * sin - A[1] * cos) / 1.6; } }
     if (st.near > .01) { const x = st.push[0], z = st.push[1], d = Math.hypot(x, z) || 1, k = .17 * st.near * st.free; pitch += k * .7 * (x * cos + z * sin) / d; roll += k * (x * sin - z * cos) / d; }
     // solo: the right foot swings up to meet the ball
     if (i.carry === 1 && !i.hurl) { const k = Math.sin(clamp(i.ct / .62, 0, 1) * Math.PI) ** 2; this.bend(B.thighR, -.72 * k); this.bend(B.calfR, .1 * k); this.bend(B.spine1, .12 * k); }
@@ -122,7 +126,7 @@ export class Animator {
     else if (i.act === ACT.woe) { const k = ss(0, .3, i.t) * (1 - ss(1.6, 2.1, i.t)), h = P[B.head * 3 + 1]; this.ik(0, P[B.head * 3] - lx * .12 + c * .02, h + .14, P[B.head * 3 + 2] - lz * .12 + s * .02, k); this.ik(1, P[B.head * 3] + lx * .12 + c * .02, h + .14, P[B.head * 3 + 2] + lz * .12 + s * .02, k); }
   }
 
-  /** How much further he must lean to reach the man he is tackling or shouldering, in metres. It is found from what was missing in the last picture. */ private short = 0; private miss = 0; private into = [0, 0]; private skinAt = [0, 0, 0, 0, 0, 0, 0];
+  /** How much further he must lean to reach the man he is tackling or shouldering, in metres. It is found from what was missing in the last picture. */ private short = 0; private miss = 0; private into = [0, 0]; private away = [0, 0]; private skinAt = [0, 0, 0, 0, 0, 0, 0];
   /** Where each hand is on the other man, from this man's own spot, eased so that it slides and never jumps. Left is 1. */ private on = [[0, 0, 0, 0], [0, 0, 0, 0]];
   /** Put a hand on a point in the world. */
   private lay(e: number, i: PoseIn, x: number, y: number, z: number, w: number, dt: number) {
