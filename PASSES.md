@@ -275,3 +275,7 @@ Each pass is one look at the running game, one problem found, and one change che
 271. Players' feet slid along the grass as they ran, by about a metre and a half a second at full speed and more going sideways. Steps now match the speed, and a foot stays where it lands.
 272. A man moving sideways or backwards turns his hips to the run and keeps his chest on the ball. Boots no longer sink into the ground.
 273. A high catch is drawn down to the chest instead of jumping there, heels fold up in a sprint, and fingers curl.
+274. A man kicking or striking on the run slid along on his standing foot. That foot now grips through the strike, and he skips on after it.
+275. On a solo the ball often met the trailing foot. He now adjusts his stride so that the foot coming forward meets it.
+276. A man beaten to a high ball no longer throws his arms up twice, and players in replays move at the speed of the replay.
+277. When a kick or strike was cut short, a foot could jump over a metre in one frame. It no longer does.
