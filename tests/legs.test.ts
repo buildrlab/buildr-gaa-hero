@@ -40,3 +40,8 @@ it('bends his knees to jump and again as he lands, then stands up straight', () 
   for (let i = 0; i < 240; i++) { const t = (i - 60) / 60, on = t >= 0 && t < TIMING[ACT.jump].d, k = (t - .1) / air; a.update({ ...still, y: on && k > 0 && k < 1 ? 4 * h * k * (1 - k) : 0, act: on ? ACT.jump : 0, t: on ? t : 0 }, dt); hip.push(a.p[1]); expect(Math.min(a.p[B.toeL * 3 + 1], a.p[B.toeR * 3 + 1])).toBeGreaterThan(.005); }
   const up = hip[59], down = Math.round((1.1 * .1 + air) * 60) + 60; expect(Math.min(...hip.slice(60, 68))).toBeLessThan(up - .05); expect(Math.min(...hip.slice(down, down + 15))).toBeLessThan(up - .09); expect(Math.abs(hip[239] - up)).toBeLessThan(.03);
 });
+it('goes up for an Aussie rules mark with one knee raised, and lands on both feet', () => {
+  const a = new Animator(M, J, people.parent, { boneMatrices: new Float32Array(24 * 16), update() { /* no picture */ } } as never), h = .7, air = 2 * Math.sqrt(2 * h / 9.81); let split = 0;
+  for (let i = 0; i < 120; i++) { const t = i / 60, on = t < TIMING[ACT.jump].d, k = (t - .1) / air; a.update({ ...still, knee: 1, y: on && k > 0 && k < 1 ? 4 * h * k * (1 - k) : 0, act: on ? ACT.jump : 0, t: on ? t : 0 }, dt); split = Math.max(split, a.p[B.calfL * 3 + 1] - a.p[B.calfR * 3 + 1]); }
+  expect(split).toBeGreaterThan(.12); expect(Math.abs(a.p[B.footL * 3 + 1] - a.p[B.footR * 3 + 1])).toBeLessThan(.06);
+});
