@@ -25,7 +25,7 @@ export class People {
     const H = this.head, a = H.arrays, base = this.arr(a, 'pos'), bd = this.arr(a, 'bulk');
     const h = hair >= 0 && lod < 2 ? H.hair[hair % H.hair.length] : null;
     const n0 = H.nv, n = n0 + (h ? h.nv : 0);
-    const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), uv = new Float32Array(n * 2), reg = new Float32Array(n);
+    const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), uv = new Float32Array(n * 2), reg = new Float32Array(n), neck = new Float32Array(n).fill(1), slim = new Float32Array(n * 3);
     const si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4);
     for (let i = 0; i < n0 * 3; i++) pos[i] = base[i] / 16000 + (bd[i] / 60000) * bulk;
     if (face > 0) { const ix = this.arr(a, 'faceIdx'), fd = this.arr(a, 'face' + face); for (let i = 0; i < ix.length; i++) for (let k = 0; k < 3; k++) pos[ix[i] * 3 + k] += fd[i * 3 + k] / 200000; }
@@ -33,6 +33,15 @@ export class People {
     uv.set(this.arr(a, 'uv')); reg.set(this.arr(a, 'region')); si.set(this.arr(a, 'si')); sw.set(this.arr(a, 'sw'));
     // weights must add up exactly, or a player far from the centre of the pitch is pulled apart
     for (let i = 0; i < n0; i++) { const o = i * 4, d = 255 - sw[o] - sw[o + 1] - sw[o + 2] - sw[o + 3]; if (d) { let b = 0; for (let k = 1; k < 4; k++) if (sw[o + k] > sw[o + b]) b = k; sw[o + b] += d; } }
+    // skin and shorts lying under the jersey are drawn in a little, so that they never show through it when the body twists
+    for (let i = 0; i < n0 * 3; i++) slim[i] = base[i] / 16000; // where the collar sits is worked out on the slimmest build
+    for (let i = 0; i < n0; i++) if (reg[i] < 2) neck[i] = collar(slim[i * 3], slim[i * 3 + 1], slim[i * 3 + 2]);
+    const hem = H.joints[BONE.thighL][1] - .015;
+    for (let i = 0; i < n0; i++) {
+      if (reg[i] !== 0 && reg[i] !== 2) continue; let b = 0; const o = i * 4; for (let k = 1; k < 4; k++) if (sw[o + k] > sw[o + b]) b = k; const y = pos[i * 3 + 1]; let deep = 0;
+      if (reg[i] === 2) deep = .016 * Math.min(1, Math.max(0, (y - hem - .02) / .04)); else if (si[o + b] <= BONE.clavL || si[o + b] === BONE.clavR) deep = y > 1.62 - 1.11 * pos[i * 3 + 2] ? 0 : .024 * Math.min(1, Math.max(0, neck[i] / .02));
+      if (deep > 0) for (let k = 0; k < 3; k++) pos[i * 3 + k] -= nor[o + k] / 127 * deep;
+    }
     const tri = lod ? this.arr(H.lods!, 'l' + lod) : this.arr(a, 'tri');
     const idx = new Uint32Array(tri.length + (h ? h.nt * 3 : 0)); idx.set(tri);
     if (h) {
@@ -43,7 +52,7 @@ export class People {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('region', new THREE.BufferAttribute(reg, 1));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('region', new THREE.BufferAttribute(reg, 1)); g.setAttribute('slim', new THREE.BufferAttribute(slim, 3));
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
     g.setIndex(new THREE.BufferAttribute(n > 65535 ? idx : new Uint16Array(idx), 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.9);
@@ -59,6 +68,9 @@ export class DirectSkeleton extends THREE.Skeleton {
 
 export interface Look { skin: THREE.Color; hair: THREE.Color; boots: THREE.Color; stubble: number; buzz: number }
 
+/** How far down the cloth a point lies from the collar, in metres: below 0 is the opening. An egg-shaped ring seen from above, tilted down at the front. */
+const collar = (x: number, y: number, z: number) => (Math.hypot(x / (.1009 - .12 * z), (z - .0405) / .0625) - 1) * .08 + Math.max(0, 1.588 - 1.11 * z - y) * .7;
+
 /** Shared by every player: the kit atlas and skin map change per player, the program does not. */
 export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, kit: THREE.Texture, look: Look): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, metalness: 0, side: THREE.DoubleSide });
@@ -69,11 +81,12 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
   m.userData.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float region; varying float vReg; varying vec2 vU; varying vec3 vRest; uniform float uLong;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float region; attribute vec3 slim; varying float vReg; varying vec3 vSlim; varying vec2 vU; varying vec3 vRest; uniform float uLong;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (uLong > .5 && region < .5 && (position.y < 1.0 && position.y > .07 && abs(position.x) < .33 || abs(position.x) > .19 && position.y > 1.16)) transformed += normal * .018;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvReg = region; vU = uv; vRest = position;');
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvReg = region; vSlim = slim; vU = uv; vRest = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vReg; varying vec2 vU; varying vec3 vRest;
+      varying float vReg; varying vec3 vSlim; varying vec2 vU;
+      float collar(vec3 p){ return (length(vec2(p.x / (.1009 - .12 * p.z), (p.z - .0405) / .0625)) - 1.) * .08 + max(0., 1.588 - 1.11 * p.z - p.y) * .7; } varying vec3 vRest;
       uniform sampler2D uSkin, uHairMap, uKit; uniform vec3 uSkinTint, uHair, uBoots; uniform float uStubble, uBuzz, uMud, uWet, uLong; uniform vec3 uSleeve, uLegs;
       float gRough; vec3 gBump;
       float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -82,7 +95,7 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
                    mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
       .replace('#include <map_fragment>', `
       { int r = int(vReg + .5); vec3 c; gRough = .8;
-        if (r == 0) { float sx = abs(vRest.x); if (sx > .098 && sx < .215 && vRest.y < 1.545 - (sx - .098) * .1 && vRest.y > 1.2) discard; c = texture2D(uSkin, vU).rgb * uSkinTint; gRough = .55;
+        if (r == 0) { if (!gl_FrontFacing) discard; float sx = abs(vRest.x); if (sx > .098 && sx < .215 && vRest.y < 1.545 - (sx - .098) * .1 && vRest.y > 1.2) discard; c = texture2D(uSkin, vU).rgb * uSkinTint; gRough = .55;
           float jaw = smoothstep(1.665, 1.635, vRest.y) * smoothstep(1.54, 1.575, vRest.y) * smoothstep(-.005, .05, vRest.z); float ax = abs(vRest.x);
           c = mix(c, c * mix(vec3(.62,.56,.52), uHair * 1.2 + .15, .4), jaw * uStubble * (.7 + .5 * n3(vRest * 900.)));
           float by = 1.7345 + .006 * smoothstep(.012, .04, ax) - .012 * smoothstep(.04, .062, ax);
@@ -94,7 +107,7 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           if (uLong > .5 && ax < .33 && vRest.y < 1.05 && vRest.y > .07) { c = uLegs * (.85 + .3 * n3(vRest * vec3(60., 9., 60.))); gRough = .9; }
           else if (uLong > .5 && ax > .19 && dot(vec3(ax, vRest.yz) - vec3(.53, 1.13, .22), vec3(.498, -.498, .71)) < -.03) { c = uSleeve * (.85 + .3 * n3(vRest * 40.)); gRough = .9; }
         } else if (r == 1) { vec2 k; float a = floor(vU.x * .5 + .001) ; if (vU.x < 1.5) k = vec2(vU.x * .5, .5 + vU.y * .5); else if (vU.x < 3.5) k = vec2(.5 + (1. - (vU.x - 2.)) * .5, .5 + vU.y * .5); else k = vec2(.02 + clamp(vU.y, 0., 1.) * .46, .268 + clamp((vU.x - 4.) / .8, 0., 1.) * .206);
-          c = texture2D(uKit, k).rgb; gRough = .72;
+          c = texture2D(uKit, k).rgb; gRough = .72; if (vU.x < 3.5) { float n = collar(vSlim); if (n < 0.) discard; c = mix(texture2D(uKit, vec2(.92, .08)).rgb, c, smoothstep(.0125, .0135, n)); } // the collar takes its own colour
           c *= .97 + .06 * step(.5, fract(vRest.y * 260.));
         } else if (r == 2) { c = texture2D(uKit, vec2(.51 + clamp(vU.x, 0., 1.) * .48, .26 + clamp(vU.y, 0., 1.) * .22)).rgb; gRough = .75; }
         else if (r == 3) { c = texture2D(uKit, vec2(.25, .01 + clamp(1. - vU.y, 0., 1.) * .23)).rgb; gRough = .9; c *= .94 + .1 * step(.5, fract(vRest.x * 420.)); }
@@ -113,6 +126,6 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           float a = n3(q + n3(q*.6)*2.); vec3 g = vec3(n3(q+vec3(e*16.,0,0) + n3(q*.6)*2.) - a, n3(q+vec3(0,e*9.,0) + n3(q*.6)*2.) - a, n3(q+vec3(0,0,e*16.) + n3(q*.6)*2.) - a);
           normal = normalize(normal - (viewMatrix * vec4(g, 0.)).xyz * .9); } }`);
   };
-  m.customProgramCacheKey = () => 'player-v3';
+  m.customProgramCacheKey = () => 'player-v4';
   return m;
 }

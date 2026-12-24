@@ -28,7 +28,7 @@ export function kitTexture(k: Kit, num: number, word: string, plain = false): TH
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d')!; x.textAlign = 'center'; x.textBaseline = 'middle';
   pattern(x, k, 0, 0, H, H); pattern(x, k, H, 0, H, H); pattern(x, k, 0, S * .52, H, S * .22, true);
   const dark = lum(k.num) < 120, edge = k.pattern === 'plain' || k.pattern === 'shoulders' || k.pattern === 'sleeves' ? k.a : dark ? '#ffffff' : '#101318';
-  x.fillStyle = k.collar; x.fillRect(H * .36, 0, H * .28, 7); x.fillRect(H + H * .36, 0, H * .28, 7);
+  x.fillStyle = k.collar; x.fillRect(S * .84, S * .84, S * .16, S * .16); // a plain patch, for the band round the neck
   if (!plain) {
     // front: invented shield, county name in Irish, small number
     const bx = H * .7, by = H * .235; x.fillStyle = k.b === k.a ? '#ddd' : k.b; x.beginPath(); x.moveTo(bx - 9, by - 11); x.lineTo(bx + 9, by - 11); x.lineTo(bx + 9, by + 3); x.quadraticCurveTo(bx + 8, by + 10, bx, by + 14); x.quadraticCurveTo(bx - 8, by + 10, bx - 9, by + 3); x.fill(); x.strokeStyle = k.num; x.lineWidth = 1.6; x.stroke(); x.fillStyle = k.a; x.fillRect(bx - 1.5, by - 8, 3, 18); x.fillRect(bx - 7, by - 2, 14, 3);
