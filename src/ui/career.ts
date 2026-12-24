@@ -32,7 +32,7 @@ export class CareerUI extends SeasonUI {
     a.segs(e, (k, v) => { if (k === 'code') { p.code = v as Code; a.save(); this.begin(); } else if (k === 'level') p.level = v as Level; else if (k === 'simple') p.simple = v === '1'; else p.half = +v; a.save(); });
     a.on(e, { back: () => a.home(), pick: () => this.choose(), go: () => { const n = D.name.trim().replace(/\s+/g, ' '), bad = nameProblem(n, p.home, p.code); if (bad) { e.querySelector('.bad')!.textContent = bad; name.focus(); return; } this.join(newHero(n, p.code, D.slot, p.home), p.level, p.half); this.hub(); } }); a.show(e);
   }
-  private choose() { const a = this.app, p = a.p; a.pick(id => { p.home = id; a.save(); this.begin(); }, { only: ['club'], tab: 'club' }); }
+  private choose() { const a = this.app, p = a.p; a.pick(id => { p.home = id; a.save(); this.begin(); }, { only: ['club'], tab: 'club', title: 'Choose your club', note: 'You start here at 18 and play every match as one man. Do well and the county will call.' }); }
   /** A new year with a team he was not with before. */
   private join(h: Hero, level: Level, half: number, year?: number, honours: Season['honours'] = []) {
     const s = newSeason(h.code, h.stage === 'club' ? h.club : h.county, level, half, Math.floor(Math.random() * 1e9), true, '', year); s.honours = honours; s.men.push(heroMan(h)); this.s = Object.assign(s, { pick: [], news: [], last: '', hero: h }) as Life; this.sheetNow(); this.keep();

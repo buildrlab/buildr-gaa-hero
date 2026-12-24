@@ -35,3 +35,8 @@ it('wraps both arms round the man he has caught, on either side of him, and keep
   const s = B.spine2 * 3, side = [B.handL, B.handR].map(h => { const x = d.p[h * 3] - c.p[s], y = d.p[h * 3 + 1], z = d.p[h * 3 + 2] - c.p[s + 2]; expect(Math.hypot(x, z)).toBeLessThan(.45); expect(y).toBeGreaterThan(.6); expect(y).toBeLessThan(1.5); return z; });
   expect(side[0] * side[1]).toBeLessThan(0); for (const a of [c, d]) expect(Math.min(a.p[B.toeL * 3 + 1], a.p[B.toeR * 3 + 1])).toBeGreaterThan(.01);
 });
+it('bends his knees to jump and again as he lands, then stands up straight', () => {
+  const a = new Animator(M, J, people.parent, { boneMatrices: new Float32Array(24 * 16), update() { /* no picture */ } } as never), h = .55, air = 2 * Math.sqrt(2 * h / 9.81), hip: number[] = [];
+  for (let i = 0; i < 240; i++) { const t = (i - 60) / 60, on = t >= 0 && t < TIMING[ACT.jump].d, k = (t - .1) / air; a.update({ ...still, y: on && k > 0 && k < 1 ? 4 * h * k * (1 - k) : 0, act: on ? ACT.jump : 0, t: on ? t : 0 }, dt); hip.push(a.p[1]); expect(Math.min(a.p[B.toeL * 3 + 1], a.p[B.toeR * 3 + 1])).toBeGreaterThan(.005); }
+  const up = hip[59], down = Math.round((1.1 * .1 + air) * 60) + 60; expect(Math.min(...hip.slice(60, 68))).toBeLessThan(up - .05); expect(Math.min(...hip.slice(down, down + 15))).toBeLessThan(up - .09); expect(Math.abs(hip[239] - up)).toBeLessThan(.03);
+});
