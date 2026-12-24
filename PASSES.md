@@ -245,3 +245,4 @@ Each pass is one look at the running game, one problem found, and one change che
 241. The computer's manager now reacts at half-time above Easy. Four or more behind, his team presses high and goes forward early. Seven or more ahead, it drops back. The commentator tells you when it happens.
 242. Pressing Substitutions during a match usually did nothing, unless you had paused at just the right moment. It now opens every time.
 243. With two players on one screen, only the first could make changes, and neither could at half-time. Both can now make substitutions and set tactics.
+244. In Substitutions, tapping the man you wanted to bring on did nothing until you had picked who comes off. You can now pick them in either order. This came from a new check, tools/monkey.mjs, which presses the buttons on every screen it can reach and lists any that do nothing.
