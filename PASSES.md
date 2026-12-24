@@ -160,3 +160,4 @@ Each pass is one look at the running game, one problem found, and one change che
 156. After a tackle the screen now says how it went: perfect or good timing, too far away, or that the ball was safe in his hands and you should wait for the solo.
 157. Dream team partnerships. Two players side by side from the same county pass better together, and better again from the same club. The team picture shows who knows whose game.
 158. Mud was drawn but never switched on, so nobody got dirty. Jerseys now soak in the rain, socks and shorts get muddy as the match goes on, a fall leaves a mark, and a substitute comes on clean.
+159. Hurling has ground strokes. Hold the strike button as you reach a loose ball to pull on it first time, or the goal button to pull for goal. The computer does it too when it is under pressure near goal.

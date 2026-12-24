@@ -32,3 +32,8 @@ it('keeps a button pressed just before the catch', () => {
     for (let t = 0; t < 60 * 90 && m.phase !== 'break'; t++) { let i = bot.read(m); if (who < 0 && m.phase === 'play' && m.owner < 0 && m.intended >= 0 && m.intended < 15 && m.flight > .15) { who = m.intended; at = t; got = 0; } if (who >= 0) { i = noInput(); i.hand = t - at < 4; if (!got && m.owner === who) { got = t; if (t - at < 30) caught++; } if (got && m.owner !== who) { if (got - at < 30 && t - got < 30) passed++; who = -1; } else if (t - at > 80 || m.phase !== 'play') who = -1; } m.step([i, noInput()]); } }
   expect(caught).toBeGreaterThan(8); expect(passed / caught).toBeGreaterThan(.5);
 });
+
+it('lets a person pull on a loose ball in hurling, and never in football', () => {
+  const count = (code: 'hurling' | 'football') => { let n = 0, off = 0; for (let seed = 0; seed < 4; seed++) { const m = new Match({ code, home: 'cork', away: 'clare', seed, halfSecs: 200, level: 'medium', human: [true, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false }), bot = new Bot('decent', 0, seed); for (let t = 0; t < 60 * 120 && m.phase !== 'break'; t++) { const i = bot.read(m); if (m.phase === 'play' && m.owner < 0 && m.intended < 0 && m.ball.y < .7) { i.kick = true; i.x = m.dir[0]; i.z = 0; } const e = m.evN; m.step([i, noInput()]); for (const v of m.evs) if (v.n > e && v.type === 'strike' && v.s === 'pull' && v.side === 0 && m.isHuman(v.p)) { n++; if (m.ball.vx * m.dir[0] < 8) off++; } } } return [n, off]; };
+  const [n, off] = count('hurling'); expect(n).toBeGreaterThan(3); expect(off).toBeLessThanOrEqual(n * .2); expect(count('football')[0]).toBe(0);
+});
