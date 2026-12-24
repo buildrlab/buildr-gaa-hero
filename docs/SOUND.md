@@ -28,7 +28,9 @@ How they sound comes from volunteers who recorded sentences so that voices like 
 
 - `src/audio/commentary.ts` decides what to say. A goal cuts across anything; naming the man on the ball waits its turn. After a big score the gantry goes quiet for a moment, so the crowd can be heard.
 - A surname is only said if it was recorded. For anybody else the line is one that names nobody. If a line is changed it has to be recorded again, and `tests/commentary.test.ts` fails until it is.
-- Names were spelt for the computer the way we believe they are said (`tools/audio/voice/names.py`). Corrections are welcome.
+- Names were spelt for the computer the way we believe they are said (`tools/audio/voice/names.py`). Eighteen of the hardest follow published guides: the [Irish Post](https://www.irishpost.com) for O'Dea, Keogh, Moran and O'Mahony, [Meanwhile in Ireland](https://meanwhileinireland.com) for Bolger, Behan, Breathnach, Callaghan and McDonagh, and [Sloinnte Gaelacha in Ultaibh](https://www.teanga.info/oduibhin/sloinnte_ultacha.htm) for Ó Cathasaigh and Ó Beaglaoich. No native speaker has checked them, and corrections are welcome.
+- `npx tsx tools/audio/repeats.ts` plays ten matches and counts how often a line comes round again. That is where more lines are worth writing.
+- On the training ground the analyst is the coach: she says what a drill is for, has a word after some of the good tries, and gives a verdict at the end.
 
 ## Making it again
 
@@ -44,6 +46,7 @@ For the voices, in an empty folder (LAB) with one clean sentence or two from eac
     python names.py; python lines.py                        what to record, spelt the way it sounds
     BF=q8 python make.py mix p298 lv0.json l0               lines; then lv1.json with p283 into l1, kc.json into mc, kx.json into mx, sh_*.json into sh
     python cut.py mc kc.json ac; python cut.py mx kx.json ax   one file for each name
+    python heard.py; python halves.py; python best.py       hear each name back, cut out the ones said twice, list the weak ones
     python check.py l0 l1; python check.py sh               score how clearly each line is said
     python retake.py l0 r0.json .7 11 12                    list the unclear ones, to be made again into l0r with other seeds
     LAB=LAB python tools/audio/voice/pack.py

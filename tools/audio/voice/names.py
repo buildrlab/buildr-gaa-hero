@@ -1,8 +1,8 @@
 """How each surname and county is said, and the groups they are recorded in. Run in the folder the voices are made in, after jobs.json."""
 import json,re,unicodedata
 R=dict(l.split('=') for l in """Ó Baoill=O Bweel
-Ó Beaglaoich=O Byug-lee
-Ó Cathasaigh=O Cahassy
+Ó Beaglaoich=O Beglee
+Ó Cathasaigh=O Kahsee
 Ó Cofaigh Byrne=O Cuffy Byrne
 Ó Conghaile=O Cuneela
 Ó Cuirrín=O Curreen
@@ -16,19 +16,31 @@ R=dict(l.split('=') for l in """Ó Baoill=O Bweel
 O'Briain=O'Breen
 de Búrca=de Boorka
 Mac Criosta=Mac Kreesta
-Breathnach=Brannock
-Keogh=Keyo
+Breathnach=Brahnock
+Keogh=Keeyo
 Keoghan=Keogan
 Cahalane=Cahalan
 Coughlan=Cocklan
 Maher=Mahher
-Kehoe=Keyo
+Kehoe=Keeyo
 Hehir=Hare
 Kearney=Carney
 Taaffe=Taff
 Twomey=Toomey
 Tuohy=Too-ee
 Woulfe=Wolf
+Bolger=Boljer
+Behan=Bee-han
+O'Mahony=O'Mahhany
+Mahony=Mahhany
+Vaughan=Vawn
+Donaghy=Donnahee
+Callaghan=Callahan
+O'Callaghan=O'Callahan
+McCullagh=McCulla
+Murtagh=Murta
+Mimnagh=Mimna
+Moran=More-an
 McGrath=McGrah
 McGeough=McGoe
 Ruane=Roo-ann
@@ -46,7 +58,7 @@ Monaghan=Monahan
 Geraghty=Gerrity
 Geaney=Gainey
 Fahy=Fah-hee
-O'Dea=O'Dee
+O'Dea=O'Day
 Deane=Dean
 Groarke=Grork
 Cleere=Clear

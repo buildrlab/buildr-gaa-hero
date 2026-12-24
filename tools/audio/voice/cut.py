@@ -35,6 +35,7 @@ for gi,(gid,txt) in enumerate(J.items()):
         k=k[(k>int((sp[i][0]-.12)*sr)-cuts[i])&(k<int((sp[i][1]+.2)*sr)-cuts[i])]
         if len(k)==0:continue
         a_=max(0,k[0]-int(.012*sr));b_=min(len(z),k[-1]+int(.03*sr));z=z[a_:b_]
+        if len(z)<int(.05*sr):continue  # nothing there: it will be missing, and asked for again
         n=int(.006*sr);m=int(.025*sr);z[:n]*=np.linspace(0,1,n);z[-m:]*=np.linspace(1,0,m)
         edge=float(10*np.log10((e[cuts[i+1]-1 if i==len(slugs)-1 else cuts[i+1]]+1e-12)/ez.max()))
         sf.write(f'{out}/{s_}.wav',z,sr);R[s_]=dict(w=W[i],score=round(sc[i],2),secs=round(len(z)/sr,2),edge=round(edge),say=round(sp[i][1]-sp[i][0],2),g=gid)

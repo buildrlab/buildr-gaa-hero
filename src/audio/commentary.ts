@@ -1,5 +1,6 @@
 // The two people in the gantry: who says what, and when. The words are in lines.ts and the recorded voices in gantry.ts.
 // Until the recordings have arrived, or without them, the browser reads the same words. They always show as captions.
+import type { Drill } from '../sim/drills';
 import type { Ev, Stats } from '../sim/types';
 import { countySlug, slug, type Part } from './gantry';
 import { bits, GOALS, type Key, LINES, POINTS, type Say, welcomeTo } from './lines';
@@ -29,7 +30,7 @@ export class Commentary {
   }
   /** Say something of this kind: the line heard least, among those that can be said about these people. With n, that very line. */
   private call(key: Key, who: Whom = {}, n = -1, pri = LINES[key].pri): boolean {
-    const L: Say = LINES[key], t = this.talk; if (!t || this.now < this.busy && pri <= this.pri) return false; const g = this.gantry, side = who.side ?? (who.p !== undefined && who.p >= 0 ? sideOf(who.p) : -1);
+    const L: Say = LINES[key], t = this.talk!; if (!t && (who.p !== undefined || who.side !== undefined) || this.now < this.busy && pri <= this.pri) return false; const g = this.gantry, side = who.side ?? (who.p !== undefined && who.p >= 0 ? sideOf(who.p) : -1);
     const fill = (raw: string): [string, Part[], boolean] | null => {
       if (raw.includes('{K}') && side < 0) return null; const line = raw.replace('{K}', () => t.county(side)), P: Part[] = []; let named = false; for (const b of bits(line)) { if ('say' in b) { const q: Part = { say: b.say, v: L.v }; if (g && !g.knows(q)) return null; P.push(q); continue; } const s = b.who === 'P' ? (who.p !== undefined && who.p >= 0 ? slug(surname(t.name(who.p))) : '') : side < 0 ? '' : countySlug(t.county(b.who === 'C' ? side : 1 - side)); if (!s || (g && !g.knows({ who: s }))) return null; if (b.who === 'P') named = true; P.push({ who: s }); }
       return [line.replace('{P}', () => surname(t.name(who.p!))).replace('{C}', () => t.county(side)).replace('{O}', () => t.county(1 - side)), P, named];
@@ -52,6 +53,17 @@ export class Commentary {
   /** Something a manager changed at half-time, to be mentioned once the second half has been called. */
   notice(key: 'press' | 'drop', side: number) { this.changed = { key, who: { side }, wait: .4 }; }
   private changed: Next | null = null;
+  // ---- the training ground
+  private drill: Drill | null = null; private tries = 0; private praised = 0;
+  /** The coach, watching a drill: a word after some of the good tries, and a nudge before one that has to be right. Call it every frame. */
+  coach(D: Drill) {
+    if (D !== this.drill) { this.drill = D; this.tries = 0; this.praised = -9; this.talk = this.next = null; /* nothing more about the last match */ }
+    const n = D.log.length, need = D.s.need - D.hits; if (n === this.tries) return; this.tries = n; if (n === D.s.of || need <= 0) return;
+    // the caption already says what went wrong, so the voice leaves a miss alone
+    if (n === D.s.of - 1) this.then('cLast', {}, 1); else if (D.ok && n - this.praised >= 2) { this.praised = n; this.call('cOne', {}, -1, 3); }
+  }
+  /** What the coach makes of the drill. */
+  verdict(D: Drill, everyDrill: boolean) { this.next = null; this.then(!D.passed ? 'cNot' : everyDrill ? 'cAll' : D.hits === D.log.length ? 'cPerfect' : 'cPass', {}, .6); }
   stop() { try { speechSynthesis.cancel(); } catch { /* fine */ } this.snd?.gantry?.hush(); this.busy = 0; this.next = this.reading = null; }
   tick(dt: number) {
     this.now += dt; this.idle += dt; if (this.now < this.busy) { this.free = 0; return; } this.free += dt; const r = this.reading; if (r) { if (this.free >= .3) { this.reading = null; this.speak(r.P, r.text, 6, .3, false); } return; } const q = this.next; if (q) { if (this.free >= q.wait) { this.next = null; this.call(q.key, q.who, q.n); } return; } this.colour();
@@ -124,7 +136,7 @@ export class Commentary {
       // falls through
       case 'kick': case 'pickup':
         if (this.now - this.lastPlay < 3.2 || e.p < 0 || this.now < this.busy + .25 || this.next) break; this.lastPlay = this.now;
-        if (e.type === 'pickup' && this.now - this.loose > 20 && Math.random() < .3) { this.loose = this.now; this.call('scramble'); } else if (e.type === 'pickup') this.call('wins', me); else { const x = Math.random(); if (x < .5) this.call('has', me) || this.call('hasNobody'); else if (x < .9) this.call(WHERE[t.where(e.p)], me); else this.call('hasNobody'); } break;
+        if (e.type === 'pickup' && this.now - this.loose > 20 && Math.random() < .3) { this.loose = this.now; this.call('scramble'); } else if (e.type === 'pickup') this.call('wins', me); else { const x = Math.random(); if (x < .38) this.call('has', me) || this.call('hasNobody'); else if (x < .85) this.call(WHERE[t.where(e.p)], me); else this.call('hasNobody'); } break;
     }
   }
 }

@@ -5,6 +5,7 @@ import concurrent.futures as cf, glob, hashlib, json, os, re, shutil, subprocess
 import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from scipy.signal import butter, sosfiltfilt, resample_poly
+from best import best as takes
 LAB = os.environ.get('LAB', 'lab'); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../public/audio'); SR = 24000
 key = lambda k: hashlib.md5(k.encode()).hexdigest()[:10]
 J = lambda f: json.load(open(f'{LAB}/{f}'))
@@ -54,12 +55,8 @@ if __name__ == '__main__':
         say.append((k, finish(span(read(f'{LAB}/{T[0][1]}'), qc[T[0][1]]), -19 + 3.5 * max(0, p['x'] - .3))))
     print('least clear:', sorted(poor))
     blob, idx = bank(say, 32); open(f'{OUT}/say.bin', 'wb').write(blob); print('lines', len(say), 'missing', len(miss), len(blob) // 1000, 'kB'); print(miss[:40])
-    D = f'{OUT}/who'; shutil.rmtree(D, ignore_errors=True); os.makedirs(D); best = {}
-    for kind in 'cx':  # calm and excited: the take that lined up best, and is no longer than the name should be
-        for d in sorted(glob.glob(f'{LAB}/a{kind}*/')):
-            for n, v in json.load(open(d + 'r.json')).items():
-                if isinstance(v, dict) and os.path.exists(f'{d}{n}.wav'): q = v['score'] - 1.5 * max(0, v['secs'] - .3 - .08 * len(v['w'])) - (.5 if v['secs'] < .1 + .03 * len(v['w']) else 0); best[kind, n] = max(best.get((kind, n), (-9, '')), (q, f'{d}{n}.wav'))
-    names = sorted({n for _, n in best}); weak = [n for n in names if max(best.get(('c', n), (-9,))[0], best.get(('x', n), (-9,))[0]) < .2]; print('weak names, left out:', weak)
+    D = f'{OUT}/who'; shutil.rmtree(D, ignore_errors=True); os.makedirs(D); best = takes(LAB)  # calm and excited: the clearest take of each
+    names = sorted({n for _, n in best}); weak = [n for n in names if max(best.get(('c', n), (-9,))[0], best.get(('x', n), (-9,))[0]) < .2]; print('weak names, left out:', weak); print('no excited take:', [n for n in names if best.get(('x', n), (-9,))[0] <= .2], 'no calm take:', [n for n in names if best.get(('c', n), (-9,))[0] <= .2])
 
     def one(n):
         c, l = best.get(('c', n), (-9, '')), best.get(('x', n), (-9, ''))
