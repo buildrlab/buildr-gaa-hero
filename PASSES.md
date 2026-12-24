@@ -222,3 +222,4 @@ Each pass is one look at the running game, one problem found, and one change che
 218. There was no way to beat a man except by outrunning him. A sharp turn on the run now sells him a sidestep: he is left wrong-footed for a moment, more often if your man has quick feet. It works with both sets of controls, and the computer's players do it too.
 219. Opening a new ground froze the picture. A cloth in the two teams' colours now hangs behind the title while the ground is got ready, and the match waits for it.
 220. A man on the run put his head and shoulders through the man in front of him. Players now keep the distance their bodies need, and a sidestep always takes a man away from his marker, never into him.
+221. The crowd and the ball were sounds made in code. They are now real recordings: cheers, groans, boos and clapping, boots on leather, hurleys, the net and the post. Each cheer comes from the side that earned it, and is as big as its share of the ground.
