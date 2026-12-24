@@ -44,7 +44,7 @@ export class Session {
     this.t += dt; this.com.tick(dt); if (this.stopped) return; const M = this.match;
     if (this.replay) { this.playReplay(dt); return; }
     if (this.intro > 0) { this.intro -= dt; if (this.intro <= 0) { this.world.override = null; this.world.snap(this.f, this.focus); } }
-    const holding = this.paused || this.intro > 0; if (!holding) { this.mine = this.bot && M ? this.bot.read(M) : this.input(0, this.s.mode === 'local' ? 0 : this.s.mySide); }
+    const holding = this.paused || this.intro > 0 || !this.world.ready /* the ground is still being got ready */; if (!holding) { this.mine = this.bot && M ? this.bot.read(M) : this.input(0, this.s.mode === 'local' ? 0 : this.s.mySide); }
     if (M) {
       if (!holding || this.s.mode === 'host') {
         const slow = this.slow > 0 ? .45 : 1; this.slow -= dt; this.acc += Math.min(dt, .1) * slow; const inp: [Input, Input] = this.s.mode === 'local' ? [this.mine, this.input(1, 1)] : this.s.mode === 'host' ? (this.s.mySide === 0 ? [this.mine, this.friendIn()] : [this.friendIn(), this.mine]) : this.s.mySide === 0 ? [this.mine, noInput()] : [noInput(), this.mine];
@@ -69,6 +69,7 @@ export class Session {
   }
   receive(f: Frame) { const Q = this.queue; if (Q.length && f.time <= Q[Q.length - 1].time) { if (f.m.tick < 5 || Q[Q.length - 1].time - f.time > 5) Q.length = 0; else return; } Q.push(f); if (Q.length > 40) Q.splice(0, 20); }
   private events(evs: Ev[]) {
+    if (evs.length) { const b = this.world.ball.position; this.snd.ear = { pan: Math.max(-1, Math.min(1, b.clone().project(this.world.cam).x)) || 0, far: b.distanceTo(this.world.cam.position) }; }
     for (const e of evs) { this.seen = Math.max(this.seen, e.n); this.snd.event(e); if (this.s.mode !== 'demo' && !this.s.drill) { this.com.event(e, this.talk); this.snd.fans.event(e); } const W = this.world, m = this.b.m; this.keep(e);
       const cheer = (s: number, v: number) => { if (s === 0) W.joyH = Math.max(W.joyH, v); else W.joyA = Math.max(W.joyA, v); }; if (e.type === 'goal') { cheer(e.side, 1.5); W.signal(m.dir[e.side], 'goal'); W.field.hitNet(m.dir[e.side], W.ball.position.x, Math.max(.4, W.ball.position.y), W.ball.position.z); W.shake = .25; if (!m.pens && !this.s.drill) this.wantReplay = { at: this.t + 2.6, from: 3.4, kind: 'goal' }; this.tension = 1; } else if (e.type === 'two') { cheer(e.side, 1.1); W.signal(m.dir[e.side], 'two'); if (this.half2() && !this.s.drill) this.wantReplay = { at: this.t + 1.1, from: 3.2, kind: 'two' }; } else if (e.type === 'point') { cheer(e.side, .65); W.signal(m.dir[e.side], 'point'); } else if (e.type === 'wide') { if (e.s === 'shot') W.signal(m.dir[e.side], 'wide'); } else if (e.type === '45') W.signal(m.dir[e.side], '45'); else if (e.type === 'injury') W.treat(e.p); else if (e.type === 'full') { const d = leadOf(m); cheer(d >= 0 ? 0 : 1, 2); } else if (e.type === 'shot') this.shotAt = this.ringN; else if (e.type === 'save' || e.type === 'penalty') cheer(e.side, .7);
       if (e.type === 'hawk') this.startHawk(); if (e.type === 'verdict') { this.hawk?.dispose(); this.hawk = null; if (e.v === 0) W.signal(m.dir[e.side], 'wide'); } this.hooks.event(e, this); }

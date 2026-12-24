@@ -30,7 +30,7 @@ export interface Pl {
   slow?: number; steps: number; carry: 0 | 1 | 2; ct: number; lastHop: boolean; hold: number; idle: number;
   cool: number; noTouch: number; stun: number; think: number; off: number; // off: seconds left in the sin bin, Infinity when sent off
   yellow: number; black: boolean; run: Run | null; lagX: number; lagZ: number; gain: number; tx: number; tz: number;
-  goals: number; twos: number; points: number; tackles: number; wonKick: number; ran: number; cx: number; cz: number; subOn: boolean; /** How well timed the tackle he is making was, 0 to 1. Only for a man under a person's control. */ timed: number; /** Hurt, and playing on until the ball goes dead. */ hurt: boolean;
+  goals: number; twos: number; points: number; tackles: number; wonKick: number; ran: number; cx: number; cz: number; subOn: boolean; /** How well timed the tackle he is making was, 0 to 1. Only for a man under a person's control. */ timed: number; /** Seconds left in which a sidestep still has his man wrong-footed, and until he can do it again. */ step: number; stepT: number; /** Hurt, and playing on until the ball goes dead. */ hurt: boolean;
 }
 export interface Run { kind: 'cut' | 'show' | 'loop'; x: number; z: number; t: number; /** From deep, off the shoulder. */ late?: boolean }
 export interface Arg { x: number; y: number; z: number; loft?: number; err?: number; curl?: number; to?: number; pow?: number; kind?: string; dir?: number; two?: boolean }
@@ -39,7 +39,7 @@ export interface SetPiece { type: SetType; side: Side; x: number; z: number; tak
 export interface Input { x: number; z: number; sprint: boolean; hand: boolean; kick: boolean; shoot: boolean; low: boolean; act: boolean }
 export const noInput = (): Input => ({ x: 0, z: 0, sprint: false, hand: false, kick: false, shoot: false, low: false, act: false });
 
-export type EvType = 'whistle' | 'throwin' | 'kick' | 'hand' | 'catch' | 'pickup' | 'bounce' | 'post' | 'point' | 'two' | 'goal' | 'wide' | '45' | 'save' | 'block' | 'tackle' | 'steal' | 'foul' | 'card' | 'kickout' | 'free' | 'sideline' | 'penalty' | 'mark' | 'hawk' | 'verdict' | 'half' | 'full' | 'hooter' | 'sub' | 'hit' | 'fall' | 'solo' | 'hop' | 'shot' | 'go' | 'short' | 'back' | 'sin' | 'advance' | 'strike' | 'adv' | 'advback' | 'pens' | 'pen' | 'injury';
+export type EvType = 'whistle' | 'throwin' | 'kick' | 'hand' | 'catch' | 'pickup' | 'bounce' | 'post' | 'point' | 'two' | 'goal' | 'wide' | '45' | 'save' | 'block' | 'tackle' | 'steal' | 'step' | 'foul' | 'card' | 'kickout' | 'free' | 'sideline' | 'penalty' | 'mark' | 'hawk' | 'verdict' | 'half' | 'full' | 'hooter' | 'sub' | 'hit' | 'fall' | 'solo' | 'hop' | 'shot' | 'go' | 'short' | 'back' | 'sin' | 'advance' | 'strike' | 'adv' | 'advback' | 'pens' | 'pen' | 'injury';
 export interface Ev { n: number; type: EvType; side: Side; p: number; q?: number; v?: number; s?: string }
 
 export interface Stats { shots: number; scores: number; wides: number; poss: number; frees: number; turnovers: number; koWon: number; koAll: number; tackles: number; twoTry: number; twoHit: number; goalTry: number; passes: number; passOk: number; saves: number; short: number }

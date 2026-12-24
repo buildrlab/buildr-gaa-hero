@@ -19,6 +19,8 @@ const AIMED: Record<number, number> = { [ACT.hand]: .75, [ACT.fist]: .4, [ACT.ki
 
 /** How fast a goalkeeper goes sideways in a dive, in metres a second. */
 const DIVE = 5.8;
+/** A man on the run has his head and shoulders out in front of his feet, so nobody can be as close to him there. */
+const lean = (p: Pl, x: number, z: number) => .2 * clamp((Math.cos(p.face) * x + Math.sin(p.face) * z) * 1.6 - .4, 0, 1) * (p.act === ACT.fall ? 0 : clamp(Math.hypot(p.vx, p.vz) / 4, .35, 1));
 export class Match {
   o: MatchOpts; code: Code; r: Rng; pitch: Pitch = PITCH; kind: BallKind; hurl: boolean;
   tick = 0; phase: Phase = 'throwin'; pt = 0; half = 1; clock = 0; hooter = false; live = false;
@@ -40,7 +42,7 @@ export class Match {
   }
   fresh(i: number): Pl {
     const side = (i < 15 ? 0 : 1) as Side, slot = i % 15, who = this.panels[side][this.line[side][slot]];
-    const at = this.shaped(who); return { id: i, side, slot, who, at, x: 0, z: 0, vx: 0, vz: 0, face: 0, y: 0, stam: 1 - (who.tired ?? 0) * .3, act: 0, t: 0, hit: false, arg: null, mx: 0, mz: 0, spd: 0, look: null, steps: 0, carry: 0, ct: 0, lastHop: false, hold: 0, idle: 0, cool: 0, timed: 0, noTouch: 0, stun: 0, think: this.r.next() * .4, off: 0, yellow: 0, black: false, run: null, lagX: 0, lagZ: 0, gain: 0, tx: 0, tz: 0, goals: 0, twos: 0, points: 0, tackles: 0, wonKick: 0, ran: 0, cx: 0, cz: 0, subOn: false, hurt: false };
+    const at = this.shaped(who); return { id: i, side, slot, who, at, x: 0, z: 0, vx: 0, vz: 0, face: 0, y: 0, stam: 1 - (who.tired ?? 0) * .3, act: 0, t: 0, hit: false, arg: null, mx: 0, mz: 0, spd: 0, look: null, steps: 0, carry: 0, ct: 0, lastHop: false, hold: 0, idle: 0, cool: 0, timed: 0, step: 0, stepT: 0, noTouch: 0, stun: 0, think: this.r.next() * .4, off: 0, yellow: 0, black: false, run: null, lagX: 0, lagZ: 0, gain: 0, tx: 0, tz: 0, goals: 0, twos: 0, points: 0, tackles: 0, wonKick: 0, ran: 0, cx: 0, cz: 0, subOn: false, hurt: false };
   }
   /** A man in form plays a little above himself, and one out of form a little below. */
   shaped(who: Person) { const f = (who.form ?? 0) * .035; if (!f) return who.at; const at = { ...who.at }; for (const k of ['hands', 'kick', 'sho', 'free', 'tac', 'awr'] as const) at[k] = clamp(at[k] + f, .3, .99); return at; }
@@ -128,6 +130,7 @@ export class Match {
       if (p.t < 0) { dx = dz = 0; p.arg.y = -1; } else { if (p.arg.y < 0 && ((this.ball.x - p.x) * this.dir[p.side] < -.1 || this.phase !== 'play')) { p.act = 0; p.arg = null; return; } /* it is past him already: he is beaten where he stands */ if (p.arg.y < 0) { const b = this.ball, sh = this.shot, off = b.z + b.vz * clamp((p.x - b.x) / (b.vx || 1), 0, 1) - p.z; p.arg.y = 1; if (sh && sh.set !== 'penalty') { p.arg.dir = Math.sign(off) || 1; p.arg.y = clamp((Math.abs(off) - .25) / 2, .2, 1); } }
         dx = 0; dz = (p.arg.dir ?? 1) * (p.t < .42 ? DIVE : p.t < .62 ? 2 : 0) * (p.arg.y || 1); p.vz = dz; }
     }
+    p.step -= dt; p.stepT -= dt; if (has && p.stepT <= 0 && this.phase === 'play' && !this.busy(p) && p.stun <= 0) this.sidestep(p, dx, dz);
     const ex = dx - p.vx, ez = dz - p.vz, e = Math.hypot(ex, ez), cur = Math.hypot(p.vx, p.vz), faster = dx * p.vx + dz * p.vz > 0 && Math.hypot(dx, dz) > cur;
     const acc = (faster ? (5.2 + 3.4 * p.at.acc) * (1 - .5 * clamp(cur / 9, 0, 1)) + 1 : 8 + 3 * p.at.acc) * (1 - this.o.wet * .12) * (a === ACT.tackle && p.arg?.kind === 'hook' ? 2 : 1), k = e > acc * dt ? acc * dt / e : 1;
     p.vx += ex * k; p.vz += ez * k; p.x += p.vx * dt; p.z += p.vz * dt;
@@ -139,13 +142,19 @@ export class Match {
     if (a !== ACT.fall && a !== ACT.dive) { const aim = this.aimOf(p), w = aim === null || (a === ACT.place && p.t < .5) ? want : aim, r = a === ACT.hand || a === ACT.fist ? 10 : s < 2 || aim !== null ? 9 : 7; p.face += clamp(angDiff(w, p.face), -r * dt, r * dt); }
     const L = this.pitch, m = this.phase === 'play' ? 1.2 : 3.5; p.x = clamp(p.x, -L.hl - m, L.hl + m); p.z = clamp(p.z, -L.hw - m, L.hw + m);
   }
+  /** A sharp change of direction on the run, with a man close in front, leaves him wrong-footed. It costs a little speed and breath, and cannot be done again at once. */
+  private sidestep(p: Pl, dx: number, dz: number) {
+    const v = Math.hypot(p.vx, p.vz), w = Math.hypot(dx, dz); if (v < 3.4 || w < 2.5) return; const h = Math.atan2(p.vz, p.vx), turn = angDiff(Math.atan2(dz, dx), h); if (Math.abs(turn) < .7 || Math.abs(turn) > 2.3) return;
+    const d = this.pl.filter(q => q.side !== p.side && q.off <= 0 && q.slot > 0 && q.act !== ACT.fall && this.dist(q, p) < 2.7 && Math.cos(angDiff(Math.atan2(q.z - p.z, q.x - p.x), h)) > .1).sort((a, b) => this.dist(a, p) - this.dist(b, p))[0]; if (!d) return;
+    const at = Math.atan2(d.z - p.z, d.x - p.x); if (Math.abs(angDiff(at, h + turn)) < Math.max(.6, Math.abs(angDiff(at, h)) + .25)) return; /* it has to take him away from his man, not into him */ const n = h + turn * .6; p.vx = Math.cos(n) * v * .92; p.vz = Math.sin(n) * v * .92; p.stam = Math.max(.05, p.stam - .02); p.step = .5; p.stepT = 1.8; if (this.r.chance(clamp(.5 + (p.at.hands * .5 + p.at.acc * .5 - d.at.tac) * .9 + (d.act === ACT.tackle ? .2 : 0) - this.o.wet * .1, .15, .85))) { d.stun = Math.max(d.stun, .4); this.ev('step', p.side, p.id, 0, '', d.id); }
+  }
   /** The heading a kick, puck or pass is about to leave on, until it has gone. */
   aimOf(p: Pl): number | null { return p.arg && !p.hit && AIMED[p.act] !== undefined ? this.fromSet(p) ? Math.atan2(p.arg.z - this.set!.z, p.arg.x - this.set!.x) : Math.atan2(p.arg.z - p.z, p.arg.x - p.x) : null; }
   private fromSet(p: Pl) { return this.phase === 'set' && this.set?.taker === p.id && !this.set.hands; }
   /** Aim a pass at where the receiver will be when it gets there. */
   lead(p: Pl, from: { x: number; z: number }) { const g = p.arg!; if (g.to === undefined || p.act === ACT.fist) return; const hand = p.act === ACT.hand, q = this.pl[g.to], D = Math.hypot(q.x - from.x, q.z - from.z), T = hand ? D / 14.5 : D / (this.hurl ? 24 : 16), k = hand ? .95 : .8, L = this.pitch; if (D < this.range(p) * 1.05 + 6) { g.x = clamp(q.x + q.vx * T * k, -L.hl + 1.5, L.hl - 1.5); g.z = clamp(q.z + q.vz * T * k, -L.hw + 1.2, L.hw - 1.2); } }
   bump(dt: number) {
-    for (let i = 0; i < 30; i++) { const a = this.pl[i]; if (a.off > 0) continue; for (let j = i + 1; j < 30; j++) { const b = this.pl[j]; if (b.off > 0) continue; const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz; if (d2 > .7056 || d2 < 1e-6) continue; const d = Math.sqrt(d2), o = (.84 - d) * .5, wa = b.at.str / (a.at.str + b.at.str), nx = dx / d, nz = dz / d; a.x -= nx * o * 2 * wa; a.z -= nz * o * 2 * wa; b.x += nx * o * 2 * (1 - wa); b.z += nz * o * 2 * (1 - wa);
+    for (let i = 0; i < 30; i++) { const a = this.pl[i]; if (a.off > 0) continue; for (let j = i + 1; j < 30; j++) { const b = this.pl[j]; if (b.off > 0) continue; const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz; if (d2 > 1.5 || d2 < 1e-6) continue; const d = Math.sqrt(d2), far = .84 + lean(a, dx / d, dz / d) + lean(b, -dx / d, -dz / d); if (d > far) continue; const o = (far - d) * .5, wa = b.at.str / (a.at.str + b.at.str), nx = dx / d, nz = dz / d; a.x -= nx * o * 2 * wa; a.z -= nz * o * 2 * wa; b.x += nx * o * 2 * (1 - wa); b.z += nz * o * 2 * (1 - wa);
       const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (rv < 0) { const f = Math.min(1, 9 * dt); a.vx += nx * rv * f * wa; a.vz += nz * rv * f * wa; b.vx -= nx * rv * f * (1 - wa); b.vz -= nz * rv * f * (1 - wa); } } }
   }
 
@@ -246,11 +255,11 @@ export class Match {
     if (this.immune === c.id) { if (D < 1.3) this.advance(d, c); return; }
     const sk = this.skill[d.side], hum = this.isHuman(d.id), behind = Math.cos(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face)), timing = hum ? Math.max(d.timed, this.exposed()) : 0, expo = c.carry || timing > 0 ? 1 + timing * .75 : .5, close = clamp(1.7 - D, 0, 1), rel = Math.hypot(d.vx - c.vx, d.vz - c.vz);
     this.tell(d, timing > .75 ? 4 : timing > 0 ? 3 : 2); this.stats[d.side].tackles++; const edge = d.at.tac - c.at.hands * .6 - c.at.str * .25;
-    const win = clamp((.27 + edge * .55) * expo * (.55 + .45 * close) * (behind > -.2 ? 1 : .45) * (hum ? this.o.simple?.[d.side] ? this.hurl ? 1 : 1.7 : 1.15 : sk.tackle) * (c.stam < .4 ? 1.2 : 1) * (1 + Math.min(3, c.idle * .5)), .02, .72), foul = clamp((hum ? this.o.simple?.[d.side] ? .55 : 1 : 2.1) * (.05 + (behind < -.3 ? .1 : 0) + Math.max(0, rel - 4) * .025 + (1 - d.at.tac) * .06) * (hum ? 1 : sk.foul) * (expo < .9 ? 1.25 : .8 - timing * .3), .02, .5), x = this.r.next();
+    const win = clamp((.27 + edge * .55) * expo * (.55 + .45 * close) * (behind > -.2 ? 1 : .45) * (hum ? this.o.simple?.[d.side] ? this.hurl ? 1 : 1.7 : 1.15 : sk.tackle) * (c.stam < .4 ? 1.2 : 1) * (1 + Math.min(3, c.idle * .5)) * (c.step > 0 ? .45 : 1), .02, .72), foul = clamp((hum ? this.o.simple?.[d.side] ? .55 : 1 : 2.1) * (.05 + (behind < -.3 ? .1 : 0) + Math.max(0, rel - 4) * .025 + (1 - d.at.tac) * .06) * (hum ? 1 : sk.foul) * (expo < .9 ? 1.25 : .8 - timing * .3), .02, .5), x = this.r.next();
     if (x < win) {
       d.tackles++; this.sheet(d).tackles++; c.noTouch = .5; c.stun = .35; this.stats[c.side].turnovers++; if (this.r.chance(.42)) { this.release(c, null); this.lastTouch = d.id; this.give(d); this.ev('steal', d.side, d.id, 0, '', c.id); }
       else { this.release(c, null); this.lastTouch = d.id; const h = this.r.range(-Math.PI, Math.PI); Object.assign(this.ball, { x: c.x + Math.cos(c.face) * .5, y: 1, z: c.z + Math.sin(c.face) * .5, vx: c.vx * .4 + Math.cos(h) * 3, vz: c.vz * .4 + Math.sin(h) * 3, vy: 1.5, rest: false }); d.noTouch = .15; this.ev('tackle', d.side, d.id, 0, '', c.id); }
-    } else if (x < win + foul) this.foul(d, c, behind < -.3 ? 'pull' : 'tackle'); else { d.stun = .25; c.vx *= .93; c.vz *= .93; }
+    } else if (x < win + foul) this.foul(d, c, behind < -.3 ? 'pull' : 'tackle'); else { d.stun = c.step > 0 ? .5 : .25; c.vx *= .93; c.vz *= .93; }
   }
   shoulderHit(d: Pl) {
     const c = this.owner >= 0 ? this.pl[this.owner] : null; if (!c || c.side === d.side || this.phase !== 'play') return; const D = this.dist(c, d); if (D > 1.45) return; if (this.immune === c.id) { this.advance(d, c); return; }
