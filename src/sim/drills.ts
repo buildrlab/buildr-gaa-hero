@@ -23,7 +23,7 @@ const LINE = (d: number, z: number, m: Match): [number, number] => [m.dir[0] * (
 export class Drill {
   i = -1; hits = 0; log: boolean[] = []; state: 'wait' | 'live' | 'after' | 'done' = 'wait'; t = 0; left = 0; msg = ''; ok = false; /** The last try did not count either way. */ void = false; marks: Mark[] = []; meter = ''; want = -1; me: Pl; foe = -1; n = 0; full = false; /** This time the learner gets no help from the computer. */ alone = false; seen = 0; shotGone = false; passed = false; v: number[] = [];
   constructor(public m: Match, public s: Spec) {
-    m.o.practice = true; m.o.hawkeye = false; m.dir = [1, -1]; this.me = m.pl.slice(1, 15).reduce((a, b) => (b.at.sho + b.at.kick > a.at.sho + a.at.kick ? b : a)); this.next();
+    m.drill = this; m.o.practice = true; m.o.hawkeye = false; m.dir = [1, -1]; this.me = m.pl.slice(1, 15).reduce((a, b) => (b.at.sho + b.at.kick > a.at.sho + a.at.kick ? b : a)); this.next();
   }
   get h() { return this.m.hurl; }
   // ---------- laying out a try
