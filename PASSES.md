@@ -175,3 +175,6 @@ Each pass is one look at the running game, one problem found, and one change che
 171. Hurlers struck the ball with one hand on the stick and the other splayed beside it. Both hands now close round the handle for strikes, blocks and tackles.
 172. When a player twisted, bits of chest and shorts showed through the jersey, and faces had thin white dotted lines along their edges. Both are gone.
 173. Jerseys had no collar and a ragged neckline. Each now has a smooth round neck with a band in the county's or club's own collar colour.
+174. New: highlights. The best scores and saves are recorded as they happen, and you can watch them from the half-time and full-time screens, with the build-up at full speed and the finish in slow motion.
+175. Replays of points and two-pointers used to follow the ball up into the sky. A new camera behind the kicker shows the shot sailing between the posts.
+176. Hair ended in black shards at the temples and looked like plastic. It now has real strands and a natural hairline.

@@ -48,7 +48,8 @@ export class People {
       const p = this.arr(h.a, 'pos'), b = this.arr(h.a, 'bulk'), f = face > 0 ? this.arr(h.a, 'face' + face) : null, hn = this.arr(h.a, 'nor');
       for (let i = 0; i < h.nv * 3; i++) pos[n0 * 3 + i] = p[i] / 16000 + (b[i] / 60000) * bulk + (f ? f[i] / 200000 : 0);
       for (let i = 0; i < h.nv; i++) { for (let k = 0; k < 3; k++) nor[(n0 + i) * 4 + k] = hn[i * 3 + k]; reg[n0 + i] = 6; si[(n0 + i) * 4] = BONE.head; sw[(n0 + i) * 4] = 255; }
-      uv.set(this.arr(h.a, 'uv'), n0 * 2); const t = this.arr(h.a, 'tri'); for (let i = 0; i < t.length; i++) idx[tri.length + i] = t[i] + n0;
+      const hu = this.arr(h.a, 'uv'), sheet = hair % H.hair.length; for (let i = 0; i < h.nv; i++) { uv[(n0 + i) * 2] = (hu[i * 2] + sheet % 2) / 2; uv[(n0 + i) * 2 + 1] = (hu[i * 2 + 1] + 1 - Math.floor(sheet / 2)) / 2; } // each style has a quarter of the sheet
+      const t = this.arr(h.a, 'tri'); for (let i = 0; i < t.length; i++) idx[tri.length + i] = t[i] + n0;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
@@ -113,7 +114,7 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
         else if (r == 3) { c = texture2D(uKit, vec2(.25, .01 + clamp(1. - vU.y, 0., 1.) * .23)).rgb; gRough = .9; c *= .94 + .1 * step(.5, fract(vRest.x * 420.)); }
         else if (r == 4) { c = uBoots; float sole = smoothstep(.022, .014, vRest.y); c = mix(c, vec3(.9), sole * .8); float lace = smoothstep(.004,.0,abs(abs(vRest.x) - .118) - .012) * smoothstep(.05, .06, vRest.y) * step(.35, fract(vRest.z * 70.)) * step(.02, vRest.z); c = mix(c, vec3(.92), lace * .85); gRough = .35; }
         else if (r == 5) { vec2 p = vU - .5; float d = length(p); c = vec3(.78,.75,.72); vec3 iris = mix(vec3(.12,.2,.3), vec3(.16,.1,.05), step(.5, uStubble)); c = mix(iris, c, smoothstep(.20, .23, d)); c = mix(vec3(.01), c, smoothstep(.08, .10, d)); gRough = .12; if (vU.x == 0.) c = vec3(.4); }
-        else { vec4 t = texture2D(uHairMap, vU); c = uHair * (.35 + 1.3 * dot(t.rgb, vec3(.33))); gRough = .6; }
+        else { vec4 t = texture2D(uHairMap, vU); if (t.a < .42) discard; c = uHair * (.12 + 2.1 * t.r); gRough = .58; }
         float up = smoothstep(.5 + uMud * 1.15, .05, vRest.y), mud = smoothstep(0., .25, uMud) * smoothstep(.03, .22, up) * smoothstep(.78 - .5 * uMud * (.4 + .6 * up), .92 - .36 * uMud, n3(vRest * 9.) * .5 + n3(vRest * 31.) * .3 + n3(vRest * 90.) * .1 + up * .22);
         if (r > 0 && r < 5) c = mix(c, vec3(.16,.11,.06), mud * .85); else if (r == 0) c = mix(c, vec3(.2,.13,.08), mud * .6);
         c *= 1. - uWet * .22; gRough = mix(gRough, .28, uWet * .55);
@@ -126,6 +127,6 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           float a = n3(q + n3(q*.6)*2.); vec3 g = vec3(n3(q+vec3(e*16.,0,0) + n3(q*.6)*2.) - a, n3(q+vec3(0,e*9.,0) + n3(q*.6)*2.) - a, n3(q+vec3(0,0,e*16.) + n3(q*.6)*2.) - a);
           normal = normalize(normal - (viewMatrix * vec4(g, 0.)).xyz * .9); } }`);
   };
-  m.customProgramCacheKey = () => 'player-v4';
+  m.customProgramCacheKey = () => 'player-v5';
   return m;
 }
