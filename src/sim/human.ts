@@ -23,9 +23,9 @@ export function easyPass(m: Match, p: Pl, x: number, z: number, push: number): P
   } return best;
 }
 /** How true a one-press shot is: always short of what good timing gives with the full controls, and less forgiving on the harder levels. */
-const plain = (m: Match) => ({ easy: .55, medium: .75, hard: .95, advanced: 1.1 })[m.o.level] + (m.hurl ? .75 : 0);
+const plain = (m: Match) => ({ easy: .55, medium: .75, hard: .95, advanced: 1.1 })[m.o.level] + (m.hurl ? .5 : 0);
 /** How much of the better line he is given off the ball. Hurling needs less help than football, because the ball does the running. */
-const guide = (m: Match) => (m.hurl ? { easy: .8, medium: .5, hard: .3, advanced: .15 }[m.o.level] : 1);
+const guide = (m: Match) => (m.hurl ? { easy: .8, medium: .62, hard: .62, advanced: .5 }[m.o.level] : 1);
 /** On the ball with simple controls. Press once to pass or shoot; there is no power to judge. */
 function simpleBall(m: Match, s: Side, h: HumanState, p: Pl, pass: boolean, shoot: boolean, ix: number, iz: number, push: number) {
   const q = easyPass(m, p, ix, iz, push); h.kind = ''; h.charge = 0; h.target = q ? q.id : -1; h.hint = !!q; if (m.busy(p)) return;
@@ -51,7 +51,7 @@ export function humanControl(m: Match, s: Side, i: Input, dt: number) {
   // A long ball: the steer leans towards where it will come down, unless you clearly run the other way.
   const drop = chasing && h.active === m.intended && m.flight < 4 && m.ball.y > 2.2 ? m.path.find(q => q.y < 2.3 && q.t > .12) : undefined;
   // Holding the way you passed must not send the receiver running off with his back to the ball: until the stick changes, he goes to meet it himself.
-  if (has) h.held = push > .2 ? Math.atan2(iz, ix) : null; else if (h.held !== null && (h.active !== m.intended || push < .2 || Math.abs(angDiff(Math.atan2(iz, ix), h.held)) > .5)) h.held = null; const meet = chasing && ((easy && h.active === m.intended && (!m.hurl || m.o.level === 'easy' || m.o.level === 'medium')) || h.held !== null || (h.early === 'hand' && h.active === m.intended));
+  if (has) h.held = push > .2 ? Math.atan2(iz, ix) : null; else if (h.held !== null && (h.active !== m.intended || push < .2 || Math.abs(angDiff(Math.atan2(iz, ix), h.held)) > .5)) h.held = null; const meet = chasing && ((easy && h.active === m.intended) || h.held !== null || (h.early === 'hand' && h.active === m.intended));
   // Simple controls: the man already knows where he would go by himself. If the stick points roughly that way, he takes the better line.
   const line = easy && push > .12 && (p.mx || p.mz) ? angDiff(Math.atan2(p.mz, p.mx), Math.atan2(iz, ix)) : 9, helped = Math.abs(line) < (has ? 1 : 1.3);
   if (meet) { /* the brain has already sent him */ } else if (helped) { const a = Math.atan2(iz, ix) + line * (has ? .6 : guide(m)); p.mx = Math.cos(a); p.mz = Math.sin(a); p.spd = has ? run * push : Math.max(Math.min(p.spd, top), D2(m, p) < 2.5 ? 0 : run * push); } else if (push > .12) { let x = ix, z = iz; if (drop) { const D = Math.hypot(drop.x - p.x, drop.z - p.z), a = (drop.x - p.x) / (D || 1), b = (drop.z - p.z) / (D || 1), k = a * ix + b * iz > -.85 ? clamp(D / 2, 0, .72) : 0; x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } else if (chasing && m.path.length && m.flight > .1) { const B = m.ball, D = Math.hypot(B.x - p.x, B.z - p.z), k = clamp(1 - D / 9, 0, .55); if (B.y < 3.2 && D > .3) { const a = (B.x + B.vx * .2 - p.x) / D, b = (B.z + B.vz * .2 - p.z) / D; if (a * ix + b * iz > .1) { x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } } } const n = Math.hypot(x, z) || 1; p.mx = x / n; p.mz = z / n; p.spd = run * push; } else if (easy && !has && H < 0) { /* with the stick let go he does the sensible thing himself */ } else if (has || (H < 0 && !(chasing && h.active === m.intended))) { p.mx = p.mz = 0; p.spd = 0; }

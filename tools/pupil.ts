@@ -25,6 +25,7 @@ export function press(d: Drill, mis: number, r: Rng, bot: Bot): Input {
     case 'save': i.z = f!.act && f!.t > (d.h ? .1 : .9) ? Math.sign(Math.sin(f!.face)) : 0; break;
     case 'catch': { const b = m.ball, L = m.path.find(q => q.y < 2.6 && q.t > .05 && b.vy < 6); if (L) { const D = to(L.x - p.vx * .25, L.z - p.vz * .25), k = Math.min(1, D / 1.6); i.x *= k; i.z *= k; } const fall = b.vy < 0 ? (b.y - 2.7) / -b.vy : 9; i.act = fall < .28 && fall > 0; break; }
     case 'tackle': { const D = to(f!.x - 1, f!.z); i.sprint = D > 4; if (m.dist(p, f!) < 1.3) i.shoot = f!.carry > 0 && tap(20); break; }
+    case 'step': { const D = m.dist(p, f!); i.sprint = true; to(d.marks[0].x, d.marks[0].z); if (p.x < f!.x && D < 2.4 && !d.n) { i.x = .35; i.z = p.z > 0 ? -.94 : .94; } break; }
     case 'shoulder': { const s = Math.sign(p.z - f!.z || 1); to(f!.x + f!.vx * .3, f!.z + s * .6); i.sprint = true; i.low = m.dist(p, f!) < 1.25 && Math.abs(p.x - f!.x) < .5 && tap(20); break; }
     case 'block': { const D = to(f!.x - 1.05 + (f!.act ? 0 : f!.vx * .15), f!.z); if (D < .2) i.x = i.z = 0; i.sprint = D > 3; i.act = f!.act > 0 && f!.t > .14 && tap(8); break; }
     case 'go': i.x = 1; i.sprint = d.t > .3; if (d.n) to(d.marks[0].x, d.marks[0].z); break;

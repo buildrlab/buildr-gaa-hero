@@ -20,7 +20,7 @@ Gaelic football and hurling in your browser. Pick any county or any of about 1,6
 - **Every club in the 32 counties** as a team, against each other or against a county.
 - **A dream team** picked from every county panel, in a jersey you design.
 - **Analysis** at half-time and full time: possession, shot maps, scorers, cards and marks.
-- **Training**: 18 football and 17 hurling drills, from running and hand passing to frees, penalties, tackling and kick-outs. Pass one to open the next. There is also a free-taking challenge that moves further out each time you score.
+- **Training**: 19 football and 18 hurling drills, from running and hand passing to frees, penalties, tackling and kick-outs. Pass one to open the next. There is also a free-taking challenge that moves further out each time you score.
 - **A friend** on the same keyboard, on gamepads, or online with a code.
 - Movement from motion capture, weather, wind, replays, substitutions and spoken commentary.
 
