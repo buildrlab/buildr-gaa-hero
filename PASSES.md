@@ -161,3 +161,4 @@ Each pass is one look at the running game, one problem found, and one change che
 157. Dream team partnerships. Two players side by side from the same county pass better together, and better again from the same club. The team picture shows who knows whose game.
 158. Mud was drawn but never switched on, so nobody got dirty. Jerseys now soak in the rain, socks and shorts get muddy as the match goes on, a fall leaves a mark, and a substitute comes on clean.
 159. Hurling has ground strokes. Hold the strike button as you reach a loose ball to pull on it first time, or the goal button to pull for goal. The computer does it too when it is under pressure near goal.
+160. Two new training drills: first-time hand passes in both games, and pulling on the ground in hurling. A player now goes to meet the ball when you have already asked for the pass.

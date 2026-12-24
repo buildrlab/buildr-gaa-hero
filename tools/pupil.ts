@@ -15,6 +15,8 @@ export function press(d: Drill, mis: number, r: Rng, bot: Bot): Input {
     case 'run': { const M = d.marks[d.n]; if (M) to(M.x, M.z); i.sprint = true; break; }
     case 'solo': to(d.marks[0].x, d.marks[0].z); i.act = p.hold > 1.2; break;
     case 'hand': to(T!.x, T!.z); i.hand = d.t > .5 && tap(); break;
+    case 'quick': to(T!.x, T!.z); if (m.owner !== p.id && Math.hypot(m.ball.x - p.x, m.ball.z - p.z) > 5 + mis * 8) { i.x = i.z = 0; } else i.hand = tap(); break;
+    case 'pull': { const b = m.ball; to(b.x + b.vx * .2, b.z + b.vz * .2); i.low = Math.hypot(b.x - p.x, b.z - p.z) < 5; break; }
     case 'kick': { const D = to(T!.x, T!.z); if (d.t > .4) i.kick = h.kind ? h.charge < (D - 14) / 38 + mis : m.owner === p.id && m.tick % 10 > 5; break; }
     case 'point': i.x = .4; if (d.t > .3) shoot('shoot'); break;
     case 'two': case 'free': if (d.t > .3) shoot('shoot'); break;
