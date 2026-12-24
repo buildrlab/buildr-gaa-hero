@@ -83,7 +83,7 @@ button, select, input { font: inherit; color: inherit; } button { cursor: pointe
 .brief { width: min(620px, 94vw); } .brief .how { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; font-size: 18px; } .brief .how kbd { justify-self: start; } .brief p { margin: 0; font-size: 19px; line-height: 1.4; } .brief .mark { color: var(--gold); font-weight: 600; } .brief .tip { color: var(--dim); font-size: 16px; }
 .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-height: 520px), (max-width: 760px) { .drill { padding: 7px 11px; gap: 3px 10px; } .drill b { font-size: 19px; } .drill i { width: 17px; height: 17px; font-size: 10px; line-height: 13px; } .drill small { font-size: 14px; } .brief p { font-size: 16px; } .brief .how { font-size: 15px; gap: 6px 12px; } }
-.cue { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); font: 800 34px/1 'Barlow Condensed', sans-serif; color: var(--gold); text-shadow: 0 2px 8px #000, 0 0 2px #000; white-space: nowrap; pointer-events: none !important; }
+.cue { position: absolute; left: 50%; bottom: 186px; transform: translateX(-50%); font: 800 34px/1 'Barlow Condensed', sans-serif; color: var(--gold); text-shadow: 0 2px 8px #000, 0 0 2px #000; white-space: nowrap; pointer-events: none !important; }
 @media (max-height: 480px) { .cue { bottom: 112px; font-size: 24px; } }
 
 /* the analysis at half-time and full time */

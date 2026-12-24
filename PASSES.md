@@ -306,3 +306,5 @@ Each pass is one look at the running game, one problem found, and one change che
 302. An Aussie rules training mode of 18 drills, from the handball to the set shot.
 303. Aussie rules has its own scoreboard, analysis (disposals, hit-outs, clearances, inside 50s), oval radar, interchange, and a siren for each quarter. Visitors change guernsey when the two sides would look alike.
 304. When a kick or strike was cut short near its end, a foot could still jump 40 centimetres in one frame. It now carries on smoothly.
+305. Hurling on medium was a little harder for a newcomer than it should be: 17 wins in 48 for a scripted beginner, who was outscored in most matches. Tackling and running lines help a bit more now, and the scores come out level (22 wins in 48).
+306. In Aussie rules the big prompt ("Jump!") touched the coaching box under it at the bounce. It now sits clear above it.
