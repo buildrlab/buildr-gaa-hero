@@ -223,3 +223,23 @@ Each pass is one look at the running game, one problem found, and one change che
 219. Opening a new ground froze the picture. A cloth in the two teams' colours now hangs behind the title while the ground is got ready, and the match waits for it.
 220. A man on the run put his head and shoulders through the man in front of him. Players now keep the distance their bodies need, and a sidestep always takes a man away from his marker, never into him.
 221. The crowd and the ball were sounds made in code. They are now real recordings: cheers, groans, boos and clapping, boots on leather, hurleys, the net and the post. Each cheer comes from the side that earned it, and is as big as its share of the ground.
+222. With simple controls, hurling was far too hard above easy: against a side as good as his own, a scripted newcomer won 1 match in 16 on medium and lost by 20 points on hard. His man now goes to meet a pass on every level, takes better lines and shoots a little truer. He wins about nine in ten on easy, half on medium, a third on hard and none on advanced.
+223. The sidestep could not be practised. Training has a drill for it, and a short word on the screen tells you when it has worked in a match.
+224. A match of full length had 13 frees where a real championship match has 24. It now has 23, and at that length football comes close to the GAA's figures for 2026: 403 hand passes (418 in the report), 52 kick-outs (51) and 58 shots (63). Short matches are as they were.
+225. On a computer, the choice of season had its second option cut off. It now fits.
+226. In a career, calling for the ball brought a pass about one time in eight, and a man could wait three minutes for a touch. Team mates now look for him when he calls and the pass is on. In football he sees about 18 balls in a match instead of 11.
+227. Two friends on different versions of the game could be connected and then see nonsense. Both are now told to reload the page.
+228. In hurling, a puck-out aimed with the stick went only about 30 metres. It now looks for a man further out, with a clear line to him.
+229. Season and career set-up now ask whether you want the simple controls or the full ones, as a single match does.
+230. Faces, skin and hair look more real from two or three metres, as in replays.
+231. The goal net bulges where the ball hits it and shakes out to its edges, in slow replays too.
+232. A loose ball far from the camera is easier to pick out.
+233. A sidestep is a hard lean off a planted foot, instead of a change of direction with no effort.
+234. Hurlers struck nearly every pass. They now play about 100 hand passes to 170 stick passes in a full-length match. The GAA counted 104 and 145 a match in the 2023 league.
+235. The sliotar looked as big as a football from the television camera. It is now drawn smaller and brighter.
+236. A man pulled down tipped upside down for a moment before he landed. His legs now go from under him and he lands on his back.
+237. In football, Hard played much like Medium, and Advanced was too easy for a good player. In my trials a steady scripted player now wins by about 7 on Medium, 5 on Hard and 3 on Advanced. Your team mates and matches between two computer teams are unchanged.
+238. A manager had no say in how the team played. The pause and half-time screens now have Tactics: patient or direct attack, sitting back or pressing high, and short or long kick-outs. In my trials no choice was simply the best.
+239. Above Easy, the computer's team has its own plan for each match, and the Tactics screen tells you what it is, so that you can answer it.
+240. A man who stood still with the ball could keep it for a minute or more while his marker stood and watched. He is now closed down by two men, and robbed or fouled within a few seconds.
+241. The computer's manager now reacts at half-time above Easy. Four or more behind, his team presses high and goes forward early. Seven or more ahead, it drops back. The commentator tells you when it happens.

@@ -44,11 +44,14 @@ export class Commentary {
 
   /** A new match: everything said so far is forgotten, and the names of the players are fetched. */
   fresh(t: Talk) {
-    this.talk = t; this.told.clear(); this.tally.clear(); this.missed.clear(); this.won = { p: -1, at: -99 }; this.gave = { p: -1, at: -99 }; this.run = { side: -1, n: 0 }; this.next = null; this.free = this.asked = 0; this.named = -1; this.late = -99; this.reading = null; const g = this.snd?.gantry; if (!g) return;
+    this.talk = t; this.told.clear(); this.tally.clear(); this.missed.clear(); this.won = { p: -1, at: -99 }; this.gave = { p: -1, at: -99 }; this.run = { side: -1, n: 0 }; this.next = null; this.free = this.asked = 0; this.named = -1; this.late = -99; this.reading = this.changed = null; const g = this.snd?.gantry; if (!g) return;
     g.clear(); const w = new Set([countySlug(t.county(0)), countySlug(t.county(1))]); for (let i = 0; i < 30; i++) w.add(slug(surname(t.name(i)))); void g.meet([...w]);
   }
   /** As the teams come out. */
   welcome() { const t = this.talk; if (!t) return; if (this.snd?.fans.solemn) { this.caption(`The last lines of the anthem at ${t.ground}.`, true); return; } const w = welcomeTo(t.ground), g = this.gantry; if (!g || g.knows({ say: w, v: 0 })) { this.speak([{ say: w, v: 0 }], w, 3, .3, false); this.then(t.cup ? 'welcomeCup' : t.rain ? 'welcomeRain' : 'welcome', {}, .35, t.cup || t.rain ? undefined : 1); } else this.call(t.cup ? 'welcomeCup' : t.rain ? 'welcomeRain' : 'welcome'); }
+  /** Something a manager changed at half-time, to be mentioned once the second half has been called. */
+  notice(key: 'press' | 'drop', side: number) { this.changed = { key, who: { side }, wait: .4 }; }
+  private changed: Next | null = null;
   stop() { try { speechSynthesis.cancel(); } catch { /* fine */ } this.snd?.gantry?.hush(); this.busy = 0; this.next = this.reading = null; }
   tick(dt: number) {
     this.now += dt; this.idle += dt; if (this.now < this.busy) { this.free = 0; return; } this.free += dt; const r = this.reading; if (r) { if (this.free >= .3) { this.reading = null; this.speak(r.P, r.text, 6, .3, false); } return; } const q = this.next; if (q) { if (this.free >= q.wait) { this.next = null; this.call(q.key, q.who, q.n); } return; } this.colour();
@@ -81,7 +84,7 @@ export class Commentary {
     const s = e.side, hurl = t.hurl, me: Whom = { p: e.p, side: s }, end = t.half() % 2 === 0 && t.min() > 27, close = Math.abs(t.lead()) <= 3, scored = e.type === 'goal' || e.type === 'two' || e.type === 'point'; if (!['bounce', 'solo', 'hop'].includes(e.type)) this.idle = 0;
     if (e.type === 'throwin' && t.half() === 1) this.run = { side: -1, n: 0 }; if (['tackle', 'steal', 'block'].includes(e.type)) this.won = { p: e.p, at: this.now }; if (e.type === 'hand' || (e.type === 'kick' || e.type === 'strike') && t.where(e.p) !== 'close') this.gave = { p: e.p, at: this.now }; if (scored || ['shot', 'wide', 'save', 'card', 'penalty', 'half', 'full', 'hawk', 'throwin'].includes(e.type)) this.next = null;
     switch (e.type) {
-      case 'throwin': this.call(t.half() === 1 ? hurl ? 'throwinHurl' : 'throwin' : t.half() > 2 ? 'extra' : 'second'); break;
+      case 'throwin': this.call(t.half() === 1 ? hurl ? 'throwinHurl' : 'throwin' : t.half() > 2 ? 'extra' : 'second'); if (t.half() > 1 && this.changed) { this.next = this.changed; this.changed = null; } break;
       case 'goal': this.call(end && close && Math.random() < .7 ? 'goalLate' : hurl && Math.random() < .4 ? 'goalHurl' : 'goal', me); if (e.s !== 'pens') this.score(e, t); break;
       case 'two': this.call('two', me); this.score(e, t); break;
       case 'point': this.call(e.s === 'free' ? 'free' : e.s === '45' ? hurl ? 'sixtyfive' : 'fortyfive' : (e.v ?? 0) > (hurl ? 58 : 36) ? 'far' : 'point', me); this.score(e, t); break;
