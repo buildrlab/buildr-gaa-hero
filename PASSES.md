@@ -261,3 +261,5 @@ Each pass is one look at the running game, one problem found, and one change che
 257. Páirc Uí Chaoimh has its North Stand roof, a three-deck South Stand under a tall lattice roof, and grey seats in place of red.
 258. Weaker counties hardly ever shot from distance, because every man judged a chance by a top county's standard. Each side now judges by its own, so Leitrim, Carlow and the like take on more points and two-pointers. The same goes for hurling.
 259. Too many scores between weaker counties were goals, about one in four. A weaker goalkeeper is no longer beaten so easily, and weaker sides take their point more often.
+260. Twenty-three more county grounds were corrected: which sides have stands and terraces, their roofs and their seat colours. Nowlan Park is covered on four sides, Clones has its Hill, and Navan has its new stand. docs/GROUNDS.md says what is confirmed and what is a guess.
+261. Small grounds have shorter lamps and smaller scoreboards, and seven that seem to have no floodlights no longer show any by day.
