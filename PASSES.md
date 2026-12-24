@@ -216,3 +216,5 @@ Each pass is one look at the running game, one problem found, and one change che
 212. Deep green flags came out black on Apple graphics at night and in rain. They stay green.
 213. Hawk-Eye's picture looked like the match with the players taken away. It is now a drawn ground of its own, as on television.
 214. Hands jumped from one place to another between actions. Arms now ease from one job to the next: sudden jumps by men off the ball fell from 303 to 102 in the same 50 seconds.
+215. Football teams kicked the ball as often as they hand passed it. The GAA's report on 2026 has 418 hand passes to 103 kick passes in a championship match. They now hand pass three times for every kick, work the ball through more men, and score as much as before.
+216. Every football kick-out was contested, and the kicking team kept 54% of them. Real teams keep 60 to 67%. Defenders now sometimes stand off and allow a short one to a half-back, and the kicking team keeps 63%.
