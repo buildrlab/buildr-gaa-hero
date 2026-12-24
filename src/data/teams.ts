@@ -76,10 +76,15 @@ export function panel(id: string, code: Code): { starters: string[]; subs: strin
   if (!raw) return { starters: [], subs: [], borrowed: false }; const [s, b] = raw.split('|').map(x => x.split(',').map(n => n.trim()).filter(Boolean));
   return { starters: s, subs: b, borrowed: !src };
 }
+/** How much of a jersey its second colour covers, sleeves included. */
+const SHARE: Partial<Record<Pattern, number>> = { hoops: .45, stripes: .48, halves: .45, thirds: .35, sleeves: .25, hoop: .15, chest: .2, sash: .2, shoulders: .15 };
+const overall = (q: Kit) => { const s = SHARE[q.pattern] ?? 0, a = rgb(q.a), b = rgb(q.b); return '#' + a.map((v, i) => Math.round(v * (1 - s) + b[i] * s).toString(16).padStart(2, '0')).join(''); };
+/** How different two jerseys look from the stand: by main colour and, when they share a colour, by the blend you see at a distance. */
+export const kitGap = (p: Kit, q: Kit) => { const main = colourGap(p.a, q.a), of = (x: Kit) => (SHARE[x.pattern] ? [x.a, x.b] : [x.a]); return of(p).some(x => of(q).some(y => colourGap(x, y) < .16)) ? Math.min(main, colourGap(overall(p), overall(q)) * 1.2) : main; };
 /** Pick jerseys that do not clash, as a referee would insist. */
 export function pickKits(home: Team, away: Team): { home: Kit; away: Kit; gkHome: Kit; gkAway: Kit } {
   const h = home.kit; let a = away.kit;
-  if (colourGap(h.a, a.a) < .32) { a = [away.alt, white(away.kit.b === W ? '#20242c' : away.kit.b), dark(W)].sort((x, y) => colourGap(h.a, y.a) - colourGap(h.a, x.a)).find(x => colourGap(h.a, x.a) >= .32) ?? dark(W); }
+  if (kitGap(h, a) < .32) a = [away.alt, white(away.kit.b === W ? '#20242c' : away.kit.b), dark(W)].map(x => ({ x, v: Math.min(kitGap(h, x), .5) })).sort((x, y) => y.v - x.v)[0].x;
   const free = GK.slice().sort((x, y) => Math.min(colourGap(y, h.a), colourGap(y, a.a)) - Math.min(colourGap(x, h.a), colourGap(x, a.a)));
   const gk = (c: string, s: Kit): Kit => k(c, '#1a1a1a', 'plain', s.shorts, s.socks, c === '#2a2d36' || c === '#7d3fb0' ? W : '#15161a', { hoop: s.hoop, shortsTrim: s.shortsTrim });
   return { home: h, away: a, gkHome: gk(free[0], h), gkAway: gk(free[1], a) };

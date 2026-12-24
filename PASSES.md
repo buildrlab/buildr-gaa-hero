@@ -144,3 +144,4 @@ Each pass is one look at the running game, one problem found, and one change che
 140. The corners of every stand looked half empty. The seats were spaced too widely there, and people were sunk into the concrete. Both fixed.
 141. Clubs have a season of their own: county groups and knockout, then the province, and the All-Ireland club final in Croke Park. It works for every club in the country, in both codes.
 142. A replay no longer reaches back before the first recorded moment, which could have stopped the game for a friend who had just joined.
+143. Two club teams in red could meet, one plain and one in red and black hoops, and look the same from the stand. The away team now changes when the overall look clashes, and not only the main colour.
