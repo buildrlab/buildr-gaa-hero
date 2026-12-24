@@ -170,3 +170,4 @@ Each pass is one look at the running game, one problem found, and one change che
 166. Half-backs and midfielders almost never scored: 3 in every 100 scores in football. Forwards now change places all over the attack, and a man from deep comes late off the shoulder, so it is about 10 in 100, and the half-forwards score more too.
 167. Shots from outside the arc were too wild. They now go over about three times in ten instead of two, so there are more two-pointers in a match.
 168. A hook from right behind a man often fell short, because the tackler could not keep up with the stride into the strike. He now lunges with him, and a well-timed hook works about seven times in ten.
+169. On a short laptop screen the main menu ran off the bottom. It now fits every size tried, down to 540 pixels high.
