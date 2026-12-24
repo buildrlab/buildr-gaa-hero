@@ -235,3 +235,4 @@ Each pass is one look at the running game, one problem found, and one change che
 231. The goal net bulges where the ball hits it and shakes out to its edges, in slow replays too.
 232. A loose ball far from the camera is easier to pick out.
 233. A sidestep is a hard lean off a planted foot, instead of a change of direction with no effort.
+234. Hurlers struck nearly every pass. They now play about 100 hand passes to 170 stick passes in a full-length match. The GAA counted 104 and 145 a match in the 2023 league.
