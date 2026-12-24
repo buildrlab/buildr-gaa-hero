@@ -69,6 +69,8 @@ export class Session {
   private remember(f: Frame) { const r = this.ring[this.ringN % this.ring.length]; copyFrame(f, r); this.ringN++; }
   // No replay when little is recorded, as for a friend who has just joined.
   private startReplay(back: number, kind: string) { const to = this.ringN - 1 - (kind === 'goal' ? 42 : 0), n = Math.round((back + .4) * 30); const from = Math.max(0, this.ringN - this.ring.length + 2, this.shotAt - 34, to - n); if (to - from < 12) return; this.replay = { i: from, from, to, cam: Math.floor(Math.random() * 3), kind, f: newFrame() }; copyFrame(this.ring[from % this.ring.length], this.replay.f); this.snd.ambience(.2, 1); this.world.tp.length = 0; }
+  /** Who the person is playing as in a career, or -1 while he is off the field. */
+  hero() { const H = this.s.hero; if (!H) return -1; for (let i = H.side * 15; i < H.side * 15 + 15; i++) if (this.who(i) === H.name && this.f.p[i * PN + 11] < .5) return i; return -1; }
   skip() { if (this.replay) { this.replay = null; this.world.override = null; this.world.tp.length = 0; this.world.snap(this.f, this.focus); return true; } if (this.intro > 0) { this.intro = .01; return true; } return false; }
   private playReplay(dt: number) { const r = this.replay!; r.i += dt * 30 * .5; if (r.i >= r.to) { this.skip(); return; } const L = this.ring.length, a = this.ring[Math.floor(r.i) % L], b = this.ring[(Math.floor(r.i) + 1) % L]; lerpFrame(a, b, r.i % 1, r.f); }
   private startHawk() { const h = this.b.m.hawk; if (!h) return; const p: THREE.Vector3[] = [], n = Math.min(this.ring.length - 2, this.ringN, Math.max(8, this.ringN - this.shotAt)); for (let i = this.ringN - n; i < this.ringN; i++) { const f = this.ring[i % this.ring.length]; if (f.m && f.m.owner < 0) p.push(new THREE.Vector3(f.ball[0], f.ball[1], f.ball[2])); } this.hawk?.dispose(); this.hawk = new HawkView(p, { ...h, hurl: this.s.code === 'hurling' }); this.hawkT = -1.2; }
@@ -80,7 +82,7 @@ export class Session {
   }
 
   draw(R: THREE.WebGLRenderer, dt: number, aspect: number) {
-    if (this.hawk) { this.hawkT += dt; if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r.f, r.cam, r.kind, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.s.drill) W.rings(this.match!.drill!.marks); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } if (this.b.m?.phase === 'full') this.finale(dt); W.render(R, this.f, this.paused ? 0 : dt, this.focus);
+    if (this.hawk) { this.hawkT += dt; if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r.f, r.cam, r.kind, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.hero = this.hero() >= 0; W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.s.drill) W.rings(this.match!.drill!.marks); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } if (this.b.m?.phase === 'full') this.finale(dt); W.render(R, this.f, this.paused ? 0 : dt, this.focus);
   }
   fin = 0; counted = false; /** The season has this result. */ settled = false;
   /** After the last whistle the camera goes down to the winners. */

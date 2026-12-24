@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { clubsFor } from '../src/data/clubs';
+import { LAST_AGE, afterDay, barOf, heroAt, heroMan, improve, nameProblem, newHero, ovrOf, taskNow, turnYear, validHero, wanted } from '../src/game/career';
+import { newSeason, nextYear } from '../src/game/season';
+import { Match } from '../src/sim/match';
+import { makePanel } from '../src/sim/people';
+import { noInput, type MatchOpts, type Sheet } from '../src/sim/types';
+import { Bot } from '../tools/bots';
+
+const opts = (o: Partial<MatchOpts>): MatchOpts => ({ code: 'football', home: 'kerry', away: 'cork', seed: 8, halfSecs: 120, level: 'medium', human: [true, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: true, ...o });
+const CLUB = clubsFor('football', 'mayo')[3].id, man = (slot = 13) => newHero('Fionn Mac Cumhaill', 'football', slot, CLUB);
+const day = (x: Partial<Sheet> = {}) => ({ ...new Match(opts({})).sheets[0][0], min: 60, ...x }) as Sheet;
+
+describe('a career', () => {
+  it('starts short of the county, and hard work gets a player there', () => {
+    const h = man(); expect(wanted(h, 6.8)).toBe(false); expect(barOf(h)).toBeGreaterThan(ovrOf(h)); h.xp = 400; const was = ovrOf(h); for (let i = 0; i < 25; i++) for (const k of ['shoot', 'pace', 'hands', 'kick', 'strength']) improve(h, k); expect(ovrOf(h)).toBeGreaterThan(was + 10); expect(wanted(h, 6.8)).toBe(true); expect(turnYear(h, undefined, 2027, CLUB)).toBe('up'); expect(h.stage).toBe('county');
+  });
+  it('never lets a player spend points they do not have', () => { const h = man(); h.xp = 0; expect(improve(h, 'pace')).toBe(false); h.xp = 1; expect(improve(h, 'pace')).toBe(true); expect(h.xp).toBe(0); });
+  it('pays more for doing what the manager asked, and nothing for a day not played', () => {
+    const a = man(), b = man(); a.goal = b.goal = 0; expect(taskNow(a).text).toContain('Score'); afterDay(a, day({ points: 3 }), 2, false, 5); afterDay(b, day(), 2, false, 5); expect(a.earned).toBeGreaterThan(b.earned + 2); const c = man(), e = c.earned; afterDay(c, undefined, 2, false, 5); expect(c.earned).toBe(e);
+  });
+  it('ends when the legs are gone', () => { const h = man(); h.xp = 0; let last = ''; for (let y = 0; y < 30 && last !== 'retire'; y++) last = turnYear(h, undefined, 2027 + y, CLUB); expect(last).toBe('retire'); expect(h.age).toBe(LAST_AGE + 1); });
+  it('keeps the player in the panel from year to year, and through a save', () => { const h = man(), s = newSeason('football', CLUB, 'easy', 2, 4, true); s.men.push(heroMan(h)); nextYear(s); expect(heroAt(s.men, h)).toBeGreaterThan(14); expect(validHero(JSON.parse(JSON.stringify(h)))).toBe(true); expect(validHero({ ...h, slot: 0 })).toBe(false); expect(validHero(null)).toBe(false); });
+  it('asks for a full name nobody on the team has', () => { expect(nameProblem('Fionn', CLUB, 'football')).not.toBe(''); expect(nameProblem(makePanel(CLUB, 'football')[4].name, CLUB, 'football')).not.toBe(''); expect(nameProblem('Fionn Mac Cumhaill', CLUB, 'football')).toBe(''); });
+});
+
+describe('playing as one player', () => {
+  const start = (code: MatchOpts['code'], at: number) => { const name = makePanel('kerry', code)[at].name; return { name, m: new Match(opts({ code, hero: { side: 0, name, slot: 13 } })) }; };
+  it('gives you that player and no other, in both codes', () => {
+    for (const code of ['football', 'hurling'] as const) { const { m, name } = start(code, 13), b = new Bot('decent', 0, 3), seen = new Set<string>(); for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([b.read(m), noInput()]); const a = m.hs[0].active; if (a >= 0) seen.add(m.pl[a].who.name); if (m.phase === 'break') m.resume(); } expect(m.phase).toBe('full'); expect([...seen]).toEqual([name]); }
+  });
+  it('brings a substitute on for the second half', () => { const { m, name } = start('football', 20); expect(m.hero(0)).toBe(-1); for (let t = 0; t < 90000 && m.phase !== 'break'; t++) m.step(); m.resume(); for (let i = 0; i < 60; i++) m.step(); const h = m.hero(0); expect(h).toBeGreaterThan(-1); expect(m.pl[h].who.name).toBe(name); });
+});

@@ -49,11 +49,11 @@ export function counties(code: Code) { return teamsFor(code); }
 /** New York and Kilkenny play no league football. */
 export const inLeague = (id: string, code: Code) => DIVISIONS[code].some(d => d.includes(id));
 
-export function newSeason(code: Code, me: string, level: Level, half: number, seed: number, withLeague: boolean, takes = ''): Season {
+export function newSeason(code: Code, me: string, level: Level, half: number, seed: number, withLeague: boolean, takes = '', year = FIRST_YEAR): Season {
   const groups = Object.fromEntries(Object.entries(HURLING_GROUPS).map(([k, v]) => [k, v.slice()]));
   // Kerry hurl a grade lower this year. If you pick them, they take the last place in the Joe McDonagh Cup.
   const place = takes || me; if (code === 'hurling' && !Object.values(groups).flat().includes(place)) groups.mcdonagh[groups.mcdonagh.length - 1] = place;
-  const s: Season = { v: 2, year: FIRST_YEAR, code, me, level, half, seed, draws: 0, withLeague, stage: 'league', step: 0, week: { name: '', fx: [] }, past: [], divisions: DIVISIONS[code].map(d => d.map(x => (x === takes ? me : x))), groups: Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, v.map(x => (x === takes ? me : x))])), trees: {}, holder: takes === TAILTEANN_HOLDER ? me : TAILTEANN_HOLDER, ...(takes ? { takes } : {}), pool: {}, winners: {}, honours: [], men: newMen(me, code), note: '', over: false };
+  const s: Season = { v: 2, year, code, me, level, half, seed, draws: 0, withLeague, stage: 'league', step: 0, week: { name: '', fx: [] }, past: [], divisions: DIVISIONS[code].map(d => d.map(x => (x === takes ? me : x))), groups: Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, v.map(x => (x === takes ? me : x))])), trees: {}, holder: takes === TAILTEANN_HOLDER ? me : TAILTEANN_HOLDER, ...(takes ? { takes } : {}), pool: {}, winners: {}, honours: [], men: newMen(me, code), note: '', over: false };
   begin(s); return s;
 }
 function begin(s: Season) {

@@ -15,6 +15,7 @@ Gaelic football and hurling in your browser. Pick any county or any of about 1,6
 - **33 football and 18 hurling panels** from 2026 match reports. [Where they come from, and which are incomplete](docs/PANELS.md).
 - **Four levels:** easy, medium, hard and advanced.
 - **Hawk-Eye** for shots that pass within 22 cm of a post. The umpires can be wrong. The flight of the ball is not.
+- **A player career**: make a player, start at any club, work on nine skills, and try to make the county team. In matches you play as that one player.
 - **Seasons** in the race for the Sam Maguire or the Liam MacCarthy, with the league, the provinces, injuries, suspensions and club players to call up. [How a season works](docs/SEASON.md).
 - **Every club in the 32 counties** as a team, against each other or against a county.
 - **A dream team** picked from every county panel, in a jersey you design.

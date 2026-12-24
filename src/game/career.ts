@@ -1,0 +1,85 @@
+// One player's life in the game: a lad at his club who works on his skills, catches the eye, and is called up to his county.
+import { club } from '../data/clubs';
+import { rating, team, type Code } from '../data/teams';
+import { clamp, hash, Rng } from '../sim/rng';
+import { lineOf, makePanel, makePerson, overall } from '../sim/people';
+import type { Attr, Person, Sheet } from '../sim/types';
+import { mark, type Man } from './squad';
+
+export interface YearLog { year: number; team: string; apps: number; goals: number; points: number; avg: number }
+export interface Hero {
+  name: string; code: Code; slot: number; club: string; county: string; age: number; at: Attr;
+  /** Points to spend on skills, and all ever earned. */ xp: number; earned: number; stage: 'club' | 'county';
+  log: YearLog[]; best: number; potm: number; /** What the manager asked for in the next match. */ goal: number; /** What was said after the last one. */ said: string[];
+}
+export const START_AGE = 18, LAST_AGE = 36;
+
+export const SKILLS: { id: string; name: string; note: (h: boolean) => string; at: (keyof Attr)[] }[] = [
+  { id: 'pace', name: 'Pace', note: () => 'Top speed and getting away from a man', at: ['spd', 'acc'] },
+  { id: 'engine', name: 'Engine', note: () => 'Still running late in the match', at: ['sta'] },
+  { id: 'strength', name: 'Strength', note: () => 'Shoulders, and holding off a tackle', at: ['str'] },
+  { id: 'air', name: 'High ball', note: () => 'Jumping, and winning it in the air', at: ['jmp'] },
+  { id: 'hands', name: 'Hands', note: h => (h ? 'First touch and control' : 'Clean catching and hand passing'), at: ['hands'] },
+  { id: 'kick', name: 'Kicking', note: h => (h ? 'Length and accuracy off the hurley' : 'Length and accuracy off the boot'), at: ['kick'] },
+  { id: 'shoot', name: 'Shooting', note: () => 'Points and goals from play', at: ['sho'] },
+  { id: 'free', name: 'Frees', note: () => 'Shots from placed balls', at: ['free'] },
+  { id: 'tackle', name: 'Tackling', note: () => 'Winning the ball without giving a free', at: ['tac'] },
+];
+export const skillName = (s: { id: string; name: string }, code: Code) => (s.id === 'kick' && code === 'hurling' ? 'Striking' : s.name);
+export const levelOf = (h: Hero, k: (typeof SKILLS)[number]) => Math.round(100 * k.at.reduce((a, x) => a + h.at[x], 0) / k.at.length);
+export const ovrOf = (h: Hero) => overall(h.at, h.slot);
+/** A point more of anything costs more the better he already is. */
+export const costOf = (level: number) => (level >= 99 ? 0 : level >= 92 ? 4 : level >= 84 ? 3 : level >= 74 ? 2 : 1);
+export function improve(h: Hero, id: string): boolean {
+  const k = SKILLS.find(s => s.id === id); if (!k) return false; const c = costOf(levelOf(h, k)); if (!c || h.xp < c) return false;
+  h.xp -= c; for (const a of k.at) h.at[a] = Math.min(.99, h.at[a] + .01); h.at.awr = Math.min(.97, h.at.awr + .0012); return true;
+}
+
+/** Eighteen years old, and a little short of the men around him. */
+export function newHero(name: string, code: Code, slot: number, clubId: string): Hero {
+  const base = Math.max(.52, rating(team(clubId), code) / 100 - .03), at = makePerson(name, `hero${name}${clubId}`, slot, base, slot + 1, true).at; at.gk = .3;
+  return { name, code, slot, club: clubId, county: club(clubId)!.county, age: START_AGE, at, xp: 6, earned: 6, stage: 'club', log: [], best: 0, potm: 0, goal: 0, said: [] };
+}
+export const personOf = (h: Hero): Person => ({ name: h.name, num: h.slot + 1, ovr: ovrOf(h), at: { ...h.at }, starter: true });
+/** Why this name can't be used, if it can't. Two men of one name on a team could not be told apart. */
+export function nameProblem(name: string, clubId: string, code: Code): string {
+  if (name.trim().split(/\s+/).length < 2) return 'Give him a first name and a surname.'; if (name.length > 26) return 'That name is too long for the back of the programme.';
+  const c = club(clubId); for (const id of [clubId, c?.county ?? '']) if (id && makePanel(id, code).some(p => p.name.toLowerCase() === name.toLowerCase())) return `${team(id).name} already have a player of that name.`; return '';
+}
+export const heroMan = (h: Hero): Man => ({ i: -1, who: personOf(h), slot: h.slot, out: 0, what: '', ban: 0, form: .1, tired: 0, apps: 0, goals: 0, points: 0, reds: 0, rated: [] });
+export const heroAt = (men: Man[], h: Hero) => men.findIndex(m => m.i === -1 && m.who?.name === h.name);
+
+// ---------- what the manager wants
+export interface Task { text: string; done: (s: Sheet) => boolean; so: (s: Sheet) => string }
+const n = (k: number, one: string, many = one + 's') => `${k} ${k === 1 ? one : many}`;
+export function tasksFor(h: Hero): Task[] {
+  const L = lineOf(h.slot), score = (k: number): Task => ({ text: `Score ${n(k, 'point')} or more. A goal counts as three.`, done: s => s.goals * 3 + s.points >= k, so: s => n(s.goals * 3 + s.points, 'point') }), tackles = (k: number): Task => ({ text: `Win the ball back ${k} times.`, done: s => s.tackles >= k, so: s => n(s.tackles, 'tackle') + ' won' });
+  const clean: Task = { text: 'Give away no frees, and win at least one ball back.', done: s => s.fouls === 0 && s.tackles > 0, so: s => n(s.fouls, 'free') + ' given away' }, tidy: Task = { text: 'Score, and kick no wides.', done: s => s.wides === 0 && s.goals + s.points > 0, so: s => n(s.wides, 'wide') }, goal: Task = { text: 'Get a goal.', done: s => s.goals > 0, so: () => 'no goal' }, high: Task = { text: 'Win a ball in the air.', done: s => s.catches > 0, so: () => 'nothing won in the air' };
+  if (h.code === 'hurling' && L !== 'fb') tidy.text = 'Score, and strike no wides.'; return L === 'ff' ? [score(3), tidy, goal, score(4)] : L === 'hf' ? [score(2), tidy, score(3), tackles(2)] : L === 'mf' ? [high, score(1), tackles(2), score(2)] : [clean, tackles(2), high, tackles(3)];
+}
+export const taskNow = (h: Hero) => { const T = tasksFor(h); return T[h.goal % T.length]; };
+
+/** Settle his day: the mark, the points to spend, and what people said. Returns the mark. */
+export function afterDay(h: Hero, s: Sheet | undefined, margin: number, topOfTeam: boolean, seed: number): number {
+  const r = new Rng(hash(`career${seed}${h.name}`)), T = taskNow(h); h.goal = Math.floor(r.next() * 997); h.said = []; if (!s || s.min < 1) { h.said.push('He did not play in this one.'); return 0; }
+  const v = mark(s, margin) || 6, met = T.done(s), last = h.name.split(' ').slice(1).join(' '); let got = clamp(Math.round((v - 4.6) * 1.5), 1, 9); if (met) got += 3; const star = topOfTeam && margin > 0; if (star) { got += 2; h.potm++; }
+  h.xp += got; h.earned += got; h.best = Math.max(h.best, v); const pts = s.goals * 3 + s.points, pick = (a: string[]) => a[Math.floor(r.next() * a.length)];
+  h.said.push(star ? pick([`${last} was the best man on the field.`, `Nobody could live with ${last}.`]) : v >= 7.6 ? pick([`A big day for ${last}.`, `${last} will be hard to leave out after that.`]) : v >= 6.4 ? pick([`${last} did his job.`, `A steady hour from ${last}.`]) : pick([`${last} never got into it.`, `A day for ${last} to forget.`]));
+  h.said.push(met ? 'You did what the manager asked: 3 extra skill points.' : `The manager wanted more: ${T.so(s)}.`); if (pts > 0) h.said.push(`You scored ${s.goals}-${String(s.points).padStart(2, '0')}.`); h.said.push(`Your mark was ${v.toFixed(1)}. You have earned ${got} skill points.`); return v;
+}
+
+// ---------- year to year
+/** The weakest man the county carry in his line: the one he has to be better than. */
+export function toBeat(h: Hero): Person { const P = makePanel(h.county, h.code), L = lineOf(h.slot); return P.slice(1).filter((_, i) => lineOf(i + 1) === L || i + 1 > 14).sort((a, b) => overall(a.at, h.slot) - overall(b.at, h.slot))[0]; }
+/** How good he must be for a call. Strong counties take a young man in to learn, and no county takes just anyone. */
+export const barOf = (h: Hero) => clamp(overall(toBeat(h).at, h.slot), 60, 72);
+export const wanted = (h: Hero, avg: number) => ovrOf(h) + (avg - 6.8) * 5 >= barOf(h);
+/** Close the book on a year, and say where he plays next. */
+export function turnYear(h: Hero, m: Man | undefined, year: number, teamId: string): 'up' | 'down' | 'stay' | 'retire' {
+  const avg = m?.rated.length ? m.rated.reduce((a, b) => a + b, 0) / m.rated.length : 0; h.log.push({ year, team: teamId, apps: m?.apps ?? 0, goals: m?.goals ?? 0, points: m?.points ?? 0, avg: Math.round(avg * 10) / 10 }); h.age++;
+  if (h.age < 25) for (const k of Object.keys(h.at) as (keyof Attr)[]) if (k !== 'gk') h.at[k] = Math.min(.97, h.at[k] + .008); // he is still filling out
+  if (h.age > 30) { const k = (h.age - 30) * .004; for (const a of ['spd', 'acc', 'sta'] as const) h.at[a] = Math.max(.4, h.at[a] - k); } if (h.age > LAST_AGE) return 'retire';
+  const said = avg || 6.5, /* a year lost to injury is not held against him */ ok = wanted(h, said); if (h.stage === 'club' && ok) { h.stage = 'county'; return 'up'; } if (h.stage === 'county' && !ok && said < 6.2) { h.stage = 'club'; return 'down'; } return 'stay';
+}
+export const totals = (h: Hero, m?: Man) => h.log.reduce((a, l) => ({ apps: a.apps + l.apps, goals: a.goals + l.goals, points: a.points + l.points }), { apps: m?.apps ?? 0, goals: m?.goals ?? 0, points: m?.points ?? 0 });
+export const validHero = (x: unknown): x is Hero => { const h = x as Hero; return !!h && typeof h.name === 'string' && !!h.at && !!club(h.club) && Array.isArray(h.log) && h.slot > 0 && h.slot < 15; };

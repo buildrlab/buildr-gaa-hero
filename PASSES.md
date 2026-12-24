@@ -171,3 +171,4 @@ Each pass is one look at the running game, one problem found, and one change che
 167. Shots from outside the arc were too wild. They now go over about three times in ten instead of two, so there are more two-pointers in a match.
 168. A hook from right behind a man often fell short, because the tackler could not keep up with the stride into the strike. He now lunges with him, and a well-timed hook works about seven times in ten.
 169. On a short laptop screen the main menu ran off the bottom. It now fits every size tried, down to 540 pixels high.
+170. You can now play as one player for a whole career. You start at 18 with your club, get a task from the manager for each match, spend points on nine skills, and try to earn a county call-up. In matches you control only him: call for the ball, make runs and mark your man, with the camera keeping him and the ball in view. A good player at an ordinary club gets the call in one to three years.

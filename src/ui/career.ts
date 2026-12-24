@@ -1,0 +1,77 @@
+// The career screens: making a player, the week ahead, his skills, and what the end of the year brings.
+import { club, isClub } from '../data/clubs';
+import { ground } from '../data/grounds';
+import { POSITIONS, canPlay, pickKits, rating, team, type Code } from '../data/teams';
+import { SKILLS, afterDay, costOf, heroAt, heroMan, improve, levelOf, nameProblem, newHero, ovrOf, personOf, skillName, taskNow, barOf, totals, turnYear, validHero, type Hero } from '../game/career';
+import { fixtureName, knockout, myFixture, myTable, newSeason, nextYear, points, standing, tallyText, topKey, type Fixture, type Season, type Tally } from '../game/season';
+import type { Setup } from '../game/session';
+import { available, bestPick, mark } from '../game/squad';
+import type { Level, Sheet } from '../sim/types';
+import { kitPicture } from '../render/kit';
+import type { App } from './app';
+import { el, esc } from './hud';
+import { LEVEL_NAMES, SeasonUI, cut, nameOf, tableHtml, type Saved } from './season';
+
+type Life = Saved & { hero: Hero };
+
+export class CareerUI extends SeasonUI {
+  constructor(app: App) { super(app, 'gaa-hero-career'); if (this.s && !validHero((this.s as Life).hero)) this.s = null; }
+  private get h() { return (this.s as Life).hero; }
+  get line() { return this.s ? `${esc(this.h.name)}, ${nameOf(this.s.me)} ${this.s.year}` : 'Start at your club, make the county team'; }
+  private draft = { name: '', slot: 13 };
+
+  // ---------- making a player
+  protected begin() {
+    const a = this.app, p = a.p, D = this.draft; if (!isClub(p.home) || !canPlay(p.home, p.code)) { this.choose(); return; } const t = team(p.home), c = club(p.home)!;
+    const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back">Back</button><h2>Your career</h2><button class="btn go" data-a="go">Start</button></header>
+      <p class="status" style="text-align:left">You are 18 and in the senior team at your club. In matches you play as this one man. Play well, work on your skills, and the county will come calling. Results, injuries and suspensions are made up.</p>
+      <div class="opts"><div class="opt"><span>Game</span>${a.seg('code', [['football', 'Football'], ['hurling', 'Hurling']] as [Code, string][], p.code)}</div><div class="opt"><label for="who">Name</label><input id="who" type="text" maxlength="26" autocomplete="off" placeholder="First name and surname" value="${esc(D.name)}"></div><div class="opt"><label for="pos">Position</label><select id="pos">${POSITIONS.map((n, i) => (i ? `<option value="${i}" ${i === D.slot ? 'selected' : ''}>${i + 1}. ${n}</option>` : '')).join('')}</select></div><div class="opt"><span>Level</span>${a.seg('level', LEVEL_NAMES, p.level)}</div><div class="opt"><span>Minutes in each half</span>${a.seg('half', [2, 3, 4, 6, 10].map(n => [String(n), String(n)] as [string, string]), String(p.half))}</div></div>
+      <div class="versus" style="grid-template-columns:minmax(0,560px)"><div class="side" style="--a:${t.kit.a};--b:${t.kit.b}"><div class="who">Your club</div><h3>${t.name}</h3><div class="ir">${esc(team(c.county).name)}</div><div class="bars">${a.lines(t.id)}</div><div class="row" style="grid-column:1/-1"><button class="btn small" data-a="pick">Change club</button></div></div></div><p class="status bad" role="alert" style="text-align:left"></p></div></div>`);
+    e.querySelector('.side')!.prepend(kitPicture(t.kit, t.irish, 150)); const name = e.querySelector<HTMLInputElement>('#who')!, pos = e.querySelector<HTMLSelectElement>('#pos')!; name.oninput = () => { D.name = name.value; }; pos.onchange = () => { D.slot = +pos.value; };
+    a.segs(e, (k, v) => { if (k === 'code') { p.code = v as Code; a.save(); this.begin(); } else if (k === 'level') p.level = v as Level; else p.half = +v; a.save(); });
+    a.on(e, { back: () => a.home(), pick: () => this.choose(), go: () => { const n = D.name.trim().replace(/\s+/g, ' '), bad = nameProblem(n, p.home, p.code); if (bad) { e.querySelector('.bad')!.textContent = bad; name.focus(); return; } this.join(newHero(n, p.code, D.slot, p.home), p.level, p.half); this.hub(); } }); a.show(e);
+  }
+  private choose() { const a = this.app, p = a.p; a.pick(id => { p.home = id; a.save(); this.begin(); }, { only: ['club'], tab: 'club' }); }
+  /** A new year with a team he was not with before. */
+  private join(h: Hero, level: Level, half: number, year?: number, honours: Season['honours'] = []) {
+    const s = newSeason(h.code, h.stage === 'club' ? h.club : h.county, level, half, Math.floor(Math.random() * 1e9), true, '', year); s.honours = honours; s.men.push(heroMan(h)); this.s = Object.assign(s, { pick: [], news: [], last: '', hero: h }) as Life; this.sheetNow(); this.keep();
+  }
+
+  // ---------- who plays
+  /** At the club he is always picked. The county manager picks on merit, but he is always in the match-day panel. */
+  protected sheetNow() {
+    const s = this.s!, h = this.h, k = heroAt(s.men, h); s.men[k].who = personOf(h); const pick = bestPick(s.men, this.folk()); if (available(s.men[k])) { const at = pick.indexOf(k), club = h.stage === 'club'; if (club && at !== h.slot) { const was = pick[h.slot]; if (at >= 0) pick[at] = was; else if (pick.length > 25) pick[25] = was; else pick.push(was); pick[h.slot] = k; } else if (at < 0) { if (pick.length > 25) pick[25] = k; else pick.push(k); } } s.pick = pick; return pick;
+  }
+  protected setupFor(f: Fixture): Setup { const o = super.setupFor(f), s = this.s!, k = heroAt(s.men, this.h); if (s.pick.includes(k)) o.hero = { side: o.mySide, name: this.h.name, slot: this.h.slot }; return o; }
+  protected settle(f: Fixture, score: [Tally, Tally], pens: string, sheets: [Sheet[], Sheet[]]) {
+    const s = this.s!, h = this.h, k = heroAt(s.men, h), home = f.a === s.me, S = sheets[home ? 0 : 1], at = s.pick.indexOf(k), margin = (points(score[0]) - points(score[1])) * (home ? 1 : -1), marks = S.map(x => mark(x, margin)), seed = s.seed + s.past.length * 13; s.train = 'rest';
+    super.settle(f, score, pens, sheets); afterDay(h, at >= 0 ? S[at] : undefined, margin, at >= 0 && marks[at] >= Math.max(...marks), seed); s.men[k].who = personOf(h); this.keep();
+  }
+
+  // ---------- the week ahead
+  hub() {
+    const s = this.s!, a = this.app, h = this.h, f = myFixture(s); if (!f) return this.yearEnd(); const pick = this.sheetNow(); this.keep(); const k = heroAt(s.men, h), m = s.men[k], at = pick.indexOf(k), fit = available(m), home = f.a === s.me, me = team(s.me), them = team(home ? f.b : f.a), G = ground(f.ground), T = myTable(s), hurl = s.code === 'hurling', tot = totals(h, m);
+    const role = !fit ? (m.ban > 0 ? `You are suspended for ${m.ban} match${m.ban > 1 ? 'es' : ''}.` : `You are out injured: ${m.what.toLowerCase()}, ${m.out} week${m.out > 1 ? 's' : ''}.`) : at < 15 ? `You start at ${POSITIONS[at].toLowerCase()}.` : 'You start on the bench, and come on at half-time. Until then you play the whole team.';
+    const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back">Menu</button><h2>${esc(h.name)}</h2>${fit ? '<button class="btn go" data-a="play" data-first>Play</button>' : '<button class="btn go" data-a="sim" data-first>On to the next match</button>'}</header>
+      <div class="next" style="--a:${me.kit.a};--b:${them.kit.a}"><div class="kits"></div><div><div class="who">${esc(fixtureName(s, f))}, ${s.year}</div><h3>${home ? me.name : them.name} v ${home ? them.name : me.name}</h3><p>${esc(G.name)}, ${esc(G.town)}. ${knockout(f) ? 'Extra time and penalties if level.' : 'A draw is worth a point.'} ${them.name} are rated ${rating(them, s.code)}, ${me.name} ${rating(me, s.code)}.</p><p><b>${role}</b></p>${fit ? `<p>The manager wants: ${esc(taskNow(h).text)}</p>` : ''}</div></div>
+      <div class="desk"><section><h3>Skills <small>${h.xp} point${h.xp === 1 ? '' : 's'} to spend</small></h3><div class="skills">${SKILLS.map(q => { const v = levelOf(h, q), c = costOf(v); return `<div title="${esc(q.note(hurl))}"><span>${skillName(q, s.code)}</span><i><u style="width:${v}%"></u></i><em>${v}</em><button class="btn small" data-up="${q.id}" ${!c || c > h.xp ? 'disabled' : ''} aria-label="Improve ${skillName(q, s.code)} for ${c} points">${c ? `+1 <small>for ${c}</small>` : 'Top'}</button></div>`; }).join('')}</div></section>
+      <section><h3>You</h3><ol class="who"><li>${POSITIONS[h.slot]}, aged ${h.age}<b>Rated ${ovrOf(h)}</b></li><li>${esc(team(h.club).name)}, ${esc(team(h.county).name)}</li><li>Played<b>${tot.apps}</b></li><li>Scored<b>${tallyText([tot.goals, tot.points])}</b></li><li>Best man on the field<b>${h.potm}</b></li>${h.best ? `<li>Best mark<b>${h.best.toFixed(1)}</b></li>` : ''}${h.stage === 'club' ? `<li>${esc(this.county())}</li>` : ''}</ol></section>
+      <section><h3>What they are saying</h3><ol class="who news">${s.last ? `<li>${esc(s.last)}</li>` : ''}${h.said.map(x => `<li>${esc(x)}</li>`).join('')}${s.last ? '' : `<li>${esc(h.stage === 'club' ? `Your first job is to win the ${team(h.county).name} championship with ${me.name}.` : `Welcome to the ${me.name} panel.`)}</li>`}</ol></section>${T ? `<section><h3>${esc(T.name)}</h3>${tableHtml(T.rows, s.me, cut(s, T.comp, T.rows.length))}</section>` : ''}</div>
+      <div class="row"><button class="btn" data-a="results">Results and tables</button><button class="btn" data-a="stats">Panel form</button>${fit ? '<button class="btn" data-a="sim">Skip this match <small>The computer plays it</small></button>' : ''}</div><div class="row"><button class="btn small" data-a="drop">End this career</button></div></div></div>`);
+    const K = pickKits(home ? me : them, home ? them : me); e.querySelector('.kits')!.append(kitPicture(K.home, (home ? me : them).irish, 110), kitPicture(K.away, (home ? them : me).irish, 110));
+    for (const b of e.querySelectorAll<HTMLElement>('[data-up]')) b.onclick = () => { if (!improve(h, b.dataset.up!)) return; const top = e.scrollTop; this.keep(); this.hub(); a.screen!.scrollTop = top; const q = a.screen!.querySelector<HTMLButtonElement>(`[data-up=${b.dataset.up}]`); if (q && !q.disabled) q.focus(); };
+    let sure = false; a.on(e, { back: () => a.home(), play: () => this.play(f), sim: () => this.skip(f, e), results: () => this.results(), stats: () => this.form(), drop: () => { if (!sure) { sure = true; e.querySelector('[data-a=drop]')!.textContent = 'Press again to end it for good'; return; } this.s = null; this.keep(); this.begin(); } }); a.show(e);
+  }
+  /** How near he is to the county team. */
+  private county() { const h = this.h, d = Math.round(barOf(h) - ovrOf(h)), c = team(h.county).name; return d > 8 ? `The ${c} manager has not noticed you yet` : d > 3 ? `The ${c} manager has heard of you` : d > 0 ? `You are close to the ${c} panel` : `You are good enough for ${c}. Finish the year well`; }
+
+  // ---------- the year is over
+  protected yearEnd() {
+    const s = this.s as Life, a = this.app, h = this.h, m = s.men[heroAt(s.men, h)], champs = s.winners[topKey(s)] === s.me, from = s.me, year = s.year, what = structuredClone(h), turn = turnYear(what, m, year, from), avg = what.log.at(-1)!.avg, won = s.honours.filter(q => q.year === year), next = what.stage === 'club' ? h.club : h.county;
+    const say = { up: `The phone rings. ${team(h.county).name} want you on the panel for ${year + 1}.`, down: `${team(h.county).name} have let you go. It is back to ${team(h.club).name}, with a point to prove.`, stay: h.stage === 'club' ? `No call from ${team(h.county).name} this year. Another year with ${team(h.club).name} to show them.` : `${team(h.county).name} want you back for ${year + 1}.`, retire: `At ${what.age}, it is time to hang up the boots. Some career.` }[turn], sum = totals(what);
+    const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back">Menu</button><h2>${champs ? 'All-Ireland champion' : `${esc(h.name)}, ${year}`}</h2><button class="btn go" data-a="next" data-first>${turn === 'retire' ? 'Start again with a new player' : `On to ${year + 1}`}</button></header><p class="status" style="text-align:left">${esc(standing(s))}</p><div class="next" style="--a:${team(next).kit.a};--b:${team(next).kit.b}"><div class="kits"></div><div><h3>${esc(turn === 'up' ? 'You are on the county panel' : turn === 'down' ? 'Dropped' : turn === 'retire' ? 'The end of the road' : 'The year is over')}</h3><p>${esc(say)}</p></div></div>
+      <div class="desk"><section><h3>Your year</h3><ol class="who"><li>Played<b>${m.apps}</b></li><li>Scored<b>${tallyText([m.goals, m.points])}</b></li><li>Average mark<b>${avg ? avg.toFixed(1) : 'none'}</b></li>${won.map(q => `<li><i class="cd gold"></i>${esc(q.what)}</li>`).join('')}</ol></section><section><h3>Your career</h3><ol class="who">${what.log.slice().reverse().map(l => `<li>${l.year} ${nameOf(l.team)}<b>${l.apps} played, ${tallyText([l.goals, l.points])}</b></li>`).join('')}<li>In all<b>${sum.apps} played, ${tallyText([sum.goals, sum.points])}</b></li></ol></section>${s.honours.length ? `<section><h3>Medals</h3><ol class="who">${s.honours.slice().reverse().map(q => `<li>${esc(q.what)}<b>${q.year}</b></li>`).join('')}</ol></section>` : ''}</div><div class="row"><button class="btn" data-a="results">Results and tables</button></div></div></div>`);
+    e.querySelector('.kits')!.append(kitPicture(team(next).kit, team(next).irish, 110)); a.on(e, { back: () => a.home(), results: () => this.results(), next: () => { if (turn === 'retire') { this.s = null; this.keep(); this.begin(); return; } what.said = []; if (turn === 'stay') { nextYear(s); s.hero = what; s.news = []; s.last = ''; this.sheetNow(); } else this.join(what, s.level, s.half, year + 1, s.honours); this.keep(); this.hub(); } }); a.show(e);
+  }
+}
+
