@@ -1,0 +1,120 @@
+// Motion: captured clips blended by speed and direction, then arms, ball handling and tackles added on top with inverse kinematics.
+import { BONE as B, NB, type DirectSkeleton } from './body';
+import { ACT, TIMING } from '../sim/types';
+
+interface Clip { off: number; n: number; dur: number; loop: number; speed: number; mark: number | null }
+const ST = NB * 4 + 3;
+const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x), mix = (a: number, b: number, t: number) => a + (b - a) * t, ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+export class Motion {
+  clips: Record<string, Clip>; data: Float32Array;
+  constructor(head: Record<string, Clip>, buf: ArrayBuffer) {
+    this.clips = head; const total = Object.values(head).reduce((a, c) => a + c.n, 0); this.data = new Float32Array(total * ST); let o = 0;
+    for (const c of Object.values(head)) { const q = new Int16Array(buf, c.off, c.n * ST); void q; const base = o; for (let f = 0; f < c.n; f++) { for (let i = 0; i < NB * 4; i++) this.data[o + i] = q[f * NB * 4 + i] / 32767; for (let i = 0; i < 3; i++) this.data[o + NB * 4 + i] = q[c.n * NB * 4 + f * 3 + i] / 4000; o += ST; } c.off = base; }
+  }
+  /** Sample a clip into out (local quaternions, then pelvis position). t is 0..1 through a loop, or seconds for a one-off. */
+  sample(name: string, t: number, out: Float32Array, w = 1, first = true) {
+    const c = this.clips[name], D = this.data; let f: number, a: number, b: number; if (c.loop === 1) { f = ((t % 1) + 1) % 1 * c.n; a = Math.floor(f) % c.n; b = (a + 1) % c.n; } else if (c.loop === 2) { const L = c.n - 1; f = (t / c.dur * L) % (2 * L); if (f > L) f = 2 * L - f; a = Math.min(L, Math.floor(f)); b = Math.min(L, a + 1); } else { f = clamp(t / c.dur, 0, 1) * (c.n - 1); a = Math.floor(f); b = Math.min(c.n - 1, a + 1); }
+    const k = f - Math.floor(f), A = c.off + a * ST, C = c.off + b * ST;
+    for (let i = 0; i < NB; i++) { const o = i * 4; let s = 1, d = 0; for (let j = 0; j < 4; j++) d += D[A + o + j] * D[C + o + j]; if (d < 0) s = -1; let r = w; if (!first) { let e = 0; for (let j = 0; j < 4; j++) e += out[o + j] * D[A + o + j]; if (e < 0) r = -w; } for (let j = 0; j < 4; j++) { const v = (D[A + o + j] * (1 - k) + D[C + o + j] * k * s) * r; out[o + j] = first ? v : out[o + j] + v; } }
+    for (let j = 0; j < 3; j++) { const v = (D[A + NB * 4 + j] * (1 - k) + D[C + NB * 4 + j] * k) * w; out[NB * 4 + j] = first ? v : out[NB * 4 + j] + v; }
+  }
+}
+const norm = (q: Float32Array) => { for (let i = 0; i < NB; i++) { const o = i * 4, l = 1 / (Math.hypot(q[o], q[o + 1], q[o + 2], q[o + 3]) || 1); q[o] *= l; q[o + 1] *= l; q[o + 2] *= l; q[o + 3] *= l; } };
+const ARMS = [B.clavL, B.uarmL, B.larmL, B.handL, B.fingL, B.clavR, B.uarmR, B.larmR, B.handR, B.fingR], UPPER = [B.spine1, B.spine2, B.spine3, B.neck, B.head, ...ARMS];
+const V = { a: [0, 0, 0], b: [0, 0, 0] };
+
+export interface PoseIn { x: number; z: number; y: number; vx: number; vz: number; face: number; act: number; t: number; carry: number; ct: number; dir: number; stam: number; own: boolean; ball: { x: number; y: number; z: number }; look: { x: number; y: number; z: number } | null; hurl: boolean; guard: boolean; excited: number; ax: number; az: number }
+
+/** One player's body in motion. */
+export class Animator {
+  q = new Float32Array(ST); act = new Float32Array(ST); g = new Float32Array(NB * 4); p = new Float32Array(NB * 3); phase = Math.random(); idle = Math.random() * 8; aw = 0; lastAct = 0; clip = ''; clipT = 0; lx = 0; lz = 0; pvx = 0; pvz = 0; hold = 0; headY = 0; headP = 0; root = [0, 0, 0]; yaw = 0; tilt = [0, 0]; grab = 0; reach = 0; rTgt = [0, 0, 0]; seed = Math.random(); sp = 0; hurley = new Float32Array(16); ballAt = [0, 0, 0]; loc = [0, 0];
+  constructor(public M: Motion, public J: Float32Array, public par: number[], public sk: DirectSkeleton) {}
+
+  update(i: PoseIn, dt: number) {
+    const M = this.M, q = this.q; const cos = Math.cos(i.face), sin = Math.sin(i.face);
+    const ease = 1 - Math.exp(-dt * 12), fv = i.vx * cos + i.vz * sin, sv = i.vx * sin - i.vz * cos; // sv: to the player's left
+    this.loc[0] += (fv - this.loc[0]) * ease; this.loc[1] += (sv - this.loc[1]) * ease; const f = this.loc[0], s = this.loc[1], sp = Math.hypot(f, s); this.sp = sp;
+    // ----- legs: blend loops by speed and direction, all in step with each other
+    this.idle += dt; const A = Math.abs(f) + Math.abs(s) || 1, wF = Math.max(0, f) / A, wB = Math.max(0, -f) / A, wS = Math.abs(s) / A; const move = ss(.15, .9, sp); let rate = 0; let first = true; const add = (n: string, w: number, ph: number) => { if (w < .004) return; M.sample(n, ph, q, w, first); first = false; const c = M.clips[n]; if (c.loop === 1) rate += w / c.dur * clamp(sp / Math.max(.6, c.speed), .35, 1.5); };
+    const ph = this.phase; if (move < 1) { const g = i.guard ? .8 : 0, tired = i.stam < .35 && sp < 1 ? 1 - i.stam / .35 : 0, e = (1 - move); add('tired', e * tired, this.idle); add('ready', e * (1 - tired) * (.45 + g * .4), this.idle); add('idle', e * (1 - tired) * (.55 - g * .4), this.idle + 3); }
+    if (move > 0) { const w1 = ss(1.6, 3.2, sp), w2 = ss(3.4, 5.6, sp), F = move * wF; add('walk', F * (1 - w1), ph); add('jog', F * w1 * (1 - w2) * .45, ph); add('run', F * w1 * (1 - w2) * .55, ph); add('sprint', F * w2, ph); add('back', move * wB, ph); add(s > 0 ? 'left' : 'right', move * wS, ph); }
+    norm(q); for (let j = 0; j < 3; j++) q[NB * 4 + j] = j === 1 ? q[NB * 4 + 1] : 0; this.phase = (ph + clamp(rate / Math.max(move, .2), 0, 2.45) * dt) % 1;
+    // longer strides at full tilt
+    if (sp > 6) { const k = (sp - 6) * .06; this.amp(B.thighL, k); this.amp(B.thighR, k); this.amp(B.uarmL, k); this.amp(B.uarmR, k); }
+    // ----- one-off actions from the mocap library
+    let clip = '', ct = 0, w = 0, upper = false; const t = i.t, T = TIMING[i.act];
+    if (i.act !== this.lastAct) { this.lastAct = i.act; this.seed = Math.random(); }
+    if (T) { const fade = (a: number, b: number) => ss(0, a, t) * (1 - ss(T.d - b, T.d, t)); switch (i.act) {
+      case ACT.kick: case ACT.shoot: case ACT.low: case ACT.punt: { clip = i.act === ACT.shoot ? 'kickB' : this.seed < .5 ? 'kick' : 'kickC'; const mk = M.clips[clip].mark!; ct = t < T.m ? mk - (T.m - t) * (i.act === ACT.punt ? 1 : 1.15) : mk + (t - T.m) * .95; w = fade(.13, .3); break; }
+      case ACT.place: clip = 'place'; ct = t < T.m ? M.clips.place.mark! - (T.m - t) : M.clips.place.mark! + (t - T.m); w = ss(.45, .85, t) * (1 - ss(T.d - .4, T.d, t)); break;
+      case ACT.jump: clip = sp > 2.5 ? 'runleap' : 'leap'; ct = M.clips[clip].mark! + (t - T.m) * .95; w = fade(.1, .2); break;
+      case ACT.fall: clip = 'getup'; ct = Math.max(0, (t - .55) * 2.25); w = ss(.1, .4, t) * (1 - ss(T.d - .3, T.d, t)); break;
+      case ACT.strike: clip = 'swing'; ct = .9 + (t - T.m) * 1.1; w = fade(.12, .25) * (i.hurl ? .9 : 0); break;
+      case ACT.dive: clip = t < .75 ? 'jump' : 'getup'; ct = t < .75 ? .6 + t * .1 : Math.max(0, (t - .75) * 5); w = ss(0, .12, t) * (1 - ss(T.d - .22, T.d, t)); break; } }
+    if (clip) { M.sample(clip, ct, this.act); norm(this.act); void UPPER; void upper; for (let b = 0; b < NB; b++) this.slerp(q, this.act, b, w); let py = this.act[NB * 4 + 1]; if (i.act === ACT.jump) py = Math.min(py, 1.0); q[NB * 4 + 1] = mix(q[NB * 4 + 1], py, w); }
+    // ----- body lean from acceleration, and the shape of a tackle, stoop or dive
+    const axw = clamp((i.vx - this.pvx) / Math.max(dt, .004), -14, 14), azw = clamp((i.vz - this.pvz) / Math.max(dt, .004), -14, 14); this.pvx = i.vx; this.pvz = i.vz; const af = axw * cos + azw * sin, as = axw * sin - azw * cos, le = 1 - Math.exp(-dt * 7); this.lx += (af * .021 - this.lx) * le; this.lz += (as * .028 - this.lz) * le;
+    let pitch = clamp(this.lx, -.2, .3) + sp * .006, roll = clamp(this.lz, -.3, .3), dy = 0; const bell = T ? Math.sin(clamp(t / T.d, 0, 1) * Math.PI) : 0;
+    if (i.act === ACT.pickup) { const k = Math.sin(clamp(t / T.d, 0, 1) * Math.PI); dy = -.33 * k; this.bend(B.spine1, .5 * k); this.bend(B.spine2, .42 * k); this.bend(B.spine3, .3 * k); this.bend(B.thighL, -.75 * k); this.bend(B.thighR, -.35 * k); this.bend(B.calfL, 1.0 * k); this.bend(B.calfR, .75 * k); }
+    if (i.act === ACT.tackle) { dy = -.1 * bell; this.bend(B.spine2, .28 * bell); this.bend(B.thighR, -.35 * bell); this.bend(B.calfR, .4 * bell); }
+    if (i.act === ACT.shoulder) { roll += .32 * bell; dy = -.06 * bell; } if (i.act === ACT.fall && t < .7) { pitch += 1.25 * ss(0, .42, t) * (1 - ss(.42, .7, t)); dy = -.55 * ss(0, .42, t) * (1 - ss(.45, .75, t)); }
+    let diveRoll = 0; if (i.act === ACT.dive) { diveRoll = 1.32 * ss(.05, .42, t) * (1 - ss(.72, .95, t)); dy = -.62 * ss(.12, .5, t) * (1 - ss(.72, .95, t)); }
+    if (i.guard && sp < 3 && !i.act) { dy -= .07; this.bend(B.spine1, .1); this.bend(B.thighL, -.2); this.bend(B.thighR, -.2); this.bend(B.calfL, .33); this.bend(B.calfR, .33); }
+    // solo: the right foot swings up to meet the ball
+    if (i.carry === 1 && !i.hurl) { const k = Math.sin(clamp(i.ct / .62, 0, 1) * Math.PI) ** 2; this.bend(B.thighR, -.72 * k); this.bend(B.calfR, .1 * k); this.bend(B.spine1, .12 * k); }
+    // ----- world transform of every bone
+    const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x; this.root[1] = i.y + dy; this.root[2] = i.z; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir); this.fk(0);
+    // ----- eyes follow the ball
+    if (i.look && i.act !== ACT.fall && i.act !== ACT.dive) { const hx = this.p[15], hy = this.p[16], hz = this.p[17]; const dx = i.look.x - hx, dy2 = i.look.y - hy, dz = i.look.z - hz; let y = Math.atan2(dx, dz) - yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); const pt = Math.atan2(dy2, Math.hypot(dx, dz)); const k = 1 - Math.exp(-dt * 7), lim = Math.abs(y) > 2 ? 0 : 1; this.headY += (clamp(y, -1.15, 1.15) * lim - this.headY) * k; this.headP += (clamp(pt, -.5, .8) - this.headP) * k; } else { this.headY *= .9; this.headP *= .9; }
+    if (Math.abs(this.headY) + Math.abs(this.headP) > .01) { this.turn(B.neck, this.headY * .4, -this.headP * .4, yaw); this.turn(B.head, this.headY * .45, -this.headP * .45, yaw); this.fk(B.neck); }
+    this.hands(i, dt, bell, cos, sin); this.write();
+  }
+
+  /** What the arms are doing: cradling, soloing, passing, reaching, celebrating. */
+  private hands(i: PoseIn, dt: number, bell: number, c: number, s: number) {
+    const P = this.p, b = i.ball, lx = s, lz = -c; // unit vector to the player's left
+    const holdW = i.own && i.act !== ACT.kick && i.act !== ACT.shoot && i.act !== ACT.low && i.act !== ACT.punt && i.act !== ACT.place ? 1 : 0; this.hold += (holdW - this.hold) * (1 - Math.exp(-dt * 16)); const cx = P[9], cy = P[10], cz = P[11]; void cx; void cy; void cz;
+    if (this.hold > .02 && !i.hurl) { const run = Math.min(1, this.sp / 6), sway = Math.sin(this.phase * Math.PI * 2) * .05 * run; let bx = i.x + c * .34 + lx * sway, by = P[B.spine3 * 3 + 1] - .02 + Math.abs(Math.sin(this.phase * Math.PI * 2)) * .025, bz = i.z + s * .34 + lz * sway; let l = 1, r = 1;
+      if (i.carry) { const k = i.carry === 1 ? i.ct / .62 : i.ct / .5, e = Math.sin(clamp(k, 0, 1) * Math.PI); by = mix(by, by - .16, e); bx += c * .08 * e; bz += s * .08 * e; l = 1 - .3 * e; r = 1 - .55 * e; }
+      if (i.act === ACT.hand || i.act === ACT.fist) { const k = clamp(i.t / TIMING[i.act].m, 0, 1), after = clamp((i.t - TIMING[i.act].m) / .22, 0, 1), sw = i.t < TIMING[i.act].m ? mix(-.3, .1, k * k) : mix(.1, .5, after); this.ik(1, bx + lx * .05, by - .14, bz + lz * .05, this.hold); this.ik(0, bx - lx * .16 + c * sw, by - .22 + Math.max(0, sw) * .5 + (k < 1 ? .1 * (1 - k) : 0), bz - lz * .16 + s * sw, 1); }
+      else { const g = .115; this.ik(1, bx + lx * g, by - .05, bz + lz * g, this.hold * l); this.ik(0, bx - lx * g, by - .05, bz - lz * g, this.hold * r); } this.ballAt[0] = bx; this.ballAt[1] = by; this.ballAt[2] = bz; return; }
+    if (i.act === ACT.jump) { const k = ss(.08, .28, i.t) * (1 - ss(.55, .8, i.t)), g = .13, near = Math.hypot(b.x - i.x, b.z - i.z) < 1.6 && b.y > 1.6; const tx = near ? b.x : i.x + c * .25, tz = near ? b.z : i.z + s * .25, ty = near ? b.y : P[B.head * 3 + 1] + .6; this.ik(1, tx + lx * g, ty, tz + lz * g, k); this.ik(0, tx - lx * g, ty, tz - lz * g, k); }
+    else if (i.act === ACT.pickup || i.act === ACT.dive) { const k = i.act === ACT.dive ? ss(.05, .25, i.t) * (1 - ss(.7, .95, i.t)) : bell; const g = .1; let tx = b.x, ty = b.y, tz = b.z; if (i.act === ACT.dive && Math.hypot(b.x - i.x, b.z - i.z) > 2) { const h = P[B.head * 3 + 1]; tx = P[B.head * 3]; ty = h + .15; tz = P[B.head * 3 + 2] + i.dir * .65; } this.ik(1, tx + lx * g, ty, tz + lz * g, k); this.ik(0, tx - lx * g, ty, tz - lz * g, k); }
+    else if (i.act === ACT.tackle) { const k = Math.sin(clamp(i.t / .42, 0, 1) * Math.PI), near = Math.hypot(b.x - i.x, b.z - i.z) < 2; const tx = near ? b.x : i.x + c * .8, ty = near ? b.y : 1.05, tz = near ? b.z : i.z + s * .8; this.ik(this.seed < .5 ? 1 : 0, tx, ty, tz, k); }
+    else if (i.act === ACT.block) { const k = bell; this.ik(1, i.x + c * .55 + lx * .18, 1.15, i.z + s * .55 + lz * .18, k); this.ik(0, i.x + c * .55 - lx * .18, 1.15, i.z + s * .55 - lz * .18, k); }
+    else if (i.act === ACT.joy) { const k = ss(0, .25, i.t) * (1 - ss(2, 2.5, i.t)), pump = Math.sin(i.t * 9) * .1, h = P[B.head * 3 + 1]; if (this.seed < .5) this.ik(0, i.x + c * .2 - lx * .3, h + .35 + pump, i.z + s * .2 - lz * .3, k); else { this.ik(0, i.x + c * .1 - lx * .5, h + .4 + pump, i.z + s * .1 - lz * .5, k); this.ik(1, i.x + c * .1 + lx * .5, h + .4 + pump, i.z + s * .1 + lz * .5, k); } }
+    else if (i.act === ACT.woe) { const k = ss(0, .3, i.t) * (1 - ss(1.6, 2.1, i.t)), h = P[B.head * 3 + 1]; this.ik(0, P[B.head * 3] - lx * .12 + c * .02, h + .14, P[B.head * 3 + 2] - lz * .12 + s * .02, k); this.ik(1, P[B.head * 3] + lx * .12 + c * .02, h + .14, P[B.head * 3 + 2] + lz * .12 + s * .02, k); }
+    else if (i.guard && this.sp < 4) { const k = .55; this.ik(1, i.x + c * .42 + lx * .42, 1.12, i.z + s * .42 + lz * .42, k); this.ik(0, i.x + c * .42 - lx * .42, 1.12, i.z + s * .42 - lz * .42, k); }
+  }
+
+  // ----- maths
+  private amp(b: number, k: number) { const q = this.q, o = b * 4; q[o] *= 1 + k; q[o + 1] *= 1 + k; q[o + 2] *= 1 + k; const l = Math.hypot(q[o], q[o + 1], q[o + 2], q[o + 3]); for (let j = 0; j < 4; j++) q[o + j] /= l; }
+  private slerp(a: Float32Array, b: Float32Array, n: number, w: number) { const o = n * 4; let d = 0; for (let j = 0; j < 4; j++) d += a[o + j] * b[o + j]; const s = d < 0 ? -1 : 1; let l = 0; for (let j = 0; j < 4; j++) { a[o + j] = a[o + j] * (1 - w) + b[o + j] * s * w; l += a[o + j] ** 2; } l = 1 / Math.sqrt(l || 1); for (let j = 0; j < 4; j++) a[o + j] *= l; }
+  /** Bend a joint forward about the body's side-to-side axis (local x; the rest pose has no joint rotation). */
+  private bend(b: number, a: number) { const q = this.q, o = b * 4, s = Math.sin(a / 2), c = Math.cos(a / 2), x = q[o], y = q[o + 1], z = q[o + 2], w = q[o + 3]; q[o] = w * s + x * c; q[o + 1] = y * c + z * s; q[o + 2] = z * c - y * s; q[o + 3] = w * c - x * s; }
+  private setPelvis(q: Float32Array, yaw: number, pitch: number, roll: number, side: number) {
+    // world = yaw * lean * clip
+    const r = [0, 0, 0, 1], m = (a: number[], x: number, y: number, z: number, w: number) => [a[3] * x + a[0] * w + a[1] * z - a[2] * y, a[3] * y - a[0] * z + a[1] * w + a[2] * x, a[3] * z + a[0] * y - a[1] * x + a[2] * w, a[3] * w - a[0] * x - a[1] * y - a[2] * z]; let a = side ? m(r, Math.sin(side / 2), 0, 0, Math.cos(side / 2)) : r; a = m(a, 0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); a = m(a, Math.sin(pitch / 2), 0, 0, Math.cos(pitch / 2)); a = m(a, 0, 0, Math.sin(-roll / 2), Math.cos(-roll / 2)); const l = m(a, q[0], q[1], q[2], q[3]);
+    this.g[0] = l[0]; this.g[1] = l[1]; this.g[2] = l[2]; this.g[3] = l[3]; const h = q[NB * 4 + 1]; // lean about the feet
+    rot(a, 0, h, 0, V.a); this.p[0] = this.root[0] + V.a[0] * (side ? 1 : .5); this.p[1] = this.root[1] + (side ? Math.max(.3, V.a[1]) : V.a[1]); this.p[2] = this.root[2] + V.a[2] * (side ? .55 : .5);
+  }
+  private fk(from: number) { const g = this.g, p = this.p, q = this.q, J = this.J; for (let b = Math.max(1, from); b < NB; b++) { const a = this.par[b], A = a * 4, o = b * 4; const ax = g[A], ay = g[A + 1], az = g[A + 2], aw = g[A + 3], x = q[o], y = q[o + 1], z = q[o + 2], w = q[o + 3]; g[o] = aw * x + ax * w + ay * z - az * y; g[o + 1] = aw * y - ax * z + ay * w + az * x; g[o + 2] = aw * z + ax * y - ay * x + az * w; g[o + 3] = aw * w - ax * x - ay * y - az * z; rotG(g, A, J[b * 3] - J[a * 3], J[b * 3 + 1] - J[a * 3 + 1], J[b * 3 + 2] - J[a * 3 + 2], V.a); p[b * 3] = p[a * 3] + V.a[0]; p[b * 3 + 1] = p[a * 3 + 1] + V.a[1]; p[b * 3 + 2] = p[a * 3 + 2] + V.a[2]; } }
+  /** Rotate a bone in world space by yaw and pitch (relative to the body's heading), storing it back as a local rotation. */
+  private turn(b: number, y: number, pt: number, yaw: number) { const ax = Math.cos(yaw), az = -Math.sin(yaw); const r = qmul(qaxis(0, 1, 0, y), qaxis(ax, 0, az, pt)); this.setGlobal(b, qmul(r, [this.g[b * 4], this.g[b * 4 + 1], this.g[b * 4 + 2], this.g[b * 4 + 3]])); }
+  private setGlobal(b: number, w: number[]) { const A = this.par[b] * 4, g = this.g, l = qmul([-g[A], -g[A + 1], -g[A + 2], g[A + 3]], w), o = b * 4; for (let j = 0; j < 4; j++) this.q[o + j] = l[j]; }
+  /** Two-bone reach. side 1 = left arm, 0 = right. */
+  ik(side: number, x: number, y: number, z: number, w: number) {
+    if (w < .01) return; const u = side ? B.uarmL : B.uarmR, l = u + 1, h = u + 2, P = this.p, S = u * 3; const sx = P[S], sy = P[S + 1], sz = P[S + 2], La = dist(P, u, l), Lb = dist(P, l, h) + .05; let dx = x - sx, dy = y - sy, dz = z - sz, D = Math.hypot(dx, dy, dz) || 1; const m = (La + Lb) * .985, d = Math.min(D, m); dx /= D; dy /= D; dz /= D;
+    const f = Math.PI / 2 - this.yaw, c = Math.cos(f), s = Math.sin(f), k = side ? 1 : -1; let px = s * k * .75 - c * .35, py = -.8, pz = -c * k * .75 - s * .35; const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl; const a = clamp((La * La + d * d - Lb * Lb) / (2 * d), -La, La), o = Math.sqrt(Math.max(0, La * La - a * a));
+    const ex = dx * a + px * o, ey = dy * a + py * o, ez = dz * a + pz * o; this.aim(u, l, ex, ey, ez, w); this.fkArm(u); const X = sx + dx * d, Y = sy + dy * d, Z = sz + dz * d; this.aim(l, h, X - P[l * 3], Y - P[l * 3 + 1], Z - P[l * 3 + 2], w); this.fkArm(l);
+  }
+  private aim(b: number, c: number, x: number, y: number, z: number, w: number) { const P = this.p; let ax = P[c * 3] - P[b * 3], ay = P[c * 3 + 1] - P[b * 3 + 1], az = P[c * 3 + 2] - P[b * 3 + 2]; const la = Math.hypot(ax, ay, az) || 1, lb = Math.hypot(x, y, z) || 1; ax /= la; ay /= la; az /= la; x /= lb; y /= lb; z /= lb; let q = [ay * z - az * y, az * x - ax * z, ax * y - ay * x, 1 + ax * x + ay * y + az * z]; const l = Math.hypot(...q) || 1; q = q.map(v => v / l); if (w < 1) { q = [q[0] * w, q[1] * w, q[2] * w, 1 + (q[3] - 1) * w]; const n = Math.hypot(...q); q = q.map(v => v / n); } const o = b * 4; this.setGlobal(b, qmul(q, [this.g[o], this.g[o + 1], this.g[o + 2], this.g[o + 3]])); }
+  private fkArm(b: number) { const end = b >= B.uarmR ? B.fingR : B.fingL, g = this.g, p = this.p, q = this.q, J = this.J; for (let n = b; n <= end; n++) { const a = this.par[n], A = a * 4, o = n * 4, r = qmul([g[A], g[A + 1], g[A + 2], g[A + 3]], [q[o], q[o + 1], q[o + 2], q[o + 3]]); g[o] = r[0]; g[o + 1] = r[1]; g[o + 2] = r[2]; g[o + 3] = r[3]; rotG(g, A, J[n * 3] - J[a * 3], J[n * 3 + 1] - J[a * 3 + 1], J[n * 3 + 2] - J[a * 3 + 2], V.a); p[n * 3] = p[a * 3] + V.a[0]; p[n * 3 + 1] = p[a * 3 + 1] + V.a[1]; p[n * 3 + 2] = p[a * 3 + 2] + V.a[2]; } }
+  private write() { const m = this.sk.boneMatrices!, g = this.g, p = this.p, J = this.J; for (let b = 0; b < NB; b++) { const o = b * 4, x = g[o], y = g[o + 1], z = g[o + 2], w = g[o + 3], k = b * 16; const xx = x * x * 2, yy = y * y * 2, zz = z * z * 2, xy = x * y * 2, xz = x * z * 2, yz = y * z * 2, wx = w * x * 2, wy = w * y * 2, wz = w * z * 2; const a = 1 - yy - zz, b1 = xy + wz, c = xz - wy, d = xy - wz, e = 1 - xx - zz, f = yz + wx, h = xz + wy, i = yz - wx, j = 1 - xx - yy, X = J[b * 3], Y = J[b * 3 + 1], Z = J[b * 3 + 2]; m[k] = a; m[k + 1] = b1; m[k + 2] = c; m[k + 3] = 0; m[k + 4] = d; m[k + 5] = e; m[k + 6] = f; m[k + 7] = 0; m[k + 8] = h; m[k + 9] = i; m[k + 10] = j; m[k + 11] = 0; m[k + 12] = p[b * 3] - a * X - d * Y - h * Z; m[k + 13] = p[b * 3 + 1] - b1 * X - e * Y - i * Z; m[k + 14] = p[b * 3 + 2] - c * X - f * Y - j * Z; m[k + 15] = 1; } this.sk.update(); }
+}
+const dist = (p: Float32Array, a: number, b: number) => Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]);
+const qmul = (a: number[], b: number[]) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qaxis = (x: number, y: number, z: number, a: number) => { const s = Math.sin(a / 2); return [x * s, y * s, z * s, Math.cos(a / 2)]; };
+function rot(q: number[], x: number, y: number, z: number, o: number[]) { const [a, b, c, w] = q, tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); o[0] = x + w * tx + b * tz - c * ty; o[1] = y + w * ty + c * tx - a * tz; o[2] = z + w * tz + a * ty - b * tx; }
+function rotG(g: Float32Array, i: number, x: number, y: number, z: number, o: number[]) { const a = g[i], b = g[i + 1], c = g[i + 2], w = g[i + 3], tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); o[0] = x + w * tx + b * tz - c * ty; o[1] = y + w * ty + c * tx - a * tz; o[2] = z + w * tz + a * ty - b * tx; }

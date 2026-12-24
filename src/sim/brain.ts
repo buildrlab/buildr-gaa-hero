@@ -1,0 +1,201 @@
+// How the computer players think: team shape, marking, runs, and what to do on the ball.
+import { GOAL, LINES, inLarge, outsideArc } from './pitch';
+import { angDiff, clamp, hash, lerp } from './rng';
+import type { Match } from './match';
+import { ACT, total, type Pl, type SetPiece, type Side } from './types';
+
+type XZ = [number, number];
+// Spots per jersey (u = metres up the pitch from halfway, z = across), when the ball is deep / at midfield / in the scoring zone
+const ATT: XZ[][] = [
+  [[-66, 0], [-46, 0], [-24, 0]],
+  [[-52, 24], [-26, 22], [-9, 16]], [[-50, 0], [-30, 0], [-13, 0]], [[-52, -24], [-26, -22], [-9, -16]],
+  [[-34, 34], [-6, 34], [27, 33]], [[-36, 4], [-14, 0], [21, -3]], [[-34, -34], [-6, -34], [27, -33]],
+  [[-18, 14], [4, 16], [30, 14]], [[-18, -14], [4, -16], [31, -16]],
+  [[-2, 31], [22, 32], [41, 27]], [[0, 0], [22, 2], [39, 1]], [[-2, -31], [22, -32], [41, -27]],
+  [[30, 18], [48, 19], [57, 18]], [[36, 0], [52, -3], [59, -5]], [[30, -18], [48, -19], [56, -20]],
+];
+// Hurling keeps its lines: the ball does the travelling
+const ATT_H: XZ[][] = [
+  [[-68, 0], [-64, 0], [-58, 0]],
+  [[-54, 18], [-46, 18], [-36, 17]], [[-56, 0], [-48, 0], [-38, 0]], [[-54, -18], [-46, -18], [-36, -17]],
+  [[-34, 26], [-24, 26], [-10, 25]], [[-36, 0], [-26, 0], [-12, 0]], [[-34, -26], [-24, -26], [-10, -25]],
+  [[-12, 11], [0, 14], [18, 15]], [[-12, -11], [0, -14], [18, -15]],
+  [[8, 26], [22, 27], [36, 26]], [[6, 0], [20, 0], [34, 0]], [[8, -26], [22, -27], [36, -26]],
+  [[36, 18], [46, 18], [55, 17]], [[38, 0], [48, 0], [58, 0]], [[36, -18], [46, -18], [55, -17]],
+];
+const MARKS = [0, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+
+export function throwInSpot(slot: number): XZ { const T: XZ[] = [[-70, 0], [-50, 17], [-52, 0], [-50, -17], [-28, 26], [-30, 0], [-28, -26], [-1.1, 1], [-14, -9], [17, 27], [15, 3], [17, -27], [44, 17], [48, 0], [44, -17]]; return T[slot]; }
+
+function shape(m: Match, slot: number, bu: number, bz: number): XZ {
+  const A = (m.hurl ? ATT_H : ATT)[slot], k = clamp((bu + 50) / 50, 0, 1), q = clamp(bu / 38, 0, 1); const a = bu < 0 ? lerp(A[0][0], A[1][0], k) : lerp(A[1][0], A[2][0], q), z = bu < 0 ? lerp(A[0][1], A[1][1], k) : lerp(A[1][1], A[2][1], q); return [a, clamp(z + bz * (slot === 0 ? .1 : .17), -41, 41)];
+}
+const go = (p: Pl, x: number, z: number, speed: number, stop = .5) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < stop) { p.mx = p.mz = 0; p.spd = 0; return d; } p.mx = dx / d; p.mz = dz / d; p.spd = Math.min(speed, 1 + d * 1.6); return d; };
+
+/** Fraction of shots expected to go over from here, from the same error model the ball uses. */
+export function chance(m: Match, p: Pl, x: number, z: number, press: number, set = false) {
+  const d = m.gd(p.side, x, z), s = m.dir[p.side], ang = Math.abs(Math.atan2(z, m.pitch.hl - x * s)); if (d > m.range(p) * .98) return .02; const sk = m.skill[p.side].err, sd = m.spread(p, d, set) * (.35 + .65 * sk) * (1 + press * .8) * d, half = GOAL.half * Math.cos(ang) - .15; if (half < .2) return .02;
+  const t = half / (sd * 1.414), erf = Math.tanh(1.2 * t); return erf * (d > m.range(p) * .88 ? .8 : .97);
+}
+/** Rough worth, in points, of having the ball here with this much room. */
+function worth(m: Match, q: Pl, x: number, z: number, room: number) {
+  const u = m.u(q.side, x), press = clamp(1 - room / 4, 0, 1), d = m.gd(q.side, x, z), base = .3 + .42 * clamp((u + 60) / 110, 0, 1); let v = base; if (d < m.range(q)) { const c = chance(m, q, x, z, press * .8); v = Math.max(v, c * (outsideArc(m.pitch, x, z, m.dir[q.side]) && !m.hurl ? 2 : 1) * .94); } if (d < 17 && Math.abs(z) < 11) v += .75 * (1 - press) * (1 - d / 24); return v;
+}
+function lane(m: Match, p: Pl, q: Pl, kick: boolean) { // how safely a pass gets there
+  const dx = q.x - p.x, dz = q.z - p.z, D = Math.hypot(dx, dz) || 1, ux = dx / D, uz = dz / D; let risk = 0; for (const o of m.pl) { if (o.side === p.side || o.off > 0) continue; const ox = o.x - p.x, oz = o.z - p.z, a = ox * ux + oz * uz; if (a < .4 || a > D + 1.5) continue; const l = Math.abs(-ox * uz + oz * ux), f = a / D, high = kick && f < .82 && D > 16 ? .12 : 1, w = kick ? 1 + 2.6 * f : .9 + 1.5 * f; if (l < w) risk += (1 - l / w) * high * (a < 1.5 && !kick ? .4 : 1) * .75; }
+  return clamp((kick ? .93 - D * .004 : .97 - D * .007) - risk, .02, .98);
+}
+function roomOf(m: Match, q: Pl) { let r = 9; for (const o of m.pl) if (o.side !== q.side && o.off <= 0) { const d = Math.hypot(o.x - q.x, o.z - q.z); if (d < r) r = d; } return r; }
+
+export function think(m: Match, dt: number) {
+  if (m.phase === 'dead') return deadTime(m); if (m.phase === 'hawk') { for (const p of m.pl) { p.mx = p.mz = 0; p.spd = 0; p.look = Math.atan2(m.ball.z - p.z, m.ball.x - p.x); } return; }
+  if (m.phase === 'throwin' && m.pt < 1.75) { for (const p of m.pl) { p.mx = p.mz = 0; p.look = Math.atan2(-p.z, -p.x); p.spd = 0; if (p.slot === 7) { const s = m.dir[p.side]; go(p, -s * .75, s * .25, 3, .15); if (m.pt > 1.62 && !p.act && m.r.chance(.3)) m.jump(p); } } return; }
+  const sideBall: Side = m.phase === 'set' ? m.set!.side : m.owner >= 0 ? m.pl[m.owner].side : m.intended >= 0 ? m.pl[m.intended].side : m.poss;
+  for (const s of [0, 1] as Side[]) if (s === sideBall) attack(m, s, dt); else defend(m, s, dt);
+  if (m.owner < 0 && m.phase === 'play') chase(m);
+  if (m.phase === 'set') setMoves(m, dt);
+  keepers(m);
+}
+function deadTime(m: Match) {
+  const n = m.next, S = n && n !== 'throwin' ? n : null; const T = S && S.type !== 'kickout' ? pickTakerLite(m, S) : -1;
+  for (const p of m.pl) { if (p.off > 0) continue; p.look = Math.atan2(m.ball.z - p.z, m.ball.x - p.x); if (m.go && m.go.p === p.id) { p.spd *= .985; continue; } if (S) { if (p.id === T && m.pt > -.8) { go(p, S.x, S.z, 6.5, 1.2); continue; } const [u, z] = S.type === 'kickout' ? koSpot(m, p, S) : p.side === S.side ? shape(m, p.slot, m.u(p.side, S.x), S.z * m.dir[p.side]) : [0, 0]; if (S.type === 'kickout' || p.side === S.side) go(p, u * m.dir[p.side], z * m.dir[p.side], S.type === 'kickout' ? 5.8 : 4.4, 2); else { const man = m.pl[(1 - p.side) * 15 + MARKS[p.slot]]; const g = -m.dir[p.side] * m.pitch.hl; go(p, lerp(man.x, g, .06), man.z * .95, 4.4, 2); } } else { p.mx = p.mz = 0; } }
+}
+let liteKey = -1, lite = -1;
+function pickTakerLite(m: Match, S: SetPiece) { if (S.taker >= 0) return S.taker; const k = m.evN; if (k !== liteKey) { liteKey = k; lite = pickTaker(m, S); } return lite; }
+
+// ---------- in possession
+function attack(m: Match, s: Side, dt: number) {
+  const dir = m.dir[s], own = m.owner >= 0 && m.pl[m.owner].side === s ? m.pl[m.owner] : null, S = m.set, bx = S ? S.x : own ? own.x : m.ball.x, bz = S ? S.z : own ? own.z : m.ball.z, bu = bx * dir, sk = m.skill[s], bzz = bz * dir;
+  for (let i = s * 15; i < s * 15 + 15; i++) {
+    const p = m.pl[i]; if (p.off > 0) continue; if (p === own) { carrier(m, p, dt); continue; } if (p.slot === 0 && m.u(s, p.x) < 0) continue;
+    let [u, z] = shape(m, p.slot, bu, bzz); let speed = m.top(p) * .62; p.think -= dt;
+    // little shifts so nobody is ever a statue
+    const w = m.tick / 60 + p.id * 1.7; u += Math.sin(w * .5) * 1.8; z += Math.cos(w * .37) * 2.6;
+    if (own && m.phase === 'play' && p.slot > 3 && p.think <= 0) { p.think = 1 + m.r.next() * 3.2; const D = m.dist(p, own), r = m.r.next(), room = roomOf(m, p); p.run = null;
+      if (bu > 8 && r < .3 && p.slot > 6 && D < 34) p.run = { kind: 'cut', x: (m.pitch.hl - m.r.range(9, 19)) * dir, z: clamp(p.z * .35 + m.r.normal(6), -15, 15), t: 2 }; else if (r < .66 && D < 30 && room < 5) { const k = clamp(9 / D, .25, .75); p.run = { kind: 'show', x: lerp(own.x, p.x, k) + m.r.normal(3) - dir * 2, z: lerp(own.z, p.z, k) + m.r.normal(4), t: 1.5 }; } else if (r < .82 && D < 17 && m.u(s, p.x) < bu + 6) p.run = { kind: 'loop', x: own.x + dir * m.r.range(7, 14), z: own.z + Math.sign(p.z - own.z || 1) * m.r.range(4, 9), t: 1.9 }; }
+    if (p.run && (p.run.t -= dt) > 0 && m.phase === 'play') { u = p.run.x * dir; z = p.run.z * dir; speed = m.top(p) * (p.run.kind === 'show' ? .85 : .97); } else p.run = null;
+    // keep clear of the carrier and of each other
+    let x = u * dir, zz = z * dir; if (own) { const D = Math.hypot(x - own.x, zz - own.z); if (D < 6.5) { x = own.x + (x - own.x) / (D || 1) * 6.5; zz = own.z + ((zz - own.z) / (D || 1)) * 6.5; } }
+    for (let j = s * 15; j < s * 15 + 15; j++) { const q = m.pl[j]; if (q === p || q === own || q.off > 0) continue; const dx = p.x - q.x, dz = p.z - q.z, D = Math.hypot(dx, dz); if (D < 6 && D > .01) { x += dx / D * (6 - D) * .8; zz += dz / D * (6 - D) * .8; } }
+    const far = Math.hypot(x - p.x, zz - p.z); if (far > 14) speed = Math.max(speed, m.top(p) * (m.live ? .9 : .78)); if (!m.hurl) keepShape(m, p, s, true, (nx) => { x = nx; }, x);
+    p.look = Math.atan2(bz - p.z, bx - p.x); go(p, clamp(x, -m.pitch.hl + 1, m.pitch.hl - 3), clamp(zz, -m.pitch.hw + 2, m.pitch.hw - 2), speed * (.9 + .1 * sk.speed), 1);
+  }
+}
+/** Football's structure rule: at least four (keeper included) in your own half and three outfield players in the other. */
+function keepShape(m: Match, p: Pl, s: Side, att: boolean, set: (x: number) => void, x: number) { const d = m.dir[s], u = x * d; if (p.slot >= 1 && p.slot <= 3 && u > -5) set(-5 * d); if (p.slot >= 12 && u < 5) set(5 * d); }
+
+function carrier(m: Match, p: Pl, dt: number) {
+  const s = p.side, dir = m.dir[s], sk = m.skill[s]; if (m.phase !== 'play') { p.mx = p.mz = 0; return; }
+  const d = m.gd(s, p.x, p.z), u = m.u(s, p.x), press = m.pressure(p), top = m.top(p); p.look = null;
+  if (m.busy(p)) { steer(m, p, top * .8); return; }
+  steer(m, p, top); p.think -= dt; if (p.think > 0) return; p.think = sk.think * (.7 + .6 * m.r.next()) * (press > .6 ? .7 : 1);
+  const kindOut = m.r.normal(.05) / sk.vision, inZone = d < m.range(p); const T = m.possT, late = m.hooter ? 1 : m.half % 2 === 0 ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, lead = total(m.score[s]) - total(m.score[(1 - s) as Side]);
+  // goal chance: close, reasonably central, with nobody but the goalkeeper in front
+  const ahead = m.pl.filter(o => o.side !== s && o.off <= 0 && o.slot !== 0 && m.gd(s, o.x, o.z) < d - .5 && Math.abs(angDiff(Math.atan2(o.z - p.z, o.x - p.x), Math.atan2(-p.z, m.pitch.hl * dir - p.x))) < .42 && m.dist(o, p) < 9).length;
+  const facing = Math.cos(angDiff(Math.atan2(-p.z, m.pitch.hl * dir - p.x), p.face)); const ang = Math.abs(Math.atan2(p.z, m.pitch.hl - u));
+  if (d < (m.hurl ? 19 : 15.5) && ang < .95 && ahead === 0 && facing > .1) { const want = lead <= -3 || late < .5 ? .75 : .3; if (d < 11 || m.r.chance(.45 * want)) { if (m.r.chance(want * (.55 + .45 * sk.vision))) { const k = m.pl[(1 - s) * 15], a = k.z > p.z * .25 ? -1 : 1; m.shootLow(p, a * m.r.range(.55, .98), m.r.next()); return; } } }
+  // a point, or two
+  let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (!m.hurl && outsideArc(m.pitch, p.x, p.z, dir) ? 2 : 1); if (d < 6 && ang > 1.1) shot *= .3; }
+  const patience = m.hurl ? .52 : lerp(.93, .6, clamp((T - 4) / 26, 0, 1)) - late * .12; if (shot + kindOut > patience && p.hold + p.ct > .15) { const over = m.r.normal(.05 * sk.err); if (!m.hurl && d < 14 && ang < .8 && press > .5 && m.r.chance(.5)) { m.fist(p); return; } m.shoot(p, { pow: 1 + over * .5 }); return; }
+  // look for a pass
+  let best: Pl | null = null, bv = 0, bk = false; const here = Math.max(shot, worth(m, p, p.x, p.z, 4 * (1 - press)) - .02), lossCost = u < -30 ? .85 : .45;
+  for (let i = s * 15; i < s * 15 + 15; i++) { const q = m.pl[i]; if (q === p || q.off > 0 || q.act === ACT.fall) continue; const D = m.dist(p, q); if (D < 3) continue; if (q.slot === 0 && !m.hurl && m.u(s, q.x) < 1) { const g = -dir; if (!(inLarge(m.pitch, p.x, p.z, g) && inLarge(m.pitch, q.x, q.z, g))) continue; }
+    const kick = D > (m.hurl ? 14 : 17), R = m.range(p) * .92; if (D > R) continue; if (kick && press > .85 && D > 30) continue; const back = Math.cos(angDiff(Math.atan2(q.z - p.z, q.x - p.x), p.face)); const c = lane(m, p, q, kick) * (back < -.5 ? .9 : 1), T2 = D / 16, rm = roomOf(m, q), qx = q.x + q.vx * T2, qz = q.z + q.vz * T2; if (Math.abs(qz) > m.pitch.hw - 2) continue;
+    const v = c * worth(m, q, qx, qz, rm) - (1 - c) * lossCost - (rm < 1.6 ? .07 : 0) + (q.run && q.run.kind !== 'show' ? .05 : 0) + (q.slot <= 3 && u > 10 ? -.05 : 0) - (q.id === m.prevOwner && T < 60 ? .05 : 0) + (m.hurl ? 0 : kick ? -.1 - clamp((3.2 - rm) * .07, 0, .2) : .05) + m.r.normal(.055 / sk.vision); if (!best || v > bv) { best = q; bv = v; bk = kick; } }
+  if (!best) return; const settled = p.hold + p.ct > .25 + (sk.think - .15), hurry = press > .55 ? .13 : 0, stale = clamp((p.hold + (p.carry ? .5 : 0) - .7) * .03, 0, .06), gain = bv - here + hurry + stale;
+  if (settled && gain > (m.hurl ? -.02 : .045)) { if (bk) m.kickpass(p, best); else m.handpass(p, best); }
+}
+/** Pick the emptiest useful direction to run in. */
+function steer(m: Match, p: Pl, top: number) {
+  if (m.tick % 6 !== p.id % 6 && (p.mx || p.mz) && p.spd > 0) return; const dir = m.dir[p.side], gx = m.pitch.hl * dir, d = m.gd(p.side, p.x, p.z), base = Math.atan2(-p.z * (d < 40 ? 1 : .35), gx - p.x), cur = Math.atan2(p.mz, p.mx); let bs = -9, bh = base, bc = 9;
+  for (let k = -5; k <= 5; k++) { const h = base + k * .42, c = Math.cos(h), z = Math.sin(h); let clear = 9; for (const o of m.pl) { if (o.side === p.side || o.off > 0) continue; const ox = o.x + o.vx * .3 - p.x, oz = o.z + o.vz * .3 - p.z, D = Math.hypot(ox, oz); if (D > 9) continue; const a = ox * c + oz * z, l = Math.abs(-ox * z + oz * c); if (a > -.3 && l < 1.8) clear = Math.min(clear, Math.max(.2, a)); }
+    const ex = p.x + c * 6, ez = p.z + z * 6, edge = Math.abs(ez) > m.pitch.hw - 2.5 || Math.abs(ex) > m.pitch.hl - 1.5 ? 1.4 : 0; const inside = d < 12 ? .3 : 0, sc = Math.cos(k * .42) * (.75 - inside) + Math.min(clear, 8) * .13 - edge - (p.mx || p.mz ? Math.abs(angDiff(h, cur)) * .1 : 0); if (sc > bs) { bs = sc; bh = h; bc = clear; } }
+  p.mx = Math.cos(bh); p.mz = Math.sin(bh); const jog = bc > 7 && m.u(p.side, p.x) > 28 ? .62 : bc < 2.4 ? .7 : .97; p.spd = top * jog * (m.gd(p.side, p.x, p.z) < 5 ? .5 : 1);
+}
+
+// ---------- out of possession
+function defend(m: Match, s: Side, dt: number) {
+  const dir = m.dir[s], o = (1 - s) as Side, own = m.owner >= 0 && m.pl[m.owner].side === o ? m.pl[m.owner] : null, S = m.set, bx = S ? S.x : own ? own.x : m.ball.x, bz = S ? S.z : own ? own.z : m.ball.z, gx = -m.pitch.hl * dir, sk = m.skill[s], bu = bx * dir;
+  // who closes down the player on the ball: whoever is best placed, with a second man when the danger is near
+  let first: Pl | null = null, second: Pl | null = null; if (own && m.phase === 'play') { let a = 1e9, b = 1e9; for (let i = s * 15 + 1; i < s * 15 + 15; i++) { const p = m.pl[i]; if (p.off > 0 || p.act === ACT.fall) continue; if (!m.hurl && p.slot >= 12 && m.u(s, own.x) < -2) continue; const gs = m.gd(o, p.x, p.z) < m.gd(o, own.x, own.z) ? 0 : 3.5, D = m.dist(p, own) + gs - (p.tx === own.id ? 1.2 : 0); if (D < a) { second = first; b = a; first = p; a = D; } else if (D < b) { second = p; b = D; } } }
+  const danger = own ? m.gd(o, own.x, own.z) : 99, lag = Math.min(1, dt / (.12 + sk.react * .55));
+  for (let i = s * 15 + 1; i < s * 15 + 15; i++) {
+    const p = m.pl[i]; if (p.off > 0) continue; const top = m.top(p); p.run = null;
+    if (own && (p === first || (p === second && m.dist(p, own) < 5 && danger < 45))) { p.tx = own.id; press(m, p, own, p === second, dt); continue; } p.tx = -1;
+    const man = m.pl[o * 15 + MARKS[p.slot]]; let mx = man.x, mz = man.z; p.lagX += (mx - p.lagX) * lag; p.lagZ += (mz - p.lagZ) * lag; if (man.off > 0 || (man === own)) { const [u, z] = shape(m, 6, -bu, 0); p.lagX = lerp(p.lagX, (bx + gx) / 2, .05); p.lagZ = lerp(p.lagZ, bz * .4, .05); void u; void z; }
+    const Dg = Math.hypot(gx - p.lagX, p.lagZ) || 1, Db = Math.hypot(bx - p.lagX, bz - p.lagZ), goalSide = clamp(1 + Db * .085, 1, 4.2) * (m.hurl ? .8 : 1); let x = p.lagX + (gx - p.lagX) / Dg * goalSide, z = p.lagZ + (-p.lagZ / Dg) * goalSide; const lean = clamp(.9 / Math.max(3, Db), 0, .3); x += (bx - x) * lean * .6; z += (bz - z) * lean;
+    // drop off men who are too far out to hurt you and crowd the scoring zone
+    if (!m.hurl && Dg > 46 && Db > 16 && p.slot < 12) { const k = clamp((Dg - 46) / 25, 0, .55); x = lerp(x, gx + dir * 37, k); }
+    if (S && S.type !== 'kickout') { const d = Math.hypot(x - S.x, z - S.z); if (d < 14) { x = S.x + (x - S.x) / (d || 1) * 14; z = S.z + (z - S.z) / (d || 1) * 14; } }
+    if (!m.hurl) keepShape(m, p, s, false, nx => { x = nx; }, x); const far = Math.hypot(x - p.x, z - p.z); p.look = Math.atan2(bz - p.z, bx - p.x); go(p, x, z, top * (far > 9 ? .96 : far > 3 ? .8 : .55), .5);
+  }
+}
+function press(m: Match, d: Pl, c: Pl, helper: boolean, dt: number) {
+  const s = d.side, sk = m.skill[s], gx = m.pitch.hl * m.dir[c.side], gd = Math.hypot(gx - c.x, c.z) || 1, D = m.dist(d, c), lead = .22; const imm = m.immune === c.id, gap = imm ? 4.6 : helper ? 1.5 : D > 5 ? .9 : .95; const px = c.x + c.vx * lead, pz = c.z + c.vz * lead; let x = px + (gx - c.x) / gd * gap, z = pz + (-c.z / gd) * gap; if (helper) { x += -c.vz * .12; z += c.vx * .12; }
+  p_look(d, c); go(d, x, z, m.top(d) * (D > 2.2 ? 1 : .93), .25); if (imm || D > 1.5) return; d.think -= dt;
+  if (c.act === ACT.shoot || c.act === ACT.kick || c.act === ACT.strike || c.act === ACT.low) { if (c.t < .3 && !d.act && m.r.chance(.1 * sk.tackle)) m.block(d); return; }
+  if (d.think > 0) return; d.think = sk.react * (.8 + m.r.next()); if (c.carry && m.r.chance(.62 * sk.tackle) && (Math.cos(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face)) > -.4 || m.r.chance(.2))) m.tackle(d); else if (Math.cos(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face)) > -.2 && m.r.chance(.12 * sk.tackle)) m.tackle(d); else if (Math.abs(Math.sin(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face))) > .75 && m.r.chance(.13)) m.shoulder(d);
+}
+const p_look = (d: Pl, c: Pl) => { d.look = Math.atan2(c.z - d.z, c.x - d.x); };
+
+// ---------- loose ball
+function chase(m: Match) {
+  const b = m.ball, P = m.path; if (!P.length) return; const top2: { p: Pl; t: number; x: number; z: number; y: number }[][] = [[], []];
+  for (const p of m.pl) { if (p.off > 0 || p.act === ACT.fall || p.stun > .3) continue; if (p.slot === 0 && (m.gd((1 - p.side) as Side, P[Math.min(P.length - 1, 12)].x, P[Math.min(P.length - 1, 12)].z) > 20)) continue; const v = m.top(p) * .92, react = p.id === m.intended ? 0 : m.flight < m.skill[p.side].react ? .15 : 0; let hit = P[P.length - 1], T = hit.t + 9; for (const q of P) { if (q.y > 2.5 || Math.abs(q.x) > m.pitch.hl + 1 || Math.abs(q.z) > m.pitch.hw + 1) continue; const D = Math.hypot(q.x - p.x, q.z - p.z) - .7; if (D <= v * Math.max(0, q.t - react - .1)) { hit = q; T = q.t; break; } } if (T > 50) T = 50; if (T > hit.t) T = Math.hypot(hit.x - p.x, hit.z - p.z) / v + hit.t * .2; const bias = p.id === m.intended ? -.5 : 0, slot = !m.hurl && ((p.slot >= 12 && m.u(p.side, hit.x) < 0) || (p.slot <= 3 && p.slot > 0 && m.u(p.side, hit.x) > 0)) ? 6 : 0; top2[p.side].push({ p, t: T + bias + slot, x: hit.x, z: hit.z, y: hit.y }); }
+  const shotOver = m.shot && !m.shot.low && b.vy > -4 && b.y > 3; for (const s of [0, 1]) { const L = top2[s].sort((a, c) => a.t - c.t), n = m.owner < 0 && m.flight < 9 ? (m.intended >= 0 && m.pl[m.intended].side === s ? 1 : 2) : 1; for (let i = 0; i < Math.min(n, L.length); i++) { const { p, x, z, y, t } = L[i]; if (shotOver) continue; if (m.busy(p) && p.act !== ACT.jump) continue; p.run = null; p.look = Math.atan2(b.z - p.z, b.x - p.x); const D = go(p, x, z, m.top(p), .12); if (i === 1 && D < 2) { p.spd *= .5; } void t; void y;
+      const hd = Math.hypot(b.x - p.x, b.z - p.z), tt = b.vy < 0 && b.y > 2.2 ? (b.y - 2.7) / Math.max(1, -b.vy + 3) : 9; if (b.y > 2.4 && hd < 3 && b.vy < 1 && tt < .3 && tt > .05 && !m.busy(p)) { const foe = m.pl.some(q => q.side !== p.side && q.off <= 0 && Math.hypot(q.x - b.x, q.z - b.z) < 3); if (foe || m.r.chance(.4)) m.jump(p); } } }
+}
+
+// ---------- goalkeepers
+function keepers(m: Match) {
+  for (const s of [0, 1] as Side[]) { const g = m.pl[s * 15]; if (g.off > 0 || m.owner === g.id || (m.set && m.set.taker === g.id)) continue; const dir = m.dir[s], gx = -m.pitch.hl * dir, b = m.ball, dx = b.x - gx, dz = b.z, D = Math.hypot(dx, dz); if (g.act === ACT.dive) continue; if (m.owner < 0 && m.phase === 'play' && g.run) { g.run = null; } const danger = D < 45 || m.owner < 0; g.look = Math.atan2(dz - g.z, b.x - g.x);
+    if (m.phase === 'play' && m.owner < 0 && D < 20 && (g.mx || g.mz) && !m.shot && Math.hypot(b.x - g.x, b.z - g.z) < 9) continue; // already going for it
+    const out = m.phase === 'set' && m.set!.type === 'penalty' ? .2 : clamp(D * .09, .7, m.hurl ? 3.5 : danger ? 4 : 14); let x = gx + dx / (D || 1) * out, z = dz / (D || 1) * out; const c = m.owner >= 0 && m.pl[m.owner].side !== s ? m.pl[m.owner] : null; if (c && D < 13 && Math.abs(c.z) < 9) { x = lerp(x, c.x, .32); z = lerp(z, c.z, .32); if (D < 5 && m.dist(g, c) < 1.4) m.tackle(g); } if (!m.hurl && D > 80 && m.phase === 'play') x = gx + dir * 24; go(g, x, z, m.top(g) * .75, .15); }
+}
+/** The goalkeeper reads a shot as it is struck, after a human reaction time. */
+export function keeperReact(m: Match) {
+  const sh = m.shot; if (!sh) return; const g = m.pl[(1 - sh.side) * 15], b = m.ball; if (g.off > 0 || !sh.low) return; const gx = m.pitch.hl * m.dir[sh.side], t = Math.abs((g.x - b.x) / (b.vx || 1)); const z = b.z + b.vz * t, off = z - g.z; void gx; if (Math.abs(b.z + b.vz * Math.abs((gx - b.x) / (b.vx || 1))) > 4.2) return; if (Math.abs(off) > .75) { const human = m.o.human[g.side] ? m.skill[g.side].react * .8 : m.skill[g.side].react, wait = clamp(.1 + human * .32 + m.r.normal(.03), .06, .4) - (g.at.gk - .7) * .12, guess = sh.set === 'penalty' && m.r.chance(.5) ? Math.sign(m.r.next() - .5) : Math.sign(off); m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: guess }); g.t = -Math.max(.02, sh.set === 'penalty' ? wait - .1 : wait); }
+}
+
+// ---------- set pieces
+export function pickTaker(m: Match, S: SetPiece): number {
+  const T = m.pl.filter(p => p.side === S.side && p.off <= 0); if (S.taker >= 0 && m.pl[S.taker].off <= 0) return S.taker; if (S.type === 'kickout') return S.side * 15; const d = m.gd(S.side, S.x, S.z), D = (p: Pl) => Math.hypot(p.x - S.x, p.z - S.z);
+  if (S.type === 'penalty' || S.type === '45' || (S.type === 'free' && d < (m.hurl ? 80 : 56))) { const far = d > 42 && !m.hurl; return T.filter(p => p.slot > 3 || (p.slot === 0 && (p.at.free > .8 || far) && p.at.kick > .85 && d > 40)).sort((a, b) => (b.at.free + (far ? b.at.kick * .7 : 0)) - D(b) * .0022 - (a.at.free + (far ? a.at.kick * .7 : 0)) + D(a) * .0022)[0].id; }
+  return T.filter(p => p.slot > 0).sort((a, b) => D(a) - D(b))[0].id;
+}
+export function worthShot(m: Match, S: SetPiece, t: Pl) { if (S.type === 'sideline') return m.hurl && m.gd(S.side, S.x, S.z) < 48 && t.at.free > .7; const d = m.gd(S.side, S.x, S.z); if (S.type === '45') return d < m.range(t) * 1.02; return d < m.range(t) * .99 && chance(m, t, S.x, S.z, 0, true) * (outsideArc(m.pitch, S.x, S.z, m.dir[S.side]) && !m.hurl ? 2 : 1) > .5; }
+export const markFree = (m: Match, p: Pl) => chance(m, p, p.x, p.z, 0, true) > .7 && roomOf(m, p) < 2.6;
+/** Solo and go: take it quickly when there is grass ahead. */
+export function wantsGo(m: Match, c: Pl): boolean { if (!m.go || m.go.t < .16) return false; if (m.o.human[c.side]) { const i = m.inputs[c.side]; return m.go.t > .2 && (i.sprint && (i.x !== 0 || i.z !== 0)) && m.hs[c.side].fresh; } if (m.go.t > .18 && m.go.t < .22) { const d = m.gd(c.side, c.x, c.z); return m.r.chance(d < 45 ? .12 : .5 * m.skill[c.side].vision); } return false; }
+
+function koSpot(m: Match, p: Pl, S: SetPiece): XZ {
+  const mine = p.side === S.side; if (m.hurl) { const A = ATT_H[p.slot][mine ? 1 : 1]; const u = mine ? A[0] - 2 : A[0]; return [u, A[1]]; }
+  const K: XZ[] = [[-52.5, 0], [-30, 15], [-29, -4], [-30, -20], [-22, 36], [-20, 4], [-22, -36], [-4, 12], [-3, -12], [6, 33], [9, 2], [6, -33], [34, 15], [38, 0], [34, -15]]; if (mine) return K[p.slot]; const [u, z] = K[MARKS[p.slot]]; const back = p.slot === 0 ? 0 : 2.2; if (p.slot === 0) return [-66, 0]; return [-u - back, -z * .94];
+}
+function setMoves(m: Match, dt: number) {
+  const S = m.set!; const t = m.pl[S.taker], [hx, hz] = m.setStance(S, t); const run = m.top(t) * .9;
+  for (const p of m.pl) { if (p.off > 0 || p === t) continue;
+    if (S.type === 'kickout') { let [u, z] = koSpot(m, p, S); const w = m.tick / 60 + p.id; if (S.t > 1.2 && p.side === S.side && p.slot) { const c = Math.sin(w * 1.3 + p.slot) * 5; u += Math.cos(w * .9) * 2.5; z += c; } if (p.slot === 0) { continue; } let x = u * m.dir[p.side], zz = z * m.dir[p.side]; if (p.side !== S.side && S.t > 1) { const man = m.pl[S.side * 15 + MARKS[p.slot]]; x = lerp(x, man.x + (man.x - S.x) * .03, .75); zz = lerp(zz, man.z * .95, .75); } const e = goalD(m, x, zz, S.x); if (!m.hurl && e < 41) { const gx = Math.sign(S.x) * m.pitch.hl; x = gx + (x - gx) / e * 41; zz = zz / e * 41; } go(p, x, zz, m.top(p) * .85, .8); p.look = Math.atan2(S.z - p.z, S.x - p.x); }
+    else if (S.type === 'penalty') { if (p.slot === 0 && p.side !== S.side) { go(p, m.dir[S.side] * (m.pitch.hl - .25), 0, 5, .1); p.look = m.dir[S.side] > 0 ? Math.PI : 0; continue; } const k = hash('pen' + p.id) % 20; go(p, S.x - m.dir[S.side] * (11.5 + (k % 5) * 1.3), (k - 9.5) * 1.9, m.top(p) * .8, .6); p.look = m.dir[S.side] > 0 ? 0 : Math.PI; } }
+  if (!t.act) { go(t, hx, hz, m.dist(t, S) > 12 ? run : 5.2, .3); t.look = S.ready || m.dist(t, S) < 4 ? m.setHeading(S) : null; if (S.ready && m.owner !== t.id) t.look = Math.atan2(S.z - t.z, S.x - t.x); }
+  else if (t.act === ACT.place) { const k = t.t; if (k > .28 && k < 1.12) { const D = Math.hypot(S.x - t.x, S.z - t.z); t.mx = (S.x - t.x) / (D || 1); t.mz = (S.z - t.z) / (D || 1); t.spd = D > .55 ? Math.min(5.4, (D - .42) / Math.max(.06, 1.1 - k)) : .6; } else t.spd = k < .3 ? 0 : 2; }
+  else if (t.act === ACT.punt) { t.mx = Math.cos(m.setHeading(S)); t.mz = Math.sin(m.setHeading(S)); t.spd = 2.6; }
+  if (!m.o.human[S.side] && S.ready && !t.act && S.t > S.think) takeSet(m, S, t); void dt;
+}
+const goalD = (m: Match, x: number, z: number, ref: number) => Math.hypot(Math.sign(ref) * m.pitch.hl - x, z);
+export function takeSet(m: Match, S: SetPiece, t: Pl) {
+  if (t.act) return; S.ready = true;
+  if (S.type === 'penalty') { m.shootLow(t, m.r.chance(.5) ? m.r.range(.62, .98) : -m.r.range(.62, .98), m.r.next()); return; }
+  if (S.shot) { m.shoot(t, { pow: 1 + m.r.normal(.02 * m.skill[t.side].err) }); return; }
+  const q = bestTarget(m, S, t); if (!q) { m.shoot(t); return; } setPass(m, S, t, q);
+}
+/** Teammate choice for a kick-out, sideline or long free. */
+export function bestTarget(m: Match, S: SetPiece, t: Pl, dirX?: number, dirZ?: number): Pl | null {
+  let best: Pl | null = null, bv = -9; const R = m.range(t) * (S.type === 'kickout' ? 1.05 : .95); for (let i = S.side * 15; i < S.side * 15 + 15; i++) { const q = m.pl[i]; if (q === t || q.off > 0 || q.slot === 0) continue; const D = Math.hypot(q.x - S.x, q.z - S.z); if (D > R + 4 || D < 5) continue; let v: number;
+    if (dirX !== undefined) { const c = ((q.x - S.x) * dirX + (q.z - S.z) * dirZ!) / D; v = c * 3 - Math.abs(D - 32) * .012 + Math.min(roomOf(m, q), 6) * .06; } else { const rm = roomOf(m, q), c = lane(m, { ...t, x: S.x, z: S.z }, q, D > 17); v = c * (worth(m, q, q.x, q.z, rm) + .3) + Math.min(rm, 7) * .05 - (1 - c) * .5 + (D > 30 ? q.at.jmp * .12 : 0) + m.r.normal(.09); } if (v > bv) { bv = v; best = q; } } return best;
+}
+export function setPass(m: Match, S: SetPiece, t: Pl, q: Pl) {
+  const D = Math.hypot(q.x - S.x, q.z - S.z), sk = m.skill[t.side], T = (S.hands ? .85 : 1.15) + D / (m.hurl ? 24 : 17); const err = (.035 + .05 * (1 - t.at.kick)) * (.45 + .55 * sk.err), x = q.x + q.vx * T * .3, z = q.z + q.vz * T * .3;
+  if (S.hands && D < 18) { m.start(t, ACT.hand, { x: q.x + q.vx * .8, y: 1.25, z: q.z + q.vz * .8, loft: .1 + D * .017, err: .04, to: q.id, kind: 'hand' }); return; }
+  m.start(t, S.hands ? ACT.punt : m.hurl && S.type !== 'sideline' ? ACT.strike : ACT.place, { x, y: 1.9, z, loft: clamp(.42 + D * .005, .4, .78), err, to: q.id, kind: 'pass', pow: 1 });
+}

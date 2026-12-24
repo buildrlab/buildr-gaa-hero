@@ -1,0 +1,78 @@
+import { FOOTBALL_PANELS, HURLING_PANELS, PARTIAL_FOOTBALL, PARTIAL_HURLING } from './panels';
+
+export type Code = 'football' | 'hurling';
+export type Pattern = 'plain' | 'hoop' | 'hoops' | 'stripes' | 'chest' | 'sleeves' | 'sash' | 'halves' | 'shoulders' | 'thirds';
+export interface Kit { a: string; b: string; c?: string; pattern: Pattern; shorts: string; shortsTrim: string; socks: string; hoop: string; num: string; collar: string; sleeve?: string }
+export interface Team { id: string; name: string; irish: string; short: string; province: string; ground: string; fb: number; hu: number; kit: Kit; alt: Kit; gk: Kit; crowd: string[] }
+
+const k = (a: string, b: string, pattern: Pattern, shorts: string, socks: string, num: string, x: Partial<Kit> = {}): Kit => ({ a, b, pattern, shorts, shortsTrim: x.shortsTrim ?? (shorts === '#ffffff' ? a : b), socks, hoop: x.hoop ?? (socks === a ? b : a), num, collar: x.collar ?? b, ...x });
+const W = '#ffffff';
+const white = (c: string, d = '#1a1a1a'): Kit => k(W, c, 'shoulders', W, W, c === W ? d : c, { hoop: c });
+const dark = (c: string): Kit => k('#20242c', c, 'shoulders', W, '#20242c', W, { hoop: c });
+
+type Row = [string, string, string, string, string, string, number, number, Kit, Kit?];
+const ROWS: Row[] = [
+  ['antrim', 'Antrim', 'Aontroim', 'ANT', 'Ulster', 'corrigan', 59, 66, k('#f2a11c', W, 'plain', W, '#f2a11c', W, { num: '#ffffff' })],
+  ['armagh', 'Armagh', 'Ard Mhacha', 'ARM', 'Ulster', 'athletic', 82, 0, k('#f0651f', W, 'shoulders', W, '#f0651f', W)],
+  ['carlow', 'Carlow', 'Ceatharlach', 'CAR', 'Leinster', 'cullen', 58, 64, k('#c8202c', '#f3c91b', 'thirds', W, '#c8202c', W, { c: '#157a43' }), white('#c8202c')],
+  ['cavan', 'Cavan', 'An Cabhán', 'CAV', 'Ulster', 'breffni', 70, 0, k('#1846a8', W, 'plain', W, '#1846a8', W)],
+  ['clare', 'Clare', 'An Clár', 'CLA', 'Munster', 'ennis', 65, 86, k('#f4c414', '#17469e', 'hoop', '#17469e', '#17469e', '#17469e', { hoop: '#f4c414' })],
+  ['cork', 'Cork', 'Corcaigh', 'COR', 'Munster', 'chaoimh', 80, 89, k('#d2182b', W, 'plain', W, '#d2182b', W)],
+  ['derry', 'Derry', 'Doire', 'DER', 'Ulster', 'celtic', 78, 50, k(W, '#cc1f2d', 'chest', W, W, '#cc1f2d', { hoop: '#cc1f2d' }), k('#cc1f2d', W, 'chest', W, '#cc1f2d', W)],
+  ['donegal', 'Donegal', 'Dún na nGall', 'DON', 'Ulster', 'maccumhaill', 87, 0, k('#f3c318', '#14743a', 'halves', '#14743a', '#f3c318', '#14743a', { hoop: '#14743a' })],
+  ['down', 'Down', 'An Dún', 'DOW', 'Ulster', 'esler', 70, 56, k('#d01f2f', '#15161a', 'shoulders', '#15161a', '#d01f2f', W, { hoop: '#15161a' })],
+  ['dublin', 'Dublin', 'Áth Cliath', 'DUB', 'Leinster', 'croke', 82, 78, k('#6db6e8', '#14264f', 'shoulders', '#14264f', '#14264f', '#14264f', { hoop: '#6db6e8' })],
+  ['fermanagh', 'Fermanagh', 'Fear Manach', 'FER', 'Ulster', 'brewster', 61, 0, k('#138048', W, 'sleeves', W, '#138048', W)],
+  ['galway', 'Galway', 'Gaillimh', 'GAL', 'Connacht', 'pearse', 84, 89, k('#751a32', W, 'plain', W, '#751a32', W)],
+  ['kerry', 'Kerry', 'Ciarraí', 'KER', 'Munster', 'fitzgerald', 91, 54, k('#127a3c', '#f5c61c', 'hoop', W, '#127a3c', W, { hoop: '#f5c61c' }), k('#1c4fa3', '#f5c61c', 'shoulders', W, '#1c4fa3', W)],
+  ['kildare', 'Kildare', 'Cill Dara', 'KIL', 'Leinster', 'conleths', 70, 70, k(W, '#e8e8ec', 'plain', W, W, '#20242c', { hoop: '#c9ccd4', shortsTrim: '#c9ccd4' }), dark(W)],
+  ['kilkenny', 'Kilkenny', 'Cill Chainnigh', 'KKN', 'Leinster', 'nowlan', 48, 87, k('#17181c', '#f2a81d', 'stripes', W, '#17181c', W, { hoop: '#f2a81d' })],
+  ['laois', 'Laois', 'Laois', 'LAO', 'Leinster', 'omoore', 65, 66, k('#2257b8', W, 'shoulders', W, '#2257b8', W)],
+  ['leitrim', 'Leitrim', 'Liatroim', 'LEI', 'Connacht', 'diarmada', 55, 0, k('#13703a', '#f3c62a', 'chest', W, '#13703a', W, { hoop: '#f3c62a' })],
+  ['limerick', 'Limerick', 'Luimneach', 'LIM', 'Munster', 'gaelicgrounds', 62, 94, k('#0f7a3e', W, 'plain', W, '#0f7a3e', W)],
+  ['london', 'London', 'Londain', 'LON', 'Britain', 'mcgovern', 54, 0, k('#14814a', W, 'chest', W, '#14814a', W)],
+  ['longford', 'Longford', 'An Longfort', 'LOF', 'Leinster', 'longfordpark', 58, 0, k('#1f4fae', '#f5c728', 'hoop', '#1f4fae', '#1f4fae', '#f5c728', { hoop: '#f5c728' })],
+  ['louth', 'Louth', 'Lú', 'LOU', 'Leinster', 'drogheda', 78, 0, k('#d4202e', W, 'shoulders', W, '#d4202e', W)],
+  ['mayo', 'Mayo', 'Maigh Eo', 'MAY', 'Connacht', 'machale', 92, 0, k('#117a40', '#cf1f2c', 'chest', W, '#117a40', W, { hoop: '#cf1f2c' }), k('#cf1f2c', '#117a40', 'chest', W, '#cf1f2c', W)],
+  ['meath', 'Meath', 'An Mhí', 'MEA', 'Leinster', 'tailteann', 80, 0, k('#0d6b35', '#f3c421', 'sleeves', W, '#0d6b35', '#f3c421', { sleeve: '#f3c421', hoop: '#f3c421' })],
+  ['monaghan', 'Monaghan', 'Muineachán', 'MON', 'Ulster', 'clones', 79, 0, k(W, '#1d57b5', 'shoulders', '#1d57b5', W, '#1d57b5', { hoop: '#1d57b5' }), k('#1d57b5', W, 'shoulders', W, '#1d57b5', W)],
+  ['newyork', 'New York', 'Nua-Eabhrac', 'NYK', 'America', 'gaelicpark', 53, 0, k('#c81f31', '#1c3f94', 'halves', '#1c3f94', W, W, { hoop: '#c81f31' })],
+  ['offaly', 'Offaly', 'Uíbh Fhailí', 'OFF', 'Leinster', 'tullamore', 69, 78, k('#118046', W, 'hoops', W, '#118046', '#15161a', { c: '#f0a62a', hoop: '#f0a62a' })],
+  ['roscommon', 'Roscommon', 'Ros Comáin', 'ROS', 'Connacht', 'hyde', 85, 0, k('#f6d531', '#1c4aa5', 'shoulders', '#1c4aa5', '#1c4aa5', '#1c4aa5', { hoop: '#f6d531' })],
+  ['sligo', 'Sligo', 'Sligeach', 'SLI', 'Connacht', 'markievicz', 65, 0, k('#17181c', W, 'shoulders', '#17181c', '#17181c', W), white('#17181c')],
+  ['tipperary', 'Tipperary', 'Tiobraid Árann', 'TIP', 'Munster', 'semple', 58, 88, k('#1b4ca8', '#f4bf1a', 'chest', W, '#1b4ca8', W, { hoop: '#f4bf1a' })],
+  ['tyrone', 'Tyrone', 'Tír Eoghain', 'TYR', 'Ulster', 'healy', 80, 0, k(W, '#cf2030', 'shoulders', W, W, '#cf2030', { hoop: '#cf2030' }), k('#cf2030', W, 'shoulders', W, '#cf2030', W)],
+  ['waterford', 'Waterford', 'Port Láirge', 'WAT', 'Munster', 'fraher', 52, 82, k(W, '#2a6fc9', 'shoulders', W, W, '#2a6fc9', { hoop: '#2a6fc9' }), k('#2a6fc9', W, 'shoulders', W, '#2a6fc9', W)],
+  ['westmeath', 'Westmeath', 'An Iarmhí', 'WES', 'Leinster', 'mullingar', 72, 66, k('#6f1a30', W, 'shoulders', W, '#6f1a30', W)],
+  ['wexford', 'Wexford', 'Loch Garman', 'WEX', 'Leinster', 'wexfordpark', 67, 82, k('#5b2b8c', '#f3c01f', 'thirds', '#f3c01f', '#5b2b8c', W, { c: '#5b2b8c', hoop: '#f3c01f', shortsTrim: '#5b2b8c' })],
+  ['wicklow', 'Wicklow', 'Cill Mhantáin', 'WIC', 'Leinster', 'aughrim', 60, 0, k('#1f58b8', '#f3c52b', 'hoop', '#1f58b8', '#1f58b8', '#f3c52b', { hoop: '#f3c52b' })],
+];
+
+const GK = ['#d7e021', '#e2532c', '#7d3fb0', '#19a7a0', '#2a2d36'];
+const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+export const colourGap = (a: string, b: string) => { const p = rgb(a), q = rgb(b); return Math.sqrt(2 * (p[0] - q[0]) ** 2 + 4 * (p[1] - q[1]) ** 2 + 3 * (p[2] - q[2]) ** 2) / 765; };
+
+export const TEAMS: Team[] = ROWS.map(([id, name, irish, short, province, ground, fb, hu, kit, alt]) => ({
+  id, name, irish, short, province, ground, fb, hu, kit, alt: alt ?? white(kit.a === W ? kit.b : kit.a), gk: k(GK[0], '#1a1a1a', 'plain', '#1f232b', '#1f232b', '#15161a'),
+  crowd: [kit.a, kit.b === '#e8e8ec' ? W : kit.b, ...(kit.c ? [kit.c] : [])],
+}));
+export const team = (id: string) => TEAMS.find(t => t.id === id)!;
+
+/** Teams that can play a code. Kilkenny has no senior football team, so it borrows its hurlers there. */
+export const teamsFor = (code: Code) => TEAMS.filter(t => (code === 'football' ? true : HURLING_PANELS[t.id]));
+export const rating = (t: Team, code: Code) => (code === 'football' ? t.fb : t.hu);
+export const partialPanel = (id: string, code: Code) => (code === 'football' ? PARTIAL_FOOTBALL : PARTIAL_HURLING).includes(id);
+export function panel(id: string, code: Code): { starters: string[]; subs: string[]; borrowed: boolean } {
+  const src = (code === 'football' ? FOOTBALL_PANELS : HURLING_PANELS)[id], raw = src ?? HURLING_PANELS[id] ?? FOOTBALL_PANELS[id];
+  const [s, b] = raw.split('|').map(x => x.split(',').map(n => n.trim()).filter(Boolean));
+  return { starters: s, subs: b, borrowed: !src };
+}
+/** Pick jerseys that do not clash, as a referee would insist. */
+export function pickKits(home: Team, away: Team): { home: Kit; away: Kit; gkHome: Kit; gkAway: Kit } {
+  const h = home.kit; let a = away.kit;
+  if (colourGap(h.a, a.a) < .32) { a = [away.alt, white(away.kit.b === W ? '#20242c' : away.kit.b), dark(W)].sort((x, y) => colourGap(h.a, y.a) - colourGap(h.a, x.a)).find(x => colourGap(h.a, x.a) >= .32) ?? dark(W); }
+  const free = GK.slice().sort((x, y) => Math.min(colourGap(y, h.a), colourGap(y, a.a)) - Math.min(colourGap(x, h.a), colourGap(x, a.a)));
+  const gk = (c: string, s: Kit): Kit => k(c, '#1a1a1a', 'plain', s.shorts, s.socks, c === '#2a2d36' || c === '#7d3fb0' ? W : '#15161a', { hoop: s.hoop, shortsTrim: s.shortsTrim });
+  return { home: h, away: a, gkHome: gk(free[0], h), gkAway: gk(free[1], a) };
+}
+export const POSITIONS = ['Goalkeeper', 'Right corner-back', 'Full-back', 'Left corner-back', 'Right half-back', 'Centre half-back', 'Left half-back', 'Midfield', 'Midfield', 'Right half-forward', 'Centre half-forward', 'Left half-forward', 'Right corner-forward', 'Full-forward', 'Left corner-forward'];
