@@ -34,7 +34,7 @@ const norm = (q: Float32Array) => { for (let i = 0; i < NB; i++) { const o = i *
 const ARMS = [B.clavL, B.uarmL, B.larmL, B.handL, B.fingL, B.clavR, B.uarmR, B.larmR, B.handR, B.fingR], UPPER = [B.spine1, B.spine2, B.spine3, B.neck, B.head, ...ARMS];
 const V = { a: [0, 0, 0], b: [0, 0, 0] };
 
-export interface PoseIn { x: number; z: number; y: number; vx: number; vz: number; face: number; act: number; t: number; carry: number; ct: number; dir: number; stam: number; own: boolean; ball: { x: number; y: number; z: number }; look: { x: number; y: number; z: number } | null; hurl: boolean; guard: boolean; excited: number; ax: number; az: number; /** What is going on round him. */ near?: Around; /** Seconds left of a sidestep, from half a second down. */ step?: number; /** A tackle in which one man has his arms round the other. */ wrap?: Wrap }
+export interface PoseIn { x: number; z: number; y: number; vx: number; vz: number; face: number; act: number; t: number; carry: number; ct: number; dir: number; stam: number; own: boolean; ball: { x: number; y: number; z: number }; look: { x: number; y: number; z: number } | null; hurl: boolean; guard: boolean; excited: number; ax: number; az: number; /** What is going on round him. */ near?: Around; /** Seconds left of a sidestep, from half a second down. */ step?: number; /** A tackle in which one man has his arms round the other. */ wrap?: Wrap; /** Going up for a mark in Aussie rules, one knee is raised: 1 the left, 2 the right. */ knee?: number }
 /** `holds`: he is the one holding. `t`: seconds so far. `p`: the other man's joints. `down`: seconds since the whistle took them both to ground, or -1. */
 export interface Wrap { holds: boolean; t: number; p: ArrayLike<number>; down: number }
 
@@ -129,6 +129,7 @@ export class Animator {
       if (Math.abs(A[0]) + Math.abs(A[1]) > .002) { pitch += (A[0] * cos + A[1] * sin) / 1.6; roll += (A[0] * sin - A[1] * cos) / 1.6; } }
     if (st.near > .01) { const x = st.push[0], z = st.push[1], d = Math.hypot(x, z) || 1, k = .17 * st.near * st.free; pitch += k * .7 * (x * cos + z * sin) / d; roll += k * (x * sin - z * cos) / d; }
     // solo: the right foot swings up to meet the ball
+    if (i.knee && i.act === ACT.jump && i.y > .05) { const k = ss(.1, .42, i.y), T = i.knee > 1 ? B.thighR : B.thighL; this.bend(T, -1.05 * k); this.bend(T + 1, 1.25 * k); } // a high mark: one knee drives up
     if (i.carry === 1 && !i.hurl) { const k = Math.sin(clamp(i.ct / .62, 0, 1) * Math.PI) ** 2; const g = this.tap ? B.thighR : B.thighL; this.bend(g, -.5 * k); this.bend(g + 1, .1 * k); this.bend(B.spine1, .12 * k); }
     // the hips face the run and the back twists the chest round to where he is looking
     if (Math.abs(G.hip) > .005) { this.spin(B.spine1, G.hip * .3); this.spin(B.spine2, G.hip * .35); this.spin(B.spine3, G.hip * .35); }

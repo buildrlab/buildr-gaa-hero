@@ -11,11 +11,12 @@ vec3 tvCurve(vec3 c) {
 }`;
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\([^}]*\}/, `${TONE}\nvec3 CustomToneMapping( vec3 color ) { return tvCurve( color * toneMappingExposure ); }`);
 
-const BOX = 118;
 export class SunShade {
-  rt: THREE.WebGLRenderTarget; cam = new THREE.OrthographicCamera(-BOX, BOX, BOX, -BOX, 1, 420);
+  rt: THREE.WebGLRenderTarget; cam: THREE.OrthographicCamera;
   u = { uSSMap: { value: null as THREE.Texture | null }, uSSMat: { value: new THREE.Matrix4() }, uSSOn: { value: 0 }, uSSDir: { value: new THREE.Vector3() } }; done = false;
-  constructor(dir: [number, number, number], public on: boolean, size: number) {
+  /** `box`: half the width of what the shadow covers, stands and all. */
+  constructor(dir: [number, number, number], public on: boolean, size: number, box = 118) {
+    this.cam = new THREE.OrthographicCamera(-box, box, box, -box, 1, 420);
     const d = new THREE.Vector3(...dir).normalize(); this.u.uSSDir.value.copy(d); this.cam.position.copy(d).multiplyScalar(210); this.cam.lookAt(0, 0, 0); this.cam.updateMatrixWorld();
     const t = new THREE.DepthTexture(size, size, THREE.UnsignedIntType); t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = THREE.LinearFilter;
     this.rt = new THREE.WebGLRenderTarget(size, size, { depthTexture: t, type: THREE.UnsignedByteType }); this.u.uSSMap.value = t;
