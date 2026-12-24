@@ -16,6 +16,7 @@ Gaelic football and hurling in your browser. Pick any county, play at any of 35 
 - **Four levels:** easy, medium, hard and advanced.
 - **Hawk-Eye** for shots that pass within 22 cm of a post. The umpires can be wrong. The flight of the ball is not.
 - **A championship** from the provinces to an All-Ireland final in Croke Park.
+- **Practice** for frees, a little further out each time you put one over.
 - **A friend** on the same keyboard, on gamepads, or online with a code.
 - Movement from motion capture, weather, wind, replays, substitutions and spoken commentary.
 

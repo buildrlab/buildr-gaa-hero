@@ -56,3 +56,6 @@ Each pass is one look at the running game, one problem found, and one change che
 52. Some computer players kept the ball for 14 to 18 seconds. They now look for a pass sooner, and nobody held it past 14 in 34 matches.
 53. Half-backs never joined the attack. In football they now make overlapping runs.
 54. Croke Park's skyline was a row of grey spikes, because tall buildings were stretched houses. City grounds now have flat-roofed blocks with windows, lit at night.
+55. New: practise frees, in football or hurling. Each one you put over moves the next one further out.
+56. The title menu ran off short screens and narrow phones after that. Rearranged and checked at three sizes.
+57. The faults found by playing now have tests of their own: spread of scores, puck-outs won, practice, and the winners' celebration.

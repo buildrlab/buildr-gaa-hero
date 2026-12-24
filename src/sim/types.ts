@@ -45,7 +45,7 @@ export const scoreline = (s: Score) => `${s.g}-${String(s.p + s.two * 2).padStar
 
 export interface MatchOpts {
   code: Code; home: string; away: string; seed: number; halfSecs: number; level: Level; human: [boolean, boolean];
-  wind: { x: number; z: number }; wet: number; extraTime: boolean; hawkeye: boolean; manualSolo?: boolean; trial2027?: boolean; neutral?: boolean;
+  wind: { x: number; z: number }; wet: number; extraTime: boolean; hawkeye: boolean; manualSolo?: boolean; trial2027?: boolean; neutral?: boolean; /** No match, just one free after another. */ practice?: boolean;
 }
 export interface Skill { speed: number; react: number; err: number; tackle: number; think: number; vision: number; foul: number }
 export const LEVELS: Record<Level, Skill> = {

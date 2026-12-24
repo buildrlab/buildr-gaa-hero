@@ -1,0 +1,14 @@
+// Faults found by playing, kept from coming back.
+import { describe, expect, it } from 'vitest';
+import { Match } from '../src/sim/match';
+import type { MatchOpts } from '../src/sim/types';
+import { Bot } from '../tools/bots';
+const opts = (o: Partial<MatchOpts>): MatchOpts => ({ code: 'football', home: 'kerry', away: 'mayo', seed: 5, halfSecs: 240, level: 'medium', human: [false, false], wind: { x: 0, z: 1 }, wet: 0, extraTime: false, hawkeye: true, ...o });
+const play = (m: Match, bot?: Bot) => { let t = 0; while (m.phase !== 'full' && t++ < 90000) { if (bot) m.step([bot.read(m), m.inputs[1]]); else m.step(); if (m.phase === 'break') m.resume(); } return m; };
+
+describe('found by playing', () => {
+  it('spreads the scores round the team', () => { const by = new Map<string, number>(); let all = 0; for (let g = 0; g < 5; g++) for (const q of play(new Match(opts({ seed: 20 + g, home: ['kerry', 'dublin', 'cork', 'tyrone', 'galway'][g] }))).scorers) { all++; by.set(g + q.p, (by.get(g + q.p) ?? 0) + 1); } expect(all).toBeGreaterThan(25); expect(by.size).toBeGreaterThan(14); });
+  it('gives a person a fair share of their own puck-outs', () => { let won = 0, n = 0; for (let g = 0; g < 4; g++) { const m = play(new Match(opts({ code: 'hurling', home: 'limerick', away: 'clare', seed: 9 + g * 5, human: [true, false] })), new Bot('decent', 0, g + 1)); won += m.stats[0].koWon; n += m.stats[0].koAll; } expect(n).toBeGreaterThan(20); expect(won / n).toBeGreaterThan(.25); });
+  it('keeps setting up frees in practice, with no clock', () => { for (const code of ['football', 'hurling'] as const) { const m = new Match(opts({ code, home: 'cork', away: 'clare', human: [true, false], practice: true })), b = new Bot('decent', 0, 2); for (let t = 0; t < 60 * 90; t++) m.step([b.read(m), m.inputs[1]]); expect(m.stats[0].shots).toBeGreaterThan(5); expect(m.clock).toBe(0); expect(m.stats[1].shots).toBe(0); } });
+  it('brings the winners to their captain', () => { let m = play(new Match(opts({ seed: 31 }))); for (let g = 0; m.score[0].p + m.score[0].g * 3 + m.score[0].two * 2 === m.score[1].p + m.score[1].g * 3 + m.score[1].two * 2 && g < 5; g++) m = play(new Match(opts({ seed: 40 + g }))); for (let i = 0; i < 60 * 14; i++) m.step(); const near = [0, 15].map(s => m.pl.filter(p => p.id >= s && p.id < s + 15 && m.dist(p, m.pl[s + 8]) < 5).length); expect(Math.max(...near)).toBeGreaterThan(10); });
+});

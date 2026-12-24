@@ -62,7 +62,7 @@ export class Match {
     for (const p of this.pl) { p.cool -= dt; p.noTouch -= dt; p.stun -= dt; if (p.off > 0 && p.off < 1e6 && this.live) { p.off -= dt * (this.extra ? 10 : 35) * 60 / this.halfSecs; if (p.off <= 0) { p.off = 0; p.x = 0; p.z = -this.pitch.hw + .5; } } }
     if (this.immuneT > 0 && (this.immuneT -= dt) <= 0) this.immune = -1;
     this.live = this.phase === 'play' || (this.phase === 'throwin' && this.pt > 1.6);
-    if (this.live || ((this.phase === 'dead' || this.phase === 'set') && this.pt < 4 && !this.hooter)) this.clock += dt;
+    if (this.live || ((this.phase === 'dead' || this.phase === 'set') && this.pt < 4 && !this.hooter)) this.clock += this.o.practice ? 0 : dt; if (this.o.practice) this.practise();
     if (this.clock >= this.halfSecs && !this.hooter) { this.hooter = true; this.ev('hooter', 0); }
     if (this.owner >= 0) { const s = this.pl[this.owner].side; if (s !== this.poss) { this.poss = s; this.possT = 0; } }
     if (this.phase === 'play') { this.possT += dt; if (this.owner >= 0) this.stats[this.poss].poss += dt; }
@@ -235,7 +235,13 @@ export class Match {
     const c = victim >= 0 ? this.pl[victim] : null, go = !this.hurl && c && c.act !== ACT.fall && u < L.hl - LINES.l20 && note === 'Foul';
     this.award({ type: 'free', side, x: u * s, z }, note); if (go && c) { this.go = { p: c.id, side, t: 0, x: c.x, z: c.z, mark: false }; this.owner = c.id; }
   }
+  /** Practice: the next free is a little further out for each one that goes over, and comes from anywhere across the pitch. */
+  practise() {
+    if (this.phase === 'throwin' && this.pt > .3) this.award({ type: 'free', side: 0, x: 0, z: 0 }, 'Practice', .2);
+    const own = this.owner >= 0 ? this.pl[this.owner] : null; if (this.phase === 'play' && (this.pt > 7 || (own && own.side === 1 && this.pt > 2.5))) this.award({ type: 'free', side: 0, x: 0, z: 0 }, 'Practice', .8);
+  }
   award(o: { type: SetType; side: Side; x: number; z: number }, note = '', wait = 1.15) {
+    if (this.o.practice) { const d = (this.hurl ? 28 : 18) + Math.min(this.stats[0].scores, 14) * (this.hurl ? 2.6 : 1.7), a = this.r.range(-.85, .85), s = this.dir[0]; o = { type: 'free', side: 0, x: s * (this.pitch.hl - Math.cos(a) * d), z: Math.sin(a) * d }; note = 'Practice'; }
     this.phase = 'dead'; this.pt = -wait; this.shot = null; this.go = null; this.next = { ...o, taker: -1, t: 0, ready: false, hands: false, think: 0, aim: 0, note, shot: false }; this.koTarget = -1; this.immune = -1;
     if (o.type !== 'kickout') { this.ev('whistle', o.side); this.ev(o.type === 'penalty' ? 'penalty' : o.type === '45' ? '45' : o.type === 'sideline' ? 'sideline' : 'free', o.side, -1, 0, note); }
     if (this.owner >= 0) { const p = this.pl[this.owner]; Object.assign(this.ball, { x: p.x, z: p.z, y: 1, vx: p.vx * .5, vz: p.vz * .5, vy: 0, rest: false }); this.owner = -1; }
@@ -247,7 +253,7 @@ export class Match {
   beginSet() {
     if (this.next === 'throwin' || !this.next) return this.toThrowIn(); if (this.hooter && (this.next.type === 'kickout' || this.next.type === 'sideline')) return;
     const S = this.next; this.next = null; this.phase = 'set'; this.pt = 0; this.owner = -1; this.set = S; S.taker = brain.pickTaker(this, S); S.think = .5 + this.r.next() * .7; const d = this.gd(S.side, S.x, S.z), t = this.pl[S.taker]; S.shot = S.type === 'penalty' || (S.type !== 'kickout' && brain.worthShot(this, S, t)); S.hands = !this.hurl && S.type !== 'kickout' && S.type !== 'penalty' && (S.type === 'sideline' || !S.shot || (hash(t.who.name) % 5 < 3 && d < 44));
-    Object.assign(this.ball, newBall(), { x: S.x, z: S.z, y: this.kind.r }); this.intended = -1; this.shot = null; this.lastTouch = -1; for (const p of this.pl) { p.run = null; if (p.act === ACT.joy || p.act === ACT.woe) p.act = 0; } this.maybeSub();
+    Object.assign(this.ball, newBall(), { x: S.x, z: S.z, y: this.kind.r }); this.intended = -1; this.shot = null; this.lastTouch = -1; for (const p of this.pl) { p.run = null; if (p.act === ACT.joy || p.act === ACT.woe) p.act = 0; } if (this.o.practice) { S.shot = true; t.x = S.x - this.dir[S.side] * 3; t.z = S.z; } else this.maybeSub();
   }
   setStep(dt: number) {
     const S = this.set!; S.t += dt; const t = this.pl[S.taker]; if (!t || t.off > 0) { S.taker = brain.pickTaker(this, S); return; } const [hx, hz] = this.setStance(S, t), D = Math.hypot(t.x - hx, t.z - hz);
