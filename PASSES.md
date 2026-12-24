@@ -269,3 +269,6 @@ Each pass is one look at the running game, one problem found, and one change che
 265. The small county grounds have a rail with people along it, a path, rough grass and a boundary wall where there was plain grey, and green country beyond.
 266. The commentators have 116 new lines, so far fewer come round twice in a match. Eighteen surnames are said again to follow published guides, big moments now use the excited voice, and about 80 names no longer stumble or repeat.
 267. The analyst coaches the training drills, with a word after a good try and a nudge before the last one.
+268. At a goal the commentator was buried under the roar. The crowd now drops back under his call, then swells again.
+269. The crowd rises as a man shapes to shoot and while the ball is in the air, and no longer treats every kick-out near goal as an attack.
+270. A late free in a close match is now taken in a hush.
