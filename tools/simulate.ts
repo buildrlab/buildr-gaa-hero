@@ -2,7 +2,9 @@
 import { Match } from '../src/sim/match';
 import { total, scoreline, type Level } from '../src/sim/types';
 import type { Code } from '../src/data/teams';
-const [n = '6', code = 'football', half = '300', home = 'kerry', away = 'mayo'] = process.argv.slice(2);
+import { enlistAll } from '../src/game/custom';
+enlistAll();
+const [n = '6', code = 'football', half = '300', home = code === 'rules' ? 'ireland' : 'kerry', away = code === 'rules' ? 'australia' : 'mayo'] = process.argv.slice(2);
 const sum: Record<string, number> = {}; const add = (k: string, v: number) => { sum[k] = (sum[k] ?? 0) + v; }; const t0 = Date.now(); const lines: string[] = [];
 for (let g = 0; g < +n; g++) {
   const m = new Match({ code: code as Code, home, away, seed: 100 + g, halfSecs: +half, level: 'hard' as Level, human: [false, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: true }); let guard = 0; const ev: Record<string, number> = {}; let seen = 0;

@@ -7,12 +7,14 @@ export const PF = { x: 0, z: 1, y: 2, vx: 3, vz: 4, face: 5, act: 6, t: 7, carry
 export const PN = 16;
 const SCALE = [200, 200, 400, 300, 300, 8000, 1, 1000, 1, 1000, 1, 1, 30000, 200, 200, 1000];
 
+/** Compromise rules: `c` is held by `d`, `t` seconds so far, and has until `left` to get rid of the ball. */
+export interface Held { c: number; d: number; t: number; left: number }
 export interface HudSide { active: number; charge: number; ideal: number; kind: string; judged: number; two: boolean; target: number; aim: number; tackle: number }
 export interface Meta {
   tick: number; phase: string; pt: number; half: number; min: number; hooter: boolean; score: [Score, Score]; dir: [number, number]; owner: number; intended: number; poss: Side; shot: null | { by: number; side: Side; two: boolean; low: boolean }; land: [number, number, number] | null;
   set: null | { type: SetType; side: Side; x: number; z: number; taker: number; ready: boolean; hands: boolean; shot: boolean; aim: number; note: string; dist: number };
   next: null | { type: string; side: Side; note: string }; hawk: null | { side: Side; by: number; two: boolean; y: number; z: number; end: number; truth: boolean; call: boolean };
-  go: null | { p: number; t: number }; hud: [HudSide, HudSide]; immune: number; line: [number[], number[]]; momentum: number; pens?: Pens; stats?: [Stats, Stats]; men?: number[][]; scorers?: Match['scorers']; shots?: Match['shots']; cards?: Match['cards']; sheets?: Match['sheets']; bench?: [number[], number[]]; subs?: number[];
+  go: null | { p: number; t: number }; held: Held | null; /** Hand passes in a row, which only compromise rules counts. */ hands: number; hud: [HudSide, HudSide]; immune: number; line: [number[], number[]]; momentum: number; pens?: Pens; stats?: [Stats, Stats]; men?: number[][]; scorers?: Match['scorers']; shots?: Match['shots']; cards?: Match['cards']; sheets?: Match['sheets']; bench?: [number[], number[]]; subs?: number[];
 }
 export interface Frame { p: Float32Array; ball: Float32Array; m: Meta; evs: Ev[]; time: number }
 export const newFrame = (): Frame => ({ p: new Float32Array(30 * PN), ball: new Float32Array(6), m: null as unknown as Meta, evs: [], time: 0 });
@@ -25,7 +27,7 @@ export function capture(m: Match, f: Frame, full = false): Frame {
   const S = m.set, n = m.next; let land: Meta['land'] = null; if (m.owner < 0 && m.phase === 'play' && m.path.length && m.ball.y > 2.4) { const q = m.path.find(q => q.y < 2.2 && q.t > .1); if (q) land = [r3(q.x), r3(q.z), r3(q.t)]; }
   f.m = { tick: m.tick, phase: m.phase, pt: r3(m.pt), half: m.half, min: r3(m.min), hooter: m.hooter, score: m.score.map(s => ({ ...s })) as [Score, Score], dir: [m.dir[0], m.dir[1]], owner: m.owner, intended: m.intended, poss: m.poss, shot: m.shot ? { by: m.shot.by, side: m.shot.side, two: m.shot.two, low: m.shot.low } : null, land,
     set: S && m.phase === 'set' ? { type: S.type, side: S.side, x: r3(S.x), z: r3(S.z), taker: S.taker, ready: S.ready, hands: S.hands, shot: S.shot, aim: r3(S.aim), note: S.note ?? '', dist: r3(m.gd(S.side, S.x, S.z)) } : null, next: n && n !== 'throwin' ? { type: n.type, side: n.side, note: n.note ?? '' } : null,
-    hawk: m.hawk ? { side: m.hawk.side, by: m.hawk.by, two: m.hawk.two, y: m.hawk.y, z: m.hawk.z, end: m.hawk.end, truth: m.hawk.truth, call: m.hawk.call } : null, go: m.go ? { p: m.go.p, t: r3(m.go.t) } : null, hud: [hud(0), hud(1)], immune: m.immune, line: [m.line[0].slice(), m.line[1].slice()], momentum: r3(m.momentum), ...(m.pens ? { pens: { ...m.pens, log: [m.pens.log[0].slice(), m.pens.log[1].slice()] as Pens['log'] } } : {}) };
+    hawk: m.hawk ? { side: m.hawk.side, by: m.hawk.by, two: m.hawk.two, y: m.hawk.y, z: m.hawk.z, end: m.hawk.end, truth: m.hawk.truth, call: m.hawk.call } : null, go: m.go ? { p: m.go.p, t: r3(m.go.t) } : null, held: m.held ? { ...m.held, t: r3(m.held.t) } : null, hands: m.ir ? m.hands : 0, hud: [hud(0), hud(1)], immune: m.immune, line: [m.line[0].slice(), m.line[1].slice()], momentum: r3(m.momentum), ...(m.pens ? { pens: { ...m.pens, log: [m.pens.log[0].slice(), m.pens.log[1].slice()] as Pens['log'] } } : {}) };
   if (full) { f.m.stats = m.stats.map(s => ({ ...s })) as [Stats, Stats]; f.m.men = m.pl.map(p => [p.goals, p.twos, p.points, p.tackles, p.yellow, p.off > 1e6 ? 2 : p.off > 0 ? 1 : 0, Math.round(p.stam * 100), Math.round(p.ran)]); f.m.scorers = m.scorers.slice(); f.m.shots = m.shots.slice(); f.m.cards = m.cards.slice(); f.m.sheets = m.sheets.map(L => L.map(l => ({ ...l, min: Math.round(l.min) }))) as Match['sheets']; f.m.bench = [m.bench[0].slice(), m.bench[1].slice()]; f.m.subs = m.subsUsed.slice(); }
   return f;
 }

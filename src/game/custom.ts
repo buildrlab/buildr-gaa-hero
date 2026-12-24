@@ -1,11 +1,11 @@
 // Teams the game puts together: the four provinces, and the dream team you pick yourself.
-import { makeKit, plainWhite, register, team, teamsFor, TEAMS, type Code, type Kit, type Pattern, type Team } from '../data/teams';
+import { makeKit, parent, plainWhite, register, team, teamsFor, TEAMS, type Code, type Kit, type Pattern, type Team } from '../data/teams';
 import { clubOf } from '../data/clubs';
-import { makePanel, overall, setSquad, slotOf } from '../sim/people';
+import { makePanel, makePerson, overall, setSquad, slotOf } from '../sim/people';
 import type { Person } from '../sim/types';
 
 export interface Pick { county: string; name: string }
-export interface Dream { name: string; a: string; b: string; pattern: Pattern; shorts: string; ground: string; picks: Record<Code, (Pick | null)[]> }
+export interface Dream { name: string; a: string; b: string; pattern: Pattern; shorts: string; ground: string; picks: Record<'football' | 'hurling', (Pick | null)[]> }
 export interface Star extends Pick { slot: number; p: Person }
 export const PATTERNS: [Pattern, string][] = [['plain', 'Plain'], ['hoop', 'One hoop'], ['hoops', 'Hoops'], ['stripes', 'Stripes'], ['chest', 'Chest band'], ['sleeves', 'Sleeves'], ['sash', 'Sash'], ['halves', 'Halves'], ['shoulders', 'Shoulders']];
 export const DREAM_SIZE = 21;
@@ -14,7 +14,7 @@ const KEY = 'gaa-hero-dream', DEFAULT: Dream = { name: 'Dream Team', a: '#14264f
 
 const POOL: Partial<Record<Code, Star[]>> = {};
 /** Every player on every county panel, best first. */
-export function everyone(code: Code): Star[] { return (POOL[code] ??= teamsFor(code).filter(t => !(code === 'football' && t.id === 'kilkenny')).flatMap(t => makePanel(t.id, code).map((p, i) => ({ county: t.id, name: p.name, slot: slotOf(i), p }))).sort((a, b) => b.p.ovr - a.p.ovr)); }
+export function everyone(game: Code): Star[] { const code = parent(game); return (POOL[code] ??= teamsFor(code).filter(t => !(code === 'football' && t.id === 'kilkenny')).flatMap(t => makePanel(t.id, code).map((p, i) => ({ county: t.id, name: p.name, slot: slotOf(i), p }))).sort((a, b) => b.p.ovr - a.p.ovr)); }
 const key = (x: Pick) => x.county + '|' + x.name;
 const groupOf = (slot: number) => (slot === 0 ? 0 : slot < 4 ? 1 : slot < 7 ? 2 : slot < 9 ? 3 : slot < 12 ? 4 : 5);
 /** How well he would do in this jersey: his own line first, then anywhere outfield. */
@@ -48,20 +48,36 @@ export function provinceTeams(code: Code): Team[] {
   return PROVINCES.map(p => { const from = everyone(code).filter(s => { const q = team(s.county).province; return q === p || (p === 'Connacht' && q === 'Britain'); }); const P = squadOf(fill([...Array(DREAM_SIZE)].map(() => null), code, from, 7), code, from), id = provinceId(p), [kit, irish, short] = PKIT[p], old = team(id), r = mean(P); setSquad(id, code, P); const t: Team = { id, name: p, irish, short, province: p, ground: PGROUND[p], fb: code === 'football' ? r : old?.fb ?? 0, hu: code === 'hurling' ? r : old?.hu ?? 0, kit, alt: plainWhite(kit.a === '#ffffff' ? kit.b : kit.a), gk: TEAMS[0].gk, crowd: [kit.a, kit.b] }; register(t); return t; });
 }
 
+// ---------- compromise rules: Ireland and Australia
+/** Ireland are the best footballers in the country, no more than three from any county. */
+const irishSquad = () => { const from = everyone('football'), P = squadOf(fill(Array(DREAM_SIZE).fill(null), 'football', from, 3), 'football', from), n = (c: string) => P.filter(p => from.some(s => s.county === c && s.name === p.name)).length; for (const s of from) { if (P.length >= RULES_SIZE) break; if (s.slot > 3 && n(s.county) < 3 && !P.some(p => p.name === s.name)) P.push({ ...s.p, num: P.length + 1, starter: false }); } return P; };
+export const RULES_SIZE = 23;
+/** Our pick from the squad of 46 for the 2026 All-Australian team (afl.com.au, 25 August 2026), in the order they line out. A tall defender goes in goal, as Australia have always done. */
+export const AUSTRALIANS = ['Harris Andrews', 'Wayne Milera', 'Callum Wilkie', 'Jarman Impey', 'Jordan Clark', 'Jordan Dawson', 'Lachie Ash', 'Max Gawn', 'Marcus Bontempelli', 'Oliver Dempsey', 'Nick Daicos', 'Bailey Smith', 'Kysaiah Pickett', 'Charlie Curnow', 'Logan Morris', 'Alex Pearce', 'Nasiah Wanganeen-Milera', 'Luke Jackson', 'Zak Butters', 'Murphy Reid', 'Shai Bolton', 'Josh Treacy', 'Nick Watson'];
+/** Professionals: stronger, springier and harder in the tackle than the Irish, but the round ball is new to them. */
+const EDGE: Partial<Record<keyof Person['at'], number>> = { str: .07, jmp: .07, tac: .08, sta: .04, spd: .01, hands: -.02, sho: -.05, free: -.05, gk: -.06 };
+const australians = (): Person[] => AUSTRALIANS.map((name, i) => { const p = makePerson(name, `australia${name}rules`, slotOf(i), i < 15 ? .86 : .82, i + 1, i < 15), at = { ...p.at }; for (const k in EDGE) at[k as keyof typeof at] = Math.max(.3, Math.min(.99, at[k as keyof typeof at] + EDGE[k as keyof typeof at]!)); return { ...p, at, ovr: overall(at, slotOf(i)) }; });
+export function enlistRules() {
+  const I = irishSquad(), A = australians(); setSquad('ireland', 'rules', I); setSquad('australia', 'rules', A);
+  const side = (id: string, name: string, irish: string, short: string, kit: Kit, alt: Kit, P: Person[]) => register({ id, name, irish, short, province: name, ground: 'croke', fb: 0, hu: 0, ru: mean(P), kit, alt, gk: TEAMS[0].gk, crowd: [kit.a, kit.b] });
+  side('ireland', 'Ireland', 'Éire', 'IRL', makeKit('#0c7a3f', '#ffffff', 'shoulders', '#ffffff', '#0c7a3f', '#ffffff', { hoop: '#f08a24' }), plainWhite('#0c7a3f'), I);
+  side('australia', 'Australia', 'An Astráil', 'AUS', makeKit('#13234d', '#f4c21c', 'chest', '#13234d', '#13234d', '#ffffff', { hoop: '#f4c21c' }), makeKit('#f4c21c', '#13234d', 'chest', '#13234d', '#f4c21c', '#13234d'), A);
+}
+
 // ---------- the dream team
 const HEX = /^#[0-9a-f]{6}$/i;
 /** Read a dream team that came from storage or from a friend, and keep only what makes sense. */
 export function cleanDream(x: unknown): Dream {
-  const d = (x ?? {}) as Partial<Dream>, picks = (code: Code) => { const known = new Set(everyone(code).map(key)), L = Array.isArray(d.picks?.[code]) ? d.picks![code] : [], seen = new Set<string>(); return [...Array(DREAM_SIZE)].map((_, i) => { const q = L[i]; if (!q || typeof q.name !== 'string' || !known.has(key(q)) || seen.has(key(q))) return null; seen.add(key(q)); return { county: q.county, name: q.name }; }); };
+  const d = (x ?? {}) as Partial<Dream>, picks = (code: 'football' | 'hurling') => { const known = new Set(everyone(code).map(key)), L = Array.isArray(d.picks?.[code]) ? d.picks![code] : [], seen = new Set<string>(); return [...Array(DREAM_SIZE)].map((_, i) => { const q = L[i]; if (!q || typeof q.name !== 'string' || !known.has(key(q)) || seen.has(key(q))) return null; seen.add(key(q)); return { county: q.county, name: q.name }; }); };
   return { name: typeof d.name === 'string' && d.name.trim() ? d.name.replace(/[<>&"]/g, '').trim().slice(0, 18) || DEFAULT.name : DEFAULT.name, a: HEX.test(d.a ?? '') ? d.a! : DEFAULT.a, b: HEX.test(d.b ?? '') ? d.b! : DEFAULT.b, pattern: PATTERNS.some(q => q[0] === d.pattern) ? d.pattern! : DEFAULT.pattern, shorts: HEX.test(d.shorts ?? '') ? d.shorts! : DEFAULT.shorts, ground: typeof d.ground === 'string' ? d.ground : DEFAULT.ground, picks: { football: picks('football'), hurling: picks('hurling') } };
 }
 export function loadDream(): Dream { try { return cleanDream(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return cleanDream(null); } }
 /** Provinces and the dream team, ready to be chosen by id. */
-export function enlistAll() { for (const c of ['football', 'hurling'] as Code[]) provinceTeams(c); enlist(loadDream()); }
+export function enlistAll() { for (const c of ['football', 'hurling'] as Code[]) provinceTeams(c); enlistRules(); enlist(loadDream()); }
 export function saveDream(d: Dream) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private window */ } }
 const light = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return r * .3 + g * .59 + b * .11 > 150; };
 /** Put a dream team on the list of teams under this id, with `takes` when it stands in for a county in a season. */
 export function enlist(d: Dream, id = 'dream', takes = ''): Team {
-  const kit = makeKit(d.a, d.b, d.pattern, d.shorts, d.a, light(d.a) ? '#15161a' : '#ffffff', { hoop: d.b }), P = (['football', 'hurling'] as Code[]).map(c => { const L = fill(d.picks[c], c); return understand(squadOf(L, c), L, c); }); setSquad(id, 'football', P[0]); setSquad(id, 'hurling', P[1]); const old = takes ? team(takes) : null, letters = d.name.replace(/[^\p{L}]/gu, '').toUpperCase();
-  const t: Team = { id, name: d.name, irish: d.name, short: (letters + 'XXX').slice(0, 3), province: old?.province ?? 'Leinster', ground: old?.ground ?? d.ground, fb: mean(P[0]), hu: mean(P[1]), kit, alt: plainWhite(d.a === '#ffffff' ? d.b : d.a), gk: TEAMS[0].gk, crowd: [d.a, d.b] }; register(t); return t;
+  const kit = makeKit(d.a, d.b, d.pattern, d.shorts, d.a, light(d.a) ? '#15161a' : '#ffffff', { hoop: d.b }), P = (['football', 'hurling'] as const).map(c => { const L = fill(d.picks[c], c); return understand(squadOf(L, c), L, c); }); setSquad(id, 'football', P[0]); setSquad(id, 'hurling', P[1]); setSquad(id, 'rules', P[0]); const old = takes ? team(takes) : null, letters = d.name.replace(/[^\p{L}]/gu, '').toUpperCase();
+  const t: Team = { id, name: d.name, irish: d.name, short: (letters + 'XXX').slice(0, 3), province: old?.province ?? 'Leinster', ground: old?.ground ?? d.ground, fb: mean(P[0]), hu: mean(P[1]), ru: mean(P[0]), kit, alt: plainWhite(d.a === '#ffffff' ? d.b : d.a), gk: TEAMS[0].gk, crowd: [d.a, d.b] }; register(t); return t;
 }

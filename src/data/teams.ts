@@ -1,10 +1,11 @@
 import { club, clubPanel, isClub } from './clubs';
 import { FOOTBALL_PANELS, HURLING_PANELS, PARTIAL_FOOTBALL, PARTIAL_HURLING } from './panels';
 
-export type Code = 'football' | 'hurling';
+/** `rules` is International Rules, or compromise rules: the round-ball game between Ireland and Australia. */
+export type Code = 'football' | 'hurling' | 'rules';
 export type Pattern = 'plain' | 'hoop' | 'hoops' | 'stripes' | 'chest' | 'sleeves' | 'sash' | 'halves' | 'shoulders' | 'thirds';
 export interface Kit { a: string; b: string; c?: string; pattern: Pattern; shorts: string; shortsTrim: string; socks: string; hoop: string; num: string; collar: string; sleeve?: string }
-export interface Team { id: string; name: string; irish: string; short: string; province: string; ground: string; fb: number; hu: number; kit: Kit; alt: Kit; gk: Kit; crowd: string[] }
+export interface Team { id: string; name: string; irish: string; short: string; province: string; ground: string; fb: number; hu: number; /** Only for the sides that play compromise rules. */ ru?: number; kit: Kit; alt: Kit; gk: Kit; crowd: string[] }
 
 const k = (a: string, b: string, pattern: Pattern, shorts: string, socks: string, num: string, x: Partial<Kit> = {}): Kit => ({ a, b, pattern, shorts, shortsTrim: x.shortsTrim ?? (shorts === '#ffffff' ? a : b), socks, hoop: x.hoop ?? (socks === a ? b : a), num, collar: x.collar ?? b, ...x });
 const W = '#ffffff';
@@ -66,10 +67,12 @@ export const makeKit = k;
 export const plainWhite = white;
 
 /** Teams that can play a code. Kilkenny has no senior football team, so it borrows its hurlers there. */
-export const teamsFor = (code: Code) => TEAMS.filter(t => (code === 'football' ? true : HURLING_PANELS[t.id]));
-export const rating = (t: Team, code: Code) => (code === 'football' ? t.fb : t.hu);
+export const teamsFor = (code: Code): Team[] => code === 'rules' ? ['ireland', 'australia'].map(id => BY_ID.get(id)).filter((t): t is Team => !!t) : TEAMS.filter(t => (code === 'football' ? true : HURLING_PANELS[t.id]));
+export const rating = (t: Team, code: Code) => (code === 'football' ? t.fb : code === 'rules' ? t.ru ?? 0 : t.hu);
+/** The game whose players and skills this one borrows. */
+export const parent = (code: Code) => (code === 'rules' ? 'football' : code);
 /** Every county has footballers of some kind, but hurling, and any club, only where they really play it. */
-export const canPlay = (id: string, code: Code) => { const t = team(id); return !!t && (rating(t, code) > 0 || (code === 'football' && !isClub(id))); };
+export const canPlay = (id: string, code: Code) => { const t = team(id); return !!t && (rating(t, code) > 0 || (code === 'football' && !isClub(id) && !t.ru)); };
 export const partialPanel = (id: string, code: Code) => (code === 'football' ? PARTIAL_FOOTBALL : PARTIAL_HURLING).includes(id);
 export function panel(id: string, code: Code): { starters: string[]; subs: string[]; borrowed: boolean } {
   if (isClub(id)) return clubPanel(id, code); const src = (code === 'football' ? FOOTBALL_PANELS : HURLING_PANELS)[id], raw = src ?? HURLING_PANELS[id] ?? FOOTBALL_PANELS[id];

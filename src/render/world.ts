@@ -11,7 +11,7 @@ import { ACT, TIMING } from '../sim/types';
 import { Animator, Motion, type PoseIn } from './anim';
 import type { Around } from './stance';
 import { BONE, DirectSkeleton, People, playerMaterial } from './body';
-import { Blades, Field, WEATHER, backdrop, rainMesh, sky, type Weather } from './field';
+import { LINED, Blades, Field, WEATHER, backdrop, rainMesh, sky, type Weather } from './field';
 import { Spray, splashes } from './wet';
 import { kitTexture } from './kit';
 import { SunShade, under } from './light';
@@ -38,7 +38,7 @@ export class World {
     this.skyM = sky(o.weather, o.seed); S.add(this.skyM); this.hemi = new THREE.HemisphereLight(night ? '#aebbd6' : new THREE.Color(W.skyB).lerp(new THREE.Color('#fff'), .3), W.ground, W.hemi); S.add(this.hemi); const sun = this.sun = new THREE.DirectionalLight(W.sunC, W.sun); sun.castShadow = !!o.quality || (o.weather !== 'rain' && !night); /* a phone would draw every man twice for a shadow the rain hides, or that the lamps' painted ones can stand in for */ const q = [1024, 2048, 3072][o.quality]; sun.shadow.mapSize.set(q, q); sun.shadow.bias = -.0004; sun.shadow.normalBias = .035; sun.shadow.radius = o.weather === 'cloudy' || o.weather === 'rain' ? 5 : 2; S.add(sun, sun.target);
     if (night) for (const [x, z] of LAMPS) { const l = new THREE.DirectionalLight('#eef3ff', .62); l.position.set(x * 60, 45, z * 55); S.add(l); }
     const direct = o.weather === 'sunny' || o.weather === 'evening'; this.shade = new SunShade(W.dir, direct, [1024, 2048, 2048][o.quality]); if (o.quality) this.post = new Post(o.quality, night);
-    this.field = new Field(o.code === 'hurling', wet, o.seed, this.shade); S.add(this.field.group); if (o.quality) { this.blades = new Blades(o.code === 'hurling', wet, o.seed, this.shade, o.quality === 2 ? 90000 : 34000); S.add(this.blades.mesh); } this.field.nets.forEach(n => n.uniforms.uL.value = W.crowd); const H = team(o.home), A2 = team(o.away); const final = g.cap > 40000 ? .97 : .9;
+    this.field = new Field(LINED[o.code], wet, o.seed, this.shade); S.add(this.field.group); if (o.quality) { this.blades = new Blades(LINED[o.code], wet, o.seed, this.shade, o.quality === 2 ? 90000 : 34000); S.add(this.blades.mesh); } this.field.nets.forEach(n => n.uniforms.uL.value = W.crowd); const H = team(o.home), A2 = team(o.away); const final = g.cap > 40000 ? .97 : .9;
     this.stadium = new Stadium(g, { home: H.crowd, away: A2.crowd, crowd: o.training ? 18 : [15000, 34000, 70000][o.quality], names: [[H.name, H.irish], [A2.name, A2.irish]], night, fill: o.training ? 0 : final, quality: o.quality, shade: this.shade }); this.stadium.crowdU.uLight.value.set(W.sunC).multiplyScalar(direct ? W.sun * .34 : 0); this.stadium.crowdU.uAmb.value.copy(this.hemi.color).multiplyScalar(direct ? W.crowd * .46 : W.crowd); S.add(this.stadium.group); S.add(backdrop(g, night, hash(g.id))); if (o.weather === 'rain') { this.rain = rainMesh([3000, 5200, 7500][o.quality], o.quality ? 1 : 2.2); this.field.grass.userData.u.uSheen.value.set(W.skyB).multiply(new THREE.Color(.2, .235, .215)); this.spray = new Spray(W.crowd * 1.2); this.drops = splashes([260, 700, 1100][o.quality], W.crowd * 1.2); S.add(this.spray.mesh, this.drops); ((this.rain.material as THREE.ShaderMaterial).uniforms.uW.value as THREE.Vector2).set(o.wind.x, o.wind.z); S.add(this.rain); }
     this.kits = pickKits(H, A2); for (let i = 0; i < 30; i++) this.bodies.push(this.body(i, i)); this.officials(); this.ball = this.makeBall(); S.add(this.ball);
     this.blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, map: softSpot(), transparent: true, opacity: night ? .5 : .62, depthWrite: false }), 48); this.blob.frustumCulled = false; this.blob.renderOrder = 1; S.add(this.blob);
@@ -131,7 +131,7 @@ export class World {
   private feel: { side: number; at: number; big: boolean; miss: boolean } | null = null; private tally = { time: -9, n: [0, 0], big: [0, 0] };
   /** The rest of the team have feelings too. After a score many of the scorer's side celebrate and a few of the others drop their heads; after a miss some of his own side do. Each man in his own time. */
   private mood(f: Frame) {
-    const L = this.tally, m = f.m, gone = f.time - L.time, n = m.score.map(s => s.g + s.two + s.p), big = m.score.map(s => s.g + s.two); if (gone < 0 || gone > .5) this.feel = null; else for (const s of [0, 1]) if (n[s] > L.n[s]) this.feel = { side: s, at: f.time, big: big[s] > L.big[s], miss: false };
+    const L = this.tally, m = f.m, gone = f.time - L.time, n = m.score.map(s => s.g + s.two + (s.o ?? s.p)), big = m.score.map(s => s.g + s.two); if (gone < 0 || gone > .5) this.feel = null; else for (const s of [0, 1]) if (n[s] > L.n[s]) this.feel = { side: s, at: f.time, big: big[s] > L.big[s], miss: false };
     if (!this.feel && gone >= 0 && gone < .5) for (let i = 0; i < 30; i++) if (f.p[i * PN + 6] === ACT.woe && f.p[i * PN + 7] < .1 && i % 15 && m.phase !== 'full') { this.feel = { side: i < 15 ? 0 : 1, at: f.time, big: false, miss: true }; break; }
     L.time = f.time; L.n = n; L.big = big; if (this.feel && (f.time - this.feel.at > 4 || (m.phase === 'play' && f.time - this.feel.at > .5))) this.feel = null;
   }
@@ -193,14 +193,14 @@ export class World {
     while (this.hoops.length < M.length) { const g = new THREE.RingGeometry(.86, 1, 56); g.rotateX(-Math.PI / 2); const h = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false })); h.renderOrder = 3; this.hoops.push(h); this.scene.add(h); }
     this.hoops.forEach((h, i) => { const q = M[i], m = h.material as THREE.MeshBasicMaterial; h.visible = !!q && q.r > 0; if (!q) return; h.position.set(q.x, .05, q.z); h.scale.setScalar(q.r * (q.hot ? 1 + .07 * Math.sin(this.t * 6) : 1)); m.color.set(q.hot ? 0xffd23e : 0xffffff); m.opacity = q.hot ? .95 : .4; });
   }
-  signal(end: number, kind: 'point' | 'two' | 'goal' | 'wide' | '45') { this.said.push({ end, kind, at: this.clock }); if (this.said.length > 40) this.said.shift(); this.show(end, kind); }
+  signal(end: number, kind: 'point' | 'two' | 'goal' | 'over' | 'behind' | 'wide' | '45') { this.said.push({ end, kind, at: this.clock }); if (this.said.length > 40) this.said.shift(); this.show(end, kind); }
   /** What the umpires have signalled, and when, so that a replay can put their flags down and raise them again at the right moment. */
   private said: { end: number; kind: Parameters<World['signal']>[1]; at: number }[] = []; private told = 0;
   private umpires(now: number) {
     const was = this.told; this.told = now; if (now < was - .02) for (const r of this.refs) if (r.role[0] === 'u') r.act = 0;
     if (now !== was) for (const s of this.said) if (s.at > (now < was ? now - 3.2 : was) && s.at <= now && now - s.at < 3.2) { this.show(s.end, s.kind); for (const r of this.refs) if (r.role[0] === 'u' && Math.sign(r.x) === s.end) r.t = now - s.at; }
   }
-  private show(end: number, kind: Parameters<World['signal']>[1]) { for (const r of this.refs) if (r.role[0] === 'u' && Math.sign(r.x) === end) { const lead = r.z < 0; r.t = 0; if (kind === 'wide') { r.act = 21; } else if (kind === '45') { r.act = lead ? 22 : 0; } else if (lead || kind === 'goal') { r.act = 20; r.col = kind === 'goal' ? '#0f8a3c' : kind === 'two' ? '#ff7a12' : '#ffffff'; } else r.act = 0; } }
+  private show(end: number, kind: Parameters<World['signal']>[1]) { for (const r of this.refs) if (r.role[0] === 'u' && Math.sign(r.x) === end) { const lead = r.z < 0; r.t = 0; if (kind === 'wide') { r.act = 21; } else if (kind === '45') { r.act = lead ? 22 : 0; } else if (lead || kind === 'goal') { r.act = 20; r.col = kind === 'goal' ? '#0f8a3c' : kind === 'two' ? '#ff7a12' : kind === 'over' ? '#d8202c' : '#ffffff'; } else r.act = 0; } }
   /** The medic runs to a man who is down. */
   treat(i: number) { this.care[i < 15 ? 0 : 1] = { i, left: 11 }; }
   private care: ({ i: number; left: number } | null)[] = [null, null];

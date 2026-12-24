@@ -50,7 +50,7 @@ export function findClubs(text: string, code?: Code): Club[] {
 }
 
 // County players at their clubs
-const MEN: Record<Code, Map<string, string[]>> = { football: new Map(), hurling: new Map() }, HOME: Record<Code, Map<string, string>> = { football: new Map(), hurling: new Map() }, FROM: Record<Code, Map<string, string>> = { football: new Map(), hurling: new Map() };
+const MEN: Record<Code, Map<string, string[]>> = { football: new Map(), hurling: new Map(), rules: new Map() }, HOME: Record<Code, Map<string, string>> = { football: new Map(), hurling: new Map(), rules: new Map() }, FROM: Record<Code, Map<string, string>> = { football: new Map(), hurling: new Map(), rules: new Map() };
 for (const [code, src] of [['football', FOOTBALL_CLUBMEN], ['hurling', HURLING_CLUBMEN]] as const) for (const [county, s] of Object.entries(src)) for (const part of s.split('; ')) {
   const [where, names] = part.split('='), id = `c:${where.includes(':') ? where : `${county}:${where}`}`, L = MEN[code].get(id) ?? []; if (!BY_ID.has(id)) continue;
   for (const n of names.split(', ')) { L.push(n); HOME[code].set(`${county}:${n}`, id); FROM[code].set(`${id}:${n}`, county); }
@@ -63,7 +63,7 @@ export const clubOf = (countyId: string, playerName: string, code: Code): string
 /** The county a club's county player lines out for. It is not always the club's own county. */
 export const countyOf = (clubId: string, playerName: string, code: Code): string | undefined => FROM[code].get(`${clubId}:${playerName}`);
 
-const PANELS: Record<Code, Record<string, string>> = { football: FOOTBALL_PANELS, hurling: HURLING_PANELS };
+const PANELS: Record<Code, Record<string, string>> = { football: FOOTBALL_PANELS, hurling: HURLING_PANELS, rules: {} };
 const split = (s: string) => s.split('|').map(x => x.split(',').map(n => n.trim()).filter(Boolean));
 let real: Set<string> | undefined;
 const realNames = () => real ??= new Set([...Object.values(FOOTBALL_PANELS), ...Object.values(HURLING_PANELS)].flatMap(s => split(s).flat()).map(fold));

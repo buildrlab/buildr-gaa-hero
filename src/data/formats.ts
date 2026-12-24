@@ -20,8 +20,9 @@ export const DIVISIONS: Record<Code, string[][]> = {
     ['waterford', 'offaly', 'wexford', 'kildare', 'antrim', 'laois', 'kerry'],
     ['carlow', 'down', 'westmeath', 'derry'],
   ],
+  rules: [],
 };
-export const DIV_NAMES: Record<Code, string[]> = { football: ['Division 1', 'Division 2', 'Division 3', 'Division 4'], hurling: ['Division 1A', 'Division 1B', 'Division 2'] };
+export const DIV_NAMES: Record<Code, string[]> = { football: ['Division 1', 'Division 2', 'Division 3', 'Division 4'], hurling: ['Division 1A', 'Division 1B', 'Division 2'], rules: [] };
 
 /** The real draw for the 2027 provincial football championships. */
 export const DRAW_2027: Record<string, Tree> = {

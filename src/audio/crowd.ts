@@ -37,7 +37,7 @@ interface Scene { /** How full of noise the place is, 0 to 1. */ size: number; /
 /** What the crowd can see of the match. */
 export interface View { phase: string; poss: Side; dir: [number, number]; score: [Score, Score]; half: number; min: number; shot: { side: Side } | null; set: { type: SetType; side: Side; shot: boolean; x: number } | null }
 /** How much of a roar each thing brings, and for how many seconds, so that the commentary can be heard over it. */
-const ROAR: Partial<Record<Ev['type'], [k: number, secs: number]>> = { goal: [1, 7], full: [1, 7], two: [.8, 4], save: [.6, 3], post: [.6, 2.5], penalty: [.6, 3], point: [.6, 3], wide: [.4, 2.5], card: [.4, 3], throwin: [.4, 3] };
+const ROAR: Partial<Record<Ev['type'], [k: number, secs: number]>> = { goal: [1, 7], full: [1, 7], two: [.8, 4], save: [.6, 3], post: [.6, 2.5], penalty: [.6, 3], point: [.6, 3], over: [.7, 3.5], wide: [.4, 2.5], card: [.4, 3], throwin: [.4, 3] };
 export class Crowd {
   B = new Map<string, AudioBuffer>(); names: [string, string] = ['', '']; scene: Scene = { size: 1, share: .5 }; next = 9; streak = 0; side: Side = 0; busy = 0; now = 0; making: (() => void)[] = [];
   constructor(public snd: Sound) {}
@@ -70,7 +70,7 @@ export class Crowd {
   private clapping(s: Side) { if (this.real) { this.cry('clap', s, .75); this.busy = this.now + 7; return; } const k = this.part(s), pan = s ? .3 : -.3; for (const r of [0, 1, 2]) { this.play('clap5', (.26 + r * .1) * k, r * 1.62, pan); for (const q of [0, .36, .72, .9, 1.08]) this.drum(r * 1.62 + q, (.13 + r * .05) * k); } this.busy = this.now + 5; }
   private pulse = 0; private stood = '';
   /** A close match with little time left. */
-  private tense(m: View) { return Math.abs(total(m.score[0]) - total(m.score[1])) < 4 && m.half % 2 === 0 && m.min > 26; }
+  private tense(m: View) { const d = Math.abs(total(m.score[0]) - total(m.score[1])); return m.score[0].o === undefined ? d < 4 && m.half % 2 === 0 && m.min > 26 : d < 7 && m.half === 4 && m.min > 13; }
   /** How the ground sounds between the cheers: rising as an attack comes, louder again with the ball in the air, and holding its breath over a free that matters. */
   feel(m: View, ballX: number, dt: number) {
     const late = this.tense(m), S = m.set?.shot ? m.set : null, on = m.shot?.side ?? m.poss, up = m.phase === 'play' ? Math.max(0, Math.min(1, (ballX * m.dir[on] - 10) / 36)) : 0;
@@ -94,12 +94,12 @@ export class Crowd {
     this.now += dt; if (this.snd.ok) this.making.shift()?.(); if (live) this.chatter(dt); if (!live || (this.next -= dt) > 0 || this.now < this.busy) return; this.next = 10 + Math.random() * 15; const s: Side = Math.random() < (Math.abs(this.streak) > 1 ? .8 : .5) ? this.side : Math.random() < this.scene.share ? 0 : 1, x = Math.random(); if (x < .45) this.sing(s); else if (x < .72) this.clapping(s); else for (let i = 0, t = 0; i < 2 + Math.floor(Math.random() * 3); i++) { const d = .16 + Math.random() * .4; this.horn(s, t, d); t += d + .14; }
   }
   event(e: Ev) {
-    if (!this.snd.ok) return; const s = e.side, o = (1 - s) as Side, scored = e.type === 'goal' || e.type === 'two' || e.type === 'point'; if (scored) { this.streak = this.side === s ? this.streak + 1 : 1; this.side = s; }
+    if (!this.snd.ok) return; const s = e.side, o = (1 - s) as Side, scored = e.type === 'goal' || e.type === 'two' || e.type === 'point' || e.type === 'over'; if (scored) { this.streak = this.side === s ? this.streak + 1 : 1; this.side = s; }
     if (this.real) { this.react(e, s, o); return; }
     switch (e.type) {
       case 'goal': this.play('yes', .95 * (.35 + this.part(s)), .02); for (let i = 0; i < 5; i++) this.horn(s, .5 + i * .42 + Math.random() * .2, .25 + Math.random() * .5, 1.2); this.next = 0; this.busy = this.now + 4.2; break;
       case 'two': this.play('yes', .7 * (.35 + this.part(s)), .02); this.horn(s, .7, .6); this.horn(s, 1.45, .3); this.next = Math.min(this.next, 4); break;
-      case 'point': this.play('yes', .36 * (.3 + this.part(s)), .02, 0, 1.04); if (Math.random() < .3) this.horn(s, .6, .4, .8); if (this.streak >= 3) { this.next = Math.min(this.next, 2.5); } break;
+      case 'over': case 'point': this.play('yes', .36 * (.3 + this.part(s)), .02, 0, 1.04); if (Math.random() < .3) this.horn(s, .6, .4, .8); if (this.streak >= 3) { this.next = Math.min(this.next, 2.5); } break;
       case 'wide': if (e.s === 'shot') this.play('ooh', .5 * (.3 + this.part(s)), .05); break;
       case 'save': case 'post': this.play('ooh', .75, 0, 0, 1.08); break;
       case 'block': this.play('ooh', .3, 0, 0, 1.16); break;
@@ -117,7 +117,9 @@ export class Crowd {
     switch (e.type) {
       case 'goal': cry('goal', s, 1.1, .05); cry('ooh', o, .25, .15); for (let i = 0; i < 4; i++) this.horn(s, 1.1 + i * .5 + Math.random() * .3, .3 + Math.random() * .6, 1.1); if (this.part(s) > .4) for (let i = 0; i < 8; i++) this.drum(2.4 + i * .3, .15 * this.part(s)); this.next = 3; this.busy = this.now + 8; break;
       case 'two': cry('cheer', s, .95, .04); cry('goal', s, .4, .1, 4); this.horn(s, .9, .6); this.horn(s, 1.7, .3); this.next = Math.min(this.next, 6); break;
-      case 'point': cry('cheer', s, (e.s === 'free' ? .42 : .55) + Math.min(.2, this.streak * .05), .06, 3 + Math.random() * 2); if (Math.random() < .3) this.horn(s, .8, .4, .8); if (this.streak >= 3) this.next = Math.min(this.next, 5); break;
+      case 'behind': cry('clap', s, .4, .1, 2); if (Math.random() < .4) cry('ooh', s, .3); break;
+      case 'held': cry('cheer', s, .3, .05, 1.8); break;
+      case 'over': case 'point': cry('cheer', s, (e.s === 'free' ? .42 : .55) + Math.min(.2, this.streak * .05), .06, 3 + Math.random() * 2); if (Math.random() < .3) this.horn(s, .8, .4, .8); if (this.streak >= 3) this.next = Math.min(this.next, 5); break;
       case 'wide': if (e.s === 'shot') { if (Math.random() < .3) this.heckle([10], .5); cry('ooh', s, .6, .02); if (Math.random() < .4) cry('cheer', o, .22, .5, 2); } break;
       case 'short': cry('ooh', s, .3); break;
       case 'save': cry('ooh', o, .85); cry('cheer', s, .5, .5, 3); break;

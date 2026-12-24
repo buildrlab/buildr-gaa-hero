@@ -1,7 +1,7 @@
 // Choosing a team: any county, a province, or your own dream team. And the workshop where the dream team is made.
 import { CLUBS, club, clubsFor, findClubs, isClub } from '../data/clubs';
 import { GROUNDS } from '../data/grounds';
-import { POSITIONS, partialPanel, rating, team, teamsFor, type Code, type Pattern, type Team } from '../data/teams';
+import { POSITIONS, partialPanel, parent, rating, team, teamsFor, type Code, type Pattern, type Team } from '../data/teams';
 import { BESIDE, partners, DREAM_SIZE, PATTERNS, coverSlot, enlist, everyone, fill, loadDream, provinceTeams, saveDream, suits, type Dream, type Star } from '../game/custom';
 import { makePanel } from '../sim/people';
 import { kitPicture } from '../render/kit';
@@ -15,7 +15,7 @@ const tile = (t: Team, code: Code, line = t.irish) => `<button class="tile" data
 
 /** Opens the picker over whatever is on screen. */
 export function pickTeam(app: App, done: (id: string) => void, o: { only?: Tab[]; tab?: Tab } = {}) {
-  const code = app.p.code, tabs = TABS.filter(t => !o.only || o.only.includes(t[0])); let tab = o.tab ?? tabs[0][0], county = club(app.p.home)?.county ?? club(app.p.away)?.county ?? (teamsFor(code).some(t => t.id === app.p.home) ? app.p.home : 'dublin');
+  const code = app.p.code, tabs = (code === 'rules' ? [['county', 'Countries'], ['dream', 'Dream team']] as typeof TABS : TABS).filter(t => !o.only || o.only.includes(t[0])); let tab = o.tab ?? tabs[0][0], county = club(app.p.home)?.county ?? club(app.p.away)?.county ?? (teamsFor(code).some(t => t.id === app.p.home) ? app.p.home : 'dublin');
   const e = el(`<div class="pick"><div class="head"><h2>Choose a team</h2><button class="btn small" data-a="x">Cancel</button></div>${tabs.length > 1 ? `<div class="tools">${app.seg('tab', tabs, tab)}<input type="search" placeholder="Search" aria-label="Search for a team"></div>` : ''}<div data-body></div></div>`), body = e.querySelector<HTMLElement>('[data-body]')!, find = e.querySelector<HTMLInputElement>('input');
   const choose = (id: string) => { e.remove(); done(id); };
   const draw = () => {
@@ -34,15 +34,15 @@ export function pickTeam(app: App, done: (id: string) => void, o: { only?: Tab[]
 
 /** Everyone on a panel. */
 export function showPanel(app: App, id: string) {
-  const code = app.p.code, t = team(id), P = makePanel(id, code), county = !id.includes(':') && id !== 'dream' && id !== 'friend', local = isClub(id), by = new Map(everyone(code).map(s => [s.name, s.county]));
-  const e = el(`<div class="pick"><div class="head"><h2>${esc(t.name)} panel${county ? ', 2026' : ''}</h2><button class="btn small" data-a="x">Close</button></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">${P.map((p, i) => `<div class="tile" style="--a:${t.kit.a};--b:${t.kit.b}"><b>${i + 1}. ${esc(p.name)}</b><small><span>${i < 15 ? POSITIONS[i] : 'Substitute'}${local ? (p.county ? `, ${team(p.county).name} player` : '') : county ? '' : `, ${team(by.get(p.name) ?? 'dublin').name}`}</span><b>${p.ovr}</b></small></div>`).join('')}</div>${local ? '<p style="max-width:1120px;margin:0 auto;color:var(--dim)">County players are at their real clubs where we could confirm them. Everyone else at the club has a made-up name.</p>' : ''}${county && partialPanel(id, code) ? '<p style="max-width:1120px;margin:0 auto;color:var(--dim)">We could only confirm the starting team and the substitutes used in 2026 match reports for this county.</p>' : ''}</div>`); app.on(e, { x: () => e.remove() }); app.ui.append(e);
+  const code = app.p.code, t = team(id), P = makePanel(id, code), abroad = id === 'australia', land = abroad || id === 'ireland', county = !land && !id.includes(':') && id !== 'dream' && id !== 'friend', local = isClub(id), by = new Map(everyone(code).map(s => [s.name, s.county]));
+  const e = el(`<div class="pick"><div class="head"><h2>${esc(t.name)} panel${county ? ', 2026' : ''}</h2><button class="btn small" data-a="x">Close</button></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">${P.map((p, i) => `<div class="tile" style="--a:${t.kit.a};--b:${t.kit.b}"><b>${i + 1}. ${esc(p.name)}</b><small><span>${i < 15 ? POSITIONS[i] : 'Substitute'}${local ? (p.county ? `, ${team(p.county).name} player` : '') : county || abroad ? '' : `, ${team(by.get(p.name) ?? 'dublin').name}`}</span><b>${p.ovr}</b></small></div>`).join('')}</div>${local ? '<p style="max-width:1120px;margin:0 auto;color:var(--dim)">County players are at their real clubs where we could confirm them. Everyone else at the club has a made-up name.</p>' : ''}${land ? `<p style="max-width:1120px;margin:0 auto;color:var(--dim)">${abroad ? 'Our pick from the squad for the 2026 All-Australian team. It is not a real International Rules squad, and the ratings are ours.' : 'Our pick from the 2026 county football panels, with three from a county at most. It is not a real International Rules squad.'}</p>` : ''}${county && partialPanel(id, code) ? '<p style="max-width:1120px;margin:0 auto;color:var(--dim)">We could only confirm the starting team and the substitutes used in 2026 match reports for this county.</p>' : ''}</div>`); app.on(e, { x: () => e.remove() }); app.ui.append(e);
 }
 
 // Where each jersey stands on the picture of the pitch, from the top left, in per cent.
 const SPOT: [number, number][] = [[50, 93], [80, 80], [50, 80], [20, 80], [80, 64], [50, 64], [20, 64], [36, 50], [64, 50], [80, 36], [50, 36], [20, 36], [80, 18], [50, 18], [20, 18]];
 /** The dream team workshop. */
 export function workshop(app: App, back: () => void) {
-  let d: Dream = loadDream(), code = app.p.code, slot = -1, q = '', from = '';
+  let d: Dream = loadDream(), code = parent(app.p.code), slot = -1, q = '', from = '';
   const e = el('<div class="pick workshop"></div>'), save = () => { saveDream(d); enlist(d); }; const known = () => new Map(everyone(code).map(s => [s.county + '|' + s.name, s]));
   const draw = () => {
     const K = known(), L = d.picks[code], t = enlist(d), bond = partners(L, code), n = L.filter(Boolean).length, card = (i: number) => { const x = L[i], s = x ? K.get(x.county + '|' + x.name) : null; return `<button class="${i < 15 ? 'spot' : 'sub'} ${i === slot ? 'on' : ''} ${s ? '' : 'empty'}" data-s="${i}" ${i < 15 ? `style="left:${SPOT[i][0]}%;top:${SPOT[i][1]}%"` : ''}><i style="background:${s ? team(s.county).kit.a : 'transparent'}">${i + 1}</i><span>${s ? esc(s.name.split(' ').slice(1).join(' ') || s.name) : i < 15 ? 'Pick' : 'Substitute'}</span>${s ? `<em>${suits(s, coverSlot(i))}</em>` : ''}</button>`; };
@@ -55,7 +55,7 @@ export function workshop(app: App, back: () => void) {
   };
   const options = (): Star[] => { const used = new Set(d.picks[code].map((x, i) => (x && i !== slot ? x.county + '|' + x.name : ''))), w = plain(q).trim(); return everyone(code).filter(s => (!from || s.county === from) && (!w || plain(s.name).includes(w)) && !used.has(s.county + '|' + s.name) && (slot > 0 && slot !== 15 ? s.slot !== 0 || !!w : s.slot === 0 || !!w)).sort((a, b) => suits(b, coverSlot(slot)) - suits(a, coverSlot(slot))).slice(0, 80); };
   const wire = () => {
-    e.querySelector('.k')?.append(kitPicture(enlist(d).kit, d.name, 130)); app.segs(e, (_, v) => { code = v as Code; slot = -1; draw(); }); for (const b of e.querySelectorAll<HTMLElement>('[data-s]')) b.onclick = () => { slot = +b.dataset.s!; q = ''; from = ''; draw(); if (innerWidth < 760) e.querySelector('.sidep h3')?.scrollIntoView({ block: 'start' }); };
+    e.querySelector('.k')?.append(kitPicture(enlist(d).kit, d.name, 130)); app.segs(e, (_, v) => { code = v as typeof code; slot = -1; draw(); }); for (const b of e.querySelectorAll<HTMLElement>('[data-s]')) b.onclick = () => { slot = +b.dataset.s!; q = ''; from = ''; draw(); if (innerWidth < 760) e.querySelector('.sidep h3')?.scrollIntoView({ block: 'start' }); };
     const players = () => { for (const b of e.querySelectorAll<HTMLElement>('[data-p]')) b.onclick = () => { const [county, name] = b.dataset.p!.split('|'); d.picks[code][slot] = { county, name }; save(); const nx = d.picks[code].findIndex((x, i) => !x && i > slot); slot = nx < 0 ? -1 : nx; q = ''; draw(); }; }; players();
     const s = e.querySelector<HTMLInputElement>('.tools input'), c = e.querySelector<HTMLSelectElement>('.tools select'); if (s) s.oninput = () => { q = s.value; const at = s.selectionStart ?? q.length; draw(); const n = e.querySelector<HTMLInputElement>('.tools input')!; n.focus(); n.setSelectionRange(at, at); }; if (c) c.onchange = () => { from = c.value; draw(); };
     const on = (id: string, f: (v: string) => void) => { const x = e.querySelector<HTMLInputElement>('#' + id); if (x) x.onchange = () => { f(x.value); save(); draw(); }; }; on('dn', v => { d.name = v.trim() || 'Dream Team'; }); on('da', v => { d.a = v; }); on('db', v => { d.b = v; }); on('ds', v => { d.shorts = v; }); on('dp', v => { d.pattern = v as Pattern; }); on('dg', v => { d.ground = v; });

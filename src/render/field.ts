@@ -1,7 +1,7 @@
 // The playing field: mown grass with every line drawn exactly from the rule book, goals, nets, flags, sky and the land beyond.
 import * as THREE from 'three';
 import type { Ground } from '../data/grounds';
-import { GOAL, PITCH } from '../sim/pitch';
+import { BEHIND, GOAL, PITCH } from '../sim/pitch';
 import { Rng } from '../sim/rng';
 import { sunlit, type SunShade } from './light';
 
@@ -23,13 +23,15 @@ const TURF = `
         float L = 0.; float iz = bx(p.y, HW, fw), ix = bx(p.x, HL, fw); L = max(L, ln(abs(p.x) - HL, fw) * iz); L = max(L, ln(abs(p.y) - HW, fw) * ix); L = max(L, ln(ax - 13., fw) * iz); L = max(L, ln(ax - 20., fw) * iz); L = max(L, ln(ax - 45., fw) * iz); if (uHurl > .5) L = max(L, ln(ax - 65., fw) * iz);
         L = max(L, ln(p.x, fw) * smoothstep(5. + fw, 5., abs(p.y)));
         L = max(L, ln(ax - 4.5, fw) * bx(p.y, 7., fw)); L = max(L, ln(abs(p.y) - 7., fw) * step(ax, 4.5) * step(0., ax)); L = max(L, ln(ax - 13., fw) * bx(p.y, 9.5, fw)); L = max(L, ln(abs(p.y) - 9.5, fw) * step(ax, 13.) * step(0., ax));
-        float dg = length(vec2(ax, p.y)); if (uHurl < .5) L = max(L, ln(dg - 40., fw) * step(20., ax)); float dd = length(vec2(ax - 20., p.y)); L = max(L, ln(dd - 13., fw) * step(20., ax)); if (uHurl < .5) L = max(L, (1. - smoothstep(.1, .1 + fw, length(vec2(ax - 11., p.y)))));
+        float dg = length(vec2(ax, p.y)); if (uHurl < .2) L = max(L, ln(dg - 40., fw) * step(20., ax)); float dd = length(vec2(ax - 20., p.y)); L = max(L, ln(dd - 13., fw) * step(20., ax)); if (uHurl < .5) L = max(L, (1. - smoothstep(.1, .1 + fw, length(vec2(ax - 11., p.y)))));
         float worn = mix(1., .62 + .5 * fine, midK); c = mix(c, vec3(.86,.88,.84), clamp(L * worn, 0., 1.) * .93);
         return c;
       }`;
 
-export function grassMaterial(hurl: boolean, wet: number, seed: number, shade: SunShade | null = null) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 - wet * .35 }); const u = { uHurl: { value: hurl ? 1 : 0 }, uWetG: { value: wet }, uSeed: { value: seed % 10 }, uAim: { value: new THREE.Vector4(0, 0, 0, 0) }, uAimC: { value: new THREE.Color(1, 1, 1) }, uArcHi: { value: new THREE.Vector2(0, 0) }, uTg: { value: 0 }, uMow: { value: .1 }, uSheen: { value: new THREE.Color(0, 0, 0) } }; m.userData.u = u;
+/** Which lines are painted for each game. */
+export const LINED = { football: 0, rules: .4, hurling: 1 } as const;
+export function grassMaterial(lines: number, wet: number, seed: number, shade: SunShade | null = null) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 - wet * .35 }); const u = { /** Whose lines: 0 football, .4 compromise rules, 1 hurling. */ uHurl: { value: lines }, uWetG: { value: wet }, uSeed: { value: seed % 10 }, uAim: { value: new THREE.Vector4(0, 0, 0, 0) }, uAimC: { value: new THREE.Color(1, 1, 1) }, uArcHi: { value: new THREE.Vector2(0, 0) }, uTg: { value: 0 }, uMow: { value: .1 }, uSheen: { value: new THREE.Color(0, 0, 0) } }; m.userData.u = u;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = vec2(position.x, position.z);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec2 vP; uniform float uHurl, uSeed, uTg; uniform vec3 uSheen; uniform vec4 uAim; uniform vec3 uAimC; uniform vec2 uArcHi; float gR;
@@ -50,11 +52,11 @@ ${TURF}`)
 /** Blades of grass standing round the camera when it is down near the pitch. One patch, wrapped so that it always lies ahead of the camera. */
 export class Blades {
   mesh: THREE.Mesh; u = { uC: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector3() }, uT: { value: 0 }, uHurl: { value: 0 }, uSeed: { value: 0 }, uWetG: { value: 0 }, uMow: { value: .1 } };
-  constructor(hurl: boolean, wet: number, seed: number, shade: SunShade | null, n = 52000, size = 13) {
+  constructor(lines: number, wet: number, seed: number, shade: SunShade | null, n = 52000, size = 13) {
     const pos = new Float32Array(n * 9), root = new Float32Array(n * 9), r = (k: number) => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
     for (let i = 0; i < n; i++) { const x = r(i) * size, z = r(i + .37) * size, a = r(i + .71) * Math.PI, w = .0035 + r(i + .13) * .004, h = .02 + r(i + .53) * .026, lx = (r(i + .91) - .5) * .03, lz = (r(i + .29) - .5) * .03, c = Math.cos(a) * w, s = Math.sin(a) * w; pos.set([-c, 0, -s, c, 0, s, lx, h, lz], i * 9); for (let k = 0; k < 3; k++) root.set([x, z, k === 2 ? 1 : 0], i * 9 + k * 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('root', new THREE.BufferAttribute(root, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 9).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    this.u.uHurl.value = hurl ? 1 : 0; this.u.uSeed.value = seed % 10; this.u.uWetG.value = wet; const m = new THREE.MeshStandardMaterial({ roughness: .9 - wet * .3, side: THREE.DoubleSide });
+    this.u.uHurl.value = lines; this.u.uSeed.value = seed % 10; this.u.uWetG.value = wet; const m = new THREE.MeshStandardMaterial({ roughness: .9 - wet * .3, side: THREE.DoubleSide });
     m.onBeforeCompile = s => { Object.assign(s.uniforms, this.u);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec3 root; uniform vec2 uC; uniform vec3 uEye; uniform float uT, uHurl, uSeed; varying vec3 vTurf;\n${TURF}`).replace('#include <begin_vertex>', `
@@ -72,10 +74,11 @@ export class Blades {
 
 export class Field {
   group = new THREE.Group(); grass: THREE.MeshStandardMaterial; nets: THREE.ShaderMaterial[] = []; flagU = { uT: { value: 0 }, uW: { value: 1 } };
-  constructor(hurl: boolean, wet: number, seed: number, shade: SunShade | null = null) {
-    this.grass = grassMaterial(hurl, wet, seed, shade); const g = new THREE.PlaneGeometry(190, 130, 24, 16); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, this.grass); m.receiveShadow = true; this.group.add(m); const white = new THREE.MeshStandardMaterial({ color: 0xf4f5f3, roughness: .35 });
+  constructor(lines: number, wet: number, seed: number, shade: SunShade | null = null) {
+    this.grass = grassMaterial(lines, wet, seed, shade); const g = new THREE.PlaneGeometry(190, 130, 24, 16); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, this.grass); m.receiveShadow = true; this.group.add(m); const white = new THREE.MeshStandardMaterial({ color: 0xf4f5f3, roughness: .35 });
     for (const s of [-1, 1]) { const x = PITCH.hl * s; for (const e of [-1, 1]) { const z = e * (GOAL.half + GOAL.postR), p = new THREE.Mesh(new THREE.CylinderGeometry(.05, GOAL.postR, GOAL.post, 14), white); p.position.set(x, GOAL.post / 2, z); p.castShadow = true; this.group.add(p); const pad = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .5, 12), new THREE.MeshLambertMaterial({ color: 0xffffff })); pad.position.set(x, .25, z); this.group.add(pad); const st = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.3, 8), white); st.position.set(x + s * 1.75, 1.05, z); this.group.add(st); }
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(GOAL.postR, GOAL.postR, GOAL.half * 2 + .2, 12), white); bar.rotation.x = Math.PI / 2; bar.position.set(x, GOAL.bar + GOAL.postR, 0); bar.castShadow = true; this.group.add(bar); this.net(s, x); this.backNet(s, x); }
+    if (lines === LINED.rules) for (const s of [-1, 1]) for (const e of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.045, BEHIND.r, BEHIND.post, 14), white); p.position.set(PITCH.hl * s, BEHIND.post / 2, e * BEHIND.z); p.castShadow = true; this.group.add(p); const pad = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .5, 12), new THREE.MeshLambertMaterial({ color: 0xffffff })); pad.position.set(PITCH.hl * s, .25, e * BEHIND.z); this.group.add(pad); }
     this.cornerFlags();
   }
   private net(s: number, x: number) {

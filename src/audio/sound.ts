@@ -64,6 +64,7 @@ export class Sound {
       case 'post': hit('post', 1, { echo: .4 }); break;
       case 'hit': hit('body', Math.min(1, .5 + v * .1)); if (v > 2) hit('grunt', .38, { at: .02 }); if (v > 3.5) hit('fall', .5, { at: .35 }); break;
       case 'fall': hit('fall', .6); break;
+      case 'held': hit('body', .75); hit('slap', .3, { at: .02 }); if (Math.random() < .5) hit('grunt', .35, { at: .06 }); break;
       case 'tackle': case 'steal': if (h) { hit('clash', .6); hit('body', .35); } else { hit('slap', .45); hit('body', .45, { at: .015 }); } break;
       case 'foul': if (e.s !== 'steps' && e.p >= 0) { hit('body', .6); hit('fall', .5, { at: .3 }); if (Math.random() < .6) hit('grunt', .42, { at: .05 }); if (h) hit('clash', .45); } break;
       case 'injury': hit('grunt', .5); break;
@@ -73,7 +74,7 @@ export class Sound {
     }
   }
   /** The same, made in code. */
-  private made(e: Ev) { switch (e.type) { case 'whistle': this.whistle(e.v ?? 0); break; case 'hooter': this.hooter(); break; case 'kick': this.kick(Math.min(1.2, (e.v ?? 15) / 20)); break; case 'strike': this.strike(Math.min(1.1, (e.v ?? 20) / 28)); break; case 'hand': case 'catch': case 'pickup': this.hand(); break; case 'bounce': this.thud(Math.abs(e.v ?? 2) * .05); break; case 'hop': this.thud(.2); break; case 'solo': if (!this.hurl) this.kick(.3); break; case 'post': this.clang(); break; case 'hit': case 'fall': case 'tackle': case 'steal': this.thud(.3); break; case 'block': this.kick(.7); break; case 'save': this.kick(.6); break; case 'goal': this.net(); break; case 'full': if (e.s === 'pens') this.whistle(2); break; case 'throwin': this.whistle(); break; } }
+  private made(e: Ev) { switch (e.type) { case 'whistle': this.whistle(e.v ?? 0); break; case 'hooter': this.hooter(); break; case 'kick': this.kick(Math.min(1.2, (e.v ?? 15) / 20)); break; case 'strike': this.strike(Math.min(1.1, (e.v ?? 20) / 28)); break; case 'hand': case 'catch': case 'pickup': this.hand(); break; case 'bounce': this.thud(Math.abs(e.v ?? 2) * .05); break; case 'hop': this.thud(.2); break; case 'solo': if (!this.hurl) this.kick(.3); break; case 'post': this.clang(); break; case 'hit': case 'fall': case 'held': case 'tackle': case 'steal': this.thud(.3); break; case 'block': this.kick(.7); break; case 'save': this.kick(.6); break; case 'goal': this.net(); break; case 'full': if (e.s === 'pens') this.whistle(2); break; case 'throwin': this.whistle(); break; } }
   /** The made-up crowd's roar for each thing that happens. */
   private stir(e: Ev) { const R: Partial<Record<Ev['type'], [number, number, number?]>> = { post: [.5, 1.2], block: [.35, .9], save: [.8, 1.8], goal: [1.35, 5.5, .08], two: [1.05, 3.6], point: [.62, 2], wide: [.28, 1.6, .35], penalty: [.8, 2.4], card: [.5, 2, .3], hawk: [.4, 2.5, .5], verdict: [e.v ? 1 : .55, 2.6], full: [1.2, 7, .3], throwin: [.8, 3] }, r = R[e.type]; if (r) this.roar(...r); }
   // ----- a small original jig for the menus, plucked in D

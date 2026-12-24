@@ -1,5 +1,5 @@
 // Flight of a size 5 football (490 g) or a sliotar (113 g): gravity, air drag, wind, curl, bounce, posts and net.
-import { GOAL, type Pitch } from './pitch';
+import { BEHIND, GOAL, type Pitch } from './pitch';
 
 export interface BallKind { r: number; k: number; bounce: number; roll: number }
 export const FOOTBALL: BallKind = { r: .11, k: .0105, bounce: .62, roll: 1.9 };
@@ -39,6 +39,7 @@ export function stepBall(b: Ball, kind: BallKind, w: Wind, p: Pitch, dt: number,
       const pz = side * (GOAL.half + GOAL.postR), dx = b.x - gx, dz = b.z - pz, d = Math.hypot(dx, dz), R = kind.r + GOAL.postR;
       if (d < R && b.y < GOAL.post) { const nx = dx / (d || 1), nz = dz / (d || 1), vn = b.vx * nx + b.vz * nz; if (vn < 0) { b.vx -= 1.6 * vn * nx; b.vz -= 1.6 * vn * nz; hit = 'post'; } b.x = gx + nx * R; b.z = pz + nz * R; }
     }
+    if (p.behind) for (const side of [-1, 1]) { const dx = b.x - gx, dz = b.z - side * p.behind, d = Math.hypot(dx, dz), R = kind.r + BEHIND.r; if (d < R && b.y < BEHIND.post) { const nx = dx / (d || 1), nz = dz / (d || 1), vn = b.vx * nx + b.vz * nz; if (vn < 0) { b.vx -= 1.6 * vn * nx; b.vz -= 1.6 * vn * nz; hit = 'post'; } b.x = gx + nx * R; b.z = side * p.behind + nz * R; } }
     if (Math.abs(b.z) < GOAL.half) {
       const dx = b.x - gx, dy = b.y - (GOAL.bar + GOAL.postR), d = Math.hypot(dx, dy), R = kind.r + GOAL.postR;
       if (d < R) { const nx = dx / (d || 1), ny = dy / (d || 1), vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 1.55 * vn * nx; b.vy -= 1.55 * vn * ny; hit = 'bar'; } b.x = gx + nx * R; b.y = GOAL.bar + GOAL.postR + ny * R; }

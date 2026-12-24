@@ -1,5 +1,5 @@
 // How the computer players think: team shape, marking, runs, and what to do on the ball.
-import { GOAL, LINES, inLarge, outsideArc } from './pitch';
+import { BEHIND, GOAL, LINES, inLarge, outsideArc } from './pitch';
 import { angDiff, clamp, hash, lerp } from './rng';
 import type { Match } from './match';
 import { EVEN, ACT, total, type Pl, type SetPiece, type Side } from './types';
@@ -26,7 +26,7 @@ const ATT_H: XZ[][] = [
 const MARKS = [0, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 
 /** Where a man stands for the throw-in. Everyone but the midfielders waits behind a 45. In hurling both midfielders line up, one behind the other; in football the second one starts on the sideline. */
-export function throwInSpot(slot: number, hurl: boolean): XZ { const T: XZ[] = [[-70, 0], [-50, 17], [-52, 0], [-50, -17], [-28, 26], [-30, 0], [-28, -26], [-1.1, hurl ? .5 : 1], hurl ? [-1.15, -1.1] : [-1, 43], [28.5, 26], [29, 0], [28.5, -26], [44, 17], [48, 0], [44, -17]]; return T[slot]; }
+export function throwInSpot(slot: number, hurl: boolean, ir = false): XZ { if (ir && slot === 8) return [-3.2, -4.5]; const T: XZ[] = [[-70, 0], [-50, 17], [-52, 0], [-50, -17], [-28, 26], [-30, 0], [-28, -26], [-1.1, hurl ? .5 : 1], hurl ? [-1.15, -1.1] : [-1, 43], [28.5, 26], [29, 0], [28.5, -26], [44, 17], [48, 0], [44, -17]]; return T[slot]; }
 
 export function shape(m: Match, slot: number, bu: number, bz: number): XZ {
   const A = (m.hurl ? ATT_H : ATT)[slot], k = clamp((bu + 50) / 50, 0, 1), q = clamp(bu / 38, 0, 1); const a = bu < 0 ? lerp(A[0][0], A[1][0], k) : lerp(A[1][0], A[2][0], q), z = bu < 0 ? lerp(A[0][1], A[1][1], k) : lerp(A[1][1], A[2][1], q); return [a, clamp(z + bz * (slot === 0 ? .1 : .17), -41, 41)];
@@ -42,11 +42,11 @@ export const go = (p: Pl, x: number, z: number, speed: number, stop = .5) => { c
 /** Fraction of shots expected to go over from here, from the same error model the ball uses. */
 export function chance(m: Match, p: Pl, x: number, z: number, press: number, set = false) {
   const d = m.gd(p.side, x, z), s = m.dir[p.side], ang = Math.abs(Math.atan2(z, m.pitch.hl - x * s)); if (d > m.range(p) * .98) return .02; const sk = m.skill[p.side].err, sd = m.spread(p, d, set) * (.35 + .65 * sk) * (1 + press * .8) * d, half = GOAL.half * Math.cos(ang) - .15; if (half < .2) return .02;
-  const t = half / (sd * 1.414), erf = Math.tanh(1.2 * t); return erf * (d > m.range(p) * .88 ? .8 : .97);
+  const t = half / (sd * 1.414), erf = Math.tanh(1.2 * t), k = d > m.range(p) * .88 ? .8 : .97; if (!m.ir) return erf * k; const w = Math.tanh(1.2 * (BEHIND.z * Math.cos(ang) - .15) / (sd * 1.414)); return (erf + Math.max(0, w - erf) / 3) * k; // a behind is a third of an over
 }
 /** Rough worth, in points, of having the ball here with this much room. */
 function worth(m: Match, q: Pl, x: number, z: number, room: number) {
-  const u = m.u(q.side, x), press = clamp(1 - room / 4, 0, 1), d = m.gd(q.side, x, z), base = .3 + .42 * clamp((u + 60) / 110, 0, 1); let v = base; if (d < m.range(q)) { const c = chance(m, q, x, z, press * .8); v = Math.max(v, c * (outsideArc(m.pitch, x, z, m.dir[q.side]) && !m.hurl ? 1.85 : 1) * .94); } if (d < 17 && Math.abs(z) < 11) v += .64 * (1 - press) * (1 - d / 24); return v - Math.min(.42, m.fed[q.id] * .14);
+  const u = m.u(q.side, x), press = clamp(1 - room / 4, 0, 1), d = m.gd(q.side, x, z), base = .3 + .42 * clamp((u + 60) / 110, 0, 1); let v = base; if (d < m.range(q)) { const c = chance(m, q, x, z, press * .8); v = Math.max(v, c * (outsideArc(m.pitch, x, z, m.dir[q.side]) && m.foot ? 1.85 : 1) * .94); } if (d < 17 && Math.abs(z) < 11) v += .64 * (1 - press) * (1 - d / 24); return v - Math.min(.42, m.fed[q.id] * .14);
 }
 export function lane(m: Match, p: Pl, q: Pl, kick: boolean) { // how safely a pass gets there
   const dx = q.x - p.x, dz = q.z - p.z, D = Math.hypot(dx, dz) || 1, ux = dx / D, uz = dz / D; let risk = 0; for (const o of m.pl) { if (o.side === p.side || o.off > 0) continue; const ox = o.x - p.x, oz = o.z - p.z, a = ox * ux + oz * uz; if (a < .4 || a > D + 1.5) continue; const l = Math.abs(-ox * uz + oz * ux), f = a / D, high = kick && f < .82 && D > 16 ? .12 : 1, w = kick ? 1 + 2.6 * f : .9 + 1.5 * f; if (l < w) risk += (1 - l / w) * high * (a < 1.5 && !kick ? .4 : 1) * .75; }
@@ -74,7 +74,7 @@ function deadTime(m: Match) {
   for (const p of m.pl) { if (p.off > 0) continue; p.look = Math.atan2(m.ball.z - p.z, m.ball.x - p.x); if (m.go && m.go.p === p.id) { p.spd *= .985; continue; } if (S) { if (p.id === T && m.pt > -.8) { go(p, S.x, S.z, 6.5, 1.2); continue; } const [u, z] = S.type === 'kickout' ? koSpot(m, p, S) : p.side === S.side ? shape(m, p.slot, m.u(p.side, S.x), S.z * m.dir[p.side]) : [0, 0]; if (S.type === 'kickout' || p.side === S.side) go(p, u * m.dir[p.side], z * m.dir[p.side], S.type === 'kickout' ? 5.8 : 4.4, 2); else { const man = m.pl[(1 - p.side) * 15 + MARKS[p.slot]]; const g = -m.dir[p.side] * m.pitch.hl; go(p, lerp(man.x, g, .06), man.z * .95, 4.4, 2); } } else { p.mx = p.mz = 0; } }
 }
 /** How far the other side must stand from a dead ball: 20 metres from a free puck or a 65 in hurling, 13 from everything else. */
-export const roomFor = (m: Match, S: SetPiece) => (m.hurl && (S.type === 'free' || S.type === '45') ? 20 : 13);
+export const roomFor = (m: Match, S: SetPiece) => (m.hurl && (S.type === 'free' || S.type === '45') ? 20 : m.ir ? 9 : 13);
 /** Nobody but the goalkeeper stays inside it, and nobody just stops at the edge of it in a heap. */
 function giveRoom(m: Match, S: SetPiece) {
   if (S.type === 'kickout' || S.type === 'penalty') return; const R = roomFor(m, S) + .4, s = (1 - S.side) as Side, L = m.pitch;
@@ -91,7 +91,7 @@ function pickTakerLite(m: Match, S: SetPiece) { if (S.taker >= 0) return S.taker
 
 /** The closing minutes of the match: how late it is, from 0 to 1, and how far in front this side is. */
 export function endgame(m: Match, s: Side) {
-  const late = m.hooter ? 1 : m.half % 2 === 0 ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, lead = total(m.score[s]) - total(m.score[(1 - s) as Side]);
+  const late = m.hooter ? 1 : m.last ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, gap = total(m.score[s]) - total(m.score[(1 - s) as Side]), lead = m.ir ? Math.trunc(gap / 3 + Math.sign(gap) * .67) : gap; // in compromise rules, counted in overs
   return { late, lead, chase: lead < 0 ? late : 0, keep: lead > 0 ? late : 0 };
 }
 
@@ -114,7 +114,7 @@ function attack(m: Match, s: Side, dt: number) {
     // keep clear of the carrier and of each other
     let x = u * dir, zz = z * dir; if (own) { const D = Math.hypot(x - own.x, zz - own.z); if (D < 6.5) { x = own.x + (x - own.x) / (D || 1) * 6.5; zz = own.z + ((zz - own.z) / (D || 1)) * 6.5; } }
     for (let j = s * 15; j < s * 15 + 15; j++) { const q = m.pl[j]; if (q === p || q === own || q.off > 0) continue; const dx = p.x - q.x, dz = p.z - q.z, D = Math.hypot(dx, dz); if (D < 6 && D > .01) { x += dx / D * (6 - D) * .8; zz += dz / D * (6 - D) * .8; } }
-    const far = Math.hypot(x - p.x, zz - p.z); if (far > 14) speed = Math.max(speed, m.top(p) * (m.live ? .9 : .78)); if (!m.hurl) keepShape(m, p, s, true, (nx) => { x = nx; }, x);
+    const far = Math.hypot(x - p.x, zz - p.z); if (far > 14) speed = Math.max(speed, m.top(p) * (m.live ? .9 : .78)); if (m.foot) keepShape(m, p, s, true, (nx) => { x = nx; }, x);
     p.look = Math.atan2(bz - p.z, bx - p.x); go(p, clamp(x, -m.pitch.hl + 1, m.pitch.hl - 3), clamp(zz, -m.pitch.hw + 2, m.pitch.hw - 2), speed * (.9 + .1 * sk.speed), 1);
   }
 }
@@ -126,7 +126,11 @@ function carrier(m: Match, p: Pl, dt: number) {
   const d = m.gd(s, p.x, p.z), u = m.u(s, p.x), press = m.pressure(p), top = m.top(p); p.look = null;
   if (m.busy(p)) { steer(m, p, top * .8); return; }
   steer(m, p, top); p.think -= dt; if (p.think > 0) return; p.think = sk.think * (.7 + .6 * m.r.next()) * (press > .6 ? .7 : 1);
-  const kindOut = m.r.normal(.05) / sk.vision, inZone = d < m.range(p); const T = m.possT, { late, lead, chase, keep } = endgame(m, s); p.think *= 1 - .3 * chase; const needGoal = lead <= -3 && lead >= -6 && late > .5;
+  const kindOut = m.r.normal(.05) / sk.vision, inZone = d < m.range(p); const T = m.possT, { late, lead, chase, keep } = endgame(m, s); p.think *= 1 - .3 * chase; const needGoal = (m.ir ? lead === -2 : lead <= -3 && lead >= -6) && late > .5, held = m.held?.c === p.id;
+  if (held) { // wrapped up: get it to anybody in green, or boot it away
+    let q: Pl | null = null, v = .3; for (let i = s * 15; i < s * 15 + 15; i++) { const o = m.pl[i]; if (o === p || o.off > 0 || o.act === ACT.fall) continue; const D = m.dist(p, o); if (D < 3 || D > 16) continue; const c = lane(m, p, o, false) + Math.min(3, roomOf(m, o)) * .06; if (c > v) { v = c; q = o; } }
+    if (d < m.range(p) * .8 && chance(m, p, p.x, p.z, 1) > .45 && Math.cos(angDiff(Math.atan2(-p.z, m.pitch.hl * dir - p.x), p.face)) > .3) m.shoot(p); else if (q && m.hands < 6) m.handpass(p, q); else m.kickpass(p, null, p.x + dir * 26, p.z * .8); return;
+  }
   // goal chance: close, reasonably central, with nobody but the goalkeeper in front
   const ahead = m.pl.filter(o => o.side !== s && o.off <= 0 && o.slot !== 0 && m.gd(s, o.x, o.z) < d - .5 && Math.abs(angDiff(Math.atan2(o.z - p.z, o.x - p.x), Math.atan2(-p.z, m.pitch.hl * dir - p.x))) < .42 && m.dist(o, p) < 9).length;
   const facing = Math.cos(angDiff(Math.atan2(-p.z, m.pitch.hl * dir - p.x), p.face)); const ang = Math.abs(Math.atan2(p.z, m.pitch.hl - u));
@@ -134,15 +138,15 @@ function carrier(m: Match, p: Pl, dt: number) {
   // the way is open: some men take their point, others put the head down and go for goal
   if (d >= (m.hurl ? 17 : 13) && d < (m.hurl ? 34 : 27) && ang < .75 && ahead === 0 && press < .75 && facing > .3 && (needGoal || late < .5 && (m.gotAt * 7 + p.id * 13) % 100 < (m.hurl ? 62 : 48) * lerp(1, .45, clamp((m.o.halfSecs - 240) / 660, 0, 1)) * Math.min(1, sk.vision ** 3))) { p.think = Math.min(p.think, .2); return; }
   // a point, or two
-  const { attack: way } = planOf(m, s); let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (!m.hurl && outsideArc(m.pitch, p.x, p.z, dir) ? 1.62 + late * .4 : 1); if (d < 6 && ang > 1.1) shot *= .3;
+  const { attack: way } = planOf(m, s); let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (m.foot && outsideArc(m.pitch, p.x, p.z, dir) ? 1.62 + late * .4 : 1); if (d < 6 && ang > 1.1) shot *= .3;
     // two down, a man looks for the two-pointer; three or more down at the death, a point is no good
-    if (lead === -2 && !m.hurl && outsideArc(m.pitch, p.x, p.z, dir)) shot *= 1 + .25 * chase; if (needGoal) shot *= m.hooter ? .5 : .7; }
-  const patience = m.hurl ? .52 : lerp(.76, .5, clamp((T - 4) / 24, 0, 1)) - (keep ? 0 : late * .12) - chase * (lead > -3 ? .14 : .08) + keep * (m.hurl ? .04 : .2) - way * .03; if (shot + kindOut > patience * m.bar(s) && p.hold + p.ct > .15) { const over = m.r.normal(.05 * sk.err); if (!m.hurl && d < 14 && ang < .8 && press > .5 && m.r.chance(.5)) { m.fist(p); return; } m.shoot(p, { pow: 1 + over * .5 }); return; }
+    if (lead === -2 && m.foot && outsideArc(m.pitch, p.x, p.z, dir)) shot *= 1 + .25 * chase; if (needGoal) shot *= m.hooter ? .5 : .7; }
+  const patience = m.hurl ? .52 : lerp(.76, .5, clamp((T - 4) / 24, 0, 1)) - (keep ? 0 : late * .12) - chase * (lead > -3 ? .14 : .08) + keep * (m.hurl ? .04 : .2) - way * .03; if (shot + kindOut > patience * m.bar(s) && p.hold + p.ct > .15) { const over = m.r.normal(.05 * sk.err); if (m.foot && d < 14 && ang < .8 && press > .5 && m.r.chance(.5)) { m.fist(p); return; } m.shoot(p, { pow: 1 + over * .5 }); return; }
   // look for a pass
   let best: Pl | null = null, bv = 0, bk = false; const here = Math.max(shot, worth(m, p, p.x, p.z, 4 * (1 - press)) - .02), lossCost = u < -30 ? .85 : .45;
-  for (let i = s * 15; i < s * 15 + 15; i++) { const q = m.pl[i]; if (q === p || q.off > 0 || q.act === ACT.fall) continue; const D = m.dist(p, q); if (D < 3) continue; if (q.slot === 0 && !m.hurl && m.u(s, q.x) < 1) { const g = -dir; if (!(inLarge(m.pitch, p.x, p.z, g) && inLarge(m.pitch, q.x, q.z, g))) continue; }
-    const kick = D > (m.hurl ? 14 : 17), R = m.range(p) * .92; if (D > R) continue; if (kick && press > .85 && D > 30) continue; const back = Math.cos(angDiff(Math.atan2(q.z - p.z, q.x - p.x), p.face)); const c = lane(m, p, q, kick) * (back < -.5 ? .9 : 1), T2 = D / 16, rm = roomOf(m, q), qx = q.x + q.vx * T2, qz = q.z + q.vz * T2; if (Math.abs(qz) > m.pitch.hw - 2) continue;
-    const v = c * worth(m, q, qx, qz, rm) - (1 - c) * lossCost - (rm < 1.6 ? .07 : 0) + (q.run ? q.run.late ? .16 : q.run.kind !== 'show' ? .05 : 0 : 0) + (m.call?.p === q.id ? (c > .4 ? .95 : .3) : 0) + (q.slot <= 3 && u > 10 ? -.05 : 0) - (q.id === m.prevOwner && T < 60 ? .05 : 0) + (m.hurl ? (kick ? -1 : 1) * .04 : kick ? -.28 - clamp((3.2 - rm) * .07, 0, .2) : .15) + way * (kick ? (m.hurl ? .03 : way < 0 ? .04 : .1) : m.hurl ? -.02 : -.03) + way * (qx - p.x) * dir * (m.hurl ? .0012 : .0025) + m.r.normal(.055 / sk.vision); if (!best || v > bv) { best = q; bv = v; bk = kick; } }
+  for (let i = s * 15; i < s * 15 + 15; i++) { const q = m.pl[i]; if (q === p || q.off > 0 || q.act === ACT.fall) continue; const D = m.dist(p, q); if (D < 3) continue; if (q.slot === 0 && m.foot && m.u(s, q.x) < 1) { const g = -dir; if (!(inLarge(m.pitch, p.x, p.z, g) && inLarge(m.pitch, q.x, q.z, g))) continue; }
+    const kick = D > (m.hurl ? 14 : 17), R = m.range(p) * .92; if (D > R || (m.ir && !kick && m.hands >= 6)) continue; if (kick && press > .85 && D > 30) continue; const back = Math.cos(angDiff(Math.atan2(q.z - p.z, q.x - p.x), p.face)); const c = lane(m, p, q, kick) * (back < -.5 ? .9 : 1), T2 = D / 16, rm = roomOf(m, q), qx = q.x + q.vx * T2, qz = q.z + q.vz * T2; if (Math.abs(qz) > m.pitch.hw - 2) continue;
+    const v = c * worth(m, q, qx, qz, rm) - (1 - c) * lossCost - (rm < 1.6 ? .07 : 0) + (q.run ? q.run.late ? .16 : q.run.kind !== 'show' ? .05 : 0 : 0) + (m.call?.p === q.id ? (c > .4 ? .95 : .3) : 0) + (q.slot <= 3 && u > 10 ? -.05 : 0) - (q.id === m.prevOwner && T < 60 ? .05 : 0) + (m.hurl ? (kick ? -1 : 1) * .04 : m.ir ? (kick ? (D >= 15.5 && (qx - p.x) * dir > 0 ? -.15 + Math.min(4, rm) * .02 : -.37) : .13 - m.hands * .025) : kick ? -.28 - clamp((3.2 - rm) * .07, 0, .2) : .15) + way * (kick ? (m.hurl ? .03 : way < 0 ? .04 : .1) : m.hurl ? -.02 : -.03) + way * (qx - p.x) * dir * (m.hurl ? .0012 : .0025) + m.r.normal(.055 / sk.vision); if (!best || v > bv) { best = q; bv = v; bk = kick; } }
   if (!best) return; const settled = p.hold + p.ct > .25 + (sk.think - .15), hurry = press > .55 ? .13 : 0, stale = clamp((p.hold + (p.carry ? .5 : 0) - .7) * .03, 0, .06) + clamp(((m.tick - m.gotAt) / 60 - 3.5) * .06, 0, .5), gain = bv - here + hurry + stale;
   if (settled && gain > (m.hurl ? -.02 : .02) - (m.call?.p === best.id ? .5 : 0)) { m.fed[best.id]++; if (bk) m.kickpass(p, best); else m.handpass(p, best); }
 }
@@ -158,7 +162,7 @@ function steer(m: Match, p: Pl, top: number) {
 function defend(m: Match, s: Side, dt: number) {
   const dir = m.dir[s], o = (1 - s) as Side, own = m.owner >= 0 && m.pl[m.owner].side === o ? m.pl[m.owner] : null, S = m.set, bx = S ? S.x : own ? own.x : m.ball.x, bz = S ? S.z : own ? own.z : m.ball.z, gx = -m.pitch.hl * dir, sk = m.skill[s], bu = bx * dir;
   // who closes down the player on the ball: whoever is best placed, with a second man when the danger is near
-  let first: Pl | null = null, second: Pl | null = null; if (own && m.phase === 'play') { let a = 1e9, b = 1e9; for (let i = s * 15 + 1; i < s * 15 + 15; i++) { const p = m.pl[i]; if (p.off > 0 || p.act === ACT.fall) continue; if (!m.hurl && p.slot >= 12 && m.u(s, own.x) < -2) continue; const gs = m.gd(o, p.x, p.z) < m.gd(o, own.x, own.z) ? 0 : 3.5, D = m.dist(p, own) + gs - (p.tx === own.id ? 1.2 : 0); if (D < a) { second = first; b = a; first = p; a = D; } else if (D < b) { second = p; b = D; } } }
+  let first: Pl | null = null, second: Pl | null = null; if (own && m.phase === 'play') { let a = 1e9, b = 1e9; for (let i = s * 15 + 1; i < s * 15 + 15; i++) { const p = m.pl[i]; if (p.off > 0 || p.act === ACT.fall) continue; if (m.foot && p.slot >= 12 && m.u(s, own.x) < -2) continue; const gs = m.gd(o, p.x, p.z) < m.gd(o, own.x, own.z) ? 0 : 3.5, D = m.dist(p, own) + gs - (p.tx === own.id ? 1.2 : 0); if (D < a) { second = first; b = a; first = p; a = D; } else if (D < b) { second = p; b = D; } } }
   const danger = own ? m.gd(o, own.x, own.z) : 99, lag = Math.min(1, dt / (.12 + sk.react * .55)), hunt = planOf(m, s).defence, chase = Math.max(endgame(m, s).chase, hunt > 0 ? .4 : 0);
   for (let i = s * 15 + 1; i < s * 15 + 15; i++) {
     const p = m.pl[i]; if (p.off > 0) continue; const top = m.top(p); p.run = null;
@@ -168,7 +172,7 @@ function defend(m: Match, s: Side, dt: number) {
     // drop off men who are too far out to hurt you and crowd the scoring zone
     const off = hunt < 0 ? 41 : 46; if ((!m.hurl || hunt < 0) && Dg > off && Db > (hunt < 0 ? 13 : 16) && p.slot < 12 && chase < .3) { const k = clamp((Dg - off) / 25, 0, hunt < 0 ? .65 : .55); x = lerp(x, gx + dir * (m.hurl ? 48 : 37), k); }
     if (S && S.type !== 'kickout') { const d = Math.hypot(x - S.x, z - S.z); if (d < 14) { x = S.x + (x - S.x) / (d || 1) * 14; z = S.z + (z - S.z) / (d || 1) * 14; } }
-    if (!m.hurl) keepShape(m, p, s, false, nx => { x = nx; }, x); const far = Math.hypot(x - p.x, z - p.z); p.look = Math.atan2(bz - p.z, bx - p.x); go(p, x, z, top * (far > 9 ? .96 : far > 3 ? .8 : .55), .5);
+    if (m.foot) keepShape(m, p, s, false, nx => { x = nx; }, x); const far = Math.hypot(x - p.x, z - p.z); p.look = Math.atan2(bz - p.z, bx - p.x); go(p, x, z, top * (far > 9 ? .96 : far > 3 ? .8 : .55), .5);
   }
 }
 function press(m: Match, d: Pl, c: Pl, helper: boolean, dt: number) {
@@ -182,7 +186,7 @@ const p_look = (d: Pl, c: Pl) => { d.look = Math.atan2(c.z - d.z, c.x - d.x); };
 // ---------- loose ball
 export function chase(m: Match) {
   const b = m.ball, P = m.path; if (!P.length) return; const top2: { p: Pl; t: number; x: number; z: number; y: number }[][] = [[], []];
-  for (const p of m.pl) { if (p.off > 0 || p.act === ACT.fall || p.stun > .3 || (m.drill?.alone && p === m.drill.me)) continue; if (p.slot === 0 && (m.gd((1 - p.side) as Side, P[Math.min(P.length - 1, 12)].x, P[Math.min(P.length - 1, 12)].z) > 20)) continue; const v = m.top(p) * .92, react = p.id === m.intended ? 0 : m.flight < m.skill[p.side].react ? .15 : 0; let hit = P[P.length - 1], T = hit.t + 9; const reach = m.owner < 0 && !m.flightKick && m.intended >= 0 && m.pl[m.intended].side === p.side ? 2 : 2.5; /* a hand pass is met where it can be caught, not stood under as it goes over */ for (const q of P) { if (q.y > reach || Math.abs(q.x) > m.pitch.hl + 1 || Math.abs(q.z) > m.pitch.hw + 1) continue; const D = Math.hypot(q.x - p.x, q.z - p.z) - .7; if (D <= v * Math.max(0, q.t - react - .1)) { hit = q; T = q.t; break; } } if (T > 50) T = 50; if (T > hit.t) T = Math.hypot(hit.x - p.x, hit.z - p.z) / v + hit.t * .2; const bias = p.id === m.intended ? -.5 : 0, slot = !m.hurl && ((p.slot >= 12 && m.u(p.side, hit.x) < 0) || (p.slot <= 3 && p.slot > 0 && m.u(p.side, hit.x) > 0)) ? 6 : 0; top2[p.side].push({ p, t: T + bias + slot, x: hit.x, z: hit.z, y: hit.y }); }
+  for (const p of m.pl) { if (p.off > 0 || p.act === ACT.fall || p.stun > .3 || (m.drill?.alone && p === m.drill.me)) continue; if (p.slot === 0 && (m.gd((1 - p.side) as Side, P[Math.min(P.length - 1, 12)].x, P[Math.min(P.length - 1, 12)].z) > 20)) continue; const v = m.top(p) * .92, react = p.id === m.intended ? 0 : m.flight < m.skill[p.side].react ? .15 : 0; let hit = P[P.length - 1], T = hit.t + 9; const reach = m.owner < 0 && !m.flightKick && m.intended >= 0 && m.pl[m.intended].side === p.side ? 2 : 2.5; /* a hand pass is met where it can be caught, not stood under as it goes over */ for (const q of P) { if (q.y > reach || Math.abs(q.x) > m.pitch.hl + 1 || Math.abs(q.z) > m.pitch.hw + 1) continue; const D = Math.hypot(q.x - p.x, q.z - p.z) - .7; if (D <= v * Math.max(0, q.t - react - .1)) { hit = q; T = q.t; break; } } if (T > 50) T = 50; if (T > hit.t) T = Math.hypot(hit.x - p.x, hit.z - p.z) / v + hit.t * .2; const bias = p.id === m.intended ? -.5 : 0, slot = m.foot && ((p.slot >= 12 && m.u(p.side, hit.x) < 0) || (p.slot <= 3 && p.slot > 0 && m.u(p.side, hit.x) > 0)) ? 6 : 0; top2[p.side].push({ p, t: T + bias + slot, x: hit.x, z: hit.z, y: hit.y }); }
   const shotOver = m.shot && !m.shot.low && b.vy > -4 && b.y > 3; for (const s of [0, 1]) { const L = top2[s].sort((a, c) => a.t - c.t), n = m.owner < 0 && m.flight < 9 ? (m.koTarget < 0 && m.intended >= 0 && m.pl[m.intended].side === s ? 1 : 2) : 1; for (let i = 0; i < Math.min(n, L.length); i++) { const { p, x, z, y, t } = L[i]; if (shotOver) continue; if (m.busy(p) && p.act !== ACT.jump) continue; p.run = null; p.look = Math.atan2(b.z - p.z, b.x - p.x); const D = go(p, x, z, m.top(p), .12); if (i === 1 && D < 2) { p.spd *= .5; } void t; void y;
       const fall = b.vy * b.vy + 19.6 * (b.y - 2.8), tt = fall > 0 ? (b.vy + Math.sqrt(fall)) / 9.8 : 9, hd = Math.hypot(b.x + b.vx * tt * .95 - p.x - p.vx * tt * .5, b.z + b.vz * tt * .95 - p.z - p.vz * tt * .5); if (b.y > 2.4 && hd < 1.3 && tt < .44 && tt > .24 && !m.busy(p)) { const foe = m.pl.some(q => q.side !== p.side && q.off <= 0 && Math.hypot(q.x - b.x, q.z - b.z) < 3); if (foe || m.r.chance(.06)) m.jump(p); } } }
 }
@@ -209,22 +213,25 @@ export function pickTaker(m: Match, S: SetPiece): number {
   if (S.type === 'penalty' || S.type === '45' || (S.type === 'free' && d < (m.hurl ? 80 : 56))) { const far = d > 42 && !m.hurl; return T.filter(p => p.slot > 3 || (p.slot === 0 && (p.at.free > .8 || far) && p.at.kick > .85 && d > 40)).sort((a, b) => (b.at.free + (far ? b.at.kick * .7 : 0)) - D(b) * .0022 - (a.at.free + (far ? a.at.kick * .7 : 0)) + D(a) * .0022)[0].id; }
   return T.filter(p => p.slot > 0).sort((a, b) => D(a) - D(b))[0].id;
 }
-export function worthShot(m: Match, S: SetPiece, t: Pl) { if (S.type === 'sideline') return m.hurl && m.gd(S.side, S.x, S.z) < 48 && t.at.free > .7; const d = m.gd(S.side, S.x, S.z); if (S.type === '45') return d < m.range(t) * 1.02; return d < m.range(t) * .99 && chance(m, t, S.x, S.z, 0, true) * (outsideArc(m.pitch, S.x, S.z, m.dir[S.side]) && !m.hurl ? 2 : 1) > .5; }
+export function worthShot(m: Match, S: SetPiece, t: Pl) { if (S.type === 'sideline') return m.hurl && m.gd(S.side, S.x, S.z) < 48 && t.at.free > .7; const d = m.gd(S.side, S.x, S.z); if (S.type === '45') return d < m.range(t) * 1.02; return d < m.range(t) * .99 && chance(m, t, S.x, S.z, 0, true) * (outsideArc(m.pitch, S.x, S.z, m.dir[S.side]) && m.foot ? 2 : 1) > (m.ir ? .42 : .5); }
 export const markFree = (m: Match, p: Pl) => chance(m, p, p.x, p.z, 0, true) > .7 && roomOf(m, p) < 2.6;
+/** Compromise rules: stop for the free kick, or keep going? A man who can score from here, or who is hemmed in, stops. */
+export const takesMark = (m: Match, p: Pl) => (m.gd(p.side, p.x, p.z) < m.range(p) * .95 && chance(m, p, p.x, p.z, 0, true) > .42 && m.gd(p.side, p.x, p.z) > 13) || (roomOf(m, p) < 4 ? m.r.chance(.6) : m.r.chance(.15));
 /** Solo and go: take it quickly when there is grass ahead. */
-export function wantsGo(m: Match, c: Pl): boolean { if (!m.go || m.go.t < .16) return false; if (m.mine(c.id)) { const i = m.inputs[c.side]; return m.go.t > .2 && (i.sprint && (i.x !== 0 || i.z !== 0)) && m.hs[c.side].fresh; } if (m.go.t > .18 && m.go.t < .22) { const d = m.gd(c.side, c.x, c.z); return m.r.chance(d < 45 ? .12 : .5 * m.skill[c.side].vision); } return false; }
+export function wantsGo(m: Match, c: Pl): boolean { if (!m.go || m.go.t < .16) return false; if (m.mine(c.id)) { const i = m.inputs[c.side]; return m.go.t > .2 && (i.sprint && (i.x !== 0 || i.z !== 0)) && m.hs[c.side].fresh; } if (m.go.mark) return false; if (m.go.t > .18 && m.go.t < .22) { const d = m.gd(c.side, c.x, c.z); return m.r.chance(d < 45 ? .12 : .5 * m.skill[c.side].vision); } return false; }
 
 function koSpot(m: Match, p: Pl, S: SetPiece): XZ {
   const mine = p.side === S.side; if (m.hurl) { const A = ATT_H[p.slot][mine ? 1 : 1]; const u = mine ? A[0] - 2 : A[0]; return [u, A[1]]; }
+  if (m.ir) { const K: XZ[] = [[-61, 0], [-40, 20], [-38, 0], [-40, -20], [-20, 33], [-19, 11], [-20, -33], [-12, 24], [-8, -8], [2, 30], [6, 6], [2, -28], [28, 15], [32, 0], [28, -15]]; if (mine) return K[p.slot]; const [u, z] = K[MARKS[p.slot]]; return p.slot ? [-u - 2, -z * .94] : [-66, 0]; }
   const K: XZ[] = [[-52.5, 0], [-30, 15], [-29, -4], [-30, -20], [-22, 36], [-20, 4], [-22, -36], [-4, 12], [-3, -12], [6, 33], [9, 2], [6, -33], [34, 15], [38, 0], [34, -15]]; if (mine) return K[p.slot]; const [u, z] = K[MARKS[p.slot]]; const back = p.slot === 0 ? 0 : 2.2; if (p.slot === 0) return [-66, 0]; return [-u - back, -z * .94];
 }
 function setMoves(m: Match, dt: number) {
   const S = m.set!; const t = m.pl[S.taker], [hx, hz] = m.setStance(S, t); const run = m.top(t) * .9;
   for (const p of m.pl) { if (p.off > 0 || p === t) continue;
     if (S.type === 'kickout' && t.act && t.arg?.to === p.id) { // the man it is meant for breaks away from his marker as the kicker starts his run
-      const man = nearestFoe(m, p), dx = p.x - man.x, dz = p.z - man.z, D = Math.hypot(dx, dz) || 1, w = m.pitch.hw - 6; let ax = dx / D, az = dz / D; if (Math.abs(p.z + az * 7) > w) { az = -az * .3; ax = -Math.sign(S.x) * .9; } const x = p.x + ax * 7, e = goalD(m, x, p.z, S.x); go(p, !m.hurl && e < 43 ? p.x : x, clamp(p.z + az * 7, -w, w), m.top(p), .3); p.look = null; continue; }
-    if (S.type === 'kickout') { let [u, z] = koSpot(m, p, S); const w = m.tick / 60 + p.id; if (S.t > 1.2 && p.side === S.side && p.slot) { const c = Math.sin(w * 1.3 + p.slot) * 5; u += Math.cos(w * .9) * 2.5; z += c; } if (p.slot === 0) { continue; } let x = u * m.dir[p.side], zz = z * m.dir[p.side]; if (p.side !== S.side && S.t > 1) { const man = m.pl[S.side * 15 + MARKS[p.slot]]; x = lerp(x, man.x + (man.x - S.x) * .03, .75); zz = lerp(zz, man.z * .95, .75); /* some kick-outs are let go short, to a half-back with nobody near him, so that the rest can get back */ if (!m.hurl && man.slot >= 4 && man.slot <= 6 && hash(`short${S.side}${m.stats[S.side].koAll}`) % 5 < 2) x += Math.sign(man.x - S.x || 1) * 11; } const e = goalD(m, x, zz, S.x); if (!m.hurl && e < 41) { const gx = Math.sign(S.x) * m.pitch.hl; x = gx + (x - gx) / e * 41; zz = zz / e * 41; } go(p, x, zz, m.top(p) * .85, .8); p.look = Math.atan2(S.z - p.z, S.x - p.x); }
-    else if (S.type === 'penalty') { if (m.pens && (p.slot || p.side === S.side)) continue; if (p.slot === 0 && p.side !== S.side) { go(p, m.dir[S.side] * (m.pitch.hl - .25), 0, 5, .1); p.look = m.dir[S.side] > 0 ? Math.PI : 0; continue; } if (!m.hurl) { // both sides still have to keep men back and men up
+      const man = nearestFoe(m, p), dx = p.x - man.x, dz = p.z - man.z, D = Math.hypot(dx, dz) || 1, w = m.pitch.hw - 6; let ax = dx / D, az = dz / D; if (Math.abs(p.z + az * 7) > w) { az = -az * .3; ax = -Math.sign(S.x) * .9; } const x = p.x + ax * 7, e = goalD(m, x, p.z, S.x); go(p, m.foot && e < 43 ? p.x : m.ir && Math.abs(S.x) - Math.abs(x) < 38 && Math.sign(x) === Math.sign(S.x) ? p.x : x, clamp(p.z + az * 7, -w, w), m.top(p), .3); p.look = null; continue; }
+    if (S.type === 'kickout') { let [u, z] = koSpot(m, p, S); const w = m.tick / 60 + p.id; if (S.t > 1.2 && p.side === S.side && p.slot) { const c = Math.sin(w * 1.3 + p.slot) * 5; u += Math.cos(w * .9) * 2.5; z += c; } if (p.slot === 0) { continue; } let x = u * m.dir[p.side], zz = z * m.dir[p.side]; if (p.side !== S.side && S.t > 1) { const man = m.pl[S.side * 15 + MARKS[p.slot]]; x = lerp(x, man.x + (man.x - S.x) * .03, .75); zz = lerp(zz, man.z * .95, .75); /* some kick-outs are let go short, to a half-back with nobody near him, so that the rest can get back */ if (m.foot && man.slot >= 4 && man.slot <= 6 && hash(`short${S.side}${m.stats[S.side].koAll}`) % 5 < 2) x += Math.sign(man.x - S.x || 1) * 11; } const e = goalD(m, x, zz, S.x); if (m.foot && e < 41) { const gx = Math.sign(S.x) * m.pitch.hl; x = gx + (x - gx) / e * 41; zz = zz / e * 41; } go(p, x, zz, m.top(p) * .85, .8); p.look = Math.atan2(S.z - p.z, S.x - p.x); }
+    else if (S.type === 'penalty') { if (m.pens && (p.slot || p.side === S.side)) continue; if (p.slot === 0 && p.side !== S.side) { go(p, m.dir[S.side] * (m.pitch.hl - .25), 0, 5, .1); p.look = m.dir[S.side] > 0 ? Math.PI : 0; continue; } if (m.foot) { // both sides still have to keep men back and men up
         if (p.side === S.side && p.slot >= 2 && p.slot <= 4) { go(p, -m.dir[S.side] * 9, (p.slot - 3) * 15, m.top(p) * .8, .6); continue; }
         if (p.side !== S.side && p.slot >= 12) { go(p, m.dir[p.side] * 9, (p.slot - 13) * 15, m.top(p) * .8, .6); continue; } }
       const k = hash('pen' + p.id) % 20; go(p, S.x - m.dir[S.side] * (13.3 + (k % 5) * 1.2), (k - 9.5) * 1.9, m.top(p) * .8, .6); p.look = m.dir[S.side] > 0 ? 0 : Math.PI; } }
@@ -248,7 +255,7 @@ export function takeSet(m: Match, S: SetPiece, t: Pl) {
 }
 /** Teammate choice for a kick-out, sideline or long free. */
 export function bestTarget(m: Match, S: SetPiece, t: Pl, dirX?: number, dirZ?: number): Pl | null {
-  let best: Pl | null = null, bv = -9; const R = m.range(t) * (S.type === 'kickout' ? 1.05 : .95); for (let i = S.side * 15; i < S.side * 15 + 15; i++) { const q = m.pl[i]; if (q === t || q.off > 0 || q.slot === 0) continue; const D = Math.hypot(q.x - S.x, q.z - S.z); if (D > R + 4 || D < 5) continue; let v: number;
+  let best: Pl | null = null, bv = -9; const R = m.range(t) * (S.type === 'kickout' ? 1.05 : .95); for (let i = S.side * 15; i < S.side * 15 + 15; i++) { const q = m.pl[i]; if (q === t || q.off > 0 || q.slot === 0) continue; const D = Math.hypot(q.x - S.x, q.z - S.z); if (D > R + 4 || D < 5 || (m.ir && S.type === 'kickout' && m.pitch.hl - q.x * Math.sign(S.x) < LINES.l45 + 3)) continue; let v: number;
     if (dirX !== undefined) { const c = ((q.x - S.x) * dirX + (q.z - S.z) * dirZ!) / D; const ko = S.type === 'kickout'; v = c * 3 - Math.abs(D - (ko && m.hurl ? 55 : 32)) * .012 + Math.min(roomOf(m, q), 6) * (ko ? .1 : .06) + (ko && c > .3 ? lane(m, { ...t, x: S.x, z: S.z }, q, D > 17) * .5 : 0); } else { const rm = roomOf(m, q), c = lane(m, { ...t, x: S.x, z: S.z }, q, D > 17); v = c * (worth(m, q, q.x, q.z, rm) + .3) + Math.min(rm, 7) * .05 - (1 - c) * .5 + (D > 30 ? q.at.jmp * .12 : 0) + (S.type === 'kickout' ? Math.min(rm, 8) * .15 + planOf(m, S.side).kickouts * clamp((D - (m.hurl ? 50 : 36)) / 18, -1, 1) * .6 : 0) + m.r.normal(.09); } if (v > bv) { bv = v; best = q; } } return best;
 }
 export function setPass(m: Match, S: SetPiece, t: Pl, q: Pl) {

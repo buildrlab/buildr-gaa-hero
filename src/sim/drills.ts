@@ -2,13 +2,13 @@
 // so a ball kicked here flies, drops and is caught exactly as it will be in a match.
 import { solveKick } from './ball';
 import { chase, keepers, shape } from './brain';
+import type { Code } from '../data/teams';
 import type { Match } from './match';
 import { LINES } from './pitch';
 import { angDiff, clamp } from './rng';
 import type { Ev, Pl, SetType, Side } from './types';
 
 export type Button = 'move' | 'sprint' | 'hand' | 'kick' | 'shoot' | 'low' | 'act';
-type Code = 'football' | 'hurling';
 export interface Mark { x: number; z: number; r: number; hot: boolean }
 export interface Spec {
   id: string; name: string; /** Only in this code. */ only?: Code; need: number; of: number; /** Seconds allowed for each try. */ secs: number;
