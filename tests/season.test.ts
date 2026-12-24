@@ -4,6 +4,7 @@ import { TEAMS, teamsFor, team } from '../src/data/teams';
 import { clubsFor } from '../src/data/clubs';
 import { counties, fixtureName, isFinal, knockout, leagueOrder, moveOn, myFixture, newSeason, nextYear, points, record, roundRobin, standing, table, validSeason, type Season, type Tally } from '../src/game/season';
 import { MATCHDAY, afterMatch, appeal, autoPick, available, newMen, people, rest, TRAINING } from '../src/game/squad';
+import { awards } from '../src/game/awards';
 import { newSheet } from '../src/sim/types';
 
 const leaves = (t: Tree): string[] => (typeof t === 'string' ? [t] : [...leaves(t[0]), ...leaves(t[1])]);
@@ -33,6 +34,13 @@ describe('a season', () => {
   });
   it('survives being saved, and rejects nonsense', () => { const s = JSON.parse(JSON.stringify(newSeason('hurling', 'offaly', 'hard', 4, 9, true))) as Season; expect(validSeason(s)).toBe(true); play(s, () => true); expect(validSeason(null)).toBe(false); expect(validSeason({ v: 1 })).toBe(false); });
   it('knows a final when it sees one', () => { const s = newSeason('football', 'galway', 'easy', 2, 5, false); const f = [] as boolean[]; while (!s.over) { const q = myFixture(s)!; f.push(isFinal(s, q)); record(s, q.a === s.me ? [[3, 9], [0, 1]] : [[0, 1], [3, 9]]); moveOn(s); } expect(f[0]).toBe(false); expect(f[1]).toBe(true); expect(f.at(-1)).toBe(true); expect(leagueOrder(s).length).toBe(32); void points; });
+});
+describe('the team of the year', () => {
+  it('has fifteen different men in their own places, favours the champions, and never changes once picked', () => {
+    let champs = 0; for (const code of ['football', 'hurling'] as const) for (let seed = 1; seed < 6; seed++) { const s = newSeason(code, 'cork', 'easy', 2, seed, false); play(s, n => n % 3 > 0); const A = awards(s)!, cup = s.winners[code === 'football' ? 'sam' : 'liam']; expect(A.team.map(x => x.slot)).toEqual([...Array(15).keys()]); expect(new Set(A.team.map(x => x.team + x.name)).size).toBe(15); expect(awards(JSON.parse(JSON.stringify(s)))).toEqual(A); champs += A.team.filter(x => x.team === cup).length / 10; }
+    expect(champs).toBeGreaterThan(2.5); expect(champs).toBeLessThan(9);
+  });
+  it('rewards your own men for playing well', () => { const n = (v: number) => { const s = newSeason('football', 'mayo', 'easy', 2, 3, false); play(s, () => true); s.men.forEach(m => { m.rated = [v, v, v, v]; }); return awards(s)!.team.filter(x => x.mine).length; }; expect(n(8.4)).toBeGreaterThan(n(6)); });
 });
 describe('the panel', () => {
   for (const code of ['football', 'hurling'] as const) it(`picks a full ${code} team for every county, with a goalkeeper in goal`, () => { for (const t of teamsFor(code)) { const M = newMen(t.id, code), P = people(M, t.id, code), L = autoPick(M, P, [...Array(15).keys()]); expect(new Set(L).size).toBe(L.length); expect(L.length).toBeLessThanOrEqual(MATCHDAY); expect(L.length, t.id).toBeGreaterThan(15); expect(M[L[0]].slot).toBe(0); expect(L.slice(0, 15).filter((k, i) => M[k].i === i).length, t.id).toBe(15); const best = autoPick(M, P); expect(M[best[0]].slot).toBe(0); } });

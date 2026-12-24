@@ -108,7 +108,9 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           if (uLong > .5 && ax < .33 && vRest.y < 1.05 && vRest.y > .07) { c = uLegs * (.85 + .3 * n3(vRest * vec3(60., 9., 60.))); gRough = .9; }
           else if (uLong > .5 && ax > .19 && dot(vec3(ax, vRest.yz) - vec3(.53, 1.13, .22), vec3(.498, -.498, .71)) < -.03) { c = uSleeve * (.85 + .3 * n3(vRest * 40.)); gRough = .9; }
         } else if (r == 1) { vec2 k; float a = floor(vU.x * .5 + .001) ; if (vU.x < 1.5) k = vec2(vU.x * .5, .5 + vU.y * .5); else if (vU.x < 3.5) k = vec2(.5 + (1. - (vU.x - 2.)) * .5, .5 + vU.y * .5); else k = vec2(.02 + clamp(vU.y, 0., 1.) * .46, .268 + clamp((vU.x - 4.) / .8, 0., 1.) * .206);
-          c = texture2D(uKit, k).rgb; gRough = .72; if (vU.x < 3.5) { float n = collar(vSlim); if (n < 0.) discard; c = mix(texture2D(uKit, vec2(.92, .08)).rgb, c, smoothstep(.0125, .0135, n)); } // the collar takes its own colour
+          // The armhole is one clean line. Outside it the cloth is sleeve and inside it is body, whichever part of the pattern the triangle was cut from.
+          float seam = .19 + max(vSlim.y - 1.39, 0.) * .35, over = abs(vSlim.x) - seam; if (vU.x < 3.5 && over > 0. && vSlim.y > 1.35) k = vec2(.25, .272); else if (vU.x > 3.5 && over < 0.) { float su = vSlim.x * 1.66668 + .5, sv = vSlim.y * 1.39918 - 1.3435; k = vec2(vSlim.z > .02 ? su * .5 : .5 + (1. - su) * .5, .5 + sv * .5); }
+          c = texture2DGradEXT(uKit, k, dFdx(vSlim.xy) * .8, dFdy(vSlim.xy) * .8).rgb; gRough = .72; if (vU.x < 3.5) { float n = collar(vSlim); if (n < 0.) discard; c = mix(texture2D(uKit, vec2(.92, .08)).rgb, c, smoothstep(.0125, .0135, n)); } // the collar takes its own colour
           c *= .97 + .06 * step(.5, fract(vRest.y * 260.));
         } else if (r == 2) { c = texture2D(uKit, vec2(.51 + clamp(vU.x, 0., 1.) * .48, .26 + clamp(vU.y, 0., 1.) * .22)).rgb; gRough = .75; }
         else if (r == 3) { c = texture2D(uKit, vec2(.25, .01 + clamp(1. - vU.y, 0., 1.) * .23)).rgb; gRough = .9; c *= .94 + .1 * step(.5, fract(vRest.x * 420.)); }
@@ -127,6 +129,6 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           float a = n3(q + n3(q*.6)*2.); vec3 g = vec3(n3(q+vec3(e*16.,0,0) + n3(q*.6)*2.) - a, n3(q+vec3(0,e*9.,0) + n3(q*.6)*2.) - a, n3(q+vec3(0,0,e*16.) + n3(q*.6)*2.) - a);
           normal = normalize(normal - (viewMatrix * vec4(g, 0.)).xyz * .9); } }`);
   };
-  m.customProgramCacheKey = () => 'player-v5';
+  m.customProgramCacheKey = () => 'player-v6';
   return m;
 }

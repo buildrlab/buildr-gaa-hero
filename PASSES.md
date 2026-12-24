@@ -181,3 +181,6 @@ Each pass is one look at the running game, one problem found, and one change che
 177. Low cameras showed the pitch as green noise. Real blades of grass now stand around the camera in replays and close views, bending slightly in the wind and carrying the white of the lines.
 178. The commentator had one or two lines for tackles, saves, blocks, frees and cards, so they came round often. There are now about 35 more.
 179. A man sent off for a second card was called as a straight red. The commentator now says he was already on a card.
+180. New: a team of the year when a season ends, with your own men picked out, and a medal for your player if they make it.
+181. Chest bands and stripes ended in ragged spikes at the armpit, with stray triangles of colour on the shoulder. The sleeve now meets the body along one clean seam.
+182. The coloured cuff on many jerseys showed only as a few torn specks. It is now a full band.

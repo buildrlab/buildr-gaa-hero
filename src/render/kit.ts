@@ -6,7 +6,7 @@ const S = 512, H = S / 2;
 function pattern(x: CanvasRenderingContext2D, k: Kit, ox: number, oy: number, w: number, h: number, sleeve = false) {
   x.save(); x.beginPath(); x.rect(ox, oy, w, h); x.clip(); x.fillStyle = sleeve && k.sleeve ? k.sleeve : k.a; x.fillRect(ox, oy, w, h); x.fillStyle = k.b;
   const bar = (y: number, t: number, c = k.b) => { x.fillStyle = c; x.fillRect(ox, oy + h * y, w, h * t); };
-  if (sleeve) { if (k.pattern === 'sleeves' && !k.sleeve) { x.fillRect(ox, oy, w, h); } if (k.pattern === 'hoops') { bar(.1, .28); bar(.6, .26, k.c); } if (k.pattern === 'shoulders' || k.pattern === 'plain') { bar(0, .07); bar(.12, .035); } if (k.pattern === 'stripes') for (let i = 0; i < 4; i++) x.fillRect(ox + w * (i * .25 + .06), oy, w * .12, h); if (k.pattern === 'halves') bar(0, .35); bar(.0, .045, k.collar); bar(k.pattern === 'hoop' ? .28 : -1, .22); x.restore(); return; }
+  if (sleeve) { if (k.pattern === 'sleeves' && !k.sleeve) { x.fillRect(ox, oy, w, h); } if (k.pattern === 'hoops') { bar(.1, .28); bar(.6, .26, k.c); } if (k.pattern === 'shoulders' || k.pattern === 'plain') { bar(0, .07); bar(.12, .035); } if (k.pattern === 'stripes') for (let i = 0; i < 4; i++) x.fillRect(ox + w * (i * .25 + .06), oy, w * .12, h); if (k.pattern === 'halves') bar(0, .35); bar(0, k.pattern === 'shoulders' || k.pattern === 'plain' ? .045 : .15, k.collar); bar(k.pattern === 'hoop' ? .28 : -1, .22); x.restore(); return; }
   switch (k.pattern) {
     case 'hoop': bar(.36, .15); break;
     case 'chest': bar(.27, .2); break;
