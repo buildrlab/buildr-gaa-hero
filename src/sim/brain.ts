@@ -162,7 +162,7 @@ function defend(m: Match, s: Side, dt: number) {
   const danger = own ? m.gd(o, own.x, own.z) : 99, lag = Math.min(1, dt / (.12 + sk.react * .55)), hunt = planOf(m, s).defence, chase = Math.max(endgame(m, s).chase, hunt > 0 ? .4 : 0);
   for (let i = s * 15 + 1; i < s * 15 + 15; i++) {
     const p = m.pl[i]; if (p.off > 0) continue; const top = m.top(p); p.run = null;
-    if (own && (p === first || (p === second && (m.dist(p, own) < 5 && danger < 45 || m.dist(p, own) < 16 * chase)))) { p.tx = own.id; press(m, p, own, p === second, dt); continue; } p.tx = -1;
+    if (own && (p === first || (p === second && (m.dist(p, own) < 5 && danger < 45 || m.dist(p, own) < 16 * chase || (own.idle > 1.5 && m.dist(p, own) < 22))))) { p.tx = own.id; press(m, p, own, p === second, dt); continue; } p.tx = -1;
     const man = m.pl[o * 15 + MARKS[p.slot]]; let mx = man.x, mz = man.z; p.lagX += (mx - p.lagX) * lag; p.lagZ += (mz - p.lagZ) * lag; if (man.off > 0 || (man === own)) { const [u, z] = shape(m, 6, -bu, 0); p.lagX = lerp(p.lagX, (bx + gx) / 2, .05); p.lagZ = lerp(p.lagZ, bz * .4, .05); void u; void z; }
     const Dg = Math.hypot(gx - p.lagX, p.lagZ) || 1, Db = Math.hypot(bx - p.lagX, bz - p.lagZ), goalSide = clamp(1 + Db * .085, 1, 4.2) * (m.hurl ? .8 : 1); let x = p.lagX + (gx - p.lagX) / Dg * goalSide, z = p.lagZ + (-p.lagZ / Dg) * goalSide; const lean = clamp(.9 / Math.max(3, Db), 0, .3); x += (bx - x) * lean * .6; z += (bz - z) * lean;
     // drop off men who are too far out to hurt you and crowd the scoring zone
@@ -175,7 +175,7 @@ function press(m: Match, d: Pl, c: Pl, helper: boolean, dt: number) {
   const s = d.side, sk = m.skill[s], gx = m.pitch.hl * m.dir[c.side], gd = Math.hypot(gx - c.x, c.z) || 1, D = m.dist(d, c), lead = .22; const imm = m.immune === c.id, gap = imm ? 4.6 : helper ? 1.5 : D > 5 ? .9 : .95; const px = c.x + c.vx * lead, pz = c.z + c.vz * lead; let x = px + (gx - c.x) / gd * gap, z = pz + (-c.z / gd) * gap; if (helper) { x += -c.vz * .12; z += c.vx * .12; }
   p_look(d, c); go(d, x, z, m.top(d) * (D > 2.2 ? 1 : .93), .25); if (imm || D > 1.5) return; d.think -= dt;
   if (c.act === ACT.shoot || c.act === ACT.kick || c.act === ACT.strike || c.act === ACT.low) { if (c.t < .3 && !d.act && m.r.chance((m.canHook(d) ? .012 : .1) * sk.tackle)) m.block(d); return; }
-  if (d.think > 0) return; d.think = sk.react * (.8 + m.r.next()); const keen = sk.tackle * (1 + Math.min(2, c.idle * .5)); if (c.carry && m.r.chance(.62 * keen) && (Math.cos(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face)) > -.4 || m.r.chance(.2))) m.tackle(d); else if (Math.cos(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face)) > -.2 && m.r.chance(.12 * keen)) m.tackle(d); else if (Math.abs(Math.sin(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face))) > .75 && m.r.chance(.13)) m.shoulder(d);
+  if (d.think > 0) return; d.think = sk.react * (.8 + m.r.next()); const keen = sk.tackle * (1 + Math.min(2, c.idle * .5)); if (c.idle > 1.2 && m.r.chance(Math.min(.8, .25 * c.idle * (.4 + sk.tackle)))) m.tackle(d); /* a man standing on the ball is robbed, whichever way he is facing */ else if (c.carry && m.r.chance(.62 * keen) && (Math.cos(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face)) > -.4 || m.r.chance(.2))) m.tackle(d); else if (Math.cos(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face)) > -.2 && m.r.chance(.12 * keen)) m.tackle(d); else if (Math.abs(Math.sin(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face))) > .75 && m.r.chance(.13)) m.shoulder(d);
 }
 const p_look = (d: Pl, c: Pl) => { d.look = Math.atan2(c.z - d.z, c.x - d.x); };
 
