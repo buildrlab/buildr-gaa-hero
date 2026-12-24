@@ -16,6 +16,7 @@ Gaelic football, hurling and compromise rules (Ireland against Australia) in you
 - **Four levels:** easy, medium, hard and advanced.
 - **Hawk-Eye** for shots that pass within 22 cm of a post. The umpires can be wrong. The flight of the ball is not.
 - **A player career**: make a player, start at any club, work on nine skills, and try to make the county team. In matches you play as that one player.
+- **Aussie rules** with all 18 AFL clubs, their real players, 15 real ovals and its own training. [Where it comes from](docs/AFL.md).
 - **Seasons** in the race for the Sam Maguire or the Liam MacCarthy, with the league, the provinces, injuries, suspensions and club players to call up. [How a season works](docs/SEASON.md).
 - **Every club in the 32 counties** as a team, against each other or against a county.
 - **A dream team** picked from every county panel, in a jersey you design.

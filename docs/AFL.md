@@ -1,0 +1,42 @@
+# Aussie rules: where it comes from
+
+The game has the 18 men's clubs of the Australian Football League, about 790 named players and 15 real grounds. It is not made or endorsed by the AFL, its clubs or its players. There are no club crests and no sponsors, and the faces are invented.
+
+## Players
+
+- **Lists and numbers** come from Wikipedia, [List of current AFL team squads](https://en.wikipedia.org/wiki/List_of_current_AFL_team_squads) (CC BY-SA 4.0), checked against afl.com.au. They are the lists for the 2027 season, as they stood in December 2026.
+- **The best 23** of each club follows afl.com.au's forecast of October 2026. Real sides change every week.
+- **Ratings** are this game's own, judged from each player's 2026 figures.
+- **Captains** of Collingwood, Hawthorn and West Coast are partly inferred, because their 2027 captains were not clearly confirmed.
+
+## Grounds
+
+Playing sizes and capacities are published figures (SEN, Austadiums, Wikipedia). Which sides have stands follows each ground's known layout, but seat colours, roof shapes and the exact height of the stands are close, not surveyed. Grounds go by their own names, not their sponsors'.
+
+| Ground | Place | Size | Holds | Home of |
+|---|---|---|---|---|
+| Melbourne Cricket Ground | Melbourne | 160 by 141 m | 100,024 | Collingwood, Hawthorn, Melbourne, Richmond |
+| Docklands Stadium | Melbourne | 160 by 129 m | 53,000 | Carlton, Essendon, North Melbourne, St Kilda, Western Bulldogs |
+| Adelaide Oval | Adelaide | 167 by 123 m | 53,500 | Adelaide, Port Adelaide |
+| Perth Stadium | Perth | 165 by 130 m | 61,266 | Fremantle, West Coast |
+| The Gabba | Brisbane | 156 by 138 m | 37,000 | Brisbane |
+| Sydney Cricket Ground | Sydney | 155 by 136 m | 48,000 | Sydney |
+| Kardinia Park | Geelong | 170 by 115 m | 40,000 | Geelong |
+| Carrara Stadium | Gold Coast | 161 by 134 m | 25,000 | Gold Coast |
+| Sydney Showground | Sydney | 164 by 128 m | 23,500 | GWS |
+| Bellerive Oval | Hobart | 160 by 124 m | 19,500 |  |
+| York Park | Launceston | 170 by 140 m | 15,615 |  |
+| Manuka Oval | Canberra | 162 by 138 m | 15,000 |  |
+| Eureka Stadium | Ballarat | 160 by 129 m | 11,000 |  |
+| Marrara Oval | Darwin | 175 by 135 m | 12,215 |  |
+| Traeger Park | Alice Springs | 168 by 132 m | 7,200 |  |
+
+Hands Oval in Bunbury is left out, because no published size for it was found.
+
+## Laws
+
+The rules follow the 2026 Laws of Australian Football: six points for a goal and one for a behind, marks from kicks of 15 metres, a bounce or touch every 15 metres, holding the ball, 50-metre penalties, out on the full, and no more than six players from each side in each 50 at a centre ball-up. They live in `src/sim/laws.ts` and `src/afl/match.ts`.
+
+## Balance
+
+Matches are measured against the AFL's averages for each team in 2026 (from AFL Tables): 212.6 kicks, 154.9 handballs, 91.7 marks, 57.4 tackles, 35.8 hit-outs, 12.9 goals and 9.5 behinds. Ten-minute quarters give scores of about the real size. The computer still gives away fewer free kicks than real players do. `npx tsx tools/afl.ts` prints the figures, and `npx tsx tools/newcomer.ts afl easy` shows how a beginner gets on.
