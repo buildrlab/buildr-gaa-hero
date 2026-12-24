@@ -89,12 +89,18 @@ const clearOf = (m: Match, S: SetPiece) => S.type === 'kickout' || S.type === 'p
 let liteKey = -1, lite = -1;
 function pickTakerLite(m: Match, S: SetPiece) { if (S.taker >= 0) return S.taker; const k = m.evN; if (k !== liteKey) { liteKey = k; lite = pickTaker(m, S); } return lite; }
 
+/** The closing minutes of the match: how late it is, from 0 to 1, and how far in front this side is. */
+export function endgame(m: Match, s: Side) {
+  const late = m.hooter ? 1 : m.half % 2 === 0 ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, lead = total(m.score[s]) - total(m.score[(1 - s) as Side]);
+  return { late, lead, chase: lead < 0 ? late : 0, keep: lead > 0 ? late : 0 };
+}
+
 // ---------- in possession
 function attack(m: Match, s: Side, dt: number) {
-  const dir = m.dir[s], own = m.owner >= 0 && m.pl[m.owner].side === s ? m.pl[m.owner] : null, S = m.set, bx = S ? S.x : own ? own.x : m.ball.x, bz = S ? S.z : own ? own.z : m.ball.z, bu = bx * dir, sk = m.skill[s], bzz = bz * dir;
+  const dir = m.dir[s], own = m.owner >= 0 && m.pl[m.owner].side === s ? m.pl[m.owner] : null, S = m.set, bx = S ? S.x : own ? own.x : m.ball.x, bz = S ? S.z : own ? own.z : m.ball.z, bu = bx * dir, sk = m.skill[s], bzz = bz * dir, { chase } = endgame(m, s);
   for (let i = s * 15; i < s * 15 + 15; i++) {
     const p = m.pl[i]; if (p.off > 0) continue; if (p === own) { carrier(m, p, dt); continue; } if (p.slot === 0 && m.u(s, p.x) < 0) continue;
-    let [u, z] = shape(m, swap(m, p.slot, s), bu, bzz); let speed = m.top(p) * .62; p.think -= dt;
+    let [u, z] = shape(m, swap(m, p.slot, s), bu, bzz); let speed = m.top(p) * (.62 + .24 * chase); p.think -= dt;
     // little shifts so nobody is ever a statue
     m.fed[p.id] *= 1 - dt * .012; const w = m.tick / 60 + p.id * 1.7; u += Math.sin(w * .5) * 1.8; z += Math.cos(w * .37) * 2.6;
     if (own && m.phase === 'play' && p.slot > 3 && p.think <= 0) { p.think = 1 + m.r.next() * 3.2; const D = m.dist(p, own), r = m.r.next(), room = roomOf(m, p); p.run = null;
@@ -117,16 +123,18 @@ function carrier(m: Match, p: Pl, dt: number) {
   const d = m.gd(s, p.x, p.z), u = m.u(s, p.x), press = m.pressure(p), top = m.top(p); p.look = null;
   if (m.busy(p)) { steer(m, p, top * .8); return; }
   steer(m, p, top); p.think -= dt; if (p.think > 0) return; p.think = sk.think * (.7 + .6 * m.r.next()) * (press > .6 ? .7 : 1);
-  const kindOut = m.r.normal(.05) / sk.vision, inZone = d < m.range(p); const T = m.possT, late = m.hooter ? 1 : m.half % 2 === 0 ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, lead = total(m.score[s]) - total(m.score[(1 - s) as Side]);
+  const kindOut = m.r.normal(.05) / sk.vision, inZone = d < m.range(p); const T = m.possT, { late, lead, chase, keep } = endgame(m, s); p.think *= 1 - .3 * chase; const needGoal = lead <= -3 && lead >= -6 && late > .5;
   // goal chance: close, reasonably central, with nobody but the goalkeeper in front
   const ahead = m.pl.filter(o => o.side !== s && o.off <= 0 && o.slot !== 0 && m.gd(s, o.x, o.z) < d - .5 && Math.abs(angDiff(Math.atan2(o.z - p.z, o.x - p.x), Math.atan2(-p.z, m.pitch.hl * dir - p.x))) < .42 && m.dist(o, p) < 9).length;
   const facing = Math.cos(angDiff(Math.atan2(-p.z, m.pitch.hl * dir - p.x), p.face)); const ang = Math.abs(Math.atan2(p.z, m.pitch.hl - u));
-  if (d < (m.hurl ? 21 : 15.5) && ang < .95 && ahead === 0 && facing > .1) { const want = (lead <= -3 || late < .5 ? .85 : .55) * lerp(1, .5, clamp((m.o.halfSecs - 240) / 660, 0, 1)); /* a goal chance is rarer in a match of full length */ if (d < 11 || m.r.chance(.6 * want)) { if (m.r.chance(want * (.55 + .45 * sk.vision))) { const k = m.pl[(1 - s) * 15], a = k.z > p.z * .25 ? -1 : 1; m.shootLow(p, a * m.r.range(.55, .98), m.r.next()); return; } } }
+  if (d < (m.hurl ? 21 : 15.5) && ang < .95 && ahead <= (needGoal ? 1 : 0) && facing > .1) { const want = (lead <= -3 || late < .5 ? lead <= -3 && late > .5 ? 1.1 : .85 : .55) * lerp(1, .5, clamp((m.o.halfSecs - 240) / 660, 0, 1)); /* a goal chance is rarer in a match of full length */ if (d < 11 || m.r.chance(.6 * want)) { if (m.r.chance(want * (.55 + .45 * sk.vision))) { const k = m.pl[(1 - s) * 15], a = k.z > p.z * .25 ? -1 : 1; m.shootLow(p, a * m.r.range(.55, .98), m.r.next()); return; } } }
   // the way is open: some men take their point, others put the head down and go for goal
-  if (d >= (m.hurl ? 17 : 13) && d < (m.hurl ? 34 : 27) && ang < .75 && ahead === 0 && press < .75 && facing > .3 && late < .5 && (m.gotAt * 7 + p.id * 13) % 100 < (m.hurl ? 62 : 48) * lerp(1, .45, clamp((m.o.halfSecs - 240) / 660, 0, 1)) * Math.min(1, sk.vision ** 3)) { p.think = Math.min(p.think, .2); return; }
+  if (d >= (m.hurl ? 17 : 13) && d < (m.hurl ? 34 : 27) && ang < .75 && ahead === 0 && press < .75 && facing > .3 && (needGoal || late < .5 && (m.gotAt * 7 + p.id * 13) % 100 < (m.hurl ? 62 : 48) * lerp(1, .45, clamp((m.o.halfSecs - 240) / 660, 0, 1)) * Math.min(1, sk.vision ** 3))) { p.think = Math.min(p.think, .2); return; }
   // a point, or two
-  let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (!m.hurl && outsideArc(m.pitch, p.x, p.z, dir) ? 1.62 + late * .4 : 1); if (d < 6 && ang > 1.1) shot *= .3; }
-  const patience = m.hurl ? .52 : lerp(.76, .5, clamp((T - 4) / 24, 0, 1)) - late * .12; if (shot + kindOut > patience && p.hold + p.ct > .15) { const over = m.r.normal(.05 * sk.err); if (!m.hurl && d < 14 && ang < .8 && press > .5 && m.r.chance(.5)) { m.fist(p); return; } m.shoot(p, { pow: 1 + over * .5 }); return; }
+  let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (!m.hurl && outsideArc(m.pitch, p.x, p.z, dir) ? 1.62 + late * .4 : 1); if (d < 6 && ang > 1.1) shot *= .3;
+    // two down, a man looks for the two-pointer; three or more down at the death, a point is no good
+    if (lead === -2 && !m.hurl && outsideArc(m.pitch, p.x, p.z, dir)) shot *= 1 + .25 * chase; if (needGoal) shot *= m.hooter ? .5 : .7; }
+  const patience = m.hurl ? .52 : lerp(.76, .5, clamp((T - 4) / 24, 0, 1)) - (keep ? 0 : late * .12) - chase * (lead > -3 ? .14 : .08) + keep * (m.hurl ? .04 : .2); if (shot + kindOut > patience && p.hold + p.ct > .15) { const over = m.r.normal(.05 * sk.err); if (!m.hurl && d < 14 && ang < .8 && press > .5 && m.r.chance(.5)) { m.fist(p); return; } m.shoot(p, { pow: 1 + over * .5 }); return; }
   // look for a pass
   let best: Pl | null = null, bv = 0, bk = false; const here = Math.max(shot, worth(m, p, p.x, p.z, 4 * (1 - press)) - .02), lossCost = u < -30 ? .85 : .45;
   for (let i = s * 15; i < s * 15 + 15; i++) { const q = m.pl[i]; if (q === p || q.off > 0 || q.act === ACT.fall) continue; const D = m.dist(p, q); if (D < 3) continue; if (q.slot === 0 && !m.hurl && m.u(s, q.x) < 1) { const g = -dir; if (!(inLarge(m.pitch, p.x, p.z, g) && inLarge(m.pitch, q.x, q.z, g))) continue; }
@@ -148,14 +156,14 @@ function defend(m: Match, s: Side, dt: number) {
   const dir = m.dir[s], o = (1 - s) as Side, own = m.owner >= 0 && m.pl[m.owner].side === o ? m.pl[m.owner] : null, S = m.set, bx = S ? S.x : own ? own.x : m.ball.x, bz = S ? S.z : own ? own.z : m.ball.z, gx = -m.pitch.hl * dir, sk = m.skill[s], bu = bx * dir;
   // who closes down the player on the ball: whoever is best placed, with a second man when the danger is near
   let first: Pl | null = null, second: Pl | null = null; if (own && m.phase === 'play') { let a = 1e9, b = 1e9; for (let i = s * 15 + 1; i < s * 15 + 15; i++) { const p = m.pl[i]; if (p.off > 0 || p.act === ACT.fall) continue; if (!m.hurl && p.slot >= 12 && m.u(s, own.x) < -2) continue; const gs = m.gd(o, p.x, p.z) < m.gd(o, own.x, own.z) ? 0 : 3.5, D = m.dist(p, own) + gs - (p.tx === own.id ? 1.2 : 0); if (D < a) { second = first; b = a; first = p; a = D; } else if (D < b) { second = p; b = D; } } }
-  const danger = own ? m.gd(o, own.x, own.z) : 99, lag = Math.min(1, dt / (.12 + sk.react * .55));
+  const danger = own ? m.gd(o, own.x, own.z) : 99, lag = Math.min(1, dt / (.12 + sk.react * .55)), { chase } = endgame(m, s);
   for (let i = s * 15 + 1; i < s * 15 + 15; i++) {
     const p = m.pl[i]; if (p.off > 0) continue; const top = m.top(p); p.run = null;
-    if (own && (p === first || (p === second && m.dist(p, own) < 5 && danger < 45))) { p.tx = own.id; press(m, p, own, p === second, dt); continue; } p.tx = -1;
+    if (own && (p === first || (p === second && (m.dist(p, own) < 5 && danger < 45 || m.dist(p, own) < 16 * chase)))) { p.tx = own.id; press(m, p, own, p === second, dt); continue; } p.tx = -1;
     const man = m.pl[o * 15 + MARKS[p.slot]]; let mx = man.x, mz = man.z; p.lagX += (mx - p.lagX) * lag; p.lagZ += (mz - p.lagZ) * lag; if (man.off > 0 || (man === own)) { const [u, z] = shape(m, 6, -bu, 0); p.lagX = lerp(p.lagX, (bx + gx) / 2, .05); p.lagZ = lerp(p.lagZ, bz * .4, .05); void u; void z; }
     const Dg = Math.hypot(gx - p.lagX, p.lagZ) || 1, Db = Math.hypot(bx - p.lagX, bz - p.lagZ), goalSide = clamp(1 + Db * .085, 1, 4.2) * (m.hurl ? .8 : 1); let x = p.lagX + (gx - p.lagX) / Dg * goalSide, z = p.lagZ + (-p.lagZ / Dg) * goalSide; const lean = clamp(.9 / Math.max(3, Db), 0, .3); x += (bx - x) * lean * .6; z += (bz - z) * lean;
     // drop off men who are too far out to hurt you and crowd the scoring zone
-    if (!m.hurl && Dg > 46 && Db > 16 && p.slot < 12) { const k = clamp((Dg - 46) / 25, 0, .55); x = lerp(x, gx + dir * 37, k); }
+    if (!m.hurl && Dg > 46 && Db > 16 && p.slot < 12 && chase < .3) { const k = clamp((Dg - 46) / 25, 0, .55); x = lerp(x, gx + dir * 37, k); }
     if (S && S.type !== 'kickout') { const d = Math.hypot(x - S.x, z - S.z); if (d < 14) { x = S.x + (x - S.x) / (d || 1) * 14; z = S.z + (z - S.z) / (d || 1) * 14; } }
     if (!m.hurl) keepShape(m, p, s, false, nx => { x = nx; }, x); const far = Math.hypot(x - p.x, z - p.z); p.look = Math.atan2(bz - p.z, bx - p.x); go(p, x, z, top * (far > 9 ? .96 : far > 3 ? .8 : .55), .5);
   }

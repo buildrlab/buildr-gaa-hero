@@ -14,6 +14,8 @@ export class Sound {
     const vow = c.createBiquadFilter(); vow.type = 'bandpass'; vow.frequency.value = 640; vow.Q.value = 1.4; vow.connect(this.hum); for (let i = 0; i < 14; i++) { const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), v = c.createOscillator(), vg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 130 * 2 ** (Math.random() * 1.3); l.frequency.value = .1 + Math.random() * .5; lg.gain.value = .02; g.gain.value = .022; v.frequency.value = 3 + Math.random() * 3; vg.gain.value = 5; v.connect(vg).connect(o.frequency); l.connect(lg).connect(g.gain); o.connect(g).connect(vow); o.start(); l.start(); v.start(); }
     this.ok = true;
   }
+  /** Silent while the page is out of sight, such as when a phone call comes in. */
+  rest(on: boolean) { if (this.c) void (on ? this.c.suspend() : this.c.resume()); }
   setVol(v: number) { this.vol = v; if (this.c) this.out.gain.setTargetAtTime(v, this.c.currentTime, .05); }
   /** Base crowd noise 0..1; swells follow the play. */
   ambience(k: number, dt: number) { if (!this.ok) return; this.level += (k - this.level) * Math.min(1, dt * 1.6); const t = this.c!.currentTime; this.crowd.gain.setTargetAtTime(.24 + this.level * .8, t, .15); this.hum.gain.setTargetAtTime(this.level * .7, t, .2); }
