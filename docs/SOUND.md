@@ -29,6 +29,7 @@ How they sound comes from volunteers who recorded sentences so that voices like 
 - `src/audio/commentary.ts` decides what to say. A goal cuts across anything; naming the man on the ball waits its turn. After a big score the gantry goes quiet for a moment, so the crowd can be heard.
 - A surname is only said if it was recorded. For anybody else the line is one that names nobody. If a line is changed it has to be recorded again, and `tests/commentary.test.ts` fails until it is.
 - Names were spelt for the computer the way we believe they are said (`tools/audio/voice/names.py`). Eighteen of the hardest follow published guides: the [Irish Post](https://www.irishpost.com) for O'Dea, Keogh, Moran and O'Mahony, [Meanwhile in Ireland](https://meanwhileinireland.com) for Bolger, Behan, Breathnach, Callaghan and McDonagh, and [Sloinnte Gaelacha in Ultaibh](https://www.teanga.info/oduibhin/sloinnte_ultacha.htm) for Ó Cathasaigh and Ó Beaglaoich. No native speaker has checked them, and corrections are welcome.
+- `node tools/audio/follow.mjs` plays four whole matches and measures, in decibels, whether the crowd rises and falls with the play and whether the commentator can be heard over it.
 - `npx tsx tools/audio/repeats.ts` plays ten matches and counts how often a line comes round again. That is where more lines are worth writing.
 - On the training ground the analyst is the coach: she says what a drill is for, has a word after some of the good tries, and gives a verdict at the end.
 

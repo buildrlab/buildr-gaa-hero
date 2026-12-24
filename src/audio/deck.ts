@@ -13,11 +13,11 @@ export function families(names: Iterable<string>): Map<string, string[]> { const
 
 export class Deck {
   /** What everything goes through: the ground's noise, the pitch, and the two people in the gantry. */
-  crowd: GainNode; fx: GainNode; voice: GainNode; private echo: GainNode; private duck: GainNode;
+  crowd: GainNode; fx: GainNode; voice: GainNode; private echo: GainNode; /** The crowd and its echo, after it has dropped back for the commentary. */ stands: GainNode; private room: BiquadFilterNode;
   index: Index = {}; private files = new Map<string, Promise<ArrayBuffer | null>>(); private bufs = new Map<string, AudioBuffer>(); private fam = new Map<string, string[]>(); private last = new Map<string, string>(); private mid = new Map<string, Promise<AudioBuffer | null>>();
   constructor(public c: BaseAudioContext, out: AudioNode, private base = 'audio/') {
-    this.duck = c.createGain(); this.duck.connect(out); this.crowd = c.createGain(); this.crowd.connect(this.duck); this.fx = c.createGain(); this.fx.connect(out); this.voice = c.createGain(); this.voice.connect(out);
-    const v = c.createConvolver(); v.buffer = bowl(c); this.echo = c.createGain(); this.echo.gain.value = .9; this.echo.connect(v).connect(this.duck);
+    this.stands = c.createGain(); this.room = c.createBiquadFilter(); this.room.type = 'peaking'; this.room.frequency.value = 1500; this.room.Q.value = .5; this.room.gain.value = 0; this.stands.connect(this.room).connect(out); this.crowd = c.createGain(); this.crowd.connect(this.stands); this.fx = c.createGain(); this.fx.connect(out); this.voice = c.createGain(); this.voice.connect(out);
+    const v = c.createConvolver(); v.buffer = bowl(c); this.echo = c.createGain(); this.echo.gain.value = .9; this.echo.connect(v).connect(this.stands);
   }
   /** Fetch the list, then the pitch sounds, then the supporters. */
   async load(...packs: string[]) {
@@ -47,8 +47,12 @@ export class Deck {
   }
   /** A bed that goes round and round. Its level is the gain that comes back. */
   bed(n: string): GainNode | null { const b = this.bufs.get(n); if (!b) return null; const c = this.c, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = PAD; s.loopEnd = b.duration - PAD; g.gain.value = 0; s.connect(g).connect(this.crowd); s.start(0, PAD + Math.random() * (b.duration - 2 * PAD)); return g; }
-  /** The crowd drops back a little while someone in the gantry is talking. */
-  talking(secs: number) { const g = this.duck.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.62, t, .08); g.setTargetAtTime(1, t + secs, .45); }
+  private speech = -1; private roar = { k: 0, end: -1 };
+  /** The crowd drops back while someone in the gantry is talking, most of all where words are heard, and swells again after. */
+  talking(secs: number) { this.speech = this.c.currentTime + secs; this.dip(); }
+  /** A big reaction is starting, 0 to 1, and lasts this long: whoever is talking needs more room to be heard over it. */
+  roaring(k: number, secs: number) { const t = this.c.currentTime; if (k < this.roar.k && t < this.roar.end) return; this.roar = { k, end: t + secs }; if (t < this.speech) this.dip(); }
+  private dip() { const t = this.c.currentTime, k = t < this.roar.end ? this.roar.k : 0, set = (p: AudioParam, to: number, rest: number) => { p.cancelScheduledValues(t); p.setTargetAtTime(to, t, .08); p.setTargetAtTime(rest, this.speech, .45); }; set(this.stands.gain, .6 - .27 * k, 1); set(this.room.gain, -4 - 5 * k, 0); }
 }
 
 /** The way an open ground answers a whistle: a slap off each stand, then a short wash. */

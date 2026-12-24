@@ -45,7 +45,7 @@ export class Gantry {
   }
   private line(parts: Part[], B: (AudioBuffer | null)[], loud: boolean, vol: number) {
     this.d.talking(this.secs(parts)); const second = parts.some(p => 'v' in p && p.v === 1); let at = .03;
-    B.forEach((b, i) => { if (!b) return; const h = this.d.start(b, { v: vol, at, pan: second ? .12 : -.06, bus: this.d.voice }); if (h) this.now.push(h); const next = parts[i + 1]; at += b.duration + (next && 'who' in next ? .05 : loud ? .07 : .12); });
+    B.forEach((b, i) => { if (!b) return; const h = this.d.start(b, { v: vol * (loud ? 1.3 : 1.1), at, pan: second ? .12 : -.06, bus: this.d.voice }); if (h) this.now.push(h); const next = parts[i + 1]; at += b.duration + (next && 'who' in next ? .05 : loud ? .07 : .12); });
   }
   /** Unpack everything, for the listening desk. */
   async warm() { this.keep = 1e9; for (const k of Object.keys(this.V?.say ?? {})) await this.piece({ v: +k[0] as 0 | 1, say: k.slice(2) }, false); }
