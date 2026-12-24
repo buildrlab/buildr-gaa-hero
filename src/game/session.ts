@@ -1,0 +1,81 @@
+// Runs a match for the screen: steps the engine (or listens to a friend's), keeps a short memory for replays, and feeds sound and commentary.
+import * as THREE from 'three';
+import { Match } from '../sim/match';
+import { noInput, scoreline, total, type Ev, type Input, type MatchOpts } from '../sim/types';
+import { makePanel } from '../sim/people';
+import { team } from '../data/teams';
+import { ground } from '../data/grounds';
+import { World, type Assets, type CamMode, type WorldOpts } from '../render/world';
+import { HawkView } from '../render/hawk';
+import { capture, copyFrame, encode, lerpFrame, newFrame, type Frame } from './frame';
+import { toPitch, type Controls } from './input';
+import type { Sound } from '../audio/sound';
+import type { Commentary, Talk } from '../audio/commentary';
+import type { Net } from '../net/net';
+
+export type Mode = 'cpu' | 'local' | 'host' | 'guest' | 'demo';
+export interface Setup extends Omit<MatchOpts, 'human'> { mode: Mode; mySide: 0 | 1; ground: string; weather: WorldOpts['weather'] }
+export interface Hooks { event(e: Ev, s: Session): void; ended(s: Session): void; breakTime(s: Session): void }
+
+export class Session {
+  match: Match | null = null; world: World; a = newFrame(); b = newFrame(); f = newFrame(); acc = 0; t = 0; seen = 0; paused = false; names: [string[], string[]]; panels; intro = 0; replay: null | { i: number; from: number; to: number; cam: number; kind: string; f: Frame } = null; wantReplay: null | { at: number; from: number; kind: string } = null; ring: Frame[] = []; ringN = 0; ringT = 0; hawk: HawkView | null = null; hawkT = 0; shotAt = 0; queue: Frame[] = []; clock = -1; stopped = false; mine: Input = noInput(); friend: Input = noInput(); friendAt = 0; tension = 0; replays = true; ended = false; inBreak = false; netT = 0; slow = 0; statsF: Frame | null = null; seats: (0 | 1)[]; talk: Talk; lineKey = '';
+  constructor(public s: Setup, A: Assets, public ctl: Controls, public snd: Sound, public com: Commentary, public hooks: Hooks, public net: Net | null, quality: 0 | 1 | 2) {
+    const human: [boolean, boolean] = s.mode === 'demo' ? [false, false] : s.mode === 'cpu' ? [s.mySide === 0, s.mySide === 1] : [true, true]; this.seats = s.mode === 'local' ? [0, 1] : [s.mySide]; this.panels = [makePanel(s.home, s.code), makePanel(s.away, s.code)]; if (s.mode !== 'guest') this.match = new Match({ ...s, human }); this.names = [0, 1].map(k => this.panels[k].slice(0, 15).map(p => p.name)) as [string[], string[]]; this.world = new World(A, { home: s.home, away: s.away, ground: s.ground, weather: s.weather, code: s.code, quality, names: [this.names[0].slice(), this.names[1].slice()], seed: s.seed, wind: s.wind }); for (let i = 0; i < 330; i++) this.ring.push(newFrame());
+    if (this.match) { capture(this.match, this.a, true); copyFrame(this.a, this.b); copyFrame(this.a, this.f); } snd.hurl = s.code === 'hurling'; snd.rain(s.weather === 'rain'); const G = ground(s.ground), T = [team(s.home), team(s.away)];
+    this.talk = { name: i => this.who(i), last: i => this.who(i).split(' ').slice(1).join(' ') || this.who(i), county: k => T[k].name, score: () => { const m = this.f.m; return `${T[0].name} ${say(m.score[0])}, ${T[1].name} ${say(m.score[1])}`; }, lead: () => total(this.f.m.score[0]) - total(this.f.m.score[1]), min: () => this.f.m?.min ?? 0, half: () => this.f.m?.half ?? 1, ground: G.name, hurl: s.code === 'hurling', num: i => this.num(i) };
+  }
+  who(i: number) { const s = i < 15 ? 0 : 1, l = this.b.m?.line?.[s]; return this.panels[s][l ? l[i % 15] : i % 15]?.name ?? ''; }
+  num(i: number) { const s = i < 15 ? 0 : 1, l = this.b.m?.line?.[s]; return (l ? l[i % 15] : i % 15) + 1; }
+  ovr(i: number) { const s = i < 15 ? 0 : 1, l = this.b.m?.line?.[s]; return this.panels[s][l ? l[i % 15] : i % 15]; }
+  get focus(): 0 | 1 { return this.s.mode === 'cpu' || this.s.mode === 'host' || this.s.mode === 'guest' ? this.s.mySide : this.f.m?.poss ?? 0; }
+  setCam(m: CamMode) { this.world.mode = m; }
+
+  /** Which way is "up" for this seat right now. */
+  private input(seat: 0 | 1, side: 0 | 1): Input { const raw = this.ctl.read(seat, this.s.mode === 'local'), m = this.f.m; const S = m?.set, behind = !!(S && S.side === side && S.shot) || this.world.mode === 'behind'; const dir = behind && this.world.mode === 'behind' && !(S && S.shot) ? m.dir[this.focus] : m?.dir[side] ?? 1; return toPitch(raw, behind, dir); }
+
+  update(dt: number) {
+    this.t += dt; this.com.tick(dt); if (this.stopped) return; const M = this.match;
+    if (this.replay) { this.playReplay(dt); return; }
+    if (this.intro > 0) { this.intro -= dt; if (this.intro <= 0) this.world.override = null; }
+    const holding = this.paused || this.intro > 0; if (!holding) { this.mine = this.input(0, this.s.mode === 'local' ? 0 : this.s.mySide); }
+    if (M) {
+      if (!holding || this.s.mode === 'host') {
+        const slow = this.slow > 0 ? .45 : 1; this.slow -= dt; this.acc += Math.min(dt, .1) * slow; const inp: [Input, Input] = this.s.mode === 'local' ? [this.mine, this.input(1, 1)] : this.s.mode === 'host' ? (this.s.mySide === 0 ? [this.mine, this.friendIn()] : [this.friendIn(), this.mine]) : this.s.mySide === 0 ? [this.mine, noInput()] : [noInput(), this.mine];
+        if (this.intro > 0) this.acc = 0; let n = 0; while (this.acc >= 1 / 60 && n++ < 8) { this.acc -= 1 / 60; copyFrame(this.b, this.a); M.step(inp); capture(M, this.b, M.tick % 30 === 0 || M.phase === 'break' || M.phase === 'full'); if (this.b.m.stats) { this.statsF = this.b; } this.events(M.evs.filter(e => e.n > this.seen)); if (M.tick % 2 === 0) this.remember(this.b); if (this.net?.host && M.tick % 2 === 0) { this.b.evs = M.evs.slice(-14); this.net.frame(encode(this.b)); } }
+        if (n >= 8) this.acc = 0;
+      } lerpFrame(this.a, this.b, Math.min(1, this.acc * 60), this.f);
+    } else this.guest(dt, holding);
+    if (this.b.m) { const ph = this.b.m.phase; if (ph === 'break' && !this.inBreak) { this.inBreak = true; this.hooks.breakTime(this); } if (ph !== 'break') this.inBreak = false; if (ph === 'full' && !this.ended) { this.ended = true; this.hooks.ended(this); } const lk = JSON.stringify(this.b.m.line); if (lk !== this.lineKey) { if (this.lineKey) this.world.setLine([0, 1].map(s => this.b.m.line[s].map(i => this.panels[s][i].name)) as [string[], string[]], this.b.m.line.map(l => l.map(i => i + 1)) as [number[], number[]]); this.lineKey = lk; } }
+    if (this.wantReplay && this.t > this.wantReplay.at) { const w = this.wantReplay; this.wantReplay = null; if (this.replays && !this.paused && this.s.mode !== 'host' && this.s.mode !== 'guest') this.startReplay(w.from, w.kind); }
+    this.crowd(dt);
+  }
+  private friendIn() { return this.t - this.friendAt < 1.2 ? this.friend : noInput(); }
+  /** Listening to the host: play their frames a fraction late so the motion stays smooth. */
+  private guest(dt: number, holding: boolean) {
+    this.netT += dt; if (this.netT > 1 / 40 && this.net) { this.netT = 0; const i = holding ? noInput() : this.mine; this.net.send({ t: 'in', i: [+i.x.toFixed(2), +i.z.toFixed(2), +i.sprint, +i.hand, +i.kick, +i.shoot, +i.low, +i.act] }); }
+    const Q = this.queue; if (!Q.length) return; const newest = Q[Q.length - 1].time; if (this.clock < 0 || Math.abs(newest - this.clock) > .6) this.clock = newest - .07; this.clock += dt * (newest - this.clock > .14 ? 1.12 : newest - this.clock < .045 ? .9 : 1); while (Q.length > 2 && Q[1].time <= this.clock) Q.shift(); const A = Q[0], B = Q[1] ?? Q[0], k = B === A ? 1 : Math.max(0, Math.min(1.15, (this.clock - A.time) / (B.time - A.time || 1))); if (this.b !== B) { copyFrame(this.b, this.a); this.b = B; if (B.m.stats) this.statsF = B; } lerpFrame(A, B, k, this.f); this.events(B.evs.filter(e => e.n > this.seen)); this.ringT += dt; if (this.ringT > 1 / 30) { this.ringT = 0; this.remember(this.f); }
+  }
+  receive(f: Frame) { const Q = this.queue; if (Q.length && f.time <= Q[Q.length - 1].time) { if (f.m.tick < 5 || Q[Q.length - 1].time - f.time > 5) Q.length = 0; else return; } Q.push(f); if (Q.length > 40) Q.splice(0, 20); }
+  private events(evs: Ev[]) {
+    for (const e of evs) { this.seen = Math.max(this.seen, e.n); this.snd.event(e); if (this.s.mode !== 'demo') this.com.event(e, this.talk); const W = this.world, m = this.b.m;
+      const cheer = (s: number, v: number) => { if (s === 0) W.joyH = Math.max(W.joyH, v); else W.joyA = Math.max(W.joyA, v); }; if (e.type === 'goal') { cheer(e.side, 1.5); W.signal(m.dir[e.side], 'goal'); W.field.hitNet(m.dir[e.side], W.ball.position.x, Math.max(.4, W.ball.position.y), W.ball.position.z); W.shake = .25; this.wantReplay = { at: this.t + 2.6, from: 3.4, kind: 'goal' }; this.tension = 1; } else if (e.type === 'two') { cheer(e.side, 1.1); W.signal(m.dir[e.side], 'two'); if (this.half2()) this.wantReplay = { at: this.t + 1.1, from: 3.2, kind: 'two' }; } else if (e.type === 'point') { cheer(e.side, .65); W.signal(m.dir[e.side], 'point'); } else if (e.type === 'wide') { if (e.s === 'shot') W.signal(m.dir[e.side], 'wide'); } else if (e.type === '45') W.signal(m.dir[e.side], '45'); else if (e.type === 'full') { const d = total(m.score[0]) - total(m.score[1]); cheer(d >= 0 ? 0 : 1, 2); } else if (e.type === 'shot') this.shotAt = this.ringN; else if (e.type === 'save' || e.type === 'penalty') cheer(e.side, .7);
+      if (e.type === 'hawk') this.startHawk(); if (e.type === 'verdict') { this.hawk?.dispose(); this.hawk = null; if (e.v === 0) W.signal(m.dir[e.side], 'wide'); } this.hooks.event(e, this); }
+  }
+  private half2() { return Math.random() < .5; }
+  private remember(f: Frame) { const r = this.ring[this.ringN % this.ring.length]; copyFrame(f, r); this.ringN++; }
+  private startReplay(back: number, kind: string) { const to = this.ringN - 1 - (kind === 'goal' ? 42 : 0), n = Math.round((back + .4) * 30); const from = Math.max(this.ringN - this.ring.length + 2, Math.max(this.shotAt - 34, to - n)); this.replay = { i: from, from, to, cam: Math.floor(Math.random() * 3), kind, f: newFrame() }; this.snd.ambience(.2, 1); this.world.tp.length = 0; }
+  skip() { if (this.replay) { this.replay = null; this.world.override = null; this.world.tp.length = 0; this.world.snap(this.f, this.focus); return true; } if (this.intro > 0) { this.intro = .01; return true; } return false; }
+  private playReplay(dt: number) { const r = this.replay!; r.i += dt * 30 * .5; if (r.i >= r.to) { this.skip(); return; } const L = this.ring.length, a = this.ring[Math.floor(r.i) % L], b = this.ring[(Math.floor(r.i) + 1) % L]; lerpFrame(a, b, r.i % 1, r.f); }
+  private startHawk() { const h = this.b.m.hawk; if (!h) return; const p: THREE.Vector3[] = [], n = Math.min(this.ring.length - 2, Math.max(8, this.ringN - this.shotAt)); for (let i = this.ringN - n; i < this.ringN; i++) { const f = this.ring[i % this.ring.length]; if (f.m && f.m.owner < 0) p.push(new THREE.Vector3(f.ball[0], f.ball[1], f.ball[2])); } this.hawk?.dispose(); this.hawk = new HawkView(p, { ...h, hurl: this.s.code === 'hurling' }); this.hawkT = -1.2; }
+  /** How loud and restless the crowd should be. */
+  private crowd(dt: number) { const m = this.f.m; if (!m) return; const near = Math.max(0, 1 - (72 - Math.abs(this.f.ball[0])) / 45), close = Math.abs(total(m.score[0]) - total(m.score[1])) < 4 && m.half % 2 === 0 && m.min > 26 ? .22 : 0; this.tension += ((near * .4 + close + (m.shot ? .35 : 0)) - this.tension) * Math.min(1, dt * 2); if (!this.paused) this.snd.ambience(this.s.mode === 'demo' ? .12 : .25 + this.tension * .75, dt); this.world.stadium.flagU.uWind.value = 1; }
+
+  draw(R: THREE.WebGLRenderer, dt: number, aspect: number) {
+    if (this.hawk) { this.hawkT += dt; if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r.f, r.cam, r.kind, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } W.render(R, this.f, this.paused ? 0 : dt, this.focus);
+  }
+  private replayCam(f: Frame, k: number, kind: string, dt: number) { const W = this.world, b = W.ball.position, e = Math.sign(b.x) || 1; const L = new THREE.Vector3(b.x, b.y * .85 + .4, b.z), E = new THREE.Vector3(); let fov = 34; if (kind === 'goal' && k === 0) { E.set(e * 78.5, 3.4, b.z * .3 - 2.5); fov = 44; } else if (k === 1) { E.set(b.x - e * 9, 2.1, b.z + 7); fov = 40; } else { E.set(e * 58, 5.5, 40); fov = 17; } const q = 1 - Math.exp(-dt * 5), jump = W.eye.distanceTo(E) > 30; W.eye.lerp(E, jump ? 1 : q); W.look.lerp(L, jump ? 1 : q * 1.6 > 1 ? 1 : q * 1.6); W.fov = fov; W.apply(); void f; }
+  private introCam(t: number) { const W = this.world, k = 1 - t / 7; const a = -2.2 + k * 1.25, r = 118 - k * 40; W.eye.set(Math.cos(a) * r * .72, 40 - k * 24, Math.sin(a) * r * -.62); if (W.eye.z > 58) W.eye.z = 58; W.eye.x = Math.max(-74, Math.min(74, W.eye.x)); W.look.set(0, 2 + k * 2, -8 * (1 - k)); W.fov = 52 - k * 14; W.apply(); }
+  dispose() { this.stopped = true; this.hawk?.dispose(); this.world.dispose(); this.com.stop(); this.snd.quiet(); }
+}
+const say = (s: { g: number; two: number; p: number }) => `${s.g ? `${s.g} goal${s.g > 1 ? 's' : ''} and ` : ''}${s.p + s.two * 2} point${s.p + s.two * 2 === 1 ? '' : 's'}`;
+export { scoreline };
