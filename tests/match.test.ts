@@ -63,3 +63,14 @@ describe('a substitution', () => {
     const t = m.set?.taker ?? -1; if (t % 15 > 0 && m.phase === 'set') { const z = m.pl[t].z; m.sub(t < 15 ? 0 : 1, t % 15); expect(Math.abs(m.pl[t].z - z)).toBeLessThan(.5); }
   });
 });
+
+describe('a weaker county', () => {
+  const game = (home: string, away: string, seed = 8) => new Match({ home, away, code: 'football', level: 'hard', seed, halfSecs: 300, human: [false, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false });
+  it('judges a chance by its own standard, not by a top county’s', () => {
+    const top = game('kerry', 'mayo').bar(0), low = game('leitrim', 'carlow').bar(0); expect(top).toBeGreaterThan(.95); expect(low).toBeLessThan(.85); expect(low).toBeGreaterThan(.65);
+  });
+  it('shoots for points instead of working everything in to the goal', () => {
+    let shots = 0, tries = 0; for (const seed of [500, 501, 502, 503]) { const m = game('leitrim', 'carlow', seed); let n = 0; while (m.phase !== 'full' && n++ < 90000) { m.step(); if (m.phase === 'break') m.resume(); } for (const s of m.stats) { shots += s.shots; tries += s.goalTry; } }
+    expect(shots / 4).toBeGreaterThan(10.5); expect(tries / shots).toBeLessThan(.2);
+  }, 30000);
+});
