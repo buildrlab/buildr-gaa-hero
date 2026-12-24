@@ -8,7 +8,7 @@ import { PF, PN, type Frame } from '../game/frame';
 import { GOAL, PITCH } from '../sim/pitch';
 import { hash } from '../sim/rng';
 import { ACT, TIMING } from '../sim/types';
-import { Animator, Motion, type PoseIn } from './anim';
+import { Animator, Motion, type PoseIn, type Wrap } from './anim';
 import type { Around } from './stance';
 import { BONE, DirectSkeleton, People, playerMaterial } from './body';
 import { LINED, Blades, Field, WEATHER, backdrop, rainMesh, sky, type Weather } from './field';
@@ -140,9 +140,15 @@ export class World {
     if (F.miss ? own && h(2) < .4 : !own && F.big && h(2) < .4) { if (t < 2.2) { p.act = ACT.woe; p.t = t; } } else if (!F.miss && own && h(2) < (F.big ? .85 : .3)) { p.act = ACT.joy; p.t = t; }
   }
   private clock = 0;
-  private poseAll(f: Frame, dt: number) { this.mood(f);
+  /** The last man to be wrapped up and the man who did it, kept for a moment after the whistle so that they go down together. */
+  private grab: { c: number; d: number; at: number; t: number } | null = null;
+  private wrapOf(f: Frame, i: number): Wrap | undefined {
+    const H = f.m.held; if (H) { if (i === H.c || i === H.d) return { holds: i === H.d, t: H.t, p: this.bodies[i === H.d ? H.c : H.d].an.p, down: -1 }; return; }
+    const G = this.grab; if (!G || i !== G.c && i !== G.d) return; const o = G.c * PN, t = f.p[o + 7]; if (f.p[o + 6] !== ACT.fall || t > 1.4) return; return { holds: i === G.d, t: G.t + t, p: this.bodies[i === G.d ? G.c : G.d].an.p, down: t };
+  }
+  private poseAll(f: Frame, dt: number) { this.mood(f); { const H = f.m.held, G = this.grab; if (H) this.grab = { c: H.c, d: H.d, at: f.time, t: H.t }; else if (G && (f.time < G.at - .05 || f.time > G.at + 2)) this.grab = null; }
     const P = f.p, m = f.m, hurl = this.o.code === 'hurling', ballP = { x: f.ball[0], y: f.ball[1], z: f.ball[2] }; const oc = m.owner >= 0 ? m.owner * PN : -1;
-    for (let i = 0; i < 30; i++) { const o = i * PN, s = i < 15 ? 0 : 1, own = m.owner === i; const d = oc >= 0 ? Math.hypot(P[oc] - P[o], P[oc + 1] - P[o + 1]) : 99; const foe = m.owner >= 0 && (m.owner < 15 ? 0 : 1) !== s; const pi: PoseIn = { x: P[o], z: P[o + 1], y: P[o + 2], vx: P[o + 3], vz: P[o + 4], face: P[o + 5], act: P[o + 6], t: P[o + 7], carry: own ? P[o + 8] : 0, ct: P[o + 9], dir: P[o + 10], stam: P[o + 12], own, ball: ballP, look: own ? null : ballP, hurl, guard: foe && d < 5 && m.phase === 'play', excited: 0, ax: 0, az: 0, near: this.around(f, i), step: P[o + PF.step] }; if (!own && m.set && m.set.taker === i && !pi.act) pi.look = this.upfield(pi, ballP); this.feeling(i, f, pi); const b = this.bodies[i]; b.an.update(pi, Math.min(dt, .05)); b.mat.userData.u.uShout.value = b.an.shout; b.mat.userData.u.uFlex.value.set(Math.sin(b.an.phase * 6.283) * Math.min(1, b.an.sp / 4), b.an.sp); this.soil(b, P[o + 6], m.min, dt); b.mesh.visible = !(P[o + 11] > 0 && Math.abs(P[o + 1]) > PITCH.hw + 6); if (b.stick) this.stick(b, pi, own); if (i === this.cup) this.lift(b, pi); } this.trophy.visible = this.cup >= 0;
+    for (let i = 0; i < 30; i++) { const o = i * PN, s = i < 15 ? 0 : 1, own = m.owner === i; const d = oc >= 0 ? Math.hypot(P[oc] - P[o], P[oc + 1] - P[o + 1]) : 99; const foe = m.owner >= 0 && (m.owner < 15 ? 0 : 1) !== s; const pi: PoseIn = { x: P[o], z: P[o + 1], y: P[o + 2], vx: P[o + 3], vz: P[o + 4], face: P[o + 5], act: P[o + 6], t: P[o + 7], carry: own ? P[o + 8] : 0, ct: P[o + 9], dir: P[o + 10], stam: P[o + 12], own, ball: ballP, look: own ? null : ballP, hurl, guard: foe && d < 5 && m.phase === 'play', excited: 0, ax: 0, az: 0, near: this.around(f, i), step: P[o + PF.step], wrap: this.wrapOf(f, i) }; if (pi.wrap && pi.near && pi.near.foe?.p !== pi.wrap.p) { const G = this.grab!, j = i === G.c ? G.d : G.c, k = j * PN; pi.near = { ...pi.near, foe: { x: P[k], z: P[k + 1], d: Math.hypot(P[k] - pi.x, P[k + 1] - pi.z), p: pi.wrap.p, ball: null } }; } if (!own && m.set && m.set.taker === i && !pi.act) pi.look = this.upfield(pi, ballP); this.feeling(i, f, pi); const b = this.bodies[i]; b.an.update(pi, Math.min(dt, .05)); b.mat.userData.u.uShout.value = b.an.shout; b.mat.userData.u.uFlex.value.set(Math.sin(b.an.phase * 6.283) * Math.min(1, b.an.sp / 4), b.an.sp); this.soil(b, P[o + 6], m.min, dt); b.mesh.visible = !(P[o + 11] > 0 && Math.abs(P[o + 1]) > PITCH.hw + 6); if (b.stick) this.stick(b, pi, own); if (i === this.cup) this.lift(b, pi); } this.trophy.visible = this.cup >= 0;
   }
   /** What each player has to be ready for, for the way he stands. */
   private around(f: Frame, i: number): Around {

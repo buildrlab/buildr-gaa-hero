@@ -26,3 +26,12 @@ it('solos with a foot that is coming forward, whatever stride he is in', () => {
 it('comes out of a kick or a strike smoothly when he is stopped in the middle of it', () => {
   for (const hurl of [false, true]) for (const v of [2, 4, 6]) for (let cut = 4; cut < 45; cut += 5) { const a = new Animator(M, J, people.parent, { boneMatrices: new Float32Array(24 * 16), update() { /* no picture */ } } as never); let was = [0, 0]; for (let i = 0; i < 90 + cut; i++) { const n = i - 60, x = v * i * dt; a.update({ ...still, hurl, x, vx: v, act: n >= 0 && n < cut ? (hurl ? ACT.strike : ACT.shoot) : 0, t: n >= 0 && n < cut ? n / 60 : 0 }, dt); const now = [B.toeL, B.toeR].map(t => a.p[t * 3] - x); if (n >= cut) now.forEach((q, k) => expect(Math.abs(q - was[k]), `${hurl ? 'strike' : 'kick'} at ${v} m/s stopped after ${cut} frames`).toBeLessThan(.4)); was = now; } }
 });
+it('wraps both arms round the man he has caught, on either side of him, and keeps his feet on the grass', () => {
+  const man = () => new Animator(M, J, people.parent, { boneMatrices: new Float32Array(24 * 16), update() { /* no picture */ } } as never), c = man(), d = man();
+  for (let i = 0; i < 60; i++) {
+    const t = i * dt;
+    c.update({ ...still, own: true, wrap: { holds: false, t, p: d.p, down: -1 } }, dt); d.update({ ...still, x: -.62, wrap: { holds: true, t, p: c.p, down: -1 } }, dt);
+  }
+  const s = B.spine2 * 3, side = [B.handL, B.handR].map(h => { const x = d.p[h * 3] - c.p[s], y = d.p[h * 3 + 1], z = d.p[h * 3 + 2] - c.p[s + 2]; expect(Math.hypot(x, z)).toBeLessThan(.45); expect(y).toBeGreaterThan(.6); expect(y).toBeLessThan(1.5); return z; });
+  expect(side[0] * side[1]).toBeLessThan(0); for (const a of [c, d]) expect(Math.min(a.p[B.toeL * 3 + 1], a.p[B.toeR * 3 + 1])).toBeGreaterThan(.01);
+});
