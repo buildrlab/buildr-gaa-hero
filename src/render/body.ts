@@ -85,21 +85,23 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, metalness: 0, side: THREE.DoubleSide });
   const u = {
     uSkin: { value: skinMap }, uHairMap: { value: hairMap }, uKit: { value: kit }, uSkinTint: { value: look.skin }, uHair: { value: look.hair }, uBoots: { value: look.boots },
-    uStubble: { value: look.stubble }, uBuzz: { value: look.buzz }, uMud: { value: 0 }, uWet: { value: 0 }, uShout: { value: 0 }, uLong: { value: 0 }, uFlex: { value: new THREE.Vector2() }, uSleeve: { value: new THREE.Color() }, uLegs: { value: new THREE.Color() },
+    uStubble: { value: look.stubble }, uBuzz: { value: look.buzz }, uMud: { value: 0 }, uWet: { value: 0 }, uShout: { value: 0 }, uLong: { value: 0 }, uBare: { value: 0 }, uFlex: { value: new THREE.Vector2() }, uSleeve: { value: new THREE.Color() }, uLegs: { value: new THREE.Color() },
   };
   m.userData.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float region; attribute vec3 slim; varying float vReg; varying vec3 vSlim; varying vec2 vU; varying vec3 vRest; uniform float uLong, uShout;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (uLong > .5 && region < .5 && (position.y < 1.0 && position.y > .07 && abs(position.x) < .33 || abs(position.x) > .19 && position.y > 1.16)) transformed += normal * .018;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float region; attribute vec3 slim; varying float vReg; varying vec3 vSlim; varying vec2 vU; varying vec3 vRest; uniform float uLong, uShout, uBare;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (uLong > .5 && region < .5 && (position.y < 1.0 && position.y > .07 && abs(position.x) < .33 || abs(position.x) > .19 && position.y > 1.16)) transformed += normal * .018;\nif (uBare > .5 && region > .5 && region < 1.5) transformed -= normal * smoothstep(0., .02, abs(slim.x) - .172 - max(slim.y - 1.39, 0.) * .16) * (.0095 + .0095 * clamp(uv.x - 4., 0., 1.)); // without sleeves, what was sleeve is drawn tight to the arm as skin')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvReg = region; vSlim = slim; vU = uv; vRest = position;');
     // a shout: the jaw drops, and the lips part along the line between them
     s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nif (uShout > .01 && region < .5) { float jaw = smoothstep(1.6425, 1.6385, position.y) * smoothstep(1.552, 1.592, position.y) * smoothstep(.0, .06, position.z) * (1. - .75 * smoothstep(.018, .062, abs(position.x))) * mix(1. - .92 * smoothstep(.003, .025, abs(position.x)), 1., smoothstep(1.638, 1.618, position.y)) * uShout; transformed.y -= jaw * .024; transformed.z -= jaw * .006; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying float vReg; varying vec3 vSlim; varying vec2 vU;
       float collar(vec3 p){ return (length(vec2(p.x / (.1009 - .12 * p.z), (p.z - .0405) / .0625)) - 1.) * .08 + max(0., 1.588 - 1.11 * p.z - p.y) * .7; } varying vec3 vRest;
-      uniform sampler2D uSkin, uHairMap, uKit; uniform vec3 uSkinTint, uHair, uBoots; uniform float uStubble, uBuzz, uMud, uWet, uLong, uShout; uniform vec3 uSleeve, uLegs; uniform vec2 uFlex;
+      uniform sampler2D uSkin, uHairMap, uKit; uniform vec3 uSkinTint, uHair, uBoots; uniform float uStubble, uBuzz, uMud, uWet, uLong, uShout, uBare; uniform vec3 uSleeve, uLegs; uniform vec2 uFlex;
       float gRough, gH, gEdge = 1.;
+      /** A sleeveless jersey is cut round the arm here: outside it, in metres, there is skin. */
+      float armhole(vec3 p){ return abs(p.x) - .172 - max(p.y - 1.39, 0.) * .16; }
       /** A cut edge: a smooth one where the picture has several samples to a pixel, a hard one otherwise. */
       #ifdef OPAQUE
       #define soft(k) if ((k) < .5) discard
@@ -136,11 +138,12 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           // Tracksuit bottoms and long sleeves, for managers, medics and umpires.
           if (uLong > .5 && ax < .33 && vRest.y < 1.05 && vRest.y > .07) { c = uLegs * (.85 + .3 * n3(vRest * vec3(60., 9., 60.))); gRough = .9; }
           else if (uLong > .5 && ax > .19 && dot(vec3(ax, vRest.yz) - vec3(.53, 1.13, .22), vec3(.498, -.498, .71)) < -.03) { c = uSleeve * (.85 + .3 * n3(vRest * 40.)); gRough = .9; }
-        } else if (r == 1) { vec2 k; float a = floor(vU.x * .5 + .001) ; if (vU.x < 1.5) k = vec2(vU.x * .5, .5 + vU.y * .5); else if (vU.x < 3.5) k = vec2(.5 + (1. - (vU.x - 2.)) * .5, .5 + vU.y * .5); else k = vec2(.02 + clamp(vU.y, 0., 1.) * .46, .268 + clamp((vU.x - 4.) / .8, 0., 1.) * .206);
+        } else if (r == 1) { float hole = max(-armhole(vSlim), vU.x < 3.5 ? (1.345 - vSlim.y) * .8 : -1.), flesh = uBare > .5 ? 1. - clamp(hole / max(fwidth(hole), .0002) + .5, 0., 1.) : 0.; if (flesh > .5 && vU.x > 4.7) discard; vec2 k; float a = floor(vU.x * .5 + .001) ; if (vU.x < 1.5) k = vec2(vU.x * .5, .5 + vU.y * .5); else if (vU.x < 3.5) k = vec2(.5 + (1. - (vU.x - 2.)) * .5, .5 + vU.y * .5); else k = vec2(.02 + clamp(vU.y, 0., 1.) * .46, .268 + clamp((vU.x - 4.) / .8, 0., 1.) * .206);
           // The armhole is one clean line. Outside it the cloth is sleeve and inside it is body, whichever part of the pattern the triangle was cut from.
           float seam = .19 + max(vSlim.y - 1.39, 0.) * .35, over = abs(vSlim.x) - seam; if (vU.x < 3.5 && over > 0. && vSlim.y > 1.35) k = vec2(.25, .272); else if (vU.x > 3.5 && over < 0.) { float su = vSlim.x * 1.66668 + .5, sv = vSlim.y * 1.39918 - 1.3435; k = vec2(vSlim.z > .02 ? su * .5 : .5 + (1. - su) * .5, .5 + sv * .5); }
-          c = texture2DGradEXT(uKit, k, dFdx(vSlim.xy) * .8, dFdy(vSlim.xy) * .8).rgb; gRough = .72; if (vU.x < 3.5) { float n = collar(vSlim); soft(n / max(fwidth(n), .0002) + .5); c = mix(texture2D(uKit, vec2(.92, .08)).rgb, c, smoothstep(.0125, .0135, n)); } // the collar takes its own colour
+          c = texture2DGradEXT(uKit, k, dFdx(vSlim.xy) * .8, dFdy(vSlim.xy) * .8).rgb; gRough = .72; if (vU.x < 3.5) { float n = collar(vSlim); soft(n / max(fwidth(n), .0002) + .5); c = mix(texture2D(uKit, vec2(.92, .08)).rgb, c, smoothstep(.0125, .0135, n)); } if (uBare > .5) c = mix(texture2D(uKit, vec2(.92, .08)).rgb, c, smoothstep(.0095, .0105, hole)); // the collar takes its own colour
           gH = folds(vSlim, 1); c *= .9 + min(gH, .014) * 11.; gRough = .84;
+          if (flesh > 0.) { vec3 f = texture2D(uSkin, vec2(.555 + .1 * clamp(vU.x - 4., 0., .7), .79 + .06 * clamp(vU.y, 0., 1.))).rgb * uSkinTint; float g = dot(f, vec3(.3, .59, .11)), bl = n3(vRest * 34.) * .6 + n3(vRest * 90.) * .4; f = mix(vec3(g), f, .86) * vec3(1.07, 1.05, 1.06) * mix(vec3(1.05, 1.03, 1.02), vec3(1., .9, .87), bl * .7); c = mix(c, f, flesh); gRough = mix(gRough, .52, flesh); gH *= 1. - flesh; if (flesh > .5) r = 0; }
         } else if (r == 2) { c = texture2D(uKit, vec2(.51 + clamp(vU.x, 0., 1.) * .48, .26 + clamp(vU.y, 0., 1.) * .22)).rgb; gH = folds(vSlim, 2); c *= .87 + min(gH, .01) * 18.; gRough = .86; }
         else if (r == 3) { c = texture2D(uKit, vec2(.25, .01 + clamp(1. - vU.y, 0., 1.) * .23)).rgb; gRough = .9; float rib = sin(atan(vRest.z - .015, abs(vRest.x) - .18) * 58.); gH = rib * .00016 + rdg(vec3(vRest.x * 9., vRest.y * 34., vRest.z * 9.) + 3.) * .0022 * smoothstep(.3, .1, vRest.y); c *= .97 + .035 * rib; }
         else if (r == 4) { c = uBoots; float sole = smoothstep(.022, .014, vRest.y); c = mix(c, vec3(.9), sole * .8); float lace = smoothstep(.004,.0,abs(abs(vRest.x) - .118) - .012) * smoothstep(.05, .06, vRest.y) * step(.35, fract(vRest.z * 70.)) * step(.02, vRest.z); c = mix(c, vec3(.92), lace * .85); float ax2 = abs(abs(vRest.x) - .2); float cut = smoothstep(.004, 0., abs(vRest.y - .052 - .22 * vRest.z) - .004) * step(.03, ax2) * step(vRest.z, .1); c = mix(c, mix(vec3(.93), vec3(.05), step(.45, dot(uBoots, vec3(.33)))), cut * .8); c *= .82 + .25 * n3(vRest * vec3(70., 40., 26.)); gH = rdg(vec3(vRest.x * 30., vRest.y * 30., vRest.z * 60.)) * .001 * smoothstep(.02, .12, vRest.z); gRough = .46; }
@@ -167,6 +170,6 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
         float nl = dot(normal, directionalLights[0].direction); reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * vec3(.026, .007, .003) * smoothstep(-.35, .02, nl) * (1. - smoothstep(.05, .55, nl)); }
       #endif`); sunlit(s, shade);
   };
-  m.customProgramCacheKey = () => 'player-v10' + (shade ? 's' : '');
+  m.customProgramCacheKey = () => 'player-v12' + (shade ? 's' : '');
   return m;
 }
