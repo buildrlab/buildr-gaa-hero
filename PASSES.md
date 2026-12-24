@@ -246,3 +246,6 @@ Each pass is one look at the running game, one problem found, and one change che
 242. Pressing Substitutions during a match usually did nothing, unless you had paused at just the right moment. It now opens every time.
 243. With two players on one screen, only the first could make changes, and neither could at half-time. Both can now make substitutions and set tactics.
 244. In Substitutions, tapping the man you wanted to bring on did nothing until you had picked who comes off. You can now pick them in either order. This came from a new check, tools/monkey.mjs, which presses the buttons on every screen it can reach and lists any that do nothing.
+245. In a tackle, the hands stopped short of the other man or went through him. One hand now goes for the ball and the other takes hold, and in a shoulder the shoulder gets much closer to the man.
+246. Rain now soaks jerseys and hair, darkens the pitch and makes it shine, and sprays up from boots and the ball.
+247. Night matches have a darker crowd, a little haze, and four shadows for each man, one from each bank of lights.
