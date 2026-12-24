@@ -107,6 +107,58 @@ export const LINES = {
   irMTackle: b(1, `You have to move the ball before he gets his arms around you. That tackle is new to the Irish lads.`, `Look at the tackling. You'd never get away with that in a Gaelic match.`),
   irMBall: b(1, `The round ball suits the Irish, and the tackling suits the Australians. That's what makes it a contest.`),
   irMBehind: b(1, `They're kicking too many behinds. That's one point when it could have been three.`, `All those behinds are no good to you. They need to straighten up.`),
+  // ---- Aussie rules, in a file of its own too. The umpire bounces it, a siren ends it, and a ball kicked between the tall posts is worth six
+  aflWelcome: a(.35, 3, `The crowd is in, the banners are down, and we're ready for the first bounce.`, `It's a great day for footy, and the noise in here is something else.`),
+  aflCup: a(.45, 3, `This is the one they all want. The biggest day of the season.`),
+  aflStart: a(.7, 3, `There's the siren! Up goes the ball, and we're under way!`, `The siren sounds, the umpire bounces it, and off we go!`),
+  aflUp: a(.35, 2, `Back to the centre we go.`, `The ball goes back to the middle, and they line up again.`, `Up it goes again in the centre square.`, `They'll do it all again from the middle.`),
+  aflS2: a(.55, 3, `The second quarter is under way!`, `And we're off again in the second quarter!`), aflS3: a(.55, 3, `The long break is over, and here we go for the third quarter!`, `The third quarter is under way!`), aflS4: a(.7, 3, `The last quarter! This will decide it!`, `Into the last quarter now, and away we go!`),
+  aflGoal: a(1, 5, `{P}! He's kicked a goal!`, `{P}! It's through! What a goal!`, `It's a goal! Right through the middle!`, `{P}! That is a beautiful goal!`, `He snaps! It's through! Goal!`, `{P}! He's done it on the run! Goal!`, `Goal! Six points, and listen to the noise!`, `{P}! He had half a chance, and he took it!`, `It's bending, it's bending, and it's a goal!`, `Straight through the big sticks! Goal!`, `{P}! He never looked like missing!`),
+  aflGoalSet: a(.85, 5, `{P}! He goes back, and he kicks it truly! Goal!`, `He made no mistake from there. That's a goal!`, `{P}! Straight as a die! That's a goal!`, `He took his time, and it's right through the middle!`, `{P}! Lovely routine, lovely kick, and it's a goal!`),
+  aflGoalFar: a(1, 5, `{P}! From outside fifty! It's carried all the way!`, `What a kick! From way out, and it's a goal!`, `That's a mighty roost! And it's gone through!`),
+  aflGoalLate: a(1, 6, `Goal! With the clock running down! Oh, listen to this place!`, `He's kicked it! Can you believe what you are seeing!`, `{P}! With the game on the line! It's a goal!`),
+  aflBehind: a(.4, 3, `{P}. It's only a behind.`, `He's pushed it across, and it's a behind.`, `Off to the left. Just the one point for that.`, `{P}. He's pulled it, and it's one point.`, `It's drifting, drifting. It's through for a behind.`, `He wanted six, and he gets one.`, `Not straight enough. That's a behind.`, `{P}. He should have kicked that.`),
+  aflBehindLate: a(.75, 4, `It's a behind! Oh, how costly could that be!`, `He's missed! Heads in hands! It's only one point!`),
+  aflRushed: a(.35, 2, `It's rushed over the line for a behind.`, `They'd nowhere to go, so they've put it through for a behind.`, `Rushed through. They'll take one point over six.`),
+  aflPost: a(.75, 4, `It's hit the post! Only a behind!`, `Off the post! That's only worth one!`),
+  aflFull: a(.4, 3, `That's out on the full. Free kick the other way.`, `He's sprayed it, and it's gone out on the full.`, `Out on the full, and he won't want to see that again.`),
+  aflMark: a(.35, 1, `{P}. He takes the mark.`, `{P}. Good mark.`, `That's a mark, and he can take a breath.`, `{P}. Marks it on the chest.`, `Clean hands, and it's a mark.`, `{P}. He's led into space, and he's marked it.`, `Hit him on the chest, and that's a mark.`),
+  aflBigMark: a(.9, 3, `{P}! Oh, what a mark!`, `What a screamer! He's climbed all over them!`, `{P}! In the middle of the pack, and he's held it!`, `He's gone up, and he's pulled it down! What a mark!`, `{P}! He had no right to mark that!`, `Strong hands! He out-marks the lot of them!`),
+  aflSet: a(.4, 2, `{P}. He'll go back and have a shot.`, `He's lining this one up. A chance for six.`, `{P}. He goes back, and he takes a look at the big sticks.`),
+  aflTap: a(.4, 1, `{P}. He wins the tap.`, `Lovely tap, right down his throat.`, `{P}. He gets the hit-out.`, `Straight from the ruck to the runner.`),
+  aflSpoil: a(.5, 2, `{P}. He got a fist to it!`, `Spoiled! Great defending.`, `{P}. He's punched it clear!`, `A big fist comes in from behind!`),
+  aflBallup: a(.3, 1, `It's locked up in there, and the umpire will throw it up.`, `Nobody can get it out, so it's a ball-up.`, `Bodies on top of bodies. Ball-up.`),
+  aflBoundary: a(.25, 1, `It's over the boundary line. They'll throw it in.`, `Out of bounds, and it's a throw-in.`, `It dribbles out, and in come the big men.`),
+  aflFifty: a(.6, 4, `That's a fifty-metre penalty! He's cost his side there!`, `Fifty metres! Oh, that's a silly thing to do!`),
+  aflTackle: a(.6, 2, `{P}. What a tackle!`, `He's caught him with it!`, `{P}. He's got him, and he won't let go!`, `He wraps him up, and brings him down!`, `{P}. He ran him down from behind!`),
+  aflBall: a(.65, 3, `Holding the ball! The umpire says he had his chance!`, `He's gone! Holding the ball! Free kick!`, `He had time to get rid of it, and that's holding the ball!`),
+  aflHigh: a(.35, 2, `That's too high. Free kick.`, `He got him around the neck, and that's a free kick.`),
+  aflPush: a(.3, 2, `A push in the back, and it's a free kick.`, `Hands in the back. The umpire was right on the spot.`),
+  aflFoul: a(.3, 1, `The umpire pays the free kick.`, `He held him, and that's a free kick.`, `Free kick. He got there a bit late.`),
+  aflSteps: a(.35, 2, `He's run too far without a bounce! Free kick!`, `You have to bounce it, and he forgot. Free kick.`),
+  aflOver: a(.45, 3, `That's a deliberate rushed behind, and he'll pay for it!`),
+  aflGo: a(.4, 1, `He plays on straight away!`, `He won't wait. He's off!`, `The umpire calls play on!`),
+  aflIn: a(.25, 0, `He'll kick it in from the goal square.`, `They'll bring it in from full back.`, `The kick-in to come, and there's a wall of players up the ground.`),
+  aflHop: a(.45, 1, `{P}. He takes a bounce!`, `He's got the wind in his sails! He takes a bounce, and he keeps going!`, `{P}. He's off on one of his runs!`),
+  aflIn50: a(.45, 0, `{P}. He's inside fifty.`, `It goes in long to the hot spot.`, `{P}. He looks for a target inside fifty.`, `They're inside fifty, and there's nobody back.`),
+  aflKick: a(.25, 0, `{P}. By foot.`, `{P}. He hits the target.`, `Lovely kick, that. It never got above head height.`, `{P}. Long down the line.`, `He switches the play, and there's space on the far side.`, `{P}. He spots a man in the centre corridor.`),
+  aflHand: a(.25, 0, `{P}. Gives the handball.`, `Quick hands out of traffic.`, `{P}. He fires out the handball.`, `Handball over the top, and they're away.`),
+  aflShot: a(.65, 2, `{P}! He has a shot!`, `He snaps at goal!`, `{P}! He's going for the big sticks!`),
+  aflQ1: a(.4, 5, `There's the siren, and that's quarter-time.`, `The siren goes. That's the end of the first quarter.`), aflQ2: a(.4, 5, `There's the siren for half-time.`, `The siren sounds, and that's the long break.`), aflQ3: a(.45, 5, `There's the siren. Three-quarter time, and it's all to play for.`, `Three-quarter time. The players gather around the coach.`),
+  aflWin: a(.95, 6, `There's the siren! It's all over! They've won it!`, `The final siren! And you can hear what it means!`), aflDraw: a(.8, 6, `There's the siren! It's a draw! Nobody can believe it!`), aflFlag: a(1, 7, `There's the siren! They've won the flag! They are the premiers!`),
+  aflSecond: a(.4, 2, `That's the difference now.`), aflFirst: a(.45, 2, `And that's the first goal of the day.`, `They're on the board with the first goal.`),
+  aflMGoal: b(3, `You can't give a man that much room inside fifty.`, `That's all about the kick in. He put it out in front of him.`, `He knew where the goals were without even looking.`, `The pressure around the ball made that goal. It's not luck.`, `One on one, and he was always going to win it.`),
+  aflMSet: b(3, `Same routine every time. That's why he kicks them.`, `He never took his eye off the ball. Good technique.`),
+  aflMMiss: b(2, `He leaned back on it. You have to get over the ball.`, `He had a man on his own in the goal square there.`, `They need to make these count. One point is no good to them.`),
+  aflMMark: b(2, `He kept his eyes on the ball the whole way. That takes courage.`, `The delivery was perfect. All he had to do was hold on.`),
+  aflMTaps: b(1, `One ruckman is having a day out. Everything is going down his side's throat.`),
+  aflMClear: b(1, `The clearances are telling the story. They're getting first use of it every time.`),
+  aflMIn50: b(1, `Look at the entries inside fifty. If they keep going in like that, the goals will come.`),
+  aflMTackle: b(1, `The tackling has been ferocious. Nobody is getting a second to think.`),
+  aflMBehinds: b(1, `All those behinds are no good to them. They have to start kicking straight.`),
+  aflMMarks: b(1, `They're taking marks all over the ground. Somebody has to get up and man the mark.`),
+  aflMBreak: b(3, `It's a game of four quarters, and this one is a long way from over.`, `The coach will want to see more pressure on the ball carrier.`), aflMBig: b(3, `That's a big lead, but I've seen bigger ones turned around in this game.`, `They need the next goal, and they need it quickly.`),
+  aflMFlag: b(4, `They'll be celebrating this one until next season starts.`),
   // ---- the analyst, who names nobody
   mWon: b(3, `That all came from the turnover. Somebody worked awful hard to win that ball back.`, `Look at who won the ball back. He'll get no credit, but he should.`, `He won that ball himself, and he finished it himself.`),
   mPass: b(3, `The pass made it. He put it on a plate for him.`, `Watch the delivery in. That's what did the damage.`, `Lovely hands. He drew his man, and gave it at the right time.`, `That's good, patient play. They waited for the gap.`, `Two men went to him, and he found the one who was free.`),
@@ -146,8 +198,10 @@ export const LINES = {
   cLast: b(2, `This is the last one. You need it.`),
 } satisfies Record<string, Say>;
 export type Key = keyof typeof LINES;
-/** Which extra file a kind of line is kept in: say-rules.bin for compromise rules, and nothing for the lines every match needs. */
-export const packOf = (key: string): 'rules' | '' => (/^ir[A-Z]/.test(key) ? 'rules' : '');
+/** Which extra file a kind of line is kept in: say-rules.bin for compromise rules, say-afl.bin for Aussie rules, and nothing for the lines every match needs. */
+export const packOf = (key: string): 'rules' | 'afl' | '' => (/^ir[A-Z]/.test(key) ? 'rules' : /^afl[A-Z]/.test(key) ? 'afl' : '');
+/** General lines that would be wrong in Aussie rules, which has no goalkeeper, no bar, no white flag and no referee. */
+export const GAELIC = /keeper|between the posts|\bposts?\b|upright|kick-out|puck|\bpoints?\b|\bthe bar\b|flag|county|hurl|sliotar|\bash\b|referee|whistle|forty|sixty|half-back|halfway|hooter|free (out|in)\b|\b(a|the) free\b|\bfrees\b|dressing|sideline|the line\b|\bnet\b|jersey|Gaelic|\bhalf\b|the arc|full back|final|winter|cow/i;
 /** The two sides in compromise rules. Every {K} line is recorded for them as well, in the same file. */
 export const NATIONS = ['Ireland', 'Australia'];
 /** The words of the score: "Kerry", "one goal and", "twelve points". */
@@ -159,8 +213,14 @@ for (let n = N.length; n < 100; n++) N.push(TENS[Math.floor(n / 10)] + (n % 10 ?
 export const COMMON = 35;
 export const POINTS = N.map((w, i) => `${w[0].toUpperCase() + w.slice(1)} point${i === 1 ? '' : 's'}`);
 
+const cap = (w: string) => w[0].toUpperCase() + w.slice(1);
+/** The words of an Aussie rules score: "Ten goals", "eight", "sixty-eight". */
+export const SIXES = N.slice(0, 41).map((w, i) => `${cap(w)} goal${i === 1 ? '' : 's'}`), COUNT = N.slice(0, 101).map((w, i) => (i ? cap(w) : 'Straight')), /* goals and no behinds */ HUNDRED = 'A hundred and', BLANK = 'Yet to score';
+/** A number up to 199, in recorded pieces. */
+export const count = (n: number): string[] => (n <= 100 ? [COUNT[n]] : [HUNDRED, COUNT[n - 100]]);
+
 /** How the broadcast opens, for a ground we have been to. */
-export const welcomeTo = (ground: string) => `You're very welcome to ${/Grounds$/.test(ground) ? 'the ' : ''}${ground}.`;
+export const welcomeTo = (ground: string) => `You're very welcome to ${/(Grounds|Cricket Ground|Showground)$/.test(ground) ? 'the ' : ''}${ground.replace(/^The /, 'the ')}.`;
 
 /** A line in the order it is spoken: words, and the names that go between them. */
 export type Bit = { who: 'P' | 'C' | 'O' } | { say: string };

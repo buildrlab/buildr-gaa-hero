@@ -22,8 +22,8 @@ export class Gantry {
   extra(...packs: string[]) { this.extras = packs; if (this.V && !this.few) for (const n of packs) if (this.V.more?.[n]) void this.whole(n).catch(() => {}); }
   private from(n: string) { return `${this.base}say${n && '-' + n}.bin?${this.V!.v}`; }
   private whole(n: string) { let p = this.packs.get(n); if (!p) { p = fetch(this.from(n)).then(r => { if (!r.ok) throw new Error('no voice'); return r.arrayBuffer(); }); p.catch(() => this.packs.delete(n)); this.packs.set(n, p); } return p; }
-  /** Where a line is: the file and the place in it. */
-  private find(id: string): [string, Clip] | null { const V = this.V, q = V?.say[id]; if (q) return ['', q]; for (const n of this.extras) { const c = V?.more?.[n]?.[id]; if (c) return [n, c]; } return null; }
+  /** Where a line is: the file and the place in it. What to do in each drill of the newer games is in say-school.bin, which is never fetched whole. */
+  private find(id: string): [string, Clip] | null { const V = this.V, q = V?.say[id]; if (q) return ['', q]; for (const n of [...this.extras, 'school']) { const c = V?.more?.[n]?.[id]; if (c) return [n, c]; } return null; }
   private file(k: string) { return this.V?.same[k] ?? k; }
   /** Fetch the names of the people in this match. */
   meet(slugs: string[]): Promise<unknown> {
@@ -40,7 +40,7 @@ export class Gantry {
     const have = this.held(p, loud); if (have || 'who' in p) return have; const id = idOf(p.v, p.say), q = this.find(id); if (!q) return null; const b = await this.open(await this.bytes(q[0], q[1][0], q[1][1])); this.bufs.set(id, b); while (this.bufs.size > this.keep) this.bufs.delete(this.bufs.keys().next().value!); return b;
   }
   private async bytes(n: string, at: number, len: number): Promise<ArrayBuffer> {
-    if (!n && this.pack) return this.pack.slice(at, at + len); if (n && (!this.few || this.packs.has(n))) return (await this.whole(n)).slice(at, at + len);
+    if (!n && this.pack) return this.pack.slice(at, at + len); if (n && (!this.few && n !== 'school' || this.packs.has(n))) return (await this.whole(n)).slice(at, at + len);
     const r = await fetch(this.from(n), { headers: { Range: `bytes=${at}-${at + len - 1}` } }); if (!r.ok) throw new Error('no voice'); const b = await r.arrayBuffer(); if (r.status === 206) return b; if (n) this.packs.set(n, Promise.resolve(b)); else this.pack = b; /* this server sends the whole file or nothing */ return b.slice(at, at + len);
   }
   /** How long this will take to say. */

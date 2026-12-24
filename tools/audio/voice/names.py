@@ -136,7 +136,66 @@ Lalor=Lawler
 Mulreany=Mulraney
 Kilcoyne=Kilcoin
 Coyne=Coin
-Largo Elis=Largo Ellis""".splitlines())
+Largo Elis=Largo Ellis
+Michalanney=Mickalanney
+Keays=Keys
+Rachele=Rakelly
+Soligo=So-leego
+Laird=Laired
+Annable=Annabel
+McCluggage=McCluggidge
+Cerra=Serra
+Amartey=Amartay
+Pittonet=Pittonay
+Quaynor=Kway-nor
+De Goey=De Gooey
+Kako=Kacko
+Bowes=Bose
+Duursma=Doorsma
+Erasmus=Erazmus
+Serong=Serrong
+Wagner=Wag-ner
+Scerri=Sherry
+Miers=Myers
+Bruhn=Broon
+De Koning=De Kohning
+Blicavs=Blitz-avs
+Uwland=You-land
+Rowell=Rowel
+Idun=Ee-dun
+Laverde=La-verdy
+Coniglio=Conig-leeo
+Amon=Ay-mon
+D'Ambrosio=Dam-brosio
+Jiath=Jye-ath
+van Rooyen=van Royen
+Mihocek=Mee-ho-check
+Tholstrup=Tole-strup
+Logue=Loge
+Trembath=Trem-bath
+Zurhaar=Zer-har
+Xerri=Sherry
+Davies-Uniacke=Davis Uniack
+Ratugolea=Rattoo-go-laya
+Lai=Lie
+Aliir=Aleer
+Georgiades=George-ee-ah-dees
+Lukosius=Lu-ko-shus
+Rozee=Ro-zee
+Vlastuin=Vlas-ton
+Grlj=Girl-ya
+Retschko=Retch-ko
+Faull=Fall
+Lefau=Le-fow
+Silvagni=Silvarnyee
+Tauru=Tow-roo
+Bice=Byce
+Gulden=Gulden
+Starcevich=Star-sevich
+Yeo=Yo
+Khamis=Kah-mis
+Freijah=Fray-jah
+Adelaide=Adelaide""".splitlines())
 def key(l):
     l=re.sub(r'^(Óg|Bán|Aodh|Michael|C) ','',l)
     return l
@@ -157,7 +216,7 @@ U=[(s,t) for s,t in L if s not in alias]
 if __name__=='__main__':
     import random
     print(len(L),len(U),len(alias));json.dump(dict(U),open('say.json','w'));json.dump(alias,open('alias.json','w'))
-    cs="Antrim,Armagh,Carlow,Cavan,Clare,Cork,Derry,Donegal,Down,Dublin,Fermanagh,Galway,Kerry,Kildare,Kilkenny,Laois=Leesh,Leitrim,Limerick,London,Longford,Louth=Lowth,Mayo,Meath=Meeth,Monaghan=Monahan,New York,Offaly,Roscommon,Sligo,Tipperary,Tyrone,Waterford,Westmeath,Wexford,Wicklow,Ireland,Australia".split(',')
-    CO=[('c-'+slug(c.split('=')[0]),c.split('=')[-1]) for c in cs];A=CO+U;json.dump(dict(A),open('say.json','w'))
+    cs="Antrim,Armagh,Carlow,Cavan,Clare,Cork,Derry,Donegal,Down,Dublin,Fermanagh,Galway,Kerry,Kildare,Kilkenny,Laois=Leesh,Leitrim,Limerick,London,Longford,Louth=Lowth,Mayo,Meath=Meeth,Monaghan=Monahan,New York,Offaly,Roscommon,Sligo,Tipperary,Tyrone,Waterford,Westmeath,Wexford,Wicklow,Ireland,Australia,Adelaide,Brisbane,Carlton,Collingwood,Essendon,Fremantle,Geelong=Jeelong,Gold Coast,GWS=G W S,Hawthorn,Melbourne=Melbun,North Melbourne=North Melbun,Port Adelaide,Richmond,St Kilda=Saint Kilda,Sydney,West Coast,Western Bulldogs".split(',')
+    CO=[('c-'+slug(c.split('=')[0]),c.split('=')[-1]) for c in cs];A=CO+U+[(p['cut'],p['say']) for p in json.load(open('jobs.json'))['pieces'].values() if 'cut' in p];json.dump(dict(A),open('say.json','w'))
     G=[A[i:i+8] for i in range(0,len(A),8)];json.dump([[s for s,_ in g] for g in G],open('groups.json','w'))
     for f,end,x,c in (('kc.json','.',.45,.5),('kx.json','!',.9,.3)):json.dump([[f'g{i:03d}',' ... '.join(t+end for _,t in g),x,c,2] for i,g in enumerate(G)],open(f,'w'),ensure_ascii=False)

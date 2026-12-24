@@ -5,8 +5,9 @@ import { Gantry } from './gantry';
 import { Crowd } from './crowd';
 export class Sound {
   fans = new Crowd(this);
-  c: AudioContext | null = null; out!: GainNode; crowd!: GainNode; roarG!: GainNode; hum!: GainNode; noise!: AudioBuffer; vol = .8; level = .12; ok = false; hurl = false; musicG!: GainNode; musicT = 0; musicOn = false; rainG!: GainNode;
+  c: AudioContext | null = null; out!: GainNode; crowd!: GainNode; roarG!: GainNode; hum!: GainNode; noise!: AudioBuffer; vol = .8; level = .12; ok = false; hurl = false; /** Aussie rules: a siren, no horns or drums, and a crowd that shouts at the umpire. */ afl = false; /** The next bounce opens a quarter, so the siren goes first. */ private begin = true; musicG!: GainNode; musicT = 0; musicOn = false; rainG!: GainNode;
   /** The recordings, and the two beds of crowd noise that run all match. */ deck: Deck | null = null; /** The recorded commentary. */ gantry: Gantry | null = null; private calm: GainNode | null = null; private lively: GainNode | null = null; /** Where the ball is heard: -1 left to 1 right, and how far off in metres. */ ear = { pan: 0, far: 45 };
+  set code(c: string) { this.hurl = c === 'hurling'; this.afl = c === 'afl'; this.begin = true; }
   start() {
     if (this.c) { if (!document.hidden) void this.c.resume(); return; } const AC = window.AudioContext ?? (window as never as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!AC) return; const c = this.c = new AC(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; this.out = c.createGain(); this.out.gain.value = this.vol; const lim = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .12; const trim = c.createGain(); trim.gain.value = .85; this.out.connect(comp).connect(lim).connect(trim).connect(c.destination); this.deck = new Deck(c, this.out); const g = this.gantry = new Gantry(this.deck), net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection, few = matchMedia('(pointer: coarse)').matches || net?.effectiveType === '3g'; void this.deck.load('fx', 'crowd').then(async () => { if (net?.saveData || net?.effectiveType?.includes('2g')) return; await g.load(few); if (!few) await this.deck?.load('shout'); });
     const n = this.noise = c.createBuffer(2, c.sampleRate * 6, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = n.getChannelData(ch); let a = 0, b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; a = .985 * a + .1 * w; b = .75 * b + .25 * w; d[i] = a * .55 + b * .35; } }
@@ -39,6 +40,10 @@ export class Sound {
   whistle(kind = 0) {
     if (!this.ok) return; const w = { rate: 1, echo: .4 }; if (this.deck?.has('whistle')) { if (kind === 2) { this.hit('whistle0', .5, w); this.hit('whistle0', .5, { ...w, at: .52 }); this.hit('whistle3', .55, { ...w, at: 1.02 }); } else this.hit(kind === 1 ? 'whistle1' : Math.random() < .5 ? 'whistle0' : 'whistle2', .5, w); return; }
     const c = this.c!, one = (at: number, d: number) => { const t = c.currentTime + at, g = c.createGain(), am = c.createOscillator(), ag = c.createGain(); am.frequency.value = 34; ag.gain.value = .045; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.085, t + .015); g.gain.setValueAtTime(.085, t + d - .03); g.gain.linearRampToValueAtTime(0, t + d); am.connect(ag).connect(g.gain); for (const f of [2870, 3060]) { const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * .94, t); o.frequency.linearRampToValueAtTime(f, t + .04); o.connect(g); o.start(t); o.stop(t + d); } am.start(t); am.stop(t + d); g.connect(this.out); }; if (kind === 2) { one(0, .35); one(.5, .35); one(1, 1.1); } else one(0, kind === 1 ? .7 : .38); }
+  /** A long blast to start and end each quarter. */
+  siren(v = .6) { if (!this.ok || this.deck?.play('siren', { v, echo: .5 })) return; for (const f of [311, 370, 466]) this.tone(f, f * .995, 3, .09, 'sawtooth'); }
+  /** The restarts and stops of Aussie rules, which are not marked by the whistle alone. True if that is all there is to hear. */
+  private oval(e: Ev) { if (e.type === 'hooter') { this.begin = true; this.siren(); return true; } if (e.type === 'throwin') { if (this.begin) this.siren(.5); else this.hit('tap', .3); this.begin = false; return true; } return e.type === 'whistle' && e.v === 2 || e.type === 'goal'; /* there is no net to hit */ }
   hooter() { if (!this.ok || this.deck?.play('hooter', { v: .55, echo: .5 })) return; for (const f of [233, 294, 349]) this.tone(f, f * .995, 1.7, .09, 'sawtooth'); }
   kick(v = 1) { if (!this.ok) return; this.tone(150, 52, .14, .5 * v); this.hiss(1100, .8, .05, .32 * v); }
   strike(v = 1) { if (!this.ok) return; this.hiss(1700, 3, .045, .7 * v); this.tone(980, 620, .06, .3 * v, 'triangle'); this.tone(420, 300, .08, .22 * v); }
@@ -47,7 +52,7 @@ export class Sound {
   clang() { if (!this.ok) return; for (const [f, v] of [[512, .2], [1370, .13], [2210, .07]]) this.tone(f, f * .99, .7, v, 'triangle'); }
   net() { if (this.ok) this.hiss(3600, .7, .4, .35, 'bandpass'); }
   click() { if (this.ok) this.tone(620, 480, .05, .06, 'triangle'); }
-  event(e: Ev) { if (!this.ok) return; if (this.deck?.has('kick')) this.field(e); else this.made(e); if (!this.deck?.has('goal')) this.stir(e); }
+  event(e: Ev) { if (!this.ok) return; if (this.afl && this.oval(e)) { if (!this.deck?.has('goal')) this.stir(e); return; } if (this.deck?.has('kick')) this.field(e); else this.made(e); if (!this.deck?.has('goal')) this.stir(e); }
   /** What is heard from the grass, from recordings. */
   private field(e: Ev) {
     const h = this.hurl, v = Math.abs(e.v ?? 0), hit = (k: string, g?: number, o?: Play) => this.hit(k, g, o);
@@ -64,6 +69,7 @@ export class Sound {
       case 'post': hit('post', 1, { echo: .4 }); break;
       case 'hit': hit('body', Math.min(1, .5 + v * .1)); if (v > 2) hit('grunt', .38, { at: .02 }); if (v > 3.5) hit('fall', .5, { at: .35 }); break;
       case 'fall': hit('fall', .6); break;
+      case 'spoil': hit('slap', .6, { rate: .9 }); hit('body', .5, { at: .03 }); if (Math.random() < .5) hit('fall', .35, { at: .5 }); break; case 'tap': hit('slap', .5); hit('body', .35, { at: .03 }); break; case 'mark': if (e.v === 1) { hit('body', .6, { at: .02 }); hit('fall', .4, { at: .55 }); } break;
       case 'held': hit('body', .75); hit('slap', .3, { at: .02 }); if (Math.random() < .5) hit('grunt', .35, { at: .06 }); break;
       case 'tackle': case 'steal': if (h) { hit('clash', .6); hit('body', .35); } else { hit('slap', .45); hit('body', .45, { at: .015 }); } break;
       case 'foul': if (e.s !== 'steps' && e.p >= 0) { hit('body', .6); hit('fall', .5, { at: .3 }); if (Math.random() < .6) hit('grunt', .42, { at: .05 }); if (h) hit('clash', .45); } break;

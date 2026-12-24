@@ -33,6 +33,15 @@ def span(x, q):
     return x[max(0, int((q[6] - .15) * SR)):int((q[7] + .28) * SR)] if len(q) > 7 else x
 
 
+def roar(takes, seed, n=70):
+    """A few people's shout, made into a stand full of them: each one at his own pitch, a little early or late, and some of them far away."""
+    r = np.random.default_rng(seed); y = np.zeros(int(2.4 * SR))
+    for _ in range(n):
+        x = takes[r.integers(len(takes))]; k = r.uniform(.82, 1.16); x = np.interp(np.arange(int(len(x) / k)) * k, np.arange(len(x)), x); far = r.uniform(0, 1); x = sosfiltfilt(butter(1, 6500 - 4200 * far, 'low', fs=SR, output='sos'), x) * (1 - .75 * far)
+        a = int(max(0, r.normal(.22, .09) + .12 * far) * SR); x = x[:len(y) - a]; y[a:a + len(x)] += x
+    return finish(y, -17)
+
+
 def mp3(x, kbps=40):
     raw = (np.clip(x, -1, 1) * 32767).astype('<i2').tobytes()
     return subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', f'{kbps}k', '-codec:a', 'libmp3lame', '-map_metadata', '-1', '-id3v2_version', '0', '-f', 'mp3', '-'], input=raw, stdout=subprocess.PIPE, check=True).stdout
@@ -47,8 +56,14 @@ def bank(items, kbps):
 
 
 if __name__ == '__main__':
-    jobs = J('jobs.json'); alias = J('alias.json'); qc = J('qc.json'); say = {}; miss = []; poor = []
+    jobs = J('jobs.json'); alias = J('alias.json'); qc = J('qc.json'); say = {}; miss = []; poor = []; best = takes(LAB)  # names and numbers, calm and excited: the clearest take of each
     for k, p in jobs['pieces'].items():
+        if 'cut' in p:  # a number, recorded in a row with others
+            q = best.get(('c', p['cut']), (-9, ''))
+            if q[0] < .2: poor.append((q[0], p['say']))
+            if q[1]: say.setdefault(p.get('in', ''), []).append((k, finish(read(q[1]), -18.5)))
+            else: miss.append(k)
+            continue
         d = f"l{p['v']}"; T = sorted(((qc[f][0], f) for f in qc if f.startswith(d) and os.path.basename(f)[:10] == key(k) and os.path.exists(f'{LAB}/{f}')), reverse=True)  # the clearest take
         if not T: miss.append(k); continue
         if T[0][0] < .5: poor.append((T[0][0], p['say']))
@@ -58,8 +73,8 @@ if __name__ == '__main__':
     for f in glob.glob(f'{OUT}/say*.bin'): os.remove(f)
     for n in sorted(say): blob, more[n] = bank(say[n], 32); sums.update(blob); open(f"{OUT}/say{n and '-' + n}.bin", 'wb').write(blob); print(n or 'every match', len(say[n]), 'lines', len(blob) // 1000, 'kB')
     idx = more.pop(''); print('missing', len(miss), miss[:40])
-    D = f'{OUT}/who'; shutil.rmtree(D, ignore_errors=True); os.makedirs(D); best = takes(LAB)  # calm and excited: the clearest take of each
-    names = sorted({n for _, n in best}); weak = [n for n in names if max(best.get(('c', n), (-9,))[0], best.get(('x', n), (-9,))[0]) < .2]; print('weak names, left out:', weak); print('no excited take:', [n for n in names if best.get(('x', n), (-9,))[0] <= .2], 'no calm take:', [n for n in names if best.get(('c', n), (-9,))[0] <= .2])
+    D = f'{OUT}/who'; shutil.rmtree(D, ignore_errors=True); os.makedirs(D); cut = {p.get('cut') for p in jobs['pieces'].values()}
+    names = sorted({n for _, n in best} - cut); weak = [n for n in names if max(best.get(('c', n), (-9,))[0], best.get(('x', n), (-9,))[0]) < .2]; print('weak names, left out:', weak); print('no excited take:', [n for n in names if best.get(('x', n), (-9,))[0] <= .2], 'no calm take:', [n for n in names if best.get(('c', n), (-9,))[0] <= .2])
 
     def one(n):
         c, l = best.get(('c', n), (-9, '')), best.get(('x', n), (-9, ''))
@@ -72,5 +87,6 @@ if __name__ == '__main__':
     same = {a: b for a, b in alias.items() if a not in who and b in who}; lost = [n for n in jobs['names'] if slug(n) not in who and slug(n) not in same]
     print('names', len(who), 'files', sum(sum(v) for v in who.values()) // 1000, 'kB; without one:', len(lost), lost[:30])
     json.dump({'v': sums.hexdigest()[:6] + str(len(who)), 'say': idx, 'more': more, 'who': who, 'same': same}, open(f'{OUT}/voice.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); print('voice.json', os.path.getsize(f'{OUT}/voice.json') // 1000, 'kB')
-    qs = J('qs.json'); sh = [(os.path.basename(f)[:-4], finish(span(read(f'{LAB}/{f}'), qs[f]), -18)) for f in sorted(qs) if qs[f][0] >= .25]
+    qs = J('qs.json'); sh = [(os.path.basename(f)[:-4], finish(span(read(f'{LAB}/{f}'), qs[f]), -18)) for f in sorted(qs) if qs[f][0] >= .25 and '/one-' not in f]
+    one = [finish(read(f), -18) for f in sorted(glob.glob(f'{LAB}/sh/one-ball-*.wav'))]; sh += [(f'ball{k}', roar(one, k + 1)) for k in range(3 if one else 0)]
     if sh: blob, idx = bank(sh, 32); open(f'{OUT}/shout.bin', 'wb').write(blob); p = f'{OUT}/index.json'; I = json.load(open(p)); I['shout'] = idx; json.dump(I, open(p, 'w'), separators=(',', ':')); print('shouts', len(sh), len(blob) // 1000, 'kB')

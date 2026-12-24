@@ -38,6 +38,8 @@ interface Scene { /** How full of noise the place is, 0 to 1. */ size: number; /
 export interface View { phase: string; poss: Side; dir: [number, number]; score: [Score, Score]; half: number; min: number; shot: { side: Side } | null; set: { type: SetType; side: Side; shot: boolean; x: number } | null }
 /** How much of a roar each thing brings, and for how many seconds, so that the commentary can be heard over it. */
 const ROAR: Partial<Record<Ev['type'], [k: number, secs: number]>> = { goal: [1, 7], full: [1, 7], two: [.8, 4], save: [.6, 3], post: [.6, 2.5], penalty: [.6, 3], point: [.6, 3], over: [.7, 3.5], wide: [.4, 2.5], card: [.4, 3], throwin: [.4, 3] };
+/** The shouts from the stand that would be heard at an Australian ground too. */
+const OZ = [1, 3, 6, 7, 8, 9, 10];
 export class Crowd {
   B = new Map<string, AudioBuffer>(); names: [string, string] = ['', '']; scene: Scene = { size: 1, share: .5 }; next = 9; streak = 0; side: Side = 0; busy = 0; now = 0; making: (() => void)[] = [];
   constructor(public snd: Sound) {}
@@ -47,7 +49,7 @@ export class Crowd {
   private anthem() { const d = this.real, n = d?.pick('anthem'); if (!d || !n || !d.has('anthem')) return; const h = d.once(n, { v: .95, from: 5.2, echo: .1, bus: d.crowd }); if (h) this.band = { g: h.g, end: this.snd.c!.currentTime + 6.3 }; }
   /** Learn the songs for this match. They are made one at a time, so that nothing stutters. */
   meet(home: string, away: string, scene: Scene) {
-    this.names = [home, away]; this.scene = scene; this.next = 8 + Math.random() * 8; this.streak = 0; this.busy = 0; this.hushBand(.3); if (scene.big) this.anthem(); for (const k of [...this.B.keys()]) if (k.startsWith('sing')) this.B.delete(k); const put = (k: string, f: () => Float32Array) => { if (!this.B.has(k)) this.making.push(() => { if (!this.snd.c) return; const d = f(), b = this.snd.c.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); this.B.set(k, b); }); };
+    this.names = [home, away]; this.scene = scene; this.next = 8 + Math.random() * 8; this.streak = 0; this.busy = 0; this.quarter = true; this.hushBand(.3); if (scene.big) this.anthem(); for (const k of [...this.B.keys()]) if (k.startsWith('sing')) this.B.delete(k); const put = (k: string, f: () => Float32Array) => { if (!this.B.has(k)) this.making.push(() => { if (!this.snd.c) return; const d = f(), b = this.snd.c.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); this.B.set(k, b); }); };
     this.making = []; put('sing0', () => voices(chantOf(home), 20, 5)); put('sing1', () => voices(chantOf(away), 16, 9)); put('ooh', () => voices([{ t: 0, d: 1.15, f: 392, to: 262, v: 'o' }], 26, 2)); put('yes', () => voices([{ t: 0, d: .22, f: 330, to: 440, v: 'e' }, { t: .2, d: 1.3, f: 440, to: 392, v: 'a' }], 26, 4)); put('clap3', () => claps([0, .3, .6])); put('clap5', () => claps([0, .36, .72, .9, 1.08])); put('jeer', () => voices([{ t: 0, d: 1.5, f: 247, to: 220, v: 'u' }], 22, 7)); put('ole', () => voices([{ t: 0, d: .3, f: 330, v: 'o' }, { t: .34, d: .8, f: 392, v: 'e' }], 24, 8));
   }
   private play(k: string, v: number, at = 0, pan = 0, rate = 1) { const c = this.snd.c, b = this.B.get(k); if (!c || !b || v < .004) return; const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v * this.scene.size; p.pan.value = pan; s.connect(g).connect(p).connect(this.snd.out); s.start(c.currentTime + at); }
@@ -59,8 +61,8 @@ export class Crowd {
   hushBand(secs: number) { const b = this.band; if (b && this.snd.c) b.g.gain.setTargetAtTime(0, this.snd.c.currentTime, secs / 3); this.band = null; }
   private part(s: Side) { return s === 0 ? this.scene.share : 1 - this.scene.share; }
   /** An air horn from somewhere in the stand. */
-  horn(s: Side, at = 0, d = .5, v = 1) { const c = this.snd.c, D = this.real; if (!c) return; if (D) { const n = d > .5 ? ['horn0', 'horn1', 'horn2'] : ['horn3', 'horn4', 'horn0']; D.play(n[Math.floor(Math.random() * 3)], { v: .13 * v * this.scene.size * (.5 + this.part(s)), pan: (s ? .5 : -.5) + (Math.random() - .5) * .6, rate: .92 + Math.random() * .14, at, len: d, echo: .25, bus: D.crowd }); return; } const t = c.currentTime + at, g = c.createGain(), f = c.createBiquadFilter(), p = c.createStereoPanner(), base = (s ? 392 : 415) * (.97 + Math.random() * .06), k = .05 * v * this.scene.size * (.5 + this.part(s)); f.type = 'bandpass'; f.frequency.value = 1150; f.Q.value = .7; p.pan.value = (s ? .5 : -.5) + (Math.random() - .5) * .6; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + .025); g.gain.setValueAtTime(k, t + d); g.gain.linearRampToValueAtTime(0, t + d + .07); for (const m of [1, 1.26, 1.502]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(base * m * .96, t); o.frequency.linearRampToValueAtTime(base * m, t + .05); o.connect(f); o.start(t); o.stop(t + d + .1); } f.connect(g).connect(p).connect(this.snd.out); }
-  drum(at: number, v: number) { const c = this.snd.c, D = this.real; if (!c) return; if (D) { D.play('drum', { v: v * 1.5 * this.scene.size, at, rate: .97 + Math.random() * .06, echo: .2, bus: D.crowd }); return; } const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(128, t); o.frequency.exponentialRampToValueAtTime(58, t + .16); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * this.scene.size, t + .004); g.gain.exponentialRampToValueAtTime(.0006, t + .24); o.connect(g).connect(this.snd.out); o.start(t); o.stop(t + .26); }
+  horn(s: Side, at = 0, d = .5, v = 1) { if (this.snd.afl) return; const c = this.snd.c, D = this.real; if (!c) return; if (D) { const n = d > .5 ? ['horn0', 'horn1', 'horn2'] : ['horn3', 'horn4', 'horn0']; D.play(n[Math.floor(Math.random() * 3)], { v: .13 * v * this.scene.size * (.5 + this.part(s)), pan: (s ? .5 : -.5) + (Math.random() - .5) * .6, rate: .92 + Math.random() * .14, at, len: d, echo: .25, bus: D.crowd }); return; } const t = c.currentTime + at, g = c.createGain(), f = c.createBiquadFilter(), p = c.createStereoPanner(), base = (s ? 392 : 415) * (.97 + Math.random() * .06), k = .05 * v * this.scene.size * (.5 + this.part(s)); f.type = 'bandpass'; f.frequency.value = 1150; f.Q.value = .7; p.pan.value = (s ? .5 : -.5) + (Math.random() - .5) * .6; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + .025); g.gain.setValueAtTime(k, t + d); g.gain.linearRampToValueAtTime(0, t + d + .07); for (const m of [1, 1.26, 1.502]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(base * m * .96, t); o.frequency.linearRampToValueAtTime(base * m, t + .05); o.connect(f); o.start(t); o.stop(t + d + .1); } f.connect(g).connect(p).connect(this.snd.out); }
+  drum(at: number, v: number) { if (this.snd.afl) return; const c = this.snd.c, D = this.real; if (!c) return; if (D) { D.play('drum', { v: v * 1.5 * this.scene.size, at, rate: .97 + Math.random() * .06, echo: .2, bus: D.crowd }); return; } const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(128, t); o.frequency.exponentialRampToValueAtTime(58, t + .16); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * this.scene.size, t + .004); g.gain.exponentialRampToValueAtTime(.0006, t + .24); o.connect(g).connect(this.snd.out); o.start(t); o.stop(t + .26); }
   /** Whistles from the terrace while the other side stand over a free. */
   jeer(s: Side, brief = false) { const c = this.snd.c; if (!c) return; if (this.real) { this.cry('whistles', s, brief ? .4 : .6, 0, brief ? 1.6 : 3 + Math.random() * 2.5); if (!brief && Math.random() < .4) this.cry('boo', s, .3, .3); return; } const n = Math.round(9 * this.part(s) * this.scene.size); for (let i = 0; i < n; i++) { const t = c.currentTime + Math.random() * 2.2, f = 1900 + Math.random() * 900, d = .3 + Math.random() * .6, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); o.frequency.setValueAtTime(f * .8, t); o.frequency.linearRampToValueAtTime(f, t + d * .4); o.frequency.linearRampToValueAtTime(f * .72, t + d); p.pan.value = Math.random() * 1.6 - .8; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.011 + Math.random() * .012, t + .05); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g).connect(p).connect(this.snd.out); o.start(t); o.stop(t + d + .02); } this.play('jeer', .16 * this.part(s), .1); }
   /** One side finds its voice. */
@@ -70,7 +72,7 @@ export class Crowd {
   private clapping(s: Side) { if (this.real) { this.cry('clap', s, .75); this.busy = this.now + 7; return; } const k = this.part(s), pan = s ? .3 : -.3; for (const r of [0, 1, 2]) { this.play('clap5', (.26 + r * .1) * k, r * 1.62, pan); for (const q of [0, .36, .72, .9, 1.08]) this.drum(r * 1.62 + q, (.13 + r * .05) * k); } this.busy = this.now + 5; }
   private pulse = 0; private stood = '';
   /** A close match with little time left. */
-  private tense(m: View) { const d = Math.abs(total(m.score[0]) - total(m.score[1])); return m.score[0].o === undefined ? d < 4 && m.half % 2 === 0 && m.min > 26 : d < 7 && m.half === 4 && m.min > 13; }
+  private tense(m: View) { const d = Math.abs(total(m.score[0]) - total(m.score[1])); return m.score[0].six ? d < 10 && m.half === 4 && m.min > 14 : m.score[0].o === undefined ? d < 4 && m.half % 2 === 0 && m.min > 26 : d < 7 && m.half === 4 && m.min > 13; }
   /** How the ground sounds between the cheers: rising as an attack comes, louder again with the ball in the air, and holding its breath over a free that matters. */
   feel(m: View, ballX: number, dt: number) {
     const late = this.tense(m), S = m.set?.shot ? m.set : null, on = m.shot?.side ?? m.poss, up = m.phase === 'play' ? Math.max(0, Math.min(1, (ballX * m.dir[on] - 10) / 36)) : 0;
@@ -82,20 +84,20 @@ export class Crowd {
   watch(m: View) { const S = m.set, k = S?.shot && S.type !== '45' ? `${S.type}${S.side}${Math.round(S.x)}` : ''; if (k && k !== this.stood) this.jeer((1 - S!.side) as Side, this.tense(m)); this.stood = k; }
   private shoutIn = 6; private callIn = 4;
   /** One person near the microphone, who says what one person in the stand would. */
-  private heckle(which: number[], at = 0, v = 1) { const d = this.snd.deck, n = 'fan' + which[Math.floor(Math.random() * which.length)]; if (d?.has('fan')) { d.play(n, { v: .2 * v * (.6 + Math.random() * .5), pan: Math.random() * 1.6 - .8, rate: .93 + Math.random() * .13, at, echo: .2, bus: d.crowd }); this.shoutIn = 9 + Math.random() * 14; } }
+  private heckle(which: number[], at = 0, v = 1) { if (this.snd.afl) which = which.filter(n => OZ.includes(n)); if (!which.length) return; const d = this.snd.deck, n = 'fan' + which[Math.floor(Math.random() * which.length)]; if (d?.has('fan')) { d.play(n, { v: .2 * v * (.6 + Math.random() * .5), pan: Math.random() * 1.6 - .8, rate: .93 + Math.random() * .13, at, echo: .2, bus: d.crowd }); this.shoutIn = 9 + Math.random() * 14; } }
   /** The supporters calling for their county, and the players calling for the ball. */
-  private urge(s: Side, at = 0) { const d = this.snd.deck, k = `up-${slug(this.names[s])}-`; if (d?.has(k)) d.play(k, { v: .24 * (.4 + this.part(s)), pan: (s ? .5 : -.5) + Math.random() * .4 - .2, rate: .94 + Math.random() * .12, at, echo: .22, bus: d.crowd }); }
+  private urge(s: Side, at = 0) { if (this.snd.afl) return; const d = this.snd.deck, k = `up-${slug(this.names[s])}-`; if (d?.has(k)) d.play(k, { v: .24 * (.4 + this.part(s)), pan: (s ? .5 : -.5) + Math.random() * .4 - .2, rate: .94 + Math.random() * .12, at, echo: .22, bus: d.crowd }); }
   private chatter(dt: number) {
     const d = this.snd.deck, near = this.snd.level > .5; if ((this.shoutIn -= dt) <= 0) { if (Math.random() < .35) { this.urge(Math.random() < this.scene.share ? 0 : 1); this.shoutIn = 8 + Math.random() * 14; } else this.heckle(near ? [2, 3, 5, 9] : [1, 6, 7, 9, 12]); }
     if ((this.callIn -= dt) <= 0) { this.callIn = 5 + Math.random() * 9; if (d?.has('call')) d.play(Math.random() < .8 ? 'call' : 'keep', { v: .17 + Math.random() * .1, pan: this.snd.ear.pan * .7 + Math.random() * .5 - .25, rate: .93 + Math.random() * .14, echo: .25 }); }
   }
   /** Between big moments: whoever is on top makes the noise. */
   tick(dt: number, live: boolean) {
-    this.now += dt; if (this.snd.ok) this.making.shift()?.(); if (live) this.chatter(dt); if (!live || (this.next -= dt) > 0 || this.now < this.busy) return; this.next = 10 + Math.random() * 15; const s: Side = Math.random() < (Math.abs(this.streak) > 1 ? .8 : .5) ? this.side : Math.random() < this.scene.share ? 0 : 1, x = Math.random(); if (x < .45) this.sing(s); else if (x < .72) this.clapping(s); else for (let i = 0, t = 0; i < 2 + Math.floor(Math.random() * 3); i++) { const d = .16 + Math.random() * .4; this.horn(s, t, d); t += d + .14; }
+    this.now += dt; if (this.snd.ok) this.making.shift()?.(); if (live) this.chatter(dt); if (!live || (this.next -= dt) > 0 || this.now < this.busy) return; this.next = 10 + Math.random() * 15; if (this.snd.afl && this.real) { const w: Side = Math.random() < this.scene.share ? 0 : 1; if (Math.random() < .55) this.clapping(w); else this.cry('cheer', w, .35, 0, 3); return; } const s: Side = Math.random() < (Math.abs(this.streak) > 1 ? .8 : .5) ? this.side : Math.random() < this.scene.share ? 0 : 1, x = Math.random(); if (x < .45) this.sing(s); else if (x < .72) this.clapping(s); else for (let i = 0, t = 0; i < 2 + Math.floor(Math.random() * 3); i++) { const d = .16 + Math.random() * .4; this.horn(s, t, d); t += d + .14; }
   }
   event(e: Ev) {
     if (!this.snd.ok) return; const s = e.side, o = (1 - s) as Side, scored = e.type === 'goal' || e.type === 'two' || e.type === 'point' || e.type === 'over'; if (scored) { this.streak = this.side === s ? this.streak + 1 : 1; this.side = s; }
-    if (this.real) { this.react(e, s, o); return; }
+    if (this.snd.afl && this.oval(e, s, o)) return; if (this.real) { this.react(e, s, o); return; }
     switch (e.type) {
       case 'goal': this.play('yes', .95 * (.35 + this.part(s)), .02); for (let i = 0; i < 5; i++) this.horn(s, .5 + i * .42 + Math.random() * .2, .25 + Math.random() * .5, 1.2); this.next = 0; this.busy = this.now + 4.2; break;
       case 'two': this.play('yes', .7 * (.35 + this.part(s)), .02); this.horn(s, .7, .6); this.horn(s, 1.45, .3); this.next = Math.min(this.next, 4); break;
@@ -111,6 +113,27 @@ export class Crowd {
       case 'throwin': this.play('yes', .5, .1); this.horn(0, .4, .7); this.horn(1, 1.3, .5); break;
     }
   }
+  /** What an Australian crowd does that an Irish one doesn't. True if that is the whole of it. */
+  private oval(e: Ev, s: Side, o: Side): boolean {
+    const d = this.real, cry = (k: string, w: Side, v: number, at = 0, len?: number) => this.cry(k, w, v, at, len);
+    switch (e.type) {
+      case 'throwin': if (!this.quarter) return true; this.quarter = false; cry('cheer', 0, .8, .3); cry('cheer', 1, .7, .4); d?.roaring(.5, 3); return true;
+      case 'half': this.quarter = true; return false;
+      case 'mark': if (e.v === 1) { cry('cheer', s, .7, .05, 3); cry('ooh', o, .25, .05, 2); d?.roaring(.4, 2.5); } else if (Math.random() < .25) cry('clap', s, .25, .1, 1.6); return true;
+      case 'held': this.ball(s); return true;
+      case 'foul': if (e.s === 'holding') cry('cheer', o, .7, .05, 2.6); else if (Math.random() < .4) cry('boo', s, .35, .3, 2.6); return true;
+      case 'fifty': cry('boo', o, .7, .3); cry('cheer', s, .5, .1, 3); return true;
+      case 'spoil': if (Math.random() < .3) cry('ooh', o, .25, 0, 1.4); return true;
+      case 'hop': if (Math.random() < .4) cry('cheer', s, .22, 0, 1.6); return true;
+      case 'behind': cry('ooh', s, .5, .05, 2.2); cry('clap', s, .35, .7, 2); if (e.p >= 0) cry('cheer', o, .3, .4, 2.2); return true;
+      case 'post': cry('ooh', s, .8); return true;
+      case 'wide': cry('ooh', s, .5); cry('cheer', o, .35, .4, 2.2); return true;
+      case 'free': return false;
+    } return false;
+  }
+  private quarter = true;
+  /** "Ball!" from thousands of people at once, when a man is caught with it. */
+  private ball(s: Side) { const d = this.real; if (!d) return; if (this.snd.deck?.has('ball')) d.play('ball', { v: .55 * (.35 + .75 * this.part(s)) * (.35 + .65 * this.scene.size), pan: (s ? .35 : -.35) * (1 - this.part(s)), rate: .94 + Math.random() * .1, at: .25 + Math.random() * .2, echo: .3, bus: d.crowd }); this.cry('cheer', s, .22, .3, 1.8); }
   /** How recorded supporters take each thing that happens. The same act pleases one end and sickens the other. */
   private react(e: Ev, s: Side, o: Side) {
     const cry = (k: string, w: Side, v: number, at = 0, len?: number) => this.cry(k, w, v, at, len), big = ROAR[e.type]; if (big && (e.type !== 'wide' || e.s === 'shot')) this.real?.roaring(...big);
