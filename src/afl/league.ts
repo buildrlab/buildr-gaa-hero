@@ -35,3 +35,8 @@ export function enlistAfl() {
   }
 }
 export const nick = (id: string) => team(id).irish;
+
+/** Who can stand in for whom, the best fit first. */
+export const KIN: Record<string, string> = { D: 'DKM', K: 'KDT', M: 'MFD', F: 'FMT', T: 'TFR', R: 'RTK' };
+/** What a man is worth in somebody else's place: less, the further it is from his own. */
+export const inPlaceOf = (p: Person, out: Person) => { const k = KIN[out.role ?? 'M'].indexOf(p.role ?? 'M'); return p.ovr - (k < 0 ? 15 : k * 5); };

@@ -298,3 +298,6 @@ Each pass is one look at the running game, one problem found, and one change che
 294. Playing a friend online: on a phone you can send the link straight from the game, and a friend who opens it is connected without pressing anything.
 295. The commentator now has recorded lines for compromise rules: Ireland and Australia, all 23 Australian names, overs, behinds, the wrap-around tackle, holding the ball and the quarters. They are fetched only when that game is played.
 296. The analyst could still give advice after the final whistle. He doesn't now.
+297. Making a substitution on a phone meant scrolling past fifteen names to find the bench. It is now two steps: who comes off, then who goes on for him.
+298. Substitutes are rated for the place they would take, best first, so you no longer have to know who plays where.
+299. Some club jerseys had "Cumann Lúthchleas Gael" squeezed across the chest. They now carry the club's own name.

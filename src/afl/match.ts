@@ -1,5 +1,6 @@
 // Aussie rules, by the 2026 Laws of the AFL: an oval, four posts, eighteen a side, marks, bounces, ball-ups and boundary throw-ins.
 // It is the same engine as the Gaelic games, with the same physics and the same bodies. Only what the rule book changes is here.
+import { KIN } from './league';
 import { Match, DT, type Hold } from '../sim/match';
 import { SHERRIN, solveKick } from '../sim/ball';
 import { bestTarget } from '../sim/brain';
@@ -185,7 +186,7 @@ export class AflMatch extends Match {
   }
   /** The man on the bench who suits this place best and has rested longest. */
   private fit(s: Side, slot: number) {
-    const B = this.bench[s], out = this.pl[s * 18 + slot].who, kin: Record<string, string> = { D: 'DKM', K: 'KDT', M: 'MFD', F: 'FMT', T: 'TFR', R: 'RTK' }, want = kin[out.role ?? 'M'], T = this.half + this.clock / this.halfSecs; let b = -1, v = -1e9; for (const i of B) { const q = this.panels[s][i], k = want.indexOf(q.role ?? 'M'); if (k < 0) continue; const x = q.ovr * .2 - k * 8 + Math.min(1, T - (this.rested.get(q.name) ?? 0)) * 12; if (x > v) { v = x; b = i; } } return b;
+    const B = this.bench[s], out = this.pl[s * 18 + slot].who, want = KIN[out.role ?? 'M'], T = this.half + this.clock / this.halfSecs; let b = -1, v = -1e9; for (const i of B) { const q = this.panels[s][i], k = want.indexOf(q.role ?? 'M'); if (k < 0) continue; const x = q.ovr * .2 - k * 8 + Math.min(1, T - (this.rested.get(q.name) ?? 0)) * 12; if (x > v) { v = x; b = i; } } return b;
   }
   sub(s: Side, slot: number, with_?: number) { const i = with_ ?? this.fit(s, slot), p = this.pl[s * 18 + slot], off = p.who as Person; const ok = super.sub(s, slot, i >= 0 ? i : undefined); if (ok) this.rested.set(off.name, this.half + this.clock / this.halfSecs); return ok; }
   /** Who the marker points at when a person has a free and no direction is held. */
