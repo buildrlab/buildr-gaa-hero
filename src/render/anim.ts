@@ -34,7 +34,9 @@ const norm = (q: Float32Array) => { for (let i = 0; i < NB; i++) { const o = i *
 const ARMS = [B.clavL, B.uarmL, B.larmL, B.handL, B.fingL, B.clavR, B.uarmR, B.larmR, B.handR, B.fingR], UPPER = [B.spine1, B.spine2, B.spine3, B.neck, B.head, ...ARMS];
 const V = { a: [0, 0, 0], b: [0, 0, 0] };
 
-export interface PoseIn { x: number; z: number; y: number; vx: number; vz: number; face: number; act: number; t: number; carry: number; ct: number; dir: number; stam: number; own: boolean; ball: { x: number; y: number; z: number }; look: { x: number; y: number; z: number } | null; hurl: boolean; guard: boolean; excited: number; ax: number; az: number; /** What is going on round him. */ near?: Around; /** Seconds left of a sidestep, from half a second down. */ step?: number }
+export interface PoseIn { x: number; z: number; y: number; vx: number; vz: number; face: number; act: number; t: number; carry: number; ct: number; dir: number; stam: number; own: boolean; ball: { x: number; y: number; z: number }; look: { x: number; y: number; z: number } | null; hurl: boolean; guard: boolean; excited: number; ax: number; az: number; /** What is going on round him. */ near?: Around; /** Seconds left of a sidestep, from half a second down. */ step?: number; /** A tackle in which one man has his arms round the other. */ wrap?: Wrap }
+/** `holds`: he is the one holding. `t`: seconds so far. `p`: the other man's joints. `down`: seconds since the whistle took them both to ground, or -1. */
+export interface Wrap { holds: boolean; t: number; p: ArrayLike<number>; down: number }
 
 /** Seconds after a clip's mark at which the boot, swinging through, actually meets a ball in front of the player. */
 /** Where in the stride each foot, left then right, is passing under him on its way forward. */
@@ -106,9 +108,14 @@ export class Animator {
     if (i.act === ACT.shoulder) dy = -.06 * bell;
     // into the man: he leans until the hand or the shoulder is on him
     { const hit = i.act === ACT.tackle ? .36 : i.act === ACT.shoulder ? .46 : 0; if (hit && t < .3) this.short = clamp(this.short + this.miss * Math.min(1, dt * 24), 0, hit); else this.short *= Math.exp(-dt * 9); }
-    if (i.act === ACT.fall && t < .7) { pitch -= .4 * ss(0, .2, t) * (1 - ss(.16, .42, t)); dy = -.55 * ss(0, .42, t) * (1 - ss(.45, .75, t)); }
+    if (i.act === ACT.fall && t < .7) { const bent = this.wrapped && !this.wrapped.holds ? ss(0, .6, this.wrapW) : 0; /* bent over the ball, he folds down where he is */ pitch -= (.4 - .75 * bent) * ss(0, .2, t) * (1 - ss(.16 + .1 * bent, .42, t)); dy = -.55 * ss(0, .42 - .16 * bent, t) * (1 - ss(.45, .75, t)); }
     let diveRoll = 0; if (i.act === ACT.dive) { diveRoll = 1.36 * ss(0, .34, t) * (1 - ss(.72, .95, t)); dy = -.64 * ss(.04, .42, t) * (1 - ss(.72, .95, t)); }
     const moved = this.mood(i, dt);
+    // wrapped up: the man with the ball bends over it and twists to get free; the other gets low, in tight, with his head to the side
+    { const W = i.wrap, to = W && (W.holds ? W.down < 0 || W.down < .8 : W.down < 0) ? 1 : 0; if (W) this.wrapped = W; this.wrapW += clamp(to - this.wrapW, -dt * (i.act !== ACT.fall ? 4.5 : t < .24 ? 0 : 5), dt * 6.5); const k = ss(0, 1, this.wrapW), w = this.wrapped;
+      if (k > .001 && w) { const pull = Math.sin(w.t * 9 + this.seed * 6) * k, fell = w.holds && w.down >= 0 ? ss(0, .4, w.down) * k : 0; this.crouch = (w.holds ? -.05 : -.07) * k + .36 * fell; /* the wide stance of two men pulling at each other already brings them down */
+        if (w.holds) { this.bend(B.spine1, (.2 + .25 * fell) * k); this.bend(B.spine2, (.16 + .2 * fell) * k); this.bend(B.neck, -.12 * k); this.spin(B.spine2, .07 * pull); this.short = Math.max(this.short, .2 * k); roll += (this.seed < .5 ? .1 : -.1) * k; }
+        else { this.bend(B.spine1, .26 * k); this.bend(B.spine2, .24 * k); this.bend(B.spine3, .12 * k); this.bend(B.neck, -.22 * k); this.spin(B.spine1, .1 * pull); this.spin(B.spine3, .16 * pull); roll += .06 * pull; } } else this.crouch = 0; }
     // ready, tired or shoulder to shoulder: the back tips forward and the chest rises with his breath
     const st = this.st, near = i.near ?? ALONE; st.update(near, i, sp, dt); const puff = Math.sin(this.idle * (1.7 + 2.2 * (1 - i.stam))) * (.008 + .022 * (1 - i.stam)) * st.free;
     this.bend(B.spine1, st.tip * .55); this.bend(B.spine2, st.tip * .5); this.bend(B.spine3, st.tip * .25 - puff); this.bend(B.neck, -st.tip * .6 + puff * .5);
@@ -125,12 +132,12 @@ export class Animator {
     // the hips face the run and the back twists the chest round to where he is looking
     if (Math.abs(G.hip) > .005) { this.spin(B.spine1, G.hip * .3); this.spin(B.spine2, G.hip * .35); this.spin(B.spine3, G.hip * .35); }
     // ----- world transform of every bone
-    const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x + inX; this.root[1] = i.y + dy; this.root[2] = i.z + inZ; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir, G.hip); this.fk(0); const down = i.act === ACT.dive || i.act === ACT.fall; if (!down) { const up = -Math.min(this.low(0), this.low(1)); if (up > 0) for (let b = 0; b < NB; b++) this.p[b * 3 + 1] += up; } /* boots on the grass, not in it */ this.step(i.face, down ? 0 : (1 - G.still) * (1 - Math.max(w, ss(0, 1, this.cutW))), reach, dt); this.brace(i, clip && !down && (i.act !== ACT.jump || i.y < .02) ? ss(.05, .5, w) : 0, !clip ? 9 : clip.startsWith('kick') || clip === 'place' ? t - T.m : 9, sp, dt); if (st.free > .02) this.plant(i, G.still, dt); if (cut > 0) this.dig(i);
+    const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x + inX; this.root[1] = i.y + dy; this.root[2] = i.z + inZ; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir, G.hip); this.fk(0); const down = i.act === ACT.dive || i.act === ACT.fall; if (!down) { const up = -Math.min(this.low(0), this.low(1)); if (up > 0) for (let b = 0; b < NB; b++) this.p[b * 3 + 1] += up; } /* boots on the grass, not in it */ this.step(i.face, down ? 0 : (1 - G.still) * (1 - Math.max(w, ss(0, 1, this.cutW))), reach, dt); this.brace(i, clip && !down && (i.act !== ACT.jump || i.y < .02) ? ss(.05, .5, w) : 0, !clip ? 9 : clip.startsWith('kick') || clip === 'place' ? t - T.m : 9, sp, dt); if (st.free > .02) this.plant(i, G.still, dt); if (cut > 0) this.dig(i); if (Math.abs(this.crouch) > .002 && !down) this.sink(i.face, this.crouch);
     if (i.act === ACT.dive || i.act === ACT.fall) { let lo = 9; for (const k of [B.pelvis, B.spine3, B.head]) lo = Math.min(lo, this.p[k * 3 + 1]); for (const k of [B.calfL, B.calfR, B.footL, B.footR]) lo = Math.min(lo, this.p[k * 3 + 1] + .08); const dv = i.act === ACT.dive && t < .75, H = dv ? .17 + .16 * Math.sin(Math.PI * clamp(t / .4, 0, 1)) : .17, up = (H - lo) * (lo < .17 ? 1 : dv ? ss(0, .1, t) : ss(.32, .46, t)); for (let k = 0; k < NB; k++) this.p[k * 3 + 1] += up; } // lies on the ground, never through it or over it
     // ----- eyes follow the ball
     if (moved || Math.abs(this.chin) > .02) { const k = 1 - Math.exp(-dt * 6); this.headY += ((i.act === ACT.joy ? Math.sin(i.t * 1.7) * .35 : 0) - this.headY) * k; this.headP += (this.chin - this.headP) * k; } else if (i.look && i.act !== ACT.fall && i.act !== ACT.dive) { const hx = this.p[15], hy = this.p[16], hz = this.p[17]; const dx = i.look.x - hx, dy2 = i.look.y - hy, dz = i.look.z - hz; let y = Math.atan2(dx, dz) - yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); const pt = Math.atan2(dy2, Math.hypot(dx, dz)); const k = 1 - Math.exp(-dt * 7), lim = Math.abs(y) > 2 ? 0 : 1; this.headY += (clamp(y, -1.15, 1.15) * lim - this.headY) * k; this.headP += (clamp(pt, -.5, .8) - this.headP) * k; } else { this.headY *= .9; this.headP *= .9; }
     if (Math.abs(this.headY) + Math.abs(this.headP) > .01) { this.turn(B.neck, this.headY * .4, -this.headP * .4, yaw); this.turn(B.head, this.headY * .45, -this.headP * .45, yaw); this.fk(B.neck); }
-    this.hands(i, dt, bell, cos, sin); this.clear(i);
+    this.hands(i, dt, bell, cos, sin); if (this.wrapped?.holds && this.wrapW > .01) this.embrace(this.wrapped, ss(0, 1, this.wrapW)); else this.clear(i);
     { // fingers are never flat: loosely curled at rest, half shut on the run
       this.curl += ((i.act ? 0 : 1) - this.curl) * (1 - Math.exp(-dt * 12)); const k = this.curl * (1 - this.hold) * (.3 + .38 * ss(1.5, 5, sp)); if (k > .02) for (const e of [0, 1]) if (!i.hurl || e) this.grip([0, 1, 0], [0, 0, 0], 0, !!e, k * (1 - .8 * this.st.call)); }
     this.write();
@@ -145,6 +152,7 @@ export class Animator {
     { const T = this.taken; if (!i.own) { T.x = b.x - i.x; T.y = b.y - i.y; T.z = b.z - i.z; T.t = T.d = 0; } else if (T.d === 0) { const far = Math.hypot(T.x - c * .34, T.y - 1.25, T.z - s * .34); T.d = far < 1.6 ? .06 + .27 * Math.min(1, far) : -1; if (i.act === ACT.jump && T.d > 0) this.hold = Math.max(this.hold, .9); } else if (T.t < T.d) T.t += dt; }
     if (this.hold > .02 && !i.hurl) { const run = Math.min(1, this.sp / 6), sway = Math.sin(this.phase * Math.PI * 2) * .05 * run; let bx = i.x + c * .34 + lx * sway, by = P[B.spine3 * 3 + 1] - .02 + Math.abs(Math.sin(this.phase * Math.PI * 2)) * .025, bz = i.z + s * .34 + lz * sway; let l = 1, r = 1;
       if (i.carry) { const k = i.carry === 1 ? i.ct / .62 : i.ct / .5, e = Math.sin(clamp(k, 0, 1) * Math.PI); by = mix(by, by - .16, e); bx += c * .08 * e; bz += s * .08 * e; l = 1 - .3 * e; r = 1 - .55 * e; }
+      if (this.wrapW > .01 && this.wrapped && !this.wrapped.holds) { const k = ss(0, 1, this.wrapW); bx -= c * .07 * k; bz -= s * .07 * k; by -= .1 * k; }
       { const T = this.taken, k = T.d > 0 ? 1 - ss(0, T.d, T.t) : 0; if (k > 0) { bx = mix(bx, i.x + T.x, k); by = mix(by, i.y + T.y, k); bz = mix(bz, i.z + T.z, k); } }
       if (i.act === ACT.hand || i.act === ACT.fist) { const k = clamp(i.t / TIMING[i.act].m, 0, 1), after = clamp((i.t - TIMING[i.act].m) / .22, 0, 1), sw = i.t < TIMING[i.act].m ? mix(-.3, .1, k * k) : mix(.1, .5, after); this.ik(1, bx + lx * .05, by - .14, bz + lz * .05, this.hold); this.ik(0, bx - lx * .16 + c * sw, by - .22 + Math.max(0, sw) * .5 + (k < 1 ? .1 * (1 - k) : 0), bz - lz * .16 + s * sw, 1); }
       else { const g = .115; this.ik(1, bx + lx * g, by - .05, bz + lz * g, this.hold * l); this.ik(0, bx - lx * g, by - .05, bz - lz * g, this.hold * r); } this.ballAt[0] = bx; this.ballAt[1] = by; this.ballAt[2] = bz; return; }
@@ -218,6 +226,17 @@ export class Animator {
     this.leg(k, [mix(P[p], C.x, w), mix(P[p + 1], .095, w), mix(P[p + 2], C.z, w), ...q.map(v => v / n)], i.face);
   }
 
+  private wrapped: Wrap | null = null; private wrapW = 0; private crouch = 0;
+  /** Down on bent knees, with the feet left where they are. */
+  private sink(face: number, d: number) {
+    const P = this.p, G = this.g, to = ([0, 1] as const).map(k => { const f = k ? B.footR : B.footL; return [P[f * 3], P[f * 3 + 1], P[f * 3 + 2], G[f * 4], G[f * 4 + 1], G[f * 4 + 2], G[f * 4 + 3]]; });
+    for (let b = 0; b < NB; b++) P[b * 3 + 1] -= d; for (const k of [0, 1] as const) this.leg(k, to[k], face);
+  }
+  /** Both arms round the other man between the waist and the ribs, the hands meeting on the far side of him. */
+  private embrace(w: Wrap, k: number) {
+    const P = this.p, q = w.p, A = B.pelvis * 3, C = B.spine3 * 3, m = .5, cx = mix(q[A], q[C], m), cy = mix(q[A + 1], q[C + 1], m), cz = mix(q[A + 2], q[C + 2], m); let ux = cx - P[C], uz = cz - P[C + 2]; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
+    for (const e of [0, 1]) { const g = e ? 1 : -1, u = (e ? B.uarmL : B.uarmR) * 3, x = cx + ux * .13 + uz * g * .13, y = cy + g * .035, z = cz + uz * .13 - ux * g * .13, arm = dist(P, u / 3, u / 3 + 1) + dist(P, u / 3 + 1, u / 3 + 2) + .05, gap = Math.hypot(x - P[u], y - P[u + 1], z - P[u + 2]) - arm; this.ik(e, x, y, z, k * (1 - ss(.12, .45, gap))); }
+  }
   /** The hips come down and sway while the feet stay where they are: a crouch with bent knees, and no skating. */
   private plant(i: PoseIn, still: number, dt: number) {
     const st = this.st, P = this.p, G = this.g, lx = Math.sin(i.face), lz = -Math.cos(i.face), o = this.foot; const keep: number[][] = [];
