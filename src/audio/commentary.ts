@@ -8,6 +8,8 @@ export class Commentary {
   say(s: string, pri = 1, excited = 0, second = false) {
     if (this.now < this.busy && pri <= this.pri) return; this.pri = pri; const len = .9 + s.length * .058; this.busy = this.now + len; this.caption(s, pri > 2); if (!this.on || !globalThis.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s); const voice = second ? this.mate ?? this.voice : this.voice; if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-IE'; u.rate = 1.08 + excited * .14; u.pitch = (second && !this.mate ? .82 : 1) + excited * .22; u.volume = this.vol; speechSynthesis.speak(u); } catch { /* captions only */ }
   }
+  private oneTwo = -99;
+  /** The last few to give a hand pass, for spotting a give and go. */ hands: { p: number; at: number }[] = [];
   run = { side: -1, n: 0 }; tally = new Map<number, number>(); before = 0; extra = '';
   /** What the score means: a run, a lead taken, a level match, a man on fire. Said once the score itself has been called. */
   private score(e: Ev, t: Talk) {
@@ -79,7 +81,9 @@ export class Commentary {
       case 'half': this.say(`Half-time at ${t.ground}. It's ${t.score()}.`, 5); { const d = t.lead(), q = t.scorers()[0]; this.extra = q && q[1] >= 3 ? `${t.name(q[0])} has been the difference so far, with ${q[1]} scores.` : Math.abs(d) >= 7 ? `${t.county(d > 0 ? 1 : 0)} need something big from their dressing room.` : 'All to play for in the second half.'; } break;
       case 'full': { const d = t.lead(); this.say(d === 0 ? `It's all over and there is nothing between them! ${t.score()}.` : e.s === 'pens' ? `${t.county(d > 0 ? 0 : 1)} win it on penalties! Scenes here in ${t.ground}!` : `It's all over! ${t.county(d > 0 ? 0 : 1)} win it! ${t.score()}.`, 6, .7); if (d) { const w = t.county(d > 0 ? 0 : 1), title = t.title.replace(/, \d{4}$/, ''); this.extra = t.cup ? `The cup is on its way home with ${w}. What a day for them.` : title ? `A big result for ${w} in the ${/division|league/i.test(title) ? 'league' : 'championship'}.` : Math.abs(d) <= 2 ? `You couldn't take your eyes off that one.` : `${w} were well worth it in the end.`; } break; }
       case 'shot': if (e.s === 'low') this.say(`${l} goes for goal!`, 2, .7); else if (e.s === 'two' && Math.random() < .5) this.say(`${l} from outside the arc...`, 1, .3); break;
-      case 'kick': case 'hand': case 'pickup': case 'strike': if (this.now - this.lastPlay > 3.6 && e.p >= 0 && this.now > this.busy + .3) { this.lastPlay = this.now; const c = t.last(e.p); this.say(pick(e.type === 'pickup' ? [`${c} gathers.`, `${c} wins the break.`] : this.about(t, e.p, c, p, C), S), 0); } break;
+      case 'hand': { this.hands = [...this.hands.slice(-2), { p: e.p, at: this.now }]; const [a, b, c] = this.hands; if (c && a.p === c.p && b.p !== a.p && c.at - a.at < 6 && this.now - this.oneTwo > 25 && this.now > this.busy) { this.oneTwo = this.now; this.lastPlay = this.now; const A = t.last(a.p), B = t.last(b.p); this.say(pick([`Lovely give and go from ${A}.`, `${A} and ${B} are playing one-twos out there.`, `${A} gives it, goes, and gets it back.`], S), 1, .1); break; } }
+      // falls through
+      case 'kick': case 'pickup': case 'strike': if (this.now - this.lastPlay > 3.6 && e.p >= 0 && this.now > this.busy + .3) { this.lastPlay = this.now; const c = t.last(e.p); this.say(pick(e.type === 'pickup' ? [`${c} gathers.`, `${c} wins the break.`] : this.about(t, e.p, c, p, C), S), 0); } break;
     }
     if (this.idle === 0 && Math.random() < .004 && this.now > this.busy + 1.5) { const d = t.lead(), m = t.min(); if (m > 25 && t.half() === 2) this.say(d === 0 ? 'Level, and time is running out. This is what it is all about.' : `${t.county(d > 0 ? 0 : 1)} lead by ${Math.abs(d)} with the clock ticking down.`, 1); }
   }

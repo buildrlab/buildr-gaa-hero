@@ -179,6 +179,8 @@ export class Match {
   // ---------- the things a player can choose to do
   handpass(p: Pl, to: Pl) {
     if (this.busy(p) || p.act === ACT.fall) return false; const D = this.dist(p, to), far = this.hurl ? 24 : 21; if (D > far + 4) return false; const T = .18 + D / 15, tx = to.x + to.vx * T * .92, tz = to.z + to.vz * T * .92, sk = this.skill[p.side];
+    // Give and go: he runs on past the man he found, looking for it back. A person who is sprinting always gets the run.
+    const dir = this.dir[p.side], hum = this.o.human[p.side] && !this.drill; if (!this.drill && p.slot > 1 && this.phase === 'play' && this.u(p.side, p.x) > -25 && this.r.next() < (hum ? (this.inputs[p.side].sprint ? 1 : .5) : .35)) { p.run = { kind: 'loop', x: clamp(Math.max(p.x * dir, to.x * dir) + 11, -60, this.pitch.hl - 8) * dir, z: to.z + Math.sign(p.z - to.z || 1) * 6, t: 2.6 }; p.think = 2.6; }
     return this.start(p, ACT.hand, { x: tx, y: 1.25, z: tz, loft: .1 + D * .017, err: (.035 + .04 * (1 - p.at.hands)) * (.5 + sk.err * .5) * (D > 15 ? 1.4 : 1), to: to.id, kind: 'hand' });
   }
   kickpass(p: Pl, to: Pl | null, x?: number, z?: number, over = 0) {

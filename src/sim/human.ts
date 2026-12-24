@@ -5,12 +5,12 @@ import { outsideArc } from './pitch';
 import { angDiff, clamp } from './rng';
 import { ACT, noInput, type Input, type Pl, type Side } from './types';
 
-export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number; picked: boolean; since: number; /** The direction still held from the pass that is on its way. */ held: number | null }
-export const newHuman = (): HumanState => ({ active: 7, prev: noInput(), charge: 0, kind: '', ideal: 0, aim: 0, fresh: true, lock: 0, press: 0, judged: 0, judgedT: 0, two: false, target: -1, picked: false, since: 0, held: null });
+export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number; picked: boolean; since: number; /** The direction still held from the pass that is on its way. */ held: number | null; /** A button pressed just before the ball arrives, kept until it is in the hands. */ early: '' | 'hand' | 'shoot' | 'low' | 'kick'; earlyT: number }
+export const newHuman = (): HumanState => ({ active: 7, prev: noInput(), charge: 0, kind: '', ideal: 0, aim: 0, fresh: true, lock: 0, press: 0, judged: 0, judgedT: 0, two: false, target: -1, picked: false, since: 0, held: null, early: '', earlyT: 0 });
 const CHARGE = 1.05; // seconds from nothing to a full swing
 
 export function humanControl(m: Match, s: Side, i: Input, dt: number) {
-  const h = m.hs[s], pr = h.prev, down = (k: keyof Input) => !!i[k] && !pr[k], up = (k: keyof Input) => !i[k] && !!pr[k]; h.lock -= dt; h.judgedT -= dt; if (!i.sprint) h.fresh = true;
+  const h = m.hs[s], pr = h.prev, down = (k: keyof Input) => !!i[k] && !pr[k], up = (k: keyof Input) => !i[k] && !!pr[k]; h.lock -= dt; h.judgedT -= dt; if ((h.earlyT -= dt) < 0 && !(h.early && h.early !== 'hand' && i[h.early])) h.early = ''; if (!i.sprint) h.fresh = true;
   const mag = Math.hypot(i.x, i.z), ix = mag > 1 ? i.x / mag : i.x, iz = mag > 1 ? i.z / mag : i.z, push = Math.min(1, mag);
   // who am I?
   const own = m.owner >= 0 ? m.pl[m.owner] : null; if (own && own.side === s) h.active = own.id; else if (m.set && m.set.side === s) h.active = m.set.taker; else if (m.intended >= 0 && m.pl[m.intended].side === s) h.active = m.intended; else if (m.phase === 'play' || m.phase === 'set') { const cur = m.pl[h.active], near = nearest(m, s); if (down('hand') && !own) { h.active = nearest(m, s, h.active).id; h.lock = 1.2; } else if (cur.off > 0 || cur.side !== s || cur.act === ACT.fall || (h.lock <= 0 && near !== cur && danger(m, near) + 4 < danger(m, cur))) { h.active = near.id; h.lock = .5; } }
@@ -27,14 +27,16 @@ export function humanControl(m: Match, s: Side, i: Input, dt: number) {
   if (has) h.held = push > .2 ? Math.atan2(iz, ix) : null; else if (h.held !== null && (h.active !== m.intended || push < .2 || Math.abs(angDiff(Math.atan2(iz, ix), h.held)) > .5)) h.held = null; const meet = chasing && h.held !== null;
   if (meet) { /* the brain has already sent him */ } else if (push > .12) { let x = ix, z = iz; if (drop) { const D = Math.hypot(drop.x - p.x, drop.z - p.z), a = (drop.x - p.x) / (D || 1), b = (drop.z - p.z) / (D || 1), k = a * ix + b * iz > -.85 ? clamp(D / 2, 0, .72) : 0; x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } else if (chasing && m.path.length && m.flight > .1) { const B = m.ball, D = Math.hypot(B.x - p.x, B.z - p.z), k = clamp(1 - D / 9, 0, .55); if (B.y < 3.2 && D > .3) { const a = (B.x + B.vx * .2 - p.x) / D, b = (B.z + B.vz * .2 - p.z) / D; if (a * ix + b * iz > .1) { x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } } } const n = Math.hypot(x, z) || 1; p.mx = x / n; p.mz = z / n; p.spd = run * push; } else if (has || !(chasing && h.active === m.intended)) { p.mx = p.mz = 0; p.spd = 0; }
   p.look = own && own.side !== s && m.dist(p, own) < 7 && !i.sprint ? Math.atan2(own.z - p.z, own.x - p.x) : push > .12 && !meet ? null : Math.atan2(m.ball.z - p.z, m.ball.x - p.x); if (has) { p.look = push > .12 ? null : p.face; p.think = 1; }
+  if (!has && h.active === m.intended) for (const k of ['hand', 'kick', 'low', 'shoot'] as const) if (down(k) && (k !== 'shoot' || m.ball.y < 1.9)) { h.early = k; h.earlyT = .6; }
+  const ready = has && !m.busy(p), first = (k: 'hand' | 'shoot' | 'low' | 'kick') => ready && h.early === k && (k === 'hand' || !!i[k]);
   if (has) {
-    if (!h.kind && !m.busy(p)) { if (down('shoot')) start(h, 'shoot'); else if (down('low')) start(h, 'low'); else if (down('kick')) start(h, 'kick'); }
-    if (h.kind) charge(m, h, p, i, up, ix, iz, dt); else if (down('hand')) { const q = passTo(m, p, ix, iz, push, 5, 23); if (q) m.handpass(p, q); } if (down('act')) m.solo(p); return finish(h, i);
+    if (!h.kind && !m.busy(p)) { for (const k of ['shoot', 'low', 'kick'] as const) if (!h.kind && (down(k) || first(k))) { start(h, k); h.early = ''; } }
+    if (h.kind) charge(m, h, p, i, up, ix, iz, dt); else if (down('hand') || first('hand')) { h.early = ''; const q = passTo(m, p, ix, iz, push, 5, 23); if (q) m.handpass(p, q); } if (down('act')) m.solo(p); return finish(h, i);
   }
   h.kind = ''; h.charge = 0;
   if (own && own.side !== s) { // defending
     if (down('shoot')) m.tackle(p); if (down('low')) m.shoulder(p); if (down('act')) { if (m.busy(own) && m.dist(p, own) < 2.4) m.block(p); else m.jump(p); } h.press = i.kick ? 1 : 0; if (i.kick) { const q = nearest(m, s, p.id); const D = m.dist(q, own); q.mx = (own.x - q.x) / (D || 1); q.mz = (own.z - q.z) / (D || 1); q.spd = m.top(q); if (D < 1.4 && own.carry) m.tackle(q); }
-  } else if (chasing) { if (down('act') || down('shoot')) m.jump(p); }
+  } else if (chasing) { if (down('act') || (down('shoot') && h.early !== 'shoot')) m.jump(p); }
   finish(h, i);
 }
 const finish = (h: HumanState, i: Input) => { h.prev = { ...i }; };

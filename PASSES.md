@@ -147,3 +147,7 @@ Each pass is one look at the running game, one problem found, and one change che
 143. Two club teams in red could meet, one plain and one in red and black hoops, and look the same from the stand. The away team now changes when the overall look clashes, and not only the main colour.
 144. You choose what the panel trains on before each match of a season: recovery, shooting, passing, defending, high ball or fitness. It helps most in the next match, and a little stays for the year.
 145. Club players scored "1 points", and a few arrived better than the county's own stars. Both fixed, and the main menu now mentions clubs.
+146. On the small map the ball was hard to find among white dots. It is now yellow, the map is clearer against the crowd, and the goal you are attacking is marked.
+147. A button pressed just before the ball reached you was ignored. It is now kept until the catch, so first-time hand passes, kicks and shots work.
+148. After a hand pass, the passer now runs on for the return. A quick exchange happens about 40 per cent more often, and always when you pass while sprinting.
+149. The commentator spots a give and go. The four levels were measured again after the new runs, and are still well spaced.

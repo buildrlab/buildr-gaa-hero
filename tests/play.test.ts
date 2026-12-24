@@ -26,3 +26,9 @@ describe('a friend online', () => {
   it('sees the shoot-out exactly as the host does', () => { const m = new Match(opts({ seed: 3, extraTime: true })); m.half = 4; m.startPens(); for (let i = 0; i < 60 * 40; i++) m.step(); const f = capture(m, newFrame(), true), g = decode(encode(f))!; expect(m.pens!.log[0].length + m.pens!.log[1].length).toBeGreaterThan(1); expect(g.m.pens).toEqual(m.pens); expect(g.p[0]).toBeCloseTo(m.pl[0].x, 1); });
   it('can pick the side to dive for a penalty', () => { for (const z of [1, -1]) { const m = new Match(opts({ seed: 3, extraTime: true, human: [false, true] })); m.half = 4; m.startPens(); m.pens!.turn = 0; let dir = 0; for (let i = 0; i < 60 * 25 && !dir; i++) { m.step([m.inputs[0], { ...noInput(), z }]); if (m.pens!.turn === 0 && m.pl[15].act === ACT.dive) dir = m.pl[15].arg!.dir!; } expect(dir).toBe(z); } });
 });
+
+it('keeps a button pressed just before the catch', () => {
+  let caught = 0, passed = 0; for (let seed = 0; seed < 5; seed++) { const m = new Match({ code: 'football', home: 'cork', away: 'clare', seed, halfSecs: 240, level: 'medium', human: [true, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false }), bot = new Bot('decent', 0, seed); let who = -1, at = 0, got = 0;
+    for (let t = 0; t < 60 * 90 && m.phase !== 'break'; t++) { let i = bot.read(m); if (who < 0 && m.phase === 'play' && m.owner < 0 && m.intended >= 0 && m.intended < 15 && m.flight > .15) { who = m.intended; at = t; got = 0; } if (who >= 0) { i = noInput(); i.hand = t - at < 4; if (!got && m.owner === who) { got = t; if (t - at < 30) caught++; } if (got && m.owner !== who) { if (got - at < 30 && t - got < 30) passed++; who = -1; } else if (t - at > 80 || m.phase !== 'play') who = -1; } m.step([i, noInput()]); } }
+  expect(caught).toBeGreaterThan(8); expect(passed / caught).toBeGreaterThan(.5);
+});
