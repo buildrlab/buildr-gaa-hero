@@ -85,18 +85,20 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, metalness: 0, side: THREE.DoubleSide });
   const u = {
     uSkin: { value: skinMap }, uHairMap: { value: hairMap }, uKit: { value: kit }, uSkinTint: { value: look.skin }, uHair: { value: look.hair }, uBoots: { value: look.boots },
-    uStubble: { value: look.stubble }, uBuzz: { value: look.buzz }, uMud: { value: 0 }, uWet: { value: 0 }, uLong: { value: 0 }, uFlex: { value: new THREE.Vector2() }, uSleeve: { value: new THREE.Color() }, uLegs: { value: new THREE.Color() },
+    uStubble: { value: look.stubble }, uBuzz: { value: look.buzz }, uMud: { value: 0 }, uWet: { value: 0 }, uShout: { value: 0 }, uLong: { value: 0 }, uFlex: { value: new THREE.Vector2() }, uSleeve: { value: new THREE.Color() }, uLegs: { value: new THREE.Color() },
   };
   m.userData.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float region; attribute vec3 slim; varying float vReg; varying vec3 vSlim; varying vec2 vU; varying vec3 vRest; uniform float uLong;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float region; attribute vec3 slim; varying float vReg; varying vec3 vSlim; varying vec2 vU; varying vec3 vRest; uniform float uLong, uShout;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (uLong > .5 && region < .5 && (position.y < 1.0 && position.y > .07 && abs(position.x) < .33 || abs(position.x) > .19 && position.y > 1.16)) transformed += normal * .018;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvReg = region; vSlim = slim; vU = uv; vRest = position;');
+    // a shout: the jaw drops, and the lips part along the line between them
+    s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nif (uShout > .01 && region < .5) { float jaw = smoothstep(1.6425, 1.6385, position.y) * smoothstep(1.552, 1.592, position.y) * smoothstep(.0, .06, position.z) * (1. - .75 * smoothstep(.018, .062, abs(position.x))) * mix(1. - .92 * smoothstep(.003, .025, abs(position.x)), 1., smoothstep(1.638, 1.618, position.y)) * uShout; transformed.y -= jaw * .024; transformed.z -= jaw * .006; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying float vReg; varying vec3 vSlim; varying vec2 vU;
       float collar(vec3 p){ return (length(vec2(p.x / (.1009 - .12 * p.z), (p.z - .0405) / .0625)) - 1.) * .08 + max(0., 1.588 - 1.11 * p.z - p.y) * .7; } varying vec3 vRest;
-      uniform sampler2D uSkin, uHairMap, uKit; uniform vec3 uSkinTint, uHair, uBoots; uniform float uStubble, uBuzz, uMud, uWet, uLong; uniform vec3 uSleeve, uLegs; uniform vec2 uFlex;
+      uniform sampler2D uSkin, uHairMap, uKit; uniform vec3 uSkinTint, uHair, uBoots; uniform float uStubble, uBuzz, uMud, uWet, uLong, uShout; uniform vec3 uSleeve, uLegs; uniform vec2 uFlex;
       float gRough, gH, gEdge = 1.;
       /** A cut edge: a smooth one where the picture has several samples to a pixel, a hard one otherwise. */
       #ifdef OPAQUE
@@ -123,6 +125,7 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
             float socket = exp(-dot(vec2((fx - .032) * .75, vRest.y - 1.7125), vec2((fx - .032) * .75, vRest.y - 1.7125)) * 5200.) * up; c *= mix(vec3(1.), vec3(.74, .66, .66), socket * .6);
             float pore = n3(vRest * 700.) * .6 + n3(vRest * 1500.) * .4; c *= .93 + .14 * pore; c *= 1. - .16 * smoothstep(.70, .82, n3(vRest * 240. + 7.)) * (1. - ear); gH = pore * .00016 + n3(vRest * vec3(60., 330., 60.)) * .00035 * smoothstep(1.735, 1.755, vRest.y);
             float shine = clamp(nose + cheek * .7 + smoothstep(1.735, 1.76, vRest.y) * up, 0., 1.); gRough = mix(.6, .4, shine * (.5 + .6 * n3(vRest * 120.))); }
+          if (uShout > .02) { float ax = abs(vRest.x), in1 = smoothstep(1.6424, 1.6419, vRest.y) * smoothstep(1.6384, 1.6389, vRest.y) * smoothstep(.0235, .0205, ax) * step(.05, vRest.z) * smoothstep(.02, .15, uShout); c = mix(c, vec3(.045, .012, .011), in1); c = mix(c, vec3(.62, .58, .5), in1 * smoothstep(1.6413, 1.6416, vRest.y) * smoothstep(.019, .015, ax) * .85); gRough = mix(gRough, .4, in1); } // dark inside, with the upper teeth showing
           float jaw = smoothstep(1.665, 1.635, vRest.y) * smoothstep(1.54, 1.575, vRest.y) * smoothstep(-.005, .05, vRest.z); float ax = abs(vRest.x);
           c = mix(c, c * mix(vec3(.62,.56,.52), uHair * 1.2 + .15, .4), jaw * uStubble * (.7 + .5 * n3(vRest * 900.)));
           float by = 1.7345 + .006 * smoothstep(.012, .04, ax) - .012 * smoothstep(.04, .062, ax);
@@ -149,7 +152,10 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           c = uHair * (.34 + 1.5 * t.r * t.r + .35 * lock) + uHair * vec3(1.25, 1., .75) * smoothstep(.62, 1., t.r) * .55; gH = t.r * .0011 + lock * .0009; gRough = .74; }
         float up = smoothstep(.5 + uMud * 1.15, .05, vRest.y), mud = smoothstep(0., .25, uMud) * smoothstep(.03, .22, up) * smoothstep(.78 - .5 * uMud * (.4 + .6 * up), .92 - .36 * uMud, n3(vRest * 9.) * .5 + n3(vRest * 31.) * .3 + n3(vRest * 90.) * .1 + up * .22);
         if (r > 0 && r < 5) c = mix(c, vec3(.16,.11,.06), mud * .85); else if (r == 0) c = mix(c, vec3(.2,.13,.08), mud * .6);
-        c *= 1. - uWet * .22; gRough = mix(gRough, .28, uWet * .55);
+        if (uWet > 0.) { // soaked: cloth darkens and clings, so that skin shows through the pale parts; hair lies dark; skin runs with water
+          float soak = uWet * smoothstep(.25, .7, n3(vRest * 7.) * .7 + n3(vRest * 23.) * .3 + smoothstep(1.2, 1.5, vRest.y) * .22);
+          if (r == 1 || r == 2) { float pale = smoothstep(.35, .8, dot(c, vec3(.33))); c = mix(c, c * mix(vec3(.66), uSkinTint * vec3(1.02, .8, .72), pale * .5), soak); gRough = mix(gRough, .42, soak); gH *= 1. + .5 * soak; }
+          else if (r > 5) { c *= 1. - .45 * uWet; gRough = mix(gRough, .34, uWet); } else { c *= 1. - .16 * uWet; float bead = smoothstep(.62, .75, n3(vRest * vec3(150., 60., 150.))); gRough = mix(gRough, .3 - .12 * bead, uWet * .75); } }
         diffuseColor.rgb = c; diffuseColor.a = gEdge; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', `
@@ -161,6 +167,6 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
         float nl = dot(normal, directionalLights[0].direction); reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * vec3(.026, .007, .003) * smoothstep(-.35, .02, nl) * (1. - smoothstep(.05, .55, nl)); }
       #endif`); sunlit(s, shade);
   };
-  m.customProgramCacheKey = () => 'player-v9' + (shade ? 's' : '');
+  m.customProgramCacheKey = () => 'player-v10' + (shade ? 's' : '');
   return m;
 }

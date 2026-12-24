@@ -26,7 +26,7 @@ export class Stadium {
   constructor(public g: Ground, public o: StadiumOpts) { this.stands(); this.crowd(); this.boards(); if (o.crowd > 100) { this.flags(); this.banners(); } this.scoreboard(); if (g.lights || o.night) this.lights(); }
 
   /** How much light reaches a place in the stands. At night it comes from the lamps under the roofs and off the pitch, so it is far more even. */
-  private open(d: number, y: number, lips: [number, number][]) { const v = skyAt(d, y, lips); return this.o.night ? .62 + .38 * v : v; }
+  private open(d: number, y: number, lips: [number, number][]) { const v = skyAt(d, y, lips); return this.o.night ? .46 + .42 * v : v; }
   private stands() {
     const m = new Mesher(), a = new THREE.Vector3(), n = new THREE.Vector3(), r = new Rng(77); const conc = C('#a7aaad'), dark = C('#3a3f46'), wall = C(this.g.wall);
     const at = (s: number, d: number, y: number) => { const v = new THREE.Vector3(); rim(s, d, v); v.y = y; return v; };

@@ -4,7 +4,7 @@ import { ACT } from '../sim/types';
 /** What is going on round a player, worked out from the frame. Only the picture uses it. */
 export interface Around {
   /** 0 the play is far off or stopped, 1 it is on top of him. */ alert: number;
-  /** The nearest opponent, when he is close enough to touch and the ball is near. */ foe: { x: number; z: number; d: number } | null;
+  /** The nearest opponent, when he is close enough to touch and the ball is near. */ foe: { x: number; z: number; d: number; /** Where his joints are, and the ball if he is holding it. */ p: ArrayLike<number>; ball: number[] | null } | null;
   /** The ball is dead, so he can stand easy. */ easy: boolean;
   /** A teammate has the ball within range of a pass. */ call: boolean;
 }
