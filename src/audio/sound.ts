@@ -20,11 +20,12 @@ export class Sound {
   /** Silent while the page is out of sight, such as when a phone call comes in. */
   rest(on: boolean) { if (this.c) void (on ? this.c.suspend() : this.c.resume()); }
   setVol(v: number) { this.vol = v; if (this.c) this.out.gain.setTargetAtTime(v, this.c.currentTime, .05); }
-  /** Base crowd noise 0..1; swells follow the play. */
-  ambience(k: number, dt: number) {
-    if (!this.ok) return; this.level += (k - this.level) * Math.min(1, dt * (k > this.level ? 2.6 : .7)); const t = this.c!.currentTime, real = this.beds();
+  private still = 1;
+  /** Base crowd noise 0..1; swells follow the play. With hush below 1 the ground holds its breath. */
+  ambience(k: number, dt: number, hush = 1) {
+    if (!this.ok) return; this.level += (k - this.level) * Math.min(1, dt * (k > this.level ? 4 : .9)); this.still += (hush - this.still) * Math.min(1, dt * (hush > this.still ? 6 : 1.6)); const t = this.c!.currentTime, real = this.beds();
     this.crowd.gain.setTargetAtTime(real ? 0 : .24 + this.level * .8, t, .15); this.hum.gain.setTargetAtTime(real ? 0 : this.level * .7, t, .2);
-    if (real) { const L = this.level, n = this.fans.scene.size; this.calm!.gain.setTargetAtTime((.68 + .35 * L) * (.5 + .5 * n), t, .3); this.lively!.gain.setTargetAtTime(1.5 * Math.max(0, L - .16) * n, t, .22); }
+    if (real) { const L = this.level, n = this.fans.scene.size; this.calm!.gain.setTargetAtTime((.68 + .35 * L) * (.5 + .5 * n) * this.still, t, .3); this.lively!.gain.setTargetAtTime(1.5 * Math.max(0, L - .16) * n * this.still, t, .22); }
   }
   /** The real crowd takes over from the made-up one as soon as it has arrived. */
   private beds() { if (!this.calm && this.deck?.has('bed')) { this.calm = this.deck.bed('bed0'); this.lively = this.deck.bed('bed1'); } return !!this.calm && !!this.lively; }
