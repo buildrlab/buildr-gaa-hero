@@ -296,3 +296,5 @@ Each pass is one look at the running game, one problem found, and one change che
 292. Starting a player career opened a bare "Choose a team" list with no way to search 1,600 clubs. It now says what you are choosing and why, and has a search box.
 293. Many clubs' Irish names were cut off after "Cumann Lúthchleas Gael". The list now shows the club's own name instead.
 294. Playing a friend online: on a phone you can send the link straight from the game, and a friend who opens it is connected without pressing anything.
+295. The commentator now has recorded lines for compromise rules: Ireland and Australia, all 23 Australian names, overs, behinds, the wrap-around tackle, holding the ball and the quarters. They are fetched only when that game is played.
+296. The analyst could still give advice after the final whistle. He doesn't now.
