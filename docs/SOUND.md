@@ -44,8 +44,11 @@ For the voices, in an empty folder (LAB) with one clean sentence or two from eac
     python names.py; python lines.py                        what to record, spelt the way it sounds
     BF=q8 python make.py mix p298 lv0.json l0               lines; then lv1.json with p283 into l1, kc.json into mc, kx.json into mx, sh_*.json into sh
     python cut.py mc kc.json ac; python cut.py mx kx.json ax   one file for each name
-    python check.py l0 l1                                   listen to every line with Whisper, and record the bad ones again
+    python check.py l0 l1; python check.py sh               score how clearly each line is said
+    python retake.py l0 r0.json .7 11 12                    list the unclear ones, to be made again into l0r with other seeds
     LAB=LAB python tools/audio/voice/pack.py
+
+The packer keeps the clearest take of each line and name, and leaves out a name that never came out clearly.
 
 ## Credits
 

@@ -24,4 +24,5 @@ if __name__ == '__main__':
         for k in range(2): S[V[(i + k * 2 + (k and i // 2)) % 4]].append([f"up-{re.sub('[^a-z]+', '-', c.lower())}-{k}", UP[(i + k * 2 + 1) % 4 if k else 0].format(spoken(c)), 1.1, .3, 5 + k])
     for g, L in (('fan', FAN), ('call', CALL), ('keep', KEEP)):
         for i, t in enumerate(L): W = V if g == 'fan' else V[:2]; S[W[i % len(W)]].append([f'{g}{i}', t, 1.1, .3, 5])
+    json.dump({j[0]: {'v': 0, 'x': 1, 'say': j[1], 'id': j[0]} for v in V for j in S[v]}, open('shp.json', 'w'))
     for v in V: json.dump(S[v], open(f'sh_{v}.json', 'w'))

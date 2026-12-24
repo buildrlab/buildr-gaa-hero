@@ -108,6 +108,7 @@ Conaty=Connatty
 Durcan=Durkan
 Durkin=Durkan
 Hession=Hesh-in
+McDonagh=McDunna
 Cunniffe=Cunniff
 Swayne=Swain
 Lawlor=Lawler
