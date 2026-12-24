@@ -57,8 +57,11 @@ export const scoreline = (s: Score) => `${s.g}-${String(s.p + s.two * 2).padStar
 
 export interface MatchOpts {
   code: Code; home: string; away: string; seed: number; halfSecs: number; level: Level; human: [boolean, boolean];
-  wind: { x: number; z: number }; wet: number; extraTime: boolean; hawkeye: boolean; manualSolo?: boolean; /** Which people play with two buttons: one passes or switches, the other shoots or tackles. */ simple?: [boolean, boolean]; /** The football league's trial rules for 2027. */ trial2027?: boolean; /** Match-day squads from a season or a dream team, in jersey order. */ squads?: [Person[] | null, Person[] | null]; /** Players can be hurt. */ injuries?: boolean; neutral?: boolean; /** No match, just one free after another. */ practice?: boolean; /** A career: the person plays as this one man, and the rest of his team think for themselves. */ hero?: { side: Side; name: string; /** His position. */ slot: number };
+  wind: { x: number; z: number }; wet: number; extraTime: boolean; hawkeye: boolean; manualSolo?: boolean; /** Which people play with two buttons: one passes or switches, the other shoots or tackles. */ simple?: [boolean, boolean]; /** The football league's trial rules for 2027. */ trial2027?: boolean; /** Match-day squads from a season or a dream team, in jersey order. */ squads?: [Person[] | null, Person[] | null]; /** Players can be hurt. */ injuries?: boolean; neutral?: boolean; /** Each side's tactics, which can be changed during the match. */ plans?: [Plan, Plan]; /** No match, just one free after another. */ practice?: boolean; /** A career: the person plays as this one man, and the rest of his team think for themselves. */ hero?: { side: Side; name: string; /** His position. */ slot: number };
 }
+/** How a team sets out to play. Each part runs from -1 (patient, sit back, short) through 0 to 1 (direct, press high, long). */
+export interface Plan { attack: -1 | 0 | 1; defence: -1 | 0 | 1; kickouts: -1 | 0 | 1 }
+export const EVEN: Plan = { attack: 0, defence: 0, kickouts: 0 };
 export interface Skill { speed: number; react: number; err: number; tackle: number; think: number; vision: number; foul: number }
 /** The best level in football, where holding on to the ball gives a good player more help than it does in hurling. */
 export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.08, react: .12, err: .5, tackle: 1.65, think: .14, vision: 1.32 };

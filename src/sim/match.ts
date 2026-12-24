@@ -136,7 +136,7 @@ export class Match {
     p.vx += ex * k; p.vz += ez * k; p.x += p.vx * dt; p.z += p.vz * dt;
     const s = Math.hypot(p.vx, p.vz); p.ran += s * dt;
     // tiredness: sprinting costs, jogging and standing recover
-    const drain = 95 / (this.halfSecs * 2 + 200); if (this.live || s > 5) p.stam = clamp(p.stam + (s > 6 ? -(s - 5) * .011 * (1.5 - p.at.sta) : s < 4 ? .011 : .002) * dt * drain * 2.2, .05, 1);
+    const drain = 95 / (this.halfSecs * 2 + 200); if (this.live || s > 5) p.stam = clamp(p.stam + (s > 6 ? -(s - 5) * .011 * (1.5 - p.at.sta) * (this.o.plans?.[p.side].defence === 1 && this.poss !== p.side ? 1.6 : 1) : s < 4 ? .011 : .002) * dt * drain * 2.2, .05, 1);
     const want = p.look !== null && s < 4.6 ? p.look : s > .7 ? Math.atan2(p.vz, p.vx) : p.look ?? p.face;
     // whoever is about to strike the ball turns the whole body to where it is going
     if (a !== ACT.fall && a !== ACT.dive) { const aim = this.aimOf(p), w = aim === null || (a === ACT.place && p.t < .5) ? want : aim, r = a === ACT.hand || a === ACT.fist ? 10 : s < 2 || aim !== null ? 9 : 7; p.face += clamp(angDiff(w, p.face), -r * dt, r * dt); }

@@ -239,3 +239,5 @@ Each pass is one look at the running game, one problem found, and one change che
 235. The sliotar looked as big as a football from the television camera. It is now drawn smaller and brighter.
 236. A man pulled down tipped upside down for a moment before he landed. His legs now go from under him and he lands on his back.
 237. In football, Hard played much like Medium, and Advanced was too easy for a good player. In my trials a steady scripted player now wins by about 7 on Medium, 5 on Hard and 3 on Advanced. Your team mates and matches between two computer teams are unchanged.
+238. A manager had no say in how the team played. The pause and half-time screens now have Tactics: patient or direct attack, sitting back or pressing high, and short or long kick-outs. In my trials no choice was simply the best.
+239. Above Easy, the computer's team has its own plan for each match, and the Tactics screen tells you what it is, so that you can answer it.
