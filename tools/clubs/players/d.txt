@@ -1,0 +1,41 @@
+@football https://www.midwestradio.ie/sports/sligo-team-named-to-face-mayo/ 2025-04-04
+#sligo
+Eddie McGuinness=Tubbercurry;Nathan Mullen=Coolaney/Mullinabreena;Canice Mulligan=St Patrick's;David Quinn=Shamrock Gaels;Alan McLoughlin=St Molaise Gaels;Niall Murphy=Coolera-Strandhill;Pat Spillane=dublin:St Jude's
+@football https://oceanfm.ie/sport/sligo-team-named-for-mayo-game-320445 2021-06-24
+#sligo
+Darragh Cummins=Calry-St Joseph's;Paul Kilcoyne=St Mary's;Cian Lally=Drumcliffe-Rosses Point
+@football https://www.laois-nationalist.ie/laois-name-much-changed-team-for-league-opener-against-leitrim_arid-45458.html 2025-01-24
+#laois
+Ben Dempsey=Portlaoise;Kevin Swayne=Portlaoise;Josh Hogan=Portlaoise;Killian Roche=Killeshin;Conor Heffernan=Killeshin;Jack Lacey=St Joseph's;Ronan Coffey=Portarlington;Patrick O'Sullivan=Portarlington;Brian Byrne=Graiguecullen;Trevor Collins=Graiguecullen;Ciarán Burke=Crettyard;Niall Corbett=Clonaslee-St Manman's;Simon Fingleton=Park-Ratheniska;Pa Kirwan=Emo
+@football https://wlrfm.com/sport/waterford-team-named-ahead-of-last-league-game-2787001/ 2026-03-13
+#waterford
+Paudie Hunt=Rathgormack;Tommy Martin=Gaultier;Billy Hynes=Shamrocks;Conor Ó Cuirrín=Rinn Ó gCuanach;Adam Crawford=Shamrocks;Caoimhín Walsh=Kilrossanty;Glen Power=Rathgormack;Dermot Ryan=The Nire;Michael O'Brien=Stradbally;Alan Dunwoody=Kilrossanty;Liam Mulligan=Rathgormack;Darragh Walsh=Kilrossanty;Stephen Curry=Rathgormack;Adam Murray=Rathgormack
+@football https://www.carlow-nationalist.ie/sport/gaa/carlow-team-named-for-obyrne-shield-final_arid-84161.html 2026-01-16
+#carlow
+Dara Curran=Rathvilly;Lee Moore=Éire Óg;Padhraig Bolger=Rathvilly;Conor Doyle=Rathvilly;Aaron Amond=Old Leighlin;Ross Dunphy=Éire Óg;Liam Gavin=Rathvilly;Christopher Blake=Éire Óg;Ben McCarron=Éire Óg;Jamie Clarke=Bagenalstown Gaels;Shane Clarke=Bagenalstown Gaels;Adam Burgess=Rathvilly;Paddy McDonnell=Bagenalstown Gaels;Conor Crowley=Palatine
+@football https://kclr96fm.com/shane-curran-names-carlow-squad-for-2025-allianz-league-campaign/ 2025-01-14
+#carlow
+Kyle Nolan=Éire Óg
+@football https://tipperary.gaa.ie/tipperary-senior-football-league-panel-announcement/ 2026-01-22
+#tipperary
+Jack O'Neill=Ardfinnan;Charlie King=Ballina;Steven O'Brien=Ballina;Darragh Brennan=Ballyporeen;Cian Smith=Clonmel Commercials;James Morris=Clonmel Commercials;Joe Higgins=Clonmel Commercials;Mark Corcoran=Clonmel Commercials;Seán O'Connor=Clonmel Commercials;Eoin Craddock=Holycross-Ballycahill;Jimmy Feehan=Killenaule;Paudie Feehan=Killenaule;Micheál Freaney=Kilsheelan-Kilcash;Shane Garland=Kilsheelan-Kilcash;Eoin O'Connell=Loughmore-Castleiney;Killian Butler=Moyle Rovers;Emmet Moloney=laois:Portlaoise;Daithí Hogan=St Patrick's;Kieran Costello=Thurles Sarsfields
+@football https://www.irishnews.com/gaa/gaelic-football/antrim-sfc-when-does-it-start-what-is-the-format-and-who-are-the-teams-and-players-to-watch-E6RKMJR3YFFO3HBMK2GD3PNSO4/ 2026-08
+#antrim
+Tomás McCann=Erin's Own, Cargin
+@hurling https://kclr96fm.com/pat-bennett-names-carlow-senior-hurling-panel-for-2026-allianz-league/ 2026-01-22
+#carlow
+Chris Nolan=Mount Leinster Rangers;Donagh Murphy=Mount Leinster Rangers;Evan Kealy=Mount Leinster Rangers;Fiachra Fitzpatrick=Mount Leinster Rangers;Jon Nolan=Mount Leinster Rangers;Kevin McDonald=Mount Leinster Rangers;Conor Kehoe=St Mullin's;James Doyle=St Mullin's;Martin Kavanagh=St Mullin's;Paddy Boland=St Mullin's;Paul Doyle=St Mullin's;John Michael Nolan=Naomh Eoin;Ciarán Whelan=Ballinkillen;Dion Wall=Ballinkillen;Jack Treacy=Ballinkillen;Fiach O'Toole=Naomh Bríd
+@hurling https://westmeathgaa.ie/2026/01/westmeath-senior-hurling-panel-2026/ 2026-01
+#westmeath
+John Bermingham=Castletown Geoghegan;Sean Jackson=Castletown Geoghegan;Naoise McKenna=Castletown Geoghegan;Peter Murphy=Castletown Geoghegan;Eoin Aughey=Turin;Darragh Smith=Turin;Rory Keyes=Raharney;Eamonn Cunneen=Raharney;Eoin Keyes=Raharney;Jack Kearney=Fr Dalton's;David Williams=Lough Lene Gaels;Shane Williams=Lough Lene Gaels;Jack Gillen=Cullion;Marc Cunningham=Ringtown;Charles Flynn=Ringtown;Darragh McCormack=Castlepollard;Cian McCarthy=Southern Gaels;Matthew Cunningham=St Oliver Plunkett's;John Fry=St Oliver Plunkett's;Josh Coll=Delvin;Darragh Egerton=Clonkill;Adam Bate=Crookedwood
+@hurling https://www.irishnews.com/gaa/hurling-camogie/down-duo-and-antrim-man-on-joe-mcdonagh-cup-team-of-2026-2MQHFUXHDFAE7E4JLQDAFOPAFM/ 2026-09
+#down
+Caolan Taggart=Portaferry;Donal Hughes=Bredagh
+#antrim
+Ryan McCambridge=Ruairí Óg, Cushendall
+@hurling https://www.irishnews.com/gaa/hurling-camogie/down-shc-when-does-it-start-what-is-the-format-and-who-are-the-teams-and-players-to-watch-7PULLTNYC5GWLGYC3KA75GCYFE/ 2026-08
+#down
+Daithí Sands=Portaferry;Tim Prenter=Ballygalget;Pearse Óg McCrickard=Liatroim Fontenoys
+@hurling https://www.irishnews.com/gaa/hurling-camogie/antrim-shc-when-does-it-start-what-is-the-format-and-who-are-the-teams-and-players-to-watch-Q5PSYGGXFNFPBN3Z4OOM2UQD2U/ 2026-08
+#antrim
+Paddy Burke=Ruairí Óg, Cushendall;Conal Cunning=Dunloy;Seán Elliott=Dunloy;Keelan Molloy=Dunloy;Conor Johnston=St John's, Belfast

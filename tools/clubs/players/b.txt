@@ -1,0 +1,40 @@
+@football https://www.the42.ie/gaa-team-news-10-7022071-Apr2026/ 2026-04
+#mayo
+Rob Hennelly=Raheny;Rory Brickenden=Westport;Paddy Durcan=Castlebar Mitchels;Cian McHale=Moy Davitts;Aidan O'Shea=Breaffy;Fenton Kelly=Davitts;Matthew Ruane=Breaffy;Paul Towey=Charlestown Sarsfields;Fergal Boland=Aghamore;Tommy Conroy=The Neale
+#galway
+Conor Flaherty=Claregalway;Johnny McGrath=Caherlistrane;Cian Hernon=Bearna;Dylan McHugh=Corofin;John Daly=Mountbellew-Moylough;Liam Silke=Corofin;Paul Conroy=St James';John Maher=Salthill-Knocknacarra;Finnian Ó Laoi=An Spidéal;Liam Ó Conghaile=An Spidéal;Cillian McDaid=Monivea-Abbey;Robert Finnerty=Salthill-Knocknacarra;Cein Darcy=Ballyboden St Enda's;Connor Gleeson=Dunmore MacHales;Kieran Molloy=Corofin;Brian Cogger=Corofin;Seán Kelly=Moycullen;Shane Walsh=Kilmacud Crokes;Daniel Ó Flaherty=Salthill-Knocknacarra;Shane McGrath=Dunmore MacHales;Damien Comer=Annaghdown
+#cork
+Seán Brady=Ballygarvan
+@football https://www.the42.ie/kerry-galway-all-ireland-senior-football-7047563-May2026/ 2026-05
+#galway
+Jack Glynn=Claregalway;Matthew Tierney=Oughterard
+@football https://www.the42.ie/dublin-donegal-football-league-teams-6611299-Jan2025/ 2025-01
+#donegal
+Shaun Patton=St Eunan's;Finnbarr Roarty=Naomh Conaill;Brendan McCole=St Naul's;Peadar Mogan=St Naul's;Ryan McHugh=Kilcar;Eoghan Bán Gallagher=Killybegs;Ciarán Moore=St Eunan's;Michael Langan=St Michael's;Dáire Ó Baoill=Gaoth Dobhair;Conor O'Donnell=Carndonagh;Shane O'Donnell=St Eunan's;Hugh McFadden=Killybegs;Oisín Gallen=Seán Mac Cumhaills
+#dublin
+Killian McGinnis=Skerries Harps
+#kerry
+Shane Ryan=Rathmore
+#armagh
+Blaine Hughes=Carrickcruppen;Tomás McCormack=Annaghmore;Barry McCambridge=Clann Éireann;Paddy Burns=Burren;Aidan Forker=Maghery;Greg McCabe=Shane O'Neill's;Jarly Óg Burns=Silverbridge;Oisín Conaty=Tír na nÓg;Rory Grugan=Ballymacnab;Darragh McMullan=Madden;Cian McConville=Crossmaglen;Andrew Murnin=St Paul's
+@football https://www.the42.ie/team-news-football-quarter-finals-6421385-Jun2024/ 2024-06
+#donegal
+Caolan McGonagle=Buncrana
+#derry
+Odhran Lynch=Magherafelt;Conor McCluskey=Magherafelt;Diarmuid Baker=Steelstown;Conor Doherty=Newbridge;Gareth McKinless=Ballinderry;Eoin McEvoy=Magherafelt;Conor Glass=Glen;Brendan Rogers=Slaughtneil;Ethan Doherty=Glen;Paul Cassidy=Bellaghy;Shane McGuigan=Slaughtneil;Lachlan Murray=Desertmartin
+#galway
+Seán Mulkerrin=Oileáin Árann
+#armagh
+Aaron McKay=Dromintee;Peter McGrane=Ballyhegan;Tiernan Kelly=Clann Éireann;Joe McElroy=Armagh Harps;Conor Turbitt=Clann Éireann
+#roscommon
+Conor Carroll=Oranmore-Maree;Niall Higgins=Elphin;Brian Stack=St Brigid's;Ronan Daly=Pádraig Pearses;Eoin McCormack=St Dominic's;Ruaidhrí Fallon=St Brigid's;Diarmuid Murtagh=St Faithleach's;Shane Cunnane=St Brigid's;Daire Cregg=Boyle
+@hurling https://www.the42.ie/cork-hurling-team-named-7075473-Jun2026/ 2026-06
+#cork
+Patrick Collins=Ballinhassig;Niall O'Leary=Castlelyons;Damien Cahalane=St Finbarr's;Seán O'Donoghue=Inniscarra;Eoin Downey=Glen Rovers;Robert Downey=Glen Rovers;Mark Coleman=Blarney;Brian Roche=Bride Rovers;Darragh Fitzgibbon=Charleville;Hugh O'Connor=Newmarket;Shane Barrett=Blarney;Diarmuid Healy=Lisgoold;Alan Connolly=Blackrock;Brian Hayes=St Finbarr's;Alan Walsh=Kanturk
+#dublin
+Eddie Gibbons=Kilmacud Crokes;Conor McHugh=Na Fianna;Paddy Smyth=Clontarf;Eoghan O'Donnell=Whitehall Colmcille;Chris Crummey=Lucan Sarsfields;Paddy Doyle=Naomh Barróg;Conor Burke=St Vincent's;Brian Hayes=Kilmacud Crokes;Conor Donohoe=Erin's Isle;Fergal Whitely=Kilmacud Crokes;Donal Burke=Na Fianna;Seán Currie=Na Fianna;Ronan Hayes=Kilmacud Crokes;John Hetherton=St Vincent's;Conal Ó Riain=Kilmacud Crokes
+@hurling https://www.the42.ie/cork-dublin-gaa-hurling-team-news-7047377-May2026/ 2026-05
+#cork
+Barry Walsh=Killeagh;William Buckley=St Finbarr's;Paudie O'Sullivan=Fr O'Neill's;Ger Millerick=Fr O'Neill's;Eoin Roche=Bride Rovers;Micheál Mullins=Glen Rovers;Séamus Harnedy=St Ita's;Pádraig Power=Blarney;Shane Kingston=Douglas
+#dublin
+Sean Brennan=Cuala;Conor Groarke=Cuala;David Lucey=Kilmacud Crokes;Liam Rushe=Na Fianna;John Bellew=Lucan Sarsfields;Diarmaid Ó Dúlaing=Commercials;Darragh Power=Fingallians;Cian O'Sullivan=St Brigid's

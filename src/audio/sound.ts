@@ -1,6 +1,8 @@
 // Every sound is made here in code: crowd, whistle, boot, ash, post, net and the hooter.
 import type { Ev } from '../sim/types';
+import { Crowd } from './crowd';
 export class Sound {
+  fans = new Crowd(this);
   c: AudioContext | null = null; out!: GainNode; crowd!: GainNode; roarG!: GainNode; hum!: GainNode; noise!: AudioBuffer; vol = .8; level = .12; ok = false; hurl = false; musicG!: GainNode; musicT = 0; musicOn = false; rainG!: GainNode;
   start() {
     if (this.c) { void this.c.resume(); return; } const AC = window.AudioContext ?? (window as never as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!AC) return; const c = this.c = new AC(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; this.out = c.createGain(); this.out.gain.value = this.vol; this.out.connect(comp).connect(c.destination);

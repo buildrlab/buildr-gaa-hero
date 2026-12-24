@@ -5,7 +5,7 @@ import { leadOf, noInput, scoreline, total, type Ev, type Input, type MatchOpts 
 import { DRILLS, Drill } from '../sim/drills';
 import { makePanel } from '../sim/people';
 import { team } from '../data/teams';
-import { ground } from '../data/grounds';
+import { ground, homeOf } from '../data/grounds';
 import { World, type Assets, type CamMode, type WorldOpts } from '../render/world';
 import { HawkView } from '../render/hawk';
 import { PN, capture, copyFrame, encode, lerpFrame, newFrame, type Frame } from './frame';
@@ -16,6 +16,8 @@ import type { Net } from '../net/net';
 
 export type Mode = 'cpu' | 'local' | 'host' | 'guest' | 'demo';
 export interface Setup extends Omit<MatchOpts, 'human'> { mode: Mode; mySide: 0 | 1; ground: string; weather: WorldOpts['weather']; /** A cup for the winners. */ trophy?: boolean; /** What the match is, such as a final. */ title?: string; /** A training drill, by its id. */ drill?: string }
+/** Part of the field, from the distance up it towards goal and the distance across. */
+export const whereabouts = (u: number, z: number) => (Math.abs(z) > 33 && u < 48 ? 'side' : u < -24 ? 'back' : u < 20 ? 'mid' : u < 48 ? 'near' : 'close');
 export interface Hooks { event(e: Ev, s: Session): void; ended(s: Session): void; breakTime(s: Session): void }
 
 export class Session {
@@ -23,7 +25,8 @@ export class Session {
   constructor(public s: Setup, A: Assets, public ctl: Controls, public snd: Sound, public com: Commentary, public hooks: Hooks, public net: Net | null, quality: 0 | 1 | 2) {
     const human: [boolean, boolean] = s.mode === 'demo' ? [false, false] : s.mode === 'cpu' ? [s.mySide === 0, s.mySide === 1] : [true, true]; this.seats = s.mode === 'local' ? [0, 1] : [s.mySide]; this.panels = [s.squads?.[0] ?? makePanel(s.home, s.code), s.squads?.[1] ?? makePanel(s.away, s.code)]; if (s.mode !== 'guest') this.match = new Match({ ...s, human }); if (this.match && s.drill) this.match.drill = new Drill(this.match, DRILLS.find(d => d.id === s.drill)!); this.names = [0, 1].map(k => this.panels[k].slice(0, 15).map(p => p.name)) as [string[], string[]]; this.world = new World(A, { home: s.home, away: s.away, ground: s.ground, weather: s.weather, code: s.code, quality, names: [this.names[0].slice(), this.names[1].slice()], seed: s.seed, wind: s.wind, training: !!s.drill }); if (s.mode !== 'demo') this.world.mine = this.seats; for (let i = 0; i < 330; i++) this.ring.push(newFrame());
     if (this.match) { capture(this.match, this.a, true); copyFrame(this.a, this.b); copyFrame(this.a, this.f); } snd.hurl = s.code === 'hurling'; snd.rain(s.weather === 'rain'); const G = ground(s.ground), T = [team(s.home), team(s.away)];
-    this.talk = { name: i => this.who(i), last: i => { const s = (k: number) => this.who(k).split(' ').slice(1).join(' '), l = s(i); for (let k = 0; k < 30; k++) if (k !== i && s(k) === l) return this.who(i); return l || this.who(i); }, /* the whole name when two men on the field share a surname */ county: k => T[k].name, score: () => { const m = this.b.m; return `${T[0].name} ${say(m.score[0])}, ${T[1].name} ${say(m.score[1])}`; }, lead: () => leadOf(this.b.m), min: () => this.b.m?.min ?? 0, half: () => this.b.m?.half ?? 1, ground: G.name, hurl: s.code === 'hurling', num: i => this.num(i) };
+    this.talk = { name: i => this.who(i), last: i => { const s = (k: number) => this.who(k).split(' ').slice(1).join(' '), l = s(i); for (let k = 0; k < 30; k++) if (k !== i && s(k) === l) return this.who(i); return l || this.who(i); }, /* the whole name when two men on the field share a surname */ county: k => T[k].name, score: () => { const m = this.b.m; return `${T[0].name} ${say(m.score[0])}, ${T[1].name} ${say(m.score[1])}`; }, lead: () => leadOf(this.b.m), min: () => this.b.m?.min ?? 0, half: () => this.b.m?.half ?? 1, ground: G.name, hurl: s.code === 'hurling', num: i => this.num(i), title: s.title ?? '', cup: !!s.trophy, rain: s.weather === 'rain', stats: () => this.match?.stats ?? this.b.m?.stats ?? this.statsF?.m?.stats ?? null, scorers: () => [...this.com.tally].sort((x, y) => y[1] - x[1]), where: i => { const P = this.f.p, x = P[i * PN], z = P[i * PN + 1], u = x * (this.b.m?.dir[i < 15 ? 0 : 1] ?? 1); return whereabouts(u, z); } };
+    if (s.mode !== 'demo' && !s.drill) { com.fresh(this.talk); const own = s.ground === homeOf(T[0]) || T[0].ground === s.ground, theirs = homeOf(T[1]) === s.ground; snd.fans.meet(T[0].name, T[1].name, { size: Math.max(.35, Math.min(1, .45 + Math.log10(G.cap / 3000) * .4)), share: G.id === 'croke' || s.trophy ? .5 : own && !theirs ? .68 : theirs && !own ? .32 : .5 }); }
   }
   who(i: number) { const s = i < 15 ? 0 : 1, l = this.b.m?.line?.[s]; return this.panels[s][l ? l[i % 15] : i % 15]?.name ?? ''; }
   num(i: number) { const s = i < 15 ? 0 : 1, l = this.b.m?.line?.[s]; return (l ? l[i % 15] : i % 15) + 1; }
@@ -58,7 +61,7 @@ export class Session {
   }
   receive(f: Frame) { const Q = this.queue; if (Q.length && f.time <= Q[Q.length - 1].time) { if (f.m.tick < 5 || Q[Q.length - 1].time - f.time > 5) Q.length = 0; else return; } Q.push(f); if (Q.length > 40) Q.splice(0, 20); }
   private events(evs: Ev[]) {
-    for (const e of evs) { this.seen = Math.max(this.seen, e.n); this.snd.event(e); if (this.s.mode !== 'demo' && !this.s.drill) this.com.event(e, this.talk); const W = this.world, m = this.b.m;
+    for (const e of evs) { this.seen = Math.max(this.seen, e.n); this.snd.event(e); if (this.s.mode !== 'demo' && !this.s.drill) { this.com.event(e, this.talk); this.snd.fans.event(e); } const W = this.world, m = this.b.m;
       const cheer = (s: number, v: number) => { if (s === 0) W.joyH = Math.max(W.joyH, v); else W.joyA = Math.max(W.joyA, v); }; if (e.type === 'goal') { cheer(e.side, 1.5); W.signal(m.dir[e.side], 'goal'); W.field.hitNet(m.dir[e.side], W.ball.position.x, Math.max(.4, W.ball.position.y), W.ball.position.z); W.shake = .25; if (!m.pens && !this.s.drill) this.wantReplay = { at: this.t + 2.6, from: 3.4, kind: 'goal' }; this.tension = 1; } else if (e.type === 'two') { cheer(e.side, 1.1); W.signal(m.dir[e.side], 'two'); if (this.half2() && !this.s.drill) this.wantReplay = { at: this.t + 1.1, from: 3.2, kind: 'two' }; } else if (e.type === 'point') { cheer(e.side, .65); W.signal(m.dir[e.side], 'point'); } else if (e.type === 'wide') { if (e.s === 'shot') W.signal(m.dir[e.side], 'wide'); } else if (e.type === '45') W.signal(m.dir[e.side], '45'); else if (e.type === 'full') { const d = leadOf(m); cheer(d >= 0 ? 0 : 1, 2); } else if (e.type === 'shot') this.shotAt = this.ringN; else if (e.type === 'save' || e.type === 'penalty') cheer(e.side, .7);
       if (e.type === 'hawk') this.startHawk(); if (e.type === 'verdict') { this.hawk?.dispose(); this.hawk = null; if (e.v === 0) W.signal(m.dir[e.side], 'wide'); } this.hooks.event(e, this); }
   }
@@ -68,8 +71,12 @@ export class Session {
   skip() { if (this.replay) { this.replay = null; this.world.override = null; this.world.tp.length = 0; this.world.snap(this.f, this.focus); return true; } if (this.intro > 0) { this.intro = .01; return true; } return false; }
   private playReplay(dt: number) { const r = this.replay!; r.i += dt * 30 * .5; if (r.i >= r.to) { this.skip(); return; } const L = this.ring.length, a = this.ring[Math.floor(r.i) % L], b = this.ring[(Math.floor(r.i) + 1) % L]; lerpFrame(a, b, r.i % 1, r.f); }
   private startHawk() { const h = this.b.m.hawk; if (!h) return; const p: THREE.Vector3[] = [], n = Math.min(this.ring.length - 2, Math.max(8, this.ringN - this.shotAt)); for (let i = this.ringN - n; i < this.ringN; i++) { const f = this.ring[i % this.ring.length]; if (f.m && f.m.owner < 0) p.push(new THREE.Vector3(f.ball[0], f.ball[1], f.ball[2])); } this.hawk?.dispose(); this.hawk = new HawkView(p, { ...h, hurl: this.s.code === 'hurling' }); this.hawkT = -1.2; }
+  private stood = '';
   /** How loud and restless the crowd should be. */
-  private crowd(dt: number) { const m = this.f.m; if (!m) return; const near = Math.max(0, 1 - (72 - Math.abs(this.f.ball[0])) / 45), close = Math.abs(total(m.score[0]) - total(m.score[1])) < 4 && m.half % 2 === 0 && m.min > 26 ? .22 : 0; this.tension += ((near * .4 + close + (m.shot ? .35 : 0)) - this.tension) * Math.min(1, dt * 2); if (!this.paused) this.snd.ambience(this.s.mode === 'demo' || this.s.drill ? .12 : .25 + this.tension * .75, dt); this.world.stadium.flagU.uWind.value = 1; }
+  private crowd(dt: number) {
+    const m = this.f.m; if (!m) return; if (this.s.mode !== 'demo' && !this.s.drill) { const live = !this.paused && !this.replay && this.hawkT <= 0 && this.intro <= 0 && m.phase === 'play'; this.snd.fans.tick(this.paused ? 0 : dt, live); const S = m.set, k = S && S.shot && S.type !== '45' ? `${S.type}${S.side}${Math.round(S.x)}` : ''; if (k && k !== this.stood && !this.paused) this.snd.fans.jeer((1 - S!.side) as 0 | 1); this.stood = k; }
+    const near = Math.max(0, 1 - (72 - Math.abs(this.f.ball[0])) / 45), close = Math.abs(total(m.score[0]) - total(m.score[1])) < 4 && m.half % 2 === 0 && m.min > 26 ? .22 : 0; this.tension += ((near * .4 + close + (m.shot ? .35 : 0)) - this.tension) * Math.min(1, dt * 2); if (!this.paused) this.snd.ambience(this.s.mode === 'demo' || this.s.drill ? .12 : .25 + this.tension * .75, dt); this.world.stadium.flagU.uWind.value = 1;
+  }
 
   draw(R: THREE.WebGLRenderer, dt: number, aspect: number) {
     if (this.hawk) { this.hawkT += dt; if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r.f, r.cam, r.kind, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.s.drill) W.rings(this.match!.drill!.marks); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } if (this.b.m?.phase === 'full') this.finale(dt); W.render(R, this.f, this.paused ? 0 : dt, this.focus);

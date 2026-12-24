@@ -1,0 +1,36 @@
+@football https://www.the42.ie/article.php?id=7068465 2026-06-11
+#kerry
+Shane Murphy=Dr Crokes;Evan Looney=Dr Crokes;Jason Foley=Ballydonoghue;Dylan Casey=Austin Stacks;Brian Ó Beaglaoich=An Ghaeltacht;Mike Breen=Beaufort;Graham O'Sullivan=Dromid Pearses;Mark O'Shea=Dr Crokes;Seán O'Brien=Beaufort;Joe O'Connor=Austin Stacks;Paudie Clifford=Fossa;Diarmuid O'Connor=Na Gaeil;Tony Brosnan=Dr Crokes;David Clifford=Fossa;Dylan Geaney=Dingle;Keith Evans=Keel;Killian Spillane=Templenoe;Cillian Trant=St Senan's;Paul Geaney=Dingle;Gavin White=Dr Crokes;Armin Heinrich=Austin Stacks;Tomás Kennedy=Kerins O'Rahillys;Paul Murphy=Rathmore;Tadhg Morley=Templenoe
+#dublin
+Evan Comerford=Ballymun Kickhams;Greg McEneaney=Skerries Harps;Nathan Doran=Clontarf;David Byrne=Naomh Ólaf;Seán MacMahon=Raheny;Charlie McMorrow=Cuala;Eoin Kennedy=Cuala;Theo Clancy=Kilmacud Crokes;Brian Howard=Raheny;Seán Bugler=St Oliver Plunketts Eoghan Ruadh;Con O'Callaghan=Cuala;Niall Scully=Templeogue Synge Street;Paddy Small=Ballymun Kickhams;Ciarán Kilkenny=Castleknock;Cormac Costello=Whitehall Colmcille;Hugh O'Sullivan=Ballyboden St Enda's;Tom Lahiff=St Jude's;Liam Smith=Ballinteer St John's;Lee Gannon=Whitehall Colmcille;Cian Murphy=Thomas Davis;Seán Guiden=St Sylvester's;Josh Bannon=St Sylvester's;Ross McGarry=Ballyboden St Enda's;Peadar Ó Cofaigh Byrne=Cuala;Colm Basquel=Ballyboden St Enda's;Tim Deering=Skerries Harps
+@football https://www.the42.ie/article.php?id=6997090 2026-03-27
+#kerry
+Tom O'Sullivan=Dingle;Seán O'Shea=Kenmare;Micheál Burns=Dr Crokes
+#cork
+Patrick Doyle=Knocknagree;Maurice Shanley=Clonakilty;Daniel O'Mahony=Knocknagree;Seán Meehan=Kiskeam;Brian O'Driscoll=Carrigaline;Tommy Walsh=Kanturk;Luke Fahy=Ballincollig;Colm O'Callaghan=Éire Óg;Ian Maguire=St Finbarr's;Paul Walsh=Kanturk;Mark Cronin=Nemo Rangers;Seán McDonnell=Mallow;Chris Óg Jones=Uibh Laoire;Dara Sheedy=Bantry Blues;Steven Sherlock=St Finbarr's;Micheál Aodh Martin=Nemo Rangers;Rory Maguire=Castlehaven;Seán Walsh=Mitchelstown;Conor Cahalane=Castlehaven;David Buckley=Newcestown;Ruairí Deane=Bantry Blues;Eoghan McSweeney=Knocknagree;Conor Corbett=Clyda Rovers;Brian Hurley=Castlehaven
+#meath
+Seán Brennan=Dunderry;Seamus Lavin=St Peter's Dunboyne;Seán Rafferty=Na Fianna;Brian O'Halloran=Ballivor;Donal Keogan=Rathkenny;Seán Coffey=Ballinabrackey;Ciarán Caulfield=Trim;Bryan Menton=Donaghmore Ashbourne;Jack Flynn=Ratoath;Jack O'Connor=Curraha;Cian McBride=Downings;Jordan Morris=Kingscourt Stars;Eoghan Frayne=Summerhill;Aaron Lynch=Trim;Billy Hogan=Longwood;Killian Smyth=Castletown;Ronan Ryan=Summerhill;Cathal Hickey=Dunshaughlin;Charlie O'Connor=Dunshaughlin;James Conlon=St Colmcille's;Conor Duke=Dunshaughlin;Keith Curtis=Rathkenny
+@football https://www.irishexaminer.com/sport/gaa/arid-41885527.html 2026-07
+#mayo
+Jack Livingstone=Breaffy;Jack Coyne=Ballyhaunis;Donnacha McHugh=Castlebar Mitchels;Eoin McGreal=Garrymore;Sam Callinan=Ballina Stephenites;David McBrien=Ballaghaderreen;Enda Hession=Garrymore;Bob Tuohy=Castlebar Mitchels;Jack Carney=Kilmeena;Stephen Coen=Hollymount-Carramore;Conor Loftus=Crossmolina;Jordan Flynn=Crossmolina;Darragh Beirne=Claremorris;Ryan O'Donoghue=Belmullet;Kobe McDonald=Crossmolina
+@football https://wearetyrone.com/?p=299930 2025-02-13
+#tyrone
+Cormac Quinn=Errigal Ciarán;Mattie Donnelly=Trillick;Ciarán Daly=Trillick;Seanie O'Donnell=Trillick;Eoin McElholm=Loughmacrory;Oisín O'Kane=Loughmacrory;Niall Morgan=Edendork;Darren McCurry=Edendork;Conn Kilpatrick=Edendork;Ben Cullen=Edendork;Michael McKernan=Coalisland;Niall Devlin=Coalisland;Peter Teague=Dromore;Frank Burns=Pomeroy;Kieran McGeary=Pomeroy;Michael Rafferty=Killyclogher;Aidan Clarke=Omagh St Enda's;Brian Kennedy=Derrylaughan;Lorcan McGarrity=Carrickmore;Ronan Cassidy=Donaghmore
+@football https://en.wikipedia.org/wiki/2026_Donegal_county_football_team_season 2026-11
+#donegal
+Shea Malone=Naomh Conaill;Kieran Gallagher=Naomh Conaill;Max Campbell=Naomh Conaill
+@hurling https://www.the42.ie/article.php?id=7047642 2026-05-22
+#clare
+Éibhear Quilligan=Feakle;David McInerney=Tulla;Adam Hogan=Feakle;Darragh Lohan=Wolfe Tones;Diarmuid Ryan=Cratloe;John Conlon=Clonlara;Niall O'Farrell=Broadford;Tony Kelly=Ballyea;Sean Rynne=Inagh-Kilnamona;Cathal Malone=Sixmilebridge;Diarmuid Stritch=Clonlara;David Fitzgerald=Inagh-Kilnamona;Ian Galvin=Clonlara;Peter Duggan=Clooney-Quin;Shane O'Donnell=Éire Óg;Eamonn Foudy=Inagh-Kilnamona;Conor Cleary=Kilmaley;Shane Meehan=The Banner;Cian Galvin=Clarecastle;David Reidy=Éire Óg;John Conneally=Clooney-Quin;Conor Leen=Corofin
+#tipperary
+Rhys Shelly=Moycarkey-Borris;Robert Doyle=Clonoulty-Rossmore;Ronan Maher=Thurles Sarsfields;Keith Ryan=Upperchurch-Drombane;Eoghan Connolly=Cashel King Cormacs;Bryan O'Mara=Holycross-Ballycahill;S Kennedy=St Mary's;Conor Stakelum=Thurles Sarsfields;Alan Tynan=Roscrea;Oisín O'Donoghue=Cashel King Cormacs;Jake Morris=Nenagh Éire Óg;Noel McGrath=Loughmore-Castleiney;Darragh McCarthy=Toomevara;John McGrath=Loughmore-Castleiney;Stefan Tobin=Carrick Swans;B Hogan=Lorrha-Dorrha;Michael Breen=Ballina;B McGrath=Loughmore-Castleiney;Craig Morgan=Kilruane MacDonaghs;Sam O'Farrell=Nenagh Éire Óg;J Ormond=JK Brackens;J Ryan=Arravale Rovers;Darragh Stakelum=Thurles Sarsfields
+#limerick
+Nickie Quaid=Effin;Seán Finn=Bruff;Dan Morrissey=Ahane;Barry Nash=South Liberties;Diarmaid Byrnes=Patrickswell;William O'Donoghue=Na Piarsaigh;Kyle Hayes=Kildimo-Pallaskenry;Adam English=Doon;Darragh O'Donovan=Doon;Gearóid Hegarty=St Patrick's;Aidan O'Connor=Ballybrown;Cathal O'Neill=Crecora-Manister;Aaron Gillane=Patrickswell;Shane O'Brien=Kilmallock;Peter Casey=Na Piarsaigh;Mike Casey=Na Piarsaigh;Colin Coughlan=Ballybrown;Cian Lynch=Patrickswell;Tom Morrissey=Ahane;David Reidy=Dromin-Athlacca
+#kildare
+Paddy McKenna=Clane;Liam O'Reilly=Naas;Rian Boran=Naas;Dan O'Meara=Maynooth;Conan Boran=Naas;Simon Leacy=Naas;Daire Guerin=Naas;Cathal McCabe=Maynooth;Jack Travers=Leixlip;Cathal Dowling=Naas;Gerry Keegan=Celbridge;Darragh Melville=Leixlip;Muiris Curtin=Moorefield;Jack Sheridan=Naas;Mark Doyle=Clane;Richy Hogan=Naas;Paul Dolan=Éire Óg Corrachoill;Tim Ryan=Ardclough;Harry Carroll=Naas;Conn Kehoe=Moorefield;Evan O'Briain=Naas;Tom Power=Maynooth;Caolan Smith=Clane;Alan Goss=Celbridge
+@hurling https://www.the42.ie/article.php?id=7028638 2026-05-01
+#clare
+Ryan Taylor=Clooney-Quin;Mark Rodgers=Scariff;Daithí Lohan=Wolfe Tones;Senan Dunford=Tubber
+@hurling https://www.irishexaminer.com/sport/gaa/arid-41881801.html 2026-07
+#galway
+Darach Fahy=Ardrahan;Joshua Ryan=Clarinbridge;Cillian Trayers=Turloughmore;Darren Morrissey=Sarsfields;Padraic Mannion=Ahascragh-Fohenagh;Daithí Burke=Turloughmore;Ronan Glennon=Mullagh;Tiernan Killeen=Loughrea;Gavin Lee=Clarinbridge;Tom Monaghan=Craughwell;Cathal Mannion=Ahascragh-Fohenagh;Darragh Neary=Castlegar;Conor Whelan=Kinvara;Jason Rabbitte=Athenry;Aaron Niland=Clarinbridge

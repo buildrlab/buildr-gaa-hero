@@ -1,0 +1,32 @@
+@hurling https://www.the42.ie/article.php?id=6030959 2023-03-28
+#waterford
+Aaron O'Neill=Ballygunner;Mark Fitzgerald=Passage;Conor Keane=De La Salle
+@hurling https://www.irishexaminer.com/sport/gaa/arid-40190838.html 2020-12-14
+#waterford
+Iarlaith Daly=Lismore
+@hurling https://www.the42.ie/article.php?id=6973248 2026-03-03
+#waterford
+Paddy Leavey=Ballygunner
+#galway
+Shane Morgan=Loughrea
+@football https://oceanfm.ie/2023/01/18/a-look-at-sligos-national-football-league-squad-2023 2023-01-18
+#sligo
+Lee Deignan=Shamrock Gaels;Jack Lavin=Ballymote
+@football https://the42.ie/derry-all-ireland-minor-football-6144129-Aug2023 2023-08-16
+#derry
+James Sargent=Lavey;Conall Higgins=Magherafelt
+@hurling https://www.laoistoday.ie/?p=237719 2024-06-07
+#laois
+Ian Shanahan=Ballinakill;Gearóid Lynch=Ballinakill;Aidan Corby=Clough-Ballacolla;Fiachra C Fennell=Rosenallis;David Dooley=Rosenallis;Tomás Keyes=Camross;Martin Phelan=Castletown;Cody Comerford=The Harps;Cillian Dunne=Clough-Ballacolla;James Keyes=Colt-Shanahoe
+@hurling https://www.dublingaa.ie/news/team-news-two-changes-on-dublin-senior-hurling-panel-for-wexford-leinster-championship-tie 2025
+#dublin
+Andrew Dunphy=St Brigid's
+@hurling https://en.wikipedia.org/wiki/Simon_Roche 2026-11
+#wexford
+Simon Roche=Oulart-The Ballagh;Conor Hearne=Shelmaliers
+@hurling https://en.wikipedia.org/wiki/Joe_Maskey 2026-11
+#antrim
+Joe Maskey=St Enda's, Glengormley
+@hurling https://hoganstand.com/Article/Index/318253 2021-07-06
+#wexford
+Conor Foley=Horeswood;Tomás Kinsella=Askamore-Kilrush;Derry Mahon=Halfway House Bunclody;Darragh Carley=Glynn-Barntown;Richie Lawlor=Faythe Harriers

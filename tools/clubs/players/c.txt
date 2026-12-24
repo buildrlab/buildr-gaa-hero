@@ -1,0 +1,17 @@
+@football https://www.the42.ie/article.php?id=7055602 2026-05
+#mayo
+Diarmuid O'Connor=Ballintubber;Diarmuid Duffy=Ballinrobe;Hugh O'Loughlin=Kilmaine
+@football https://ulster.gaa.ie/2024/05/ulster-sfc-final-armagh-v-donegal-match-preview-team-lineouts-pivotal-players-key-match-ups-previous-meetings/ 2024-05
+#armagh
+Jason Duffy=Cullyhanna
+#donegal
+Jason McGee=Cloughaneely
+@football https://hoganstand.com/Article/Index/340362 2026-05
+#monaghan
+Micheál Bannigan=Aughnamullen
+@hurling https://www.the42.ie/article.php?id=6973734 2026-03
+#wexford
+Jack O'Connor=St Martin's
+@hurling https://www.the42.ie/article.php?id=6920858 2026-01
+#kilkenny
+TJ Reid=Ballyhale Shamrocks;Darragh Corcoran=Ballyhale Shamrocks

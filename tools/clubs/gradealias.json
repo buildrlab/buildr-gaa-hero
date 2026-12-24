@@ -1,0 +1,100 @@
+{
+"Dublin": {
+"Pobal Parnell": "Parnells",
+"Wanderers": "Ballyboden Wanderers",
+"Garda Westmanstown Gaels": "Garda"
+},
+"Meath": {
+"Dunboyne": "St Peters Dunboyne",
+"St Brigid's": "St Brigid's, Ballinacree",
+"St Vincent's": "St Vincent's, Ardcath",
+"St Mary's": "St Mary's, Donore"
+},
+"Wexford": {
+"Rapparees": "Rapparees Starlights",
+"Starlights": "Rapparees Starlights",
+"St James'": "St James', Ramsgrange",
+"Blackwater": "St Brigid's, Blackwater",
+"Craanford": "Craanford Fr O'Regan's",
+"Gusserane": "Gusserane O'Rahilly's",
+"Askamore": "Askamore-Kilrush",
+"Kilrush": "Askamore-Kilrush",
+"HWH-Bunclody": "Halfway House Bunclody",
+"Liam Mellows": "Castletown Liam Mellows",
+"Castletown": "Castletown Liam Mellows",
+"Adamstown": "St Abban's, Adamstown",
+"Ballygarrett": "Ballygarrett-Réalt na Mara",
+"Réalt na Mara": "Ballygarrett-Réalt na Mara",
+"Shamrocks": "Shamrocks, Enniscorthy",
+"St Patrick's": "St Patrick's, Camolin",
+"Kilanerin": "Kilanerin–Ballyfad"
+},
+"Mayo": {
+"Kilcommon": "Cill Chomáin"
+},
+"Antrim": {
+"Glenravel": "Con Magee's, Glenravel",
+"Randalstown": "Tír na nÓg, Randalstown",
+"St Paul's": "St Paul's, Belfast",
+"Creggan": "Creggan Kickham's",
+"Cargin": "Erin's Own, Cargin",
+"Moneyglass": "Moneyglass St Ergnat's",
+"Aghagallon": "Aghagallon St Mary's",
+"Portglenone": "Portglenone Roger Casement's",
+"Ballycastle": "Ballycastle McQuillan's",
+"Loughgiel": "Loughgiel Shamrocks",
+"Glenariffe": "Glenariffe Oisín's"
+},
+"Down": {
+"Ballycran": "Ballycran St Joseph's",
+"Glenn": "Glenn John Martin's",
+"Downpatrick": "Downpatrick RGU",
+"Saul": "Saul St Patrick's"
+},
+"Derry": {
+"Ballinderry": "Ballinderry Shamrocks",
+"Bellaghy": "Bellaghy Wolfe Tones"
+},
+"Tyrone": {
+"Edendork": "Edendork St Malachy's",
+"Ardboe": "Ardboe O'Donovan Rossa",
+"Carrickmore": "Carrickmore St Colmcille's",
+"Dromore": "Dromore St Dympna's",
+"Trillick": "Trillick St Macartan's",
+"Galbally": "Galbally Pearses",
+"Moortown": "Moortown St Malachy's",
+"Loughmacrory": "Loughmacrory St Teresa's",
+"Donaghmore": "Donaghmore St Patrick's",
+"Eglish": "Eglish St Patrick's",
+"Coalisland": "Coalisland Na Fianna",
+"Clonoe": "Clonoe O'Rahilly's",
+"Killyclogher": "Killyclogher St Mary's"
+},
+"Monaghan": {
+"Inniskeen": "Inniskeen Grattans",
+"Carrickmacross": "Carrickmacross Emmets",
+"Cremartin": "Cremartin Shamrocks",
+"Magheracloone": "Magheracloone Mitchells",
+"Clontibret": "Clontibret O'Neills"
+},
+"Roscommon": {
+"Michael Glaveys": "Michael Glaveys, Ballinlough",
+"Éire Óg": "Éire Óg, Loughglinn",
+"St Aidan's": "St Aidan's, Ballyforan",
+"St Joseph's": "St Joseph's, Kilteevan"
+},
+"Galway": {
+"Annaghdown": "St Brendan's, Annaghdown",
+"Clifden": "Naomh Feichin, Clifden",
+"An Fhairche": "Naomh Pádraig, Clonbur",
+"Fr Griffin's/Éire Óg": "Father Griffins"
+},
+"Longford": {
+"Killoe Emmet Óg": "Killoe Young Emmets",
+"Killashee": "St Brigid's, Killashee",
+"Wolfe Tones Mostrim": "Wolfe Tones"
+},
+"Armagh": {
+"Madden": "Madden Raparees"
+}
+}

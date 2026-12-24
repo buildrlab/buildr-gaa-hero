@@ -133,3 +133,12 @@ Each pass is one look at the running game, one problem found, and one change che
 129. "Two from a county at most" picked four from one county, because the substitutes were not counted. Fixed, with a test.
 130. After penalties, the pundit still said the winners "got home by a point" and the big caption said "A draw". Both now talk about the shoot-out.
 131. The match preview showed both teams in green when Kerry met Meath. It now shows the jerseys they will wear.
+132. Supporters now chant the name of their county or club, clap along to a drum, sound air horns, whistle at the other side's frees and groan at a wide. Who sings depends on who is at home and who is on top.
+133. A second commentator explains what the numbers show in quiet moments: possession, wides, lost kick-outs, turnovers, and the man who can't be stopped.
+134. The commentator now says where the man on the ball is, and calls injuries.
+135. "That's 3 in a row, they need a response" was said again after every score of a run. It is now said once, and longer runs get their own lines.
+136. The final list of 1,607 clubs, with 868 county players at their real clubs. Credits for the club data are under Help and credits.
+137. Banners in both teams' colours hang from the stands, in Irish and English.
+138. Close up, the seats looked like tartan, because spare supporters were painted flat on them. There are now enough supporters to fill every seat.
+139. Twice as many flags, on poles, some of them very big.
+140. The corners of every stand looked half empty. The seats were spaced too widely there, and people were sunk into the concrete. Both fixed.

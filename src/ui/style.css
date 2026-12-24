@@ -110,3 +110,4 @@ button, select, input { font: inherit; color: inherit; } button { cursor: pointe
 @media (max-width: 760px) { .menu .wide { grid-column: 1 / -1; } }
 .man.call small { display: block; color: var(--dim); font-size: 14px; } .man.call { grid-template-columns: 40px 1fr 34px auto; align-items: center; cursor: default; } .man.call > span:first-child { color: var(--gold); }
 .grid.clubs { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } .grid.clubs small > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cols a { color: var(--gold); }

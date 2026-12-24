@@ -58,6 +58,7 @@ npm run publish:pages   # puts it on the gh-pages branch for GitHub Pages
 
 ## Credits
 
+- Club and pitch location data from [GAA Pitch Finder](https://gaapitchfinder.com) by Ryan McGuinness (CC BY 4.0). Club colours and history adapted from Wikipedia (CC BY-SA 4.0). [How the clubs were put together](docs/CLUBS.md).
 - Body mesh from [MakeHuman](http://www.makehumancommunity.org/) (CC0).
 - Movement from [100STYLE](https://www.ianxmason.com/100style/) by Ian Mason and others (CC BY 4.0), and from mocap.cs.cmu.edu. The CMU database was created with funding from NSF EIA-0196217.
 - [three.js](https://threejs.org/) and [PeerJS](https://peerjs.com/) (MIT). Barlow typeface (SIL Open Font License).

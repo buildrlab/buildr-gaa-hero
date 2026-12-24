@@ -1,0 +1,39 @@
+@football https://westmeathgaa.ie/2026/01/westmeath-football-panel-2026/ 2026-01
+#westmeath
+Adam Treanor=Shandonagh;Shane Corcoran=St Malachy's;Stephen McGonagle=Tubberclair;Eoghan McCabe=Tubberclair;Harry Niall=Moate All Whites;Shane Ormsby=Mullingar Shamrocks;Dillon Matthews=Mullingar Shamrocks;Boidu Sayeh=Rosemount;Tadhg Baker=Caulry;Senan Baker=Caulry;Jack Connaughton=Caulry;Brandon Kelly=Milltownpass;Brían Cooney=Coralstown/Kinnegad;Kevin O'Sullivan=The Downs;Jack Duncan=Milltown;Conor Dillon=Milltown;Jason Daly=St Loman's;Sam McCartan=St Loman's;Eoghan Hogan=St Loman's;Daniel Scahill=Shandonagh;Tom Molloy=Shandonagh;Robbie Forde=Moate All Whites;Matthew Whittaker=Tubberclair;Shane Allen=Athlone;Ray Connellan=Athlone;Charlie Drumm=The Downs;Ronan Wallace=Multyfarnham
+@football https://www.ilovelimerick.ie/2026-limerick-senior-football-league-panel/ 2026-01
+#limerick
+Jack McCarthy=Mungret St Paul's;Killian Ryan=Mungret St Paul's;Oisín Moss=Mungret St Paul's;Ronan McElligott=Mungret St Paul's;Diarmuid Buckley=Fr Casey's;Eliah O'Riordan=Fr Casey's;Rory O'Brien=Fr Casey's;Seán Kilbridge=Fr Casey's;Oran Collins=Adare;Danny Neville=Askeaton-Ballysteen-Kilcornan;Darren O'Doherty=Newcastle West;Emmet Rigter=Newcastle West;Lee Woulfe=Newcastle West;Barry Coleman=Rathkeale;Andrew Meade=Rathkeale;Colm McSweeney=Gerald Griffins;Robbie Childs=Galtee Gaels;Tommie Childs=Galtee Gaels;Peter Nash=Kildimo-Pallaskenry;Tony McCarthy=Kildimo-Pallaskenry;Cormac Woulfe=St Senan's;James Naughton=St Senan's;Shane Cross=St Patrick's
+@football https://www.kildare-nationalist.ie/2026-kildare-football-squad-named_arid-86848.html 2026-02
+#kildare
+Padraic Spillane=Athy;James Harris=Castlemitchell;Jack Robinson=Clogherinkoe;Eoin Sheehan=Johnstownbridge;Liam Kelly=Milltown;Niall Dolan=Raheens;Ben Loakman=Sarsfields
+@football https://wexfordgaa.ie/senior-football-training-panel/ 2023-01-03
+#wexford
+Robbie Brooks=Castletown;Dylan Furlong=Sarsfields;Liam O'Connor=St Mary's, Rosslare;Shane Doyle=Ballyhogue;Darragh Brooks=Castletown;Darragh Lyons=St James'
+@football https://www.midlands103.com/news/sports/19-clubs-represented-on-offaly-senior-football-panel 2021-05-04
+#offaly
+Eoin Dunne=Edenderry;Aaron Leavy=Tullamore;David Dempsey=Ballycommon
+@football https://fermanagh.gaa.ie/about-us/senior-football-team 2024
+#fermanagh
+Jonathan Cassidy=Enniskillen Gaels;Conor Love=Enniskillen Gaels;Seán Cassidy=Ederney St Joseph's;Joe McDade=Lisnaskea Emmetts;Ethan McCaffrey=Lisnaskea Emmetts;Aogán Kelm=Erne Gaels
+@football https://www.anglocelt.ie/?p=133906 2026-05-29
+#cavan
+Jensen Tynan=Ramor United;Barry Donnelly=Arva
+@football https://www.gaeliclife.com/news/antrim-unchanged-ahead-of-carlow-trip/ 2026-05-08
+#antrim
+Jamie Gribbin=Erin's Own, Cargin
+@football https://www.roscommonherald.ie/sport/gaa/st-brigids-brilliance-rewarded-in-roscommon-herald-club-football-championship-team-of-the-year_arid-76419.html 2025-11-03
+#roscommon
+Colm Neary=Strokestown;Conor Ryan=Pádraig Pearses;Paul Carey=Pádraig Pearses
+@football https://www.offalyindependent.ie/?p=105759 2026-05-08
+#offaly
+Marcas Dalton=Clara
+@football https://www.anglocelt.ie/2026/06/19/monaghan-and-westmeath-name-teams-for-all-ireland-clash/ 2026-06-19
+#monaghan
+Tom Doherty=Drumhowan
+@football https://www.irishnews.com/gaa/gaelic-football/monaghan-senior-football-championship-when-does-it-start-what-is-the-format-and-who-are-the-teams-and-players-to-watch-RB4V2KH3GZHLJN3GNMNJMUJ7BY/ 2026-08
+#monaghan
+Oisín McGorman=Latton O'Rahilly's
+@football https://oceanfm.ie/sport/leitrim-reveal-mens-national-league-panel-408828 2025-01-19
+#leitrim
+Eanna McNamara=Aughavas;Paul Honeyman=Seán O'Heslin's, Ballinamore

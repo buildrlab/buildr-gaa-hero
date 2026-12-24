@@ -1,0 +1,108 @@
+{
+"skip": {
+"Cork": [
+"Seandún",
+"Duhallow",
+"Beara",
+"Imokilly",
+"Muskerry",
+"Carbery",
+"Kilbree",
+"Carrignavar",
+"Kilmeen/Kilbree x",
+"Delanys x"
+],
+"Kerry": [
+"South Kerry",
+"Shannon Rangers",
+"Tralee Parnells x",
+"Mid Kerry",
+"East Kerry",
+"Tralee",
+"Feale Rangers",
+"Kenmare",
+"St Kieran's",
+"Ladys Walk",
+"North Kerry",
+"West Kerry",
+"St Brendan's",
+"St Patricks East Kerry x"
+],
+"Sligo": [
+"Western Gaels"
+],
+"Donegal": [
+"Setanta x"
+],
+"Monaghan": [
+"Toome St Victors x"
+],
+"Tipperary": [
+"Knock x"
+],
+"Mayo": [
+"Castlebar Mitchels Hurling"
+],
+"Laois": [
+"St Fintan's , Colt"
+],
+"Clare": [
+"Clare"
+],
+"Tyrone": [],
+"Dublin": [
+"Foxrock Cabinteely",
+"Foxrock–Cabinteely"
+],
+"Limerick": [
+"Kidimo"
+],
+"Kilkenny": [
+"Muckalee/Ballyfoyle Rangers"
+]
+},
+"wiki": {
+"Galway:Killimor": "",
+"Galway:Monivea - Abbeyknockmoy": "Monivea Abbey GAA",
+"Galway:St Brendan's": "",
+"Galway:Mhaigh Cuilinn": "Moycullen GAA",
+"Galway:Kinvara": "",
+"Dublin:St Joseph's/O'Connell Boys": "St Joseph's/OCB GAA",
+"Dublin:Civil Service Football": "",
+"Louth:Na Piaraigh , Dundalk": "Na Piarsaigh/Blackrock CLG",
+"Westmeath:St O. Plunkett's": "St Oliver Plunkett's GAA (Westmeath)",
+"Waterford:Rinn Ua gCuanach": "Rinn Ó gCuanach CLG",
+"Tipperary:Carrick Davins": "Carrick Davins GAA",
+"Tipperary:Swan , Carrick on Suir": "Carrick Swans GAA",
+"Cork:Fr. O' Neills": "Fr O'Neill's GAA",
+"Cork:Glanworth/Harbour Rovers": "Glanworth GAA",
+"Cork:Tadhg Mac Carthaigh": "Tadhg McCarthaigh's GAA",
+"Cork:Delanys": "Delaney Rovers GAA",
+"Clare:Éire Óg , Ennis": "Éire Óg, Inis GAA",
+"Donegal:Naomh Muire , Lower Rosses": "CLG Naomh Muire",
+"Donegal:St Michael's , Creeslough/Dunfanaghy": "St Michael's GAA (Donegal)",
+"Donegal:Naomh Conall , Glenties": "Naomh Conaill CLCG",
+"Donegal:Killybegs": "CLG Na Cealla Beaga",
+"Donegal:Kilcar": "CLG Chill Chartha",
+"Armagh:Sean McDermott's , Maghery": "Maghery Sean MacDermott's GAC",
+"Armagh:Seán Treacy , Lurgan": "Seán Treacy's HC (Lurgan)",
+"Armagh:O'Rahilly's , Collegeland": "Collegeland O'Rahilly's GAA",
+"Derry:Pearse's , Waterside": "CLG Doire Trasna",
+"Down:John Mitchel's , Newry": "John Mitchel GFC",
+"Antrim:O'Donovan Rossa's , Belfast": "O'Donovan Rossa GAC (Antrim)",
+"Antrim:Patrick Sarfield's , Belfast": "Patrick Sarsfields GAA",
+"Antrim:Ruairí Óg's , Cushendall": "Ruairí Óg GAC",
+"Antrim:St Patrick's , Lisburn": "",
+"Meath:O'Mahony's , Navan": "Navan O'Mahonys GAA",
+"Clare:St Joseph's, Milltown Malbay": "Milltown Malbay GAA",
+"Kilkenny:Muckalee": "Muckalee GAA",
+"Wexford:St Mary's , Maudlintown": "",
+"Derry:Wolfe Tones , Bellaghy": "Bellaghy Wolfe Tones GAC",
+"Kildare:Twomilehouse": "Two Mile House GAA",
+"Mayo:Tourmakeady": "CLG Thuar Mhic Éadaigh",
+"Dublin:St Patricks , Donabate": "St Patrick's GAA (Donabate)"
+},
+"force": [
+"Desertmartin"
+]
+}
