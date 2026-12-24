@@ -33,6 +33,7 @@ function simpleBall(m: Match, s: Side, h: HumanState, p: Pl, pass: boolean, shoo
   if (!shoot) return; h.early = ''; const d = m.gd(s, p.x, p.z), u = Math.abs(Math.atan2(p.z, m.pitch.hl - p.x * m.dir[s]));
   if (d > m.range(p) * 1.05) { const g = m.dir[s] * m.pitch.hl, R = m.range(p) * .9; m.kickpass(p, null, p.x + (g - p.x) / d * R, p.z - p.z / d * R); return; } // too far out to score: a long ball in
   const k = m.pl[(1 - s) * m.n]; if (!m.afl && d < (m.hurl ? 19 : 14) && u < 1) { m.shootLow(p, Math.abs(iz) > .5 ? Math.sign(iz) * .8 : k.z > p.z * .2 ? -.8 : .8, .7); return; }
+  if (m.afl && (u > .85 || m.pressure(p) > .6)) { m.shootLow(p, 0, 1, plain(m)); return; } // a man on him, or a tight angle: round the body
   m.shoot(p, { mis: plain(m), pow: 1, aim: 0 });
 }
 export function humanControl(m: Match, s: Side, i: Input, dt: number) {
@@ -90,7 +91,7 @@ function charge(m: Match, h: HumanState, p: Pl, i: Input, up: (k: keyof Input) =
   h.charge += dt / CHARGE; const d = m.gd(p.side, p.x, p.z), key = h.kind as 'shoot' | 'low' | 'kick'; h.ideal = h.kind === 'kick' ? 0 : idealFor(m, p, d); h.two = m.foot && outsideArc(m.pitch, p.x, p.z, m.dir[p.side]); const side = lateral(m, p, ix, iz);
   if (h.kind === 'kick') { const want = 14 + clamp(h.charge, 0, 1) * 38; const q = passTo(m, p, ix, iz, Math.hypot(ix, iz), 12, 52, want); h.target = q ? q.id : -1; }
   if (!up(key) && h.charge < 1.12) return; const c = Math.min(1, h.charge); if (h.kind === 'kick') { const want = 14 + c * 38, q = passTo(m, p, ix, iz, Math.hypot(ix, iz), 12, 52, want); if (q && Math.abs(m.dist(p, q) - want) < 24) m.kickpass(p, q); else { const a = Math.hypot(ix, iz) > .2 ? Math.atan2(iz, ix) : p.face; m.kickpass(p, null, p.x + Math.cos(a) * want, p.z + Math.sin(a) * want); } }
-  else if (h.kind === 'shoot') { if (d > m.range(p) * 1.1) { const g = m.dir[p.side] * m.pitch.hl, D = d; m.kickpass(p, null, p.x + (g - p.x) / D * m.range(p) * .9, p.z - p.z / D * m.range(p) * .9); } else if (m.foot && d < 15 && c < .22) m.fist(p); else { const miss = c - h.ideal; judge(h, miss); m.shoot(p, { ...penalty(miss), aim: side * .7 }); } } else { const a = Math.abs(side) > .15 ? side : (m.pl[(1 - p.side) * m.n].z > p.z * .2 ? -.8 : .8); m.shootLow(p, clamp(a, -1, 1), c, 1 + Math.max(0, c - .8) * 3); }
+  else if (h.kind === 'shoot') { if (d > m.range(p) * 1.1) { const g = m.dir[p.side] * m.pitch.hl, D = d; m.kickpass(p, null, p.x + (g - p.x) / D * m.range(p) * .9, p.z - p.z / D * m.range(p) * .9); } else if (m.foot && d < 15 && c < .22) m.fist(p); else { const miss = c - h.ideal; judge(h, miss); m.shoot(p, { ...penalty(miss), aim: side * .7 }); } } else if (m.afl) { const miss = c - h.ideal; judge(h, miss); m.shootLow(p, side, 1, penalty(miss).mis); } else { const a = Math.abs(side) > .15 ? side : (m.pl[(1 - p.side) * m.n].z > p.z * .2 ? -.8 : .8); m.shootLow(p, clamp(a, -1, 1), c, 1 + Math.max(0, c - .8) * 3); }
   h.kind = ''; h.charge = 0; h.target = -1;
 }
 /** Stick position as left/right across the goal, whichever way the team is playing. */

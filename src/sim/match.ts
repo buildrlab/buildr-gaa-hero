@@ -128,7 +128,7 @@ export class Match {
   /** Where a man in this place belongs, for a ball this far up the pitch and this far across. */
   spot(slot: number, bu: number, bz: number): [number, number] { return brain.shape(this, slot, bu, bz); }
   idle(dt: number) {
-    const lead = leadOf(this), win = this.phase === 'full' && lead && this.pt > 1.4 ? (lead > 0 ? 0 : 1) : -1, cap = win < 0 ? null : this.pl.find(p => p.side === win && p.off <= 0 && p.who.cap) ?? this.pl[win * this.n + 8];
+    const lead = leadOf(this) + (this.o.ahead ?? 0), win = this.phase === 'full' && lead && this.pt > 1.4 ? (lead > 0 ? 0 : 1) : -1, cap = win < 0 ? null : this.pl.find(p => p.side === win && p.off <= 0 && p.who.cap) ?? this.pl[win * this.n + 8];
     for (const p of this.pl) { p.mx = p.mz = 0; p.spd = 0; if (cap && p.side === win && p.off <= 0) this.gather(p, cap); else if (cap && p.side !== win && this.dist(p, cap) < 11) { const d = this.dist(p, cap) || 1, x = (p.x - cap.x) / d + Math.sign(p.x - cap.x || 1), z = (p.z - cap.z) / d, l = Math.hypot(x, z); p.act = 0; p.mx = x / l; p.mz = z / l; p.spd = 4; p.look = null; } this.action(p, dt); this.move(p, dt); }
   }
   /** The winners run to their captain, then jump about around him. */
@@ -280,6 +280,8 @@ export class Match {
     const get = clamp((.5 + (d.at.tac * .6 + d.at.str * .5 - c.at.str * .5 - c.at.hands * .3) * .7) * (hum ? 1.25 : .6 + .4 * sk.tackle) * (c.step > 0 ? .4 : 1) * (.7 + .3 * clamp(1.7 - D, 0, 1)) * (this.afl ? 1.45 : 1), .1, .86), bad = clamp((.075 + Math.max(0, rel - 4) * .03 + (behind < -.6 ? .06 : 0) + (1 - d.at.tac) * .1) * (hum ? 1 : sk.foul), .02, .34), x = this.r.next();
     if (x < bad) return this.foul(d, c, behind < -.6 ? 'push' : this.r.chance(.6) ? 'high' : 'trip', rel > 6 && this.r.chance(.3)); if (x > bad + get * (1 - bad)) { d.stun = c.step > 0 ? .55 : .35; c.vx *= .85; c.vz *= .85; return; }
     const had = (this.tick - this.gotAt) / 60, left = had > 1.3 ? .8 : 1.35; this.held = { c: c.id, d: d.id, t: 0, left }; c.vx *= .4; c.vz *= .4; d.vx = c.vx; d.vz = c.vz; c.think = Math.min(c.think, this.skill[c.side].react * .5 + .06); d.tackles++; this.sheet(d).tackles++; this.ev('held', d.side, d.id, left, '', c.id);
+    // a good hit knocks the ball out of his arms before he can use it
+    if (!this.drill && this.r.chance(hum ? this.o.simple?.[d.side] ? .42 : .24 : .12 * sk.tackle)) { this.held = null; c.stun = .4; c.noTouch = .55; d.noTouch = .15; this.stats[c.side].turnovers++; this.release(c, null); this.lastTouch = c.id; const h = this.r.range(-Math.PI, Math.PI); Object.assign(this.ball, { x: c.x + Math.cos(c.face) * .5, y: 1, z: c.z + Math.sin(c.face) * .5, vx: c.vx * .4 + Math.cos(h) * 2.6, vz: c.vz * .4 + Math.sin(h) * 2.6, vy: 1.4, rest: false }); this.ev('tackle', d.side, d.id, 0, '', c.id); }
   }
   /** While he is held: he may get the ball away, wriggle free, or be caught with it. */
   protected holdStep(dt: number) {

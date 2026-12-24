@@ -16,11 +16,12 @@ Gaelic football, hurling and compromise rules (Ireland against Australia) in you
 - **Four levels:** easy, medium, hard and advanced.
 - **Hawk-Eye** for shots that pass within 22 cm of a post. The umpires can be wrong. The flight of the ball is not.
 - **A player career**: make a player, start at any club, work on nine skills, and try to make the county team. In matches you play as that one player.
+- **Aussie rules** with all 18 AFL clubs, their real players, 15 real ovals and its own training. [Where it comes from](docs/AFL.md).
 - **Seasons** in the race for the Sam Maguire or the Liam MacCarthy, with the league, the provinces, injuries, suspensions and club players to call up. [How a season works](docs/SEASON.md).
 - **Every club in the 32 counties** as a team, against each other or against a county.
 - **A dream team** picked from every county panel, in a jersey you design.
 - **Analysis** at half-time and full time: possession, shot maps, scorers, cards and marks.
-- **Compromise rules**: Ireland against Australia under the International Rules, with six points for a goal, three for an over and one for a behind, four quarters, the mark and the wrap-around tackle. The Australian side is picked from the 2026 All-Australian squad.
+- **Compromise rules**: Ireland against Australia under the International Rules, with six points for a goal, three for an over and one for a behind, four quarters, the mark and the wrap-around tackle. The Australian side is picked from the 2026 All-Australian squad. Play one match, or two tests with the points added together.
 - **Training**: 19 football, 18 hurling and 19 compromise rules drills, from running and hand passing to frees, penalties, tackling and kick-outs. Pass one to open the next. There is also a free-taking challenge that moves further out each time you score.
 - **A friend** on the same keyboard, on gamepads, or online with a code.
 - Movement from motion capture, weather, wind, replays, substitutions and spoken commentary.

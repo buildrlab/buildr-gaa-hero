@@ -23,7 +23,7 @@ export class CareerUI extends SeasonUI {
 
   // ---------- making a player
   protected begin() {
-    const a = this.app, p = a.p, D = this.draft; if (p.code === 'rules') p.code = 'football'; if (!isClub(p.home) || !canPlay(p.home, p.code)) { this.choose(); return; } const t = team(p.home), c = club(p.home)!;
+    const a = this.app, p = a.p, D = this.draft; if (p.code === 'rules' || p.code === 'afl') p.code = 'football'; if (!isClub(p.home) || !canPlay(p.home, p.code)) { this.choose(); return; } const t = team(p.home), c = club(p.home)!;
     const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back">Back</button><h2>Your career</h2><button class="btn go" data-a="go">Start</button></header>
       <p class="status" style="text-align:left">You are 18 and in the senior team at your club. In matches you play as this one man. Play well, work on your skills, and the county will come calling. Results, injuries and suspensions are made up.</p>
       <div class="opts"><div class="opt"><span>Game</span>${a.seg('code', [['football', 'Football'], ['hurling', 'Hurling']] as [Code, string][], p.code)}</div><div class="opt"><label for="who">Name</label><input id="who" type="text" maxlength="26" autocomplete="off" placeholder="First name and surname" value="${esc(D.name)}"></div><div class="opt"><label for="pos">Position</label><select id="pos">${POSITIONS.map((n, i) => (i ? `<option value="${i}" ${i === D.slot ? 'selected' : ''}>${i + 1}. ${n}</option>` : '')).join('')}</select></div><div class="opt"><span>Controls</span>${a.seg('simple', [[1, 'Simple, two buttons'], [0, 'Full']] as [number, string][], p.simple ? 1 : 0)}</div><div class="opt"><span>Level</span>${a.seg('level', LEVEL_NAMES, p.level)}</div><div class="opt"><span>Minutes in each half</span>${a.seg('half', [2, 3, 4, 6, 10].map(n => [String(n), String(n)] as [string, string]), String(p.half))}</div></div>
@@ -32,7 +32,7 @@ export class CareerUI extends SeasonUI {
     a.segs(e, (k, v) => { if (k === 'code') { p.code = v as Code; a.save(); this.begin(); } else if (k === 'level') p.level = v as Level; else if (k === 'simple') p.simple = v === '1'; else p.half = +v; a.save(); });
     a.on(e, { back: () => a.home(), pick: () => this.choose(), go: () => { const n = D.name.trim().replace(/\s+/g, ' '), bad = nameProblem(n, p.home, p.code); if (bad) { e.querySelector('.bad')!.textContent = bad; name.focus(); return; } this.join(newHero(n, p.code, D.slot, p.home), p.level, p.half); this.hub(); } }); a.show(e);
   }
-  private choose() { const a = this.app, p = a.p; a.pick(id => { p.home = id; a.save(); this.begin(); }, { only: ['club'], tab: 'club' }); }
+  private choose() { const a = this.app, p = a.p; a.pick(id => { p.home = id; a.save(); this.begin(); }, { only: ['club'], tab: 'club', title: 'Choose your club', note: 'You start here at 18 and play every match as one man. Do well and the county will call.' }); }
   /** A new year with a team he was not with before. */
   private join(h: Hero, level: Level, half: number, year?: number, honours: Season['honours'] = []) {
     const s = newSeason(h.code, h.stage === 'club' ? h.club : h.county, level, half, Math.floor(Math.random() * 1e9), true, '', year); s.honours = honours; s.men.push(heroMan(h)); this.s = Object.assign(s, { pick: [], news: [], last: '', hero: h }) as Life; this.sheetNow(); this.keep();
