@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Match } from '../src/sim/match';
 import { ACT, total, noInput, type MatchOpts, type Side } from '../src/sim/types';
-import { capture, decode, encode, newFrame } from '../src/game/frame';
+import { capture, decode, encode, newFrame, PN } from '../src/game/frame';
 import { teamsFor, panel, pickKits, colourGap } from '../src/data/teams';
 import { GROUNDS } from '../src/data/grounds';
 import { Bot, type BotKind } from '../tools/bots';
@@ -31,7 +31,7 @@ describe('players and grounds', () => {
   it('no two counties ever line out in jerseys that look alike', () => { const T = teamsFor('football'); for (const a of T) for (const b of T) if (a !== b) { const { home: x, away: y } = pickKits(a, b); expect(colourGap(x.a, y.a), `${a.name} v ${b.name}`).toBeGreaterThan(.3); } });
 });
 describe('the online picture', () => {
-  it('comes out of the wire as it went in', () => { const m = new Match(opts()); for (let i = 0; i < 1500; i++) m.step([noInput(), noInput()]); const f = newFrame(); capture(m, f, true); f.evs = m.evs.slice(-10); const g = decode(encode(f))!; expect(g.m.score).toEqual(f.m.score); expect(g.m.phase).toBe(f.m.phase); for (let i = 0; i < 30; i++) expect(Math.abs(g.p[i * 15] - f.p[i * 15])).toBeLessThan(.02); });
+  it('comes out of the wire as it went in', () => { const m = new Match(opts()); for (let i = 0; i < 1500; i++) m.step([noInput(), noInput()]); const f = newFrame(); capture(m, f, true); f.evs = m.evs.slice(-10); const g = decode(encode(f))!; expect(g.m.score).toEqual(f.m.score); expect(g.m.phase).toBe(f.m.phase); for (let i = 0; i < 30; i++) expect(Math.abs(g.p[i * PN] - f.p[i * PN])).toBeLessThan(.02); });
   it('ignores rubbish', () => { expect(decode(new ArrayBuffer(3))).toBeNull(); expect(decode(new Uint8Array(400).fill(255).buffer)).toBeNull(); });
 });
 
