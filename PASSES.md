@@ -154,3 +154,5 @@ Each pass is one look at the running game, one problem found, and one change che
 150. Each team has a manager on the far sideline. He follows the play and throws his arms up at a score.
 151. A medic runs out to a player who goes down hurt.
 152. Umpires had bare arms and legs under their white coats. They, the managers and the medics now wear long sleeves and trousers.
+153. 991 of the 1,236 county players are now at their real clubs, up from 868. The rest are left out because nobody could confirm their club.
+154. The club season screen says when a club's own colours could not be confirmed, as the match screen already did.

@@ -14,7 +14,7 @@
 
 ## County players still without a club
 
-868 of the 1,236 county players in `panels.ts` are at their clubs. The other 368 are left out because no source we could read names their club. The London and New York players can't be placed at all, because their clubs are outside the 32 counties. Most Kerry and Derry hurlers are on our panels by initial only, which isn't enough to be sure who they are.
+991 of the 1,236 county players in `panels.ts` are at their clubs. The other 245 are left out because no source we could read names their club. The London and New York players can't be placed at all, because their clubs are outside the 32 counties. Most Kerry and Derry hurlers are on our panels by initial only, which isn't enough to be sure who they are.
 
 Some sources are a few years old, and players do move, so a newer team sheet wins where two disagree. Sources disagree on these: Cian McBride (Downings or St Ultan's), Cathal Hickey (Dunshaughlin or Seneschalstown), Emmet Moloney (Portlaoise or Drom-Inch) and B Hogan of Tipperary (Lorrha-Dorrha or Kiladangan).
 
@@ -22,38 +22,38 @@ Some sources are a few years old, and players do move, so a newer team sheet win
 
 | County | Clubs | Colours known | Codes known | Grade known | Footballers placed | Hurlers placed |
 |---|---|---|---|---|---|---|
-| Antrim | 47 | 18 | 27 | 25 | 2 of 26 | 9 of 20 |
-| Armagh | 50 | 36 | 35 | 29 | 21 of 26 | none |
-| Carlow | 29 | 14 | 15 | 15 | 15 of 20 | 17 of 19 |
-| Cavan | 43 | 27 | 28 | 27 | 12 of 26 | none |
+| Antrim | 47 | 18 | 27 | 25 | 11 of 26 | 13 of 20 |
+| Armagh | 50 | 36 | 35 | 29 | 24 of 26 | none |
+| Carlow | 29 | 14 | 15 | 15 | 15 of 20 | 18 of 19 |
+| Cavan | 43 | 27 | 28 | 27 | 23 of 26 | none |
 | Clare | 52 | 39 | 46 | 37 | 14 of 19 | 26 of 26 |
 | Cork | 159 | 156 | 156 | 151 | 25 of 26 | 25 of 26 |
-| Derry | 40 | 35 | 36 | 24 | 18 of 26 | 0 of 18 |
+| Derry | 40 | 35 | 36 | 24 | 21 of 26 | 0 of 18 |
 | Donegal | 41 | 25 | 25 | 25 | 21 of 26 | none |
-| Down | 49 | 24 | 28 | 25 | 17 of 26 | 5 of 20 |
+| Down | 49 | 24 | 28 | 25 | 23 of 26 | 5 of 20 |
 | Dublin | 89 | 81 | 87 | 84 | 28 of 28 | 24 of 26 |
 | Fermanagh | 22 | 15 | 15 | 13 | 18 of 26 | none |
-| Galway | 81 | 60 | 76 | 68 | 24 of 26 | 21 of 26 |
+| Galway | 81 | 60 | 76 | 68 | 25 of 26 | 26 of 26 |
 | Kerry | 68 | 55 | 56 | 52 | 28 of 28 | 0 of 20 |
 | Kildare | 48 | 47 | 47 | 47 | 23 of 26 | 24 of 26 |
-| Kilkenny | 42 | 40 | 40 | 38 | none | 16 of 26 |
-| Laois | 44 | 44 | 44 | 39 | 17 of 26 | 19 of 20 |
+| Kilkenny | 42 | 40 | 40 | 38 | none | 23 of 26 |
+| Laois | 44 | 44 | 44 | 39 | 22 of 26 | 19 of 20 |
 | Leitrim | 24 | 11 | 12 | 11 | 7 of 20 | none |
 | Limerick | 65 | 49 | 49 | 46 | 24 of 27 | 20 of 20 |
 | Longford | 24 | 7 | 24 | 22 | 7 of 19 | none |
-| Louth | 40 | 39 | 39 | 38 | 18 of 26 | none |
+| Louth | 40 | 39 | 39 | 38 | 22 of 26 | none |
 | Mayo | 53 | 47 | 48 | 46 | 28 of 29 | none |
 | Meath | 60 | 53 | 56 | 56 | 25 of 26 | none |
-| Monaghan | 30 | 11 | 14 | 13 | 19 of 26 | none |
-| Offaly | 44 | 27 | 27 | 21 | 18 of 26 | 18 of 26 |
-| Roscommon | 31 | 14 | 31 | 31 | 16 of 26 | none |
-| Sligo | 25 | 25 | 25 | 25 | 14 of 26 | none |
+| Monaghan | 30 | 11 | 14 | 13 | 24 of 26 | none |
+| Offaly | 44 | 27 | 27 | 21 | 22 of 26 | 25 of 26 |
+| Roscommon | 31 | 14 | 31 | 31 | 25 of 26 | none |
+| Sligo | 25 | 25 | 25 | 25 | 15 of 26 | none |
 | Tipperary | 73 | 66 | 67 | 51 | 19 of 20 | 26 of 26 |
-| Tyrone | 53 | 48 | 47 | 42 | 20 of 26 | none |
-| Waterford | 48 | 38 | 38 | 36 | 15 of 20 | 21 of 26 |
-| Westmeath | 45 | 23 | 23 | 19 | 25 of 27 | 22 of 22 |
-| Wexford | 49 | 27 | 47 | 47 | 17 of 26 | 16 of 26 |
-| Wicklow | 39 | 17 | 17 | 15 | 4 of 26 | none |
+| Tyrone | 53 | 48 | 47 | 42 | 23 of 26 | none |
+| Waterford | 48 | 38 | 38 | 36 | 15 of 20 | 24 of 26 |
+| Westmeath | 45 | 23 | 23 | 19 | 26 of 27 | 22 of 22 |
+| Wexford | 49 | 27 | 47 | 47 | 21 of 26 | 25 of 26 |
+| Wicklow | 39 | 17 | 17 | 15 | 22 of 26 | none |
 
 ## Sources and credits
 
@@ -95,6 +95,7 @@ Some sources are a few years old, and players do move, so a newer team sheet win
   - football https://westmeathgaa.ie/2026/01/westmeath-football-panel-2026/ 2026-01
   - football https://wexfordgaa.ie/senior-football-training-panel/ 2023-01-03
   - football https://wlrfm.com/sport/waterford-team-named-ahead-of-last-league-game-2787001/ 2026-03-13
+  - football https://www.anglocelt.ie/2026/01/23/cavan-team-named-for-trip-to-cork/ 2026-01-23
   - football https://www.anglocelt.ie/2026/06/19/monaghan-and-westmeath-name-teams-for-all-ireland-clash/ 2026-06-19
   - football https://www.anglocelt.ie/?p=133906 2026-05-29
   - football https://www.carlow-nationalist.ie/sport/gaa/carlow-team-named-for-obyrne-shield-final_arid-84161.html 2026-01-16
@@ -108,14 +109,30 @@ Some sources are a few years old, and players do move, so a newer team sheet win
   - football https://www.midlands103.com/news/sports/19-clubs-represented-on-offaly-senior-football-panel 2021-05-04
   - football https://www.midwestradio.ie/sports/sligo-team-named-to-face-mayo/ 2025-04-04
   - football https://www.offalyindependent.ie/?p=105759 2026-05-08
+  - football https://www.offalyindependent.ie/?p=96075 2025-07
   - football https://www.roscommonherald.ie/sport/gaa/st-brigids-brilliance-rewarded-in-roscommon-herald-club-football-championship-team-of-the-year_arid-76419.html 2025-11-03
+  - football https://www.the42.ie/antrim-armagh-ulster-championship-6676258-Apr2025/ 2025-04
+  - football https://www.the42.ie/armagh-monaghan-ulster-final-7042734-May2026/ 2026-05
+  - football https://www.the42.ie/armagh-tyrone-ulster-championship-7010643-Apr2026/ 2026-04
   - football https://www.the42.ie/article.php?id=6997090 2026-03-27
   - football https://www.the42.ie/article.php?id=7055602 2026-05
   - football https://www.the42.ie/article.php?id=7068465 2026-06-11
+  - football https://www.the42.ie/derry-monaghan-match-report-7029813-May2026/ 2026-05
+  - football https://www.the42.ie/donegal-donegal-ulster-championship-7024361-Apr2026/ 2026-04
+  - football https://www.the42.ie/down-wexford-report-6997631-Mar2026/ 2026-03
+  - football https://www.the42.ie/down-wicklow-tailteann-cup-final-7098694-Jul2026/ 2026-07
   - football https://www.the42.ie/dublin-donegal-football-league-teams-6611299-Jan2025/ 2025-01
+  - football https://www.the42.ie/dublin-louth-all-ireland-sfc-7057390-May2026/ 2026-05
   - football https://www.the42.ie/gaa-team-news-10-7022071-Apr2026/ 2026-04
   - football https://www.the42.ie/kerry-galway-all-ireland-senior-football-7047563-May2026/ 2026-05
+  - football https://www.the42.ie/laois-offaly-gaa-7010311-Apr2026/ 2026-04
+  - football https://www.the42.ie/mayo-sligo-connacht-football-2-6670359-Apr2025/ 2025-04
+  - football https://www.the42.ie/meath-offaly-league-6991770-Mar2026/ 2026-03
+  - football https://www.the42.ie/roscommon-galway-connacht-sfc-7036060-May2026/ 2026-05
+  - football https://www.the42.ie/roscommon-galway-division-1-football-league-match-report-6964231-Feb2026/ 2026-02
   - football https://www.the42.ie/team-news-football-quarter-finals-6421385-Jun2024/ 2024-06
+  - football https://www.the42.ie/westmeath-kildare-leinster-sfc-7030432-May2026/ 2026-05
+  - football https://www.the42.ie/wicklow-dublin-match-report-7017378-Apr2026/ 2026-04
   - hurling https://en.wikipedia.org/wiki/Joe_Maskey 2026-11
   - hurling https://en.wikipedia.org/wiki/Simon_Roche 2026-11
   - hurling https://hoganstand.com/Article/Index/318253 2021-07-06
@@ -134,5 +151,12 @@ Some sources are a few years old, and players do move, so a newer team sheet win
   - hurling https://www.the42.ie/article.php?id=6973734 2026-03
   - hurling https://www.the42.ie/article.php?id=7028638 2026-05-01
   - hurling https://www.the42.ie/article.php?id=7047642 2026-05-22
+  - hurling https://www.the42.ie/carlow-laois-joe-mcdonagh-cup-final-7062565-Jun2026/ 2026-06
   - hurling https://www.the42.ie/cork-dublin-gaa-hurling-team-news-7047377-May2026/ 2026-05
   - hurling https://www.the42.ie/cork-hurling-team-named-7075473-Jun2026/ 2026-06
+  - hurling https://www.the42.ie/dublin-beat-antrim-hurling-league-result-report-6604985-Jan2025/ 2025-01
+  - hurling https://www.the42.ie/dublin-wexford-hurling-match-report-6964044-Feb2026/ 2026-02
+  - hurling https://www.the42.ie/galway-offaly-leinster-shc-7024593-Apr2026/ 2026-04
+  - hurling https://www.the42.ie/kilkenny-waterford-7-6964554-Feb2026/ 2026-02
+  - hurling https://www.the42.ie/kilkenny-wexford-leinster-hurling-2-7023431-Apr2026/ 2026-04
+  - hurling https://www.the42.ie/waterford-relegated-lose-to-tipperary-hurling-league-6985962-Mar2026/ 2026-03

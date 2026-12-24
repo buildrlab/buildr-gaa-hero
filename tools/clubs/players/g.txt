@@ -1,0 +1,89 @@
+@football https://www.anglocelt.ie/2026/01/23/cavan-team-named-for-trip-to-cork/ 2026-01-23
+#cavan
+Liam Brady=Ramor United;Jason McLoughlin=Shannon Gaels;Dara McVeety=Crosserlough;Patrick Lynch=Crosserlough;Peter Corrigan=Kingscourt Stars;Cormac Brady=Gowna;Ryan Brady=Gowna;Eoin Clarke=Ballyhaise;Cian Shekleton=Kingscourt Stars;Ryan Tobin=Cuchulainns;Darragh Lovett=Killygarry
+@hurling https://www.the42.ie/waterford-relegated-lose-to-tipperary-hurling-league-6985962-Mar2026/ 2026-03
+#waterford
+Billy Nolan=Roanmore;Shane Bennett=Ballysaggart;Sean Mackey=Fenor;Darragh Lyons=Dungarvan;Peter Hogan=Ballygunner;Jamie Barron=Fourmilewater;Reuben Halloran=De La Salle;Jack Prendergast=Lismore;Sean Walsh=Fourmilewater;Calum Lyons=Ballyduff Lower;Michael Kiely=Abbeyside;Jack Fagan=De La Salle
+@hurling https://www.the42.ie/kilkenny-wexford-leinster-hurling-2-7023431-Apr2026/ 2026-04
+#kilkenny
+Mikey Carey=Young Irelands;Ivan Bolger=Graignamanagh;Killian Doyle=Emeralds;Liam Moore=Dicksboro;Timmy Clifford=Dicksboro;Tom Phelan=Conahy Shamrocks;Jordan Molloy=O'Loughlin Gaels;David Blanchfield=Bennettsbridge
+#wexford
+Darragh Carley=Glynn-Barntown;Conor Foley=Horeswood;Richie Lawlor=Faythe Harriers;Diarmuid O'Leary=St Martin's;Conor Hearne=Shelmaliers;Simon Roche=Oulart-The Ballagh;Jack Redmond=Rathnure;Cillian Byrne=St Mogue's, Fethard;Sean Rowley=Oylegate-Glenbrien;David Clarke=Glynn-Barntown;James Byrne=Askamore-Kilrush;Tomás Kinsella=Askamore-Kilrush
+@football https://www.the42.ie/wicklow-dublin-match-report-7017378-Apr2026/ 2026-04
+#wicklow
+Tom Moran=Dunlavin;Gavin Fogarty=An Tóchar;Cian Deering=Dunlavin;Matt Nolan=An Tóchar;Jonathan Carlin=Barndarrig;Jack Kirwan=Baltinglass;Pádraig O'Toole=Kiltegan;Christopher O'Brien=Arklow Geraldines Ballymoney;Oisín McGraynor=Avondale;Eoin Darcy=Tinahely;Joe Prendergast=Éire Óg, Greystones;Kevin Quinn=Blessington;Cathal Baker=Avondale
+@hurling https://www.the42.ie/kilkenny-waterford-7-6964554-Feb2026/ 2026-02
+#kilkenny
+Rory Garrett=Fenians;Ed McDermott=James Stephens
+@hurling https://www.the42.ie/galway-offaly-leinster-shc-7024593-Apr2026/ 2026-04
+#galway
+Cian Daniels=Tommy Larkin's;Rory Burke=Oranmore-Maree;John Fleming=Meelick-Eyrecourt;Colm Molloy=Kilnadeema-Leitrim;Kieran Hanrahan=Loughrea
+@hurling https://www.the42.ie/galway-offaly-leinster-shc-7024593-Apr2026/ 2026-04
+#offaly
+Liam Hoare=Carrig-Riverstown;Patrick Taaffe=Belmont;Shane Rigney=St Rynagh's;Daniel Bourke=Durrow;Conor Doyle=Clara;Ruairí Kelly=Lusmagh;Ciarán Cleary=Shinrone
+@hurling https://www.the42.ie/carlow-laois-joe-mcdonagh-cup-final-7062565-Jun2026/ 2026-06
+#carlow
+Brian Tracey=Naomh Eoin
+@football https://www.the42.ie/roscommon-galway-division-1-football-league-match-report-6964231-Feb2026/ 2026-02
+#roscommon
+Aaron Brady=Elphin;Patrick Gavin=Clann na nGael;Caelim Keogh=Pádraig Pearses;Eoin Ward=Fuerty;Senan Lambe=Roscommon Gaels;Darragh Heneghan=Michael Glaveys;Robert Heneghan=Michael Glaveys;Jack Duggan=longford:Clonguish
+#galway
+Fionn McDonagh=Moycullen
+@football https://www.the42.ie/roscommon-galway-connacht-sfc-7036060-May2026/ 2026-05
+#roscommon
+Cian McKeon=Boyle
+@football https://www.the42.ie/down-wicklow-tailteann-cup-final-7098694-Jul2026/ 2026-07
+#wicklow
+Malachy Stone=Barndarrig;Darragh Fee=An Tóchar;Liam O'Neill=Coolkenno;Jack Hardy=Blessington;Conall Ó Gallchobhair=Blessington
+#down
+Callum Rogers=Kilcoo;Shane Annett=Mayobridge;Eamon Brown=Clonduff
+@football https://www.the42.ie/down-wexford-report-6997631-Mar2026/ 2026-03
+#down
+Tom Close=Clonduff;Ross Carr=Clonduff
+#wexford
+Darragh Brooks=Castletown;Páiric Hughes=Kilanerin;Cathal Kehoe=Cloughbawn;Michael Kinsella=Marshalstown-Castledockrell;Sean Barden=Adamstown
+@football https://www.the42.ie/derry-monaghan-match-report-7029813-May2026/ 2026-05
+#monaghan
+Cameron Dowd=Clones
+#derry
+Shea McGuckin=Magherafelt;Padraig McGrogan=Newbridge;Sean Kearney=Swatragh
+@football https://www.the42.ie/armagh-monaghan-ulster-final-7042734-May2026/ 2026-05
+#armagh
+Gareth Murphy=Killeavy;Oisín O'Neill=Crossmaglen Rangers;Daniel Magee=Clann Éireann
+#monaghan
+Karl Gallagher=Emyvale;Darragh McElearney=Drumhowan;Max Maguire=Scotstown;Robbie Hanratty=Castleblayney Faughs
+@football https://www.the42.ie/armagh-tyrone-ulster-championship-7010643-Apr2026/ 2026-04
+#tyrone
+Joey Clarke=Donaghmore;Ethan Jordan=Eglish;Ciarán Bogue=Clogher
+@football https://www.the42.ie/dublin-louth-all-ireland-sfc-7057390-May2026/ 2026-05
+#louth
+Conall McKeever=Clan na Gael;Seán Callaghan=St Mary's;Conor Early=Na Fianna;Conall McCaul=St Joseph's;James Maguire=monaghan:Carrickmacross
+@football https://www.the42.ie/westmeath-kildare-leinster-sfc-7030432-May2026/ 2026-05
+#westmeath
+Ian Martin=The Downs
+@football https://www.the42.ie/antrim-armagh-ulster-championship-6676258-Apr2025/ 2025-04
+#antrim
+Eoghan McCabe=St Gall's, Belfast;Kavan Keenan=Ballymena;Marc Jordan=Lámh Dhearg;Conor Hand=St John's, Belfast;Patrick Finnegan=St Brigid's, Belfast;Ronan Boyle=St Brigid's, Belfast;Ryan McQuillan=Con Magee's, Glenravel;Dominic McEnhill=O'Donovan Rossa, Belfast;Niall Burns=St Gall's, Belfast;John Morgan=St Brigid's, Belfast
+@hurling https://www.the42.ie/dublin-beat-antrim-hurling-league-result-report-6604985-Jan2025/ 2025-01
+#antrim
+Niall O'Connor=St Enda's, Glengormley;Gerard Walsh=O'Donovan Rossa, Belfast;Paul Boyle=Loughgiel Shamrocks;Conall Bohill=St John's, Belfast
+@football https://www.the42.ie/donegal-donegal-ulster-championship-7024361-Apr2026/ 2026-04
+#down
+Finn McElroy=Longstone
+@hurling https://www.the42.ie/dublin-wexford-hurling-match-report-6964044-Feb2026/ 2026-02
+#wexford
+Eamon Wickham=Rathnure;Darren Codd=St Martin's;Cian Byrne=Fethard
+@football https://www.offalyindependent.ie/?p=96075 2025-07
+#offaly
+Diarmuid Egan=Tullamore
+@football https://www.the42.ie/mayo-sligo-connacht-football-2-6670359-Apr2025/ 2025-04
+#sligo
+Shane Deignan=Shamrock Gaels
+@football https://www.the42.ie/laois-offaly-gaa-7010311-Apr2026/ 2026-04
+#offaly
+Conor Melia=Bracknagh;Harry Plunkett=Tullamore
+#laois
+Alex Mohan=Portarlington;Robert Tyrrell=Courtwood;Rioghan Murphy=Portarlington;Daragh Galvin=Portarlington;Mikie Dempsey=St Joseph's
+@football https://www.the42.ie/meath-offaly-league-6991770-Mar2026/ 2026-03
+#offaly
+Niall Furlong=Tullamore
