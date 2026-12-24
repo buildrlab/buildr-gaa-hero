@@ -3,6 +3,15 @@ import { BONE as B, NB, type DirectSkeleton } from './body';
 import { ACT, TIMING } from '../sim/types';
 import { ALONE, Stance, type Around } from './stance';
 
+/** A man's outside, near enough for a hand to rest on: trunk and upper arms as rounded rods. Gives the nearest point of it to x, y, z, the way out, and how far off it is (less than 0 inside). */
+const RODS: [number, number, number][] = [[B.pelvis, B.spine3, .15], [B.uarmL, B.larmL, .055], [B.uarmR, B.larmR, .055]];
+function skin(p: ArrayLike<number>, x: number, y: number, z: number, out: number[]) {
+  let best = 9; for (const [a, b, r] of RODS) {
+    const A = a * 3, C = b * 3, ux = p[C] - p[A], uy = p[C + 1] - p[A + 1], uz = p[C + 2] - p[A + 2], t = clamp(((x - p[A]) * ux + (y - p[A + 1]) * uy + (z - p[A + 2]) * uz) / (ux * ux + uy * uy + uz * uz || 1), 0, 1), cx = p[A] + ux * t, cy = p[A + 1] + uy * t, cz = p[A + 2] + uz * t, dx = x - cx, dy = y - cy, dz = z - cz, l = Math.hypot(dx, dy, dz) || 1, d = l - r;
+    if (d < best) { best = d; out[0] = cx + dx / l * r; out[1] = cy + dy / l * r; out[2] = cz + dz / l * r; out[3] = dx / l; out[4] = dy / l; out[5] = dz / l; } }
+  return out[6] = best;
+}
+
 interface Clip { off: number; n: number; dur: number; loop: number; speed: number; mark: number | null }
 const ST = NB * 4 + 3;
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x), mix = (a: number, b: number, t: number) => a + (b - a) * t, ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -70,41 +79,69 @@ export class Animator {
     if (i.act === ACT.pickup) { const k = Math.sin(clamp(t / T.d, 0, 1) * Math.PI); dy = -.33 * k; this.bend(B.spine1, .5 * k); this.bend(B.spine2, .42 * k); this.bend(B.spine3, .3 * k); this.bend(B.thighL, -.75 * k); this.bend(B.thighR, -.35 * k); this.bend(B.calfL, 1.0 * k); this.bend(B.calfR, .75 * k); }
     // over a dead ball in hurling: down to lift it, or down through the whole stroke for a sideline cut
     if (i.hurl && (i.act === ACT.lift || i.act === ACT.place)) { const cut = i.act === ACT.place, k = cut ? ss(.3, .7, t) * (1 - ss(1.3, 1.7, t)) * .62 : ss(0, .28, t) * (1 - ss(.45, .78, t)) * .9; dy = -.27 * k; this.bend(B.spine1, .42 * k); this.bend(B.spine2, .34 * k); this.bend(B.spine3, .2 * k); this.bend(B.thighL, -.7 * k); this.bend(B.thighR, -.4 * k); this.bend(B.calfL, .95 * k); this.bend(B.calfR, .7 * k); }
-    if (i.act === ACT.tackle) { dy = -.1 * bell; this.bend(B.spine2, .28 * bell); this.bend(B.thighR, -.35 * bell); this.bend(B.calfR, .4 * bell); }
-    if (i.act === ACT.shoulder) { roll += .32 * bell; dy = -.06 * bell; } if (i.act === ACT.fall && t < .7) { pitch -= .4 * ss(0, .2, t) * (1 - ss(.16, .42, t)); dy = -.55 * ss(0, .42, t) * (1 - ss(.45, .75, t)); }
+    if (i.act === ACT.tackle) { dy = -.1 * bell; this.bend(B.spine2, .12 * bell); this.bend(B.thighR, -.35 * bell); this.bend(B.calfR, .4 * bell); }
+    if (i.act === ACT.shoulder) dy = -.06 * bell;
+    // into the man: he leans until the hand or the shoulder is on him
+    { const hit = i.act === ACT.tackle ? .36 : i.act === ACT.shoulder ? .46 : 0; if (hit && t < .3) this.short = clamp(this.short + this.miss * Math.min(1, dt * 24), 0, hit); else this.short *= Math.exp(-dt * 9); }
+    if (i.act === ACT.fall && t < .7) { pitch -= .4 * ss(0, .2, t) * (1 - ss(.16, .42, t)); dy = -.55 * ss(0, .42, t) * (1 - ss(.45, .75, t)); }
     let diveRoll = 0; if (i.act === ACT.dive) { diveRoll = 1.36 * ss(0, .34, t) * (1 - ss(.72, .95, t)); dy = -.64 * ss(.04, .42, t) * (1 - ss(.72, .95, t)); }
     // ready, tired or shoulder to shoulder: the back tips forward and the chest rises with his breath
     const st = this.st, near = i.near ?? ALONE; st.update(near, i, sp, dt); const puff = Math.sin(this.idle * (1.7 + 2.2 * (1 - i.stam))) * (.008 + .022 * (1 - i.stam)) * st.free;
     this.bend(B.spine1, st.tip * .55); this.bend(B.spine2, st.tip * .5); this.bend(B.spine3, st.tip * .25 - puff); this.bend(B.neck, -st.tip * .6 + puff * .5);
+    let inX = 0, inZ = 0; if (this.short > .004 && near.foe) { const x = near.foe.x - i.x, z = near.foe.z - i.z, d = Math.hypot(x, z) || 1, step = Math.min(this.short, .27), k = (this.short - step) / 1.3; pitch += k * (x * cos + z * sin) / d * (i.act === ACT.shoulder ? .4 : 1); roll += k * (x * sin - z * cos) / d; /* most of it is a step in, for a man bent double looks as if he were butting */ inX = x / d * step; inZ = z / d * step; }
     if (st.near > .01) { const x = st.push[0], z = st.push[1], d = Math.hypot(x, z) || 1, k = .17 * st.near * st.free; pitch += k * .7 * (x * cos + z * sin) / d; roll += k * (x * sin - z * cos) / d; }
     // solo: the right foot swings up to meet the ball
     if (i.carry === 1 && !i.hurl) { const k = Math.sin(clamp(i.ct / .62, 0, 1) * Math.PI) ** 2; this.bend(B.thighR, -.72 * k); this.bend(B.calfR, .1 * k); this.bend(B.spine1, .12 * k); }
     // ----- world transform of every bone
-    const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x; this.root[1] = i.y + dy; this.root[2] = i.z; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir); this.fk(0); if (st.free > .02) this.plant(i, 1 - move, dt); if (cut > 0) this.dig(i);
+    const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x + inX; this.root[1] = i.y + dy; this.root[2] = i.z + inZ; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir); this.fk(0); if (st.free > .02) this.plant(i, 1 - move, dt); if (cut > 0) this.dig(i);
     if (i.act === ACT.dive || i.act === ACT.fall) { let lo = 9; for (const k of [B.pelvis, B.spine3, B.head]) lo = Math.min(lo, this.p[k * 3 + 1]); for (const k of [B.calfL, B.calfR, B.footL, B.footR]) lo = Math.min(lo, this.p[k * 3 + 1] + .08); const dv = i.act === ACT.dive && t < .75, H = dv ? .17 + .16 * Math.sin(Math.PI * clamp(t / .4, 0, 1)) : .17, up = (H - lo) * (lo < .17 ? 1 : dv ? ss(0, .1, t) : ss(.32, .46, t)); for (let k = 0; k < NB; k++) this.p[k * 3 + 1] += up; } // lies on the ground, never through it or over it
     // ----- eyes follow the ball
     if (i.look && i.act !== ACT.fall && i.act !== ACT.dive) { const hx = this.p[15], hy = this.p[16], hz = this.p[17]; const dx = i.look.x - hx, dy2 = i.look.y - hy, dz = i.look.z - hz; let y = Math.atan2(dx, dz) - yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); const pt = Math.atan2(dy2, Math.hypot(dx, dz)); const k = 1 - Math.exp(-dt * 7), lim = Math.abs(y) > 2 ? 0 : 1; this.headY += (clamp(y, -1.15, 1.15) * lim - this.headY) * k; this.headP += (clamp(pt, -.5, .8) - this.headP) * k; } else { this.headY *= .9; this.headP *= .9; }
     if (Math.abs(this.headY) + Math.abs(this.headP) > .01) { this.turn(B.neck, this.headY * .4, -this.headP * .4, yaw); this.turn(B.head, this.headY * .45, -this.headP * .45, yaw); this.fk(B.neck); }
-    this.hands(i, dt, bell, cos, sin); this.write();
+    this.hands(i, dt, bell, cos, sin); this.clear(i); this.write();
   }
 
   /** What the arms are doing: cradling, soloing, passing, reaching, celebrating. */
   private hands(i: PoseIn, dt: number, bell: number, c: number, s: number) {
     const P = this.p, b = i.ball, lx = s, lz = -c; // unit vector to the player's left
     const holdW = i.own && i.act !== ACT.kick && i.act !== ACT.shoot && i.act !== ACT.low && i.act !== ACT.punt && i.act !== ACT.place ? 1 : 0; this.hold += (holdW - this.hold) * (1 - Math.exp(-dt * 16)); const cx = P[9], cy = P[10], cz = P[11]; void cx; void cy; void cz;
-    this.rest(i, c, s, lx, lz);
+    this.rest(i, c, s, lx, lz, dt);
     if (this.hold > .02 && !i.hurl) { const run = Math.min(1, this.sp / 6), sway = Math.sin(this.phase * Math.PI * 2) * .05 * run; let bx = i.x + c * .34 + lx * sway, by = P[B.spine3 * 3 + 1] - .02 + Math.abs(Math.sin(this.phase * Math.PI * 2)) * .025, bz = i.z + s * .34 + lz * sway; let l = 1, r = 1;
       if (i.carry) { const k = i.carry === 1 ? i.ct / .62 : i.ct / .5, e = Math.sin(clamp(k, 0, 1) * Math.PI); by = mix(by, by - .16, e); bx += c * .08 * e; bz += s * .08 * e; l = 1 - .3 * e; r = 1 - .55 * e; }
       if (i.act === ACT.hand || i.act === ACT.fist) { const k = clamp(i.t / TIMING[i.act].m, 0, 1), after = clamp((i.t - TIMING[i.act].m) / .22, 0, 1), sw = i.t < TIMING[i.act].m ? mix(-.3, .1, k * k) : mix(.1, .5, after); this.ik(1, bx + lx * .05, by - .14, bz + lz * .05, this.hold); this.ik(0, bx - lx * .16 + c * sw, by - .22 + Math.max(0, sw) * .5 + (k < 1 ? .1 * (1 - k) : 0), bz - lz * .16 + s * sw, 1); }
       else { const g = .115; this.ik(1, bx + lx * g, by - .05, bz + lz * g, this.hold * l); this.ik(0, bx - lx * g, by - .05, bz - lz * g, this.hold * r); } this.ballAt[0] = bx; this.ballAt[1] = by; this.ballAt[2] = bz; return; }
     if (i.act === ACT.jump) { const k = ss(.08, .28, i.t) * (1 - ss(.55, .8, i.t)), g = .13, near = !i.own && Math.hypot(b.x - i.x, b.z - i.z) < 1.6 && b.y > 1.6; const tx = near ? b.x : i.x + c * .25, tz = near ? b.z : i.z + s * .25, ty = near ? b.y : P[B.head * 3 + 1] + .6; this.ik(1, tx + lx * g, ty, tz + lz * g, k); this.ik(0, tx - lx * g, ty, tz - lz * g, k); }
     else if (i.act === ACT.pickup || i.act === ACT.dive) { const k = i.act === ACT.dive ? ss(.05, .25, i.t) * (1 - ss(.7, .95, i.t)) : bell; const g = .1; let tx = b.x, ty = b.y, tz = b.z; if (i.act === ACT.dive && Math.hypot(b.x - i.x, b.z - i.z) > 2) { const h = P[B.head * 3 + 1]; tx = P[B.head * 3]; ty = h + .15; tz = P[B.head * 3 + 2] + i.dir * .65; } this.ik(1, tx + lx * g, ty, tz + lz * g, k); this.ik(0, tx - lx * g, ty, tz - lz * g, k); }
-    else if (i.act === ACT.tackle) { const k = Math.sin(clamp(i.t / .42, 0, 1) * Math.PI), near = Math.hypot(b.x - i.x, b.z - i.z) < 2; const tx = near ? b.x : i.x + c * .8, ty = near ? b.y : 1.05, tz = near ? b.z : i.z + s * .8; this.ik(this.seed < .5 ? 1 : 0, tx, ty, tz, k); }
+    else if (i.act === ACT.tackle) this.grapple(i, c, s, dt);
+    else if (i.act === ACT.shoulder && i.near?.foe) { // the arm on his side is folded in against the ribs, and the point of the shoulder meets him
+      const f = i.near.foe, e = (f.x - i.x) * s - (f.z - i.z) * c > 0 ? 1 : 0, u = (e ? B.uarmL : B.uarmR) * 3, k = ss(0, .12, i.t) * (1 - ss(.32, .5, i.t)); this.miss = skin(f.p, P[u], P[u + 1], P[u + 2], this.skinAt) - .06; this.ik(e, P[B.spine1 * 3] + c * .2 + lx * (e ? .05 : -.05), P[B.spine1 * 3 + 1] + .06, P[B.spine1 * 3 + 2] + s * .2 + lz * (e ? .05 : -.05), k); }
     else if (i.act === ACT.block) { const k = bell; this.ik(1, i.x + c * .55 + lx * .18, 1.15, i.z + s * .55 + lz * .18, k); this.ik(0, i.x + c * .55 - lx * .18, 1.15, i.z + s * .55 - lz * .18, k); }
     else if (i.act === ACT.joy) { const k = ss(0, .25, i.t) * (1 - ss(2, 2.5, i.t)), pump = Math.sin(i.t * 9) * .1, h = P[B.head * 3 + 1]; if (this.seed < .5) this.ik(0, i.x + c * .2 - lx * .3, h + .35 + pump, i.z + s * .2 - lz * .3, k); else { this.ik(0, i.x + c * .1 - lx * .5, h + .4 + pump, i.z + s * .1 - lz * .5, k); this.ik(1, i.x + c * .1 + lx * .5, h + .4 + pump, i.z + s * .1 + lz * .5, k); } }
     else if (i.act === ACT.woe) { const k = ss(0, .3, i.t) * (1 - ss(1.6, 2.1, i.t)), h = P[B.head * 3 + 1]; this.ik(0, P[B.head * 3] - lx * .12 + c * .02, h + .14, P[B.head * 3 + 2] - lz * .12 + s * .02, k); this.ik(1, P[B.head * 3] + lx * .12 + c * .02, h + .14, P[B.head * 3 + 2] + lz * .12 + s * .02, k); }
   }
 
+  /** How much further he must lean to reach the man he is tackling or shouldering, in metres. It is found from what was missing in the last picture. */ private short = 0; private miss = 0; private skinAt = [0, 0, 0, 0, 0, 0, 0];
+  /** Where each hand is on the other man, from this man's own spot, eased so that it slides and never jumps. Left is 1. */ private on = [[0, 0, 0, 0], [0, 0, 0, 0]];
+  /** Put a hand on a point in the world. */
+  private lay(e: number, i: PoseIn, x: number, y: number, z: number, w: number, dt: number) {
+    const o = this.on[e], dx = x - i.x - o[0], dy = y - o[1], dz = z - i.z - o[2], far = Math.hypot(dx, dy, dz) || 1, k = o[3] < .04 ? 1 : Math.min(1 - Math.exp(-dt * 22), (i.act === ACT.tackle ? 7 : 2.6) * dt / far); /* no hand moves faster than an arm can take it */ o[0] += dx * k; o[1] += dy * k; o[2] += dz * k; o[3] = w; this.ik(e, i.x + o[0], o[1], i.z + o[2], w);
+  }
+  /** The hands of a tackle: one goes to the ball if he can get at it, the other takes hold of the man at the waist. */
+  private grapple(i: PoseIn, c: number, s: number, dt: number) {
+    const f = i.near?.foe, P = this.p, k = ss(0, .17, i.t) * (1 - ss(.3, .48, i.t)), S = this.skinAt; if (!f) { const b = i.ball, near = Math.hypot(b.x - i.x, b.z - i.z) < 2; this.ik(this.seed < .5 ? 1 : 0, near ? b.x : i.x + c * .8, near ? b.y : 1.05, near ? b.z : i.z + s * .8, k); this.miss = 0; return; }
+    const b = f.ball, side = b ? (b[0] - i.x) * s - (b[2] - i.z) * c : this.seed - .5; if (i.t < .05) this.lead = side > 0 ? 1 : 0; let miss = 0;
+    for (const e of [0, 1]) {
+      const u = (e ? B.uarmL : B.uarmR) * 3, arm = dist(P, u / 3, u / 3 + 1) + dist(P, u / 3 + 1, u / 3 + 2) + .05, on = e === this.lead; let x = P[u], y = P[0 + 1] + (on ? .3 : .12), z = P[u + 2]; const ball = on && b && Math.hypot(b[0] - x, b[1] - P[u + 1], b[2] - z) < arm + .32;
+      if (ball) { const dx = P[u] - b[0], dy = P[u + 1] - b[1], dz = P[u + 2] - b[2], l = Math.hypot(dx, dy, dz) || 1, r = i.hurl ? .05 : .125; x = b[0] + dx / l * r; y = b[1] + dy / l * r; z = b[2] + dz / l * r; }
+      else { skin(f.p, x, y, z, S); x = S[0] + S[3] * .015; y = S[1] + S[4] * .015; z = S[2] + S[5] * .015; }
+      const gap = Math.hypot(x - P[u], y - P[u + 1], z - P[u + 2]) - arm; if (on) miss = gap; this.lay(e, i, x, y, z, k * (on ? 1 : .9) * (1 - ss(.1, .4, gap)), dt); }
+    const H = B.head * 3, heads = Math.hypot(P[H] - f.p[H], P[H + 1] - f.p[H + 1], P[H + 2] - f.p[H + 2]) - .29; this.miss = Math.min(miss, heads); /* cheek to cheek at the very nearest */
+  }
+  private lead = 0;
+  /** A hand that has gone into the other man is brought back out to where it touches him. */
+  private clear(i: PoseIn) {
+    const f = i.near?.foe; if (!f || f.d > 1.35 || i.own) return; const P = this.p, S = this.skinAt; for (const e of [0, 1]) { if (i.hurl && !e) continue; const h = (e ? B.handL : B.handR) * 3, g = h + 3, x = P[h] * .4 + P[g] * .6, y = P[h + 1] * .4 + P[g + 1] * .6, z = P[h + 2] * .4 + P[g + 2] * .6; if (skin(f.p, x, y, z, S) < 0) { const o = .012 - S[6]; this.ik(e, x + S[3] * o, y + S[4] * o, z + S[5] * o, 1); } }
+  }
   /** How far into a sidestep he is, 0 to 1 and back to 0. */
   private cutting(i: PoseIn) {
     const C = this.cut, step = i.step ?? 0, lx = Math.sin(i.face), lz = -Math.cos(i.face); if (step <= 0) { C.left = 0; C.side = 0; return 0; }
@@ -135,13 +172,13 @@ export class Animator {
     this.aim(u, l, dx * a + px * r, dy * a + py * r, dz * a + pz * r, 1); this.fkTo(u, toe); this.aim(l, h, P[S] + dx * d - P[l * 3], P[S + 1] + dy * d - P[l * 3 + 1], P[S + 2] + dz * d - P[l * 3 + 2], 1); this.fkTo(l, toe); this.setGlobal(h, to.slice(3)); this.fkTo(h, toe);
   }
   /** Arms with nothing to do on the ball. Every part fades in and out, one over the other, so that a hand never jumps. */
-  private rest(i: PoseIn, c: number, s: number, lx: number, lz: number) {
+  private rest(i: PoseIn, c: number, s: number, lx: number, lz: number, dt: number) {
     const st = this.st, P = this.p, k = st.near * st.arms, chest = P[B.spine3 * 3 + 1] - .12;
     for (const e of [0, 1]) {
       const g = e ? 1 : -1, w = st.guard * st.arms * .55; if (w > .01) this.ik(e, i.x + c * .42 + lx * g * .42, chest - .08, i.z + s * .42 + lz * g * .42, w);
       // a forearm against the other man, and the free arm out for balance
       if (k > .01 && !(i.hurl && !e)) { const d = Math.hypot(st.push[0], st.push[1]) || 1, on = clamp(st.side * g, 0, 1), off = clamp(-st.side * g, 0, 1), r = clamp(d - .2, .24, .6);
-        const x = st.push[0] / d * r + c * .06, z = st.push[1] / d * r + s * .06, u = c * .22 + lx * g * .42, v = s * .22 + lz * g * .42; this.ik(e, i.x + x * on + u * (1 - on), chest - .1 * (1 - on), i.z + z * on + v * (1 - on), k * (.3 + .55 * on + .25 * off)); }
+        let x = st.push[0] / d * r + c * .06, y = chest - .1 * (1 - on), z = st.push[1] / d * r + s * .06; const f = i.near?.foe; if (f && on > 0) { const q = (e ? B.uarmL : B.uarmR) * 3, S = this.skinAt; skin(f.p, P[q] + c * .1, chest - .08, P[q + 2] + s * .1, S); x = S[0] + S[3] * .015 - i.x; y = mix(y, S[1], on); z = S[2] + S[5] * .015 - i.z; } const u = c * .22 + lx * g * .42, v = s * .22 + lz * g * .42; this.lay(e, i, i.x + x * on + u * (1 - on), y, i.z + z * on + v * (1 - on), k * (.3 + .68 * on + .25 * off), dt); } else this.on[e][3] = 0;
       if (st.hips > .02) this.ik(e, P[0] + lx * g * .19 - c * .01, P[1] + .075, P[2] + lz * g * .19 - s * .01, st.hips);
     }
     if (st.call > .02) { const right = st.seed < .5 && !i.hurl, g = right ? -1 : 1, wave = Math.sin(st.t * 7) * .07; this.ik(right ? 0 : 1, i.x + c * .22 + g * lx * (.27 + wave), P[B.head * 3 + 1] + .3, i.z + s * .22 + g * lz * (.27 + wave), st.call); }

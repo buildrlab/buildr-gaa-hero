@@ -121,7 +121,7 @@ export class World {
   /** What each player has to be ready for, for the way he stands. */
   private around(f: Frame, i: number): Around {
     const P = f.p, m = f.m, o = i * PN, s = i < 15 ? 0 : 1, x = P[o], z = P[o + 1], bd = Math.hypot(f.ball[0] - x, f.ball[2] - z), play = m.phase === 'play', set = m.phase === 'set', mine = m.owner >= 0 && (m.owner < 15 ? 0 : 1) === s; let foe: Around['foe'] = null;
-    if ((play || set || m.phase === 'throwin') && bd < 16) for (let j = s ? 0 : 15, e = j + 15; j < e; j++) { const k = j * PN, d = Math.hypot(P[k] - x, P[k + 1] - z); if (d < 1.7 && P[k + 11] <= 0 && (!foe || d < foe.d)) foe = { x: P[k], z: P[k + 1], d }; }
+    if ((play || set || m.phase === 'throwin') && bd < 16) for (let j = s ? 0 : 15, e = j + 15; j < e; j++) { const k = j * PN, d = Math.hypot(P[k] - x, P[k + 1] - z); if (d < 1.7 && P[k + 11] <= 0 && (!foe || d < foe.d)) { const an = this.bodies[j].an; foe = { x: P[k], z: P[k + 1], d, p: an.p, ball: m.owner === j && an.hold > .6 ? an.ballAt : null }; } }
     const near = 1 - clamp01((bd - 10) / (i % 15 ? 30 : 45)), taker = m.set?.taker === i;
     return { alert: play || m.phase === 'throwin' ? near : set ? taker ? .15 : .3 + .5 * near : 0, foe, easy: !play && !(set && (near > .3 || m.set!.ready)) || (play && bd > 60), call: (play || set) && mine && m.owner !== i && bd > 9 && bd < 38 };
   }
