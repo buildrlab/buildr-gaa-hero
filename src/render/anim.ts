@@ -85,6 +85,7 @@ export class Animator {
     { const hit = i.act === ACT.tackle ? .36 : i.act === ACT.shoulder ? .46 : 0; if (hit && t < .3) this.short = clamp(this.short + this.miss * Math.min(1, dt * 24), 0, hit); else this.short *= Math.exp(-dt * 9); }
     if (i.act === ACT.fall && t < .7) { pitch -= .4 * ss(0, .2, t) * (1 - ss(.16, .42, t)); dy = -.55 * ss(0, .42, t) * (1 - ss(.45, .75, t)); }
     let diveRoll = 0; if (i.act === ACT.dive) { diveRoll = 1.36 * ss(0, .34, t) * (1 - ss(.72, .95, t)); dy = -.64 * ss(.04, .42, t) * (1 - ss(.72, .95, t)); }
+    const moved = this.mood(i, dt);
     // ready, tired or shoulder to shoulder: the back tips forward and the chest rises with his breath
     const st = this.st, near = i.near ?? ALONE; st.update(near, i, sp, dt); const puff = Math.sin(this.idle * (1.7 + 2.2 * (1 - i.stam))) * (.008 + .022 * (1 - i.stam)) * st.free;
     this.bend(B.spine1, st.tip * .55); this.bend(B.spine2, st.tip * .5); this.bend(B.spine3, st.tip * .25 - puff); this.bend(B.neck, -st.tip * .6 + puff * .5);
@@ -102,7 +103,7 @@ export class Animator {
     const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x + inX; this.root[1] = i.y + dy; this.root[2] = i.z + inZ; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir); this.fk(0); if (st.free > .02) this.plant(i, 1 - move, dt); if (cut > 0) this.dig(i);
     if (i.act === ACT.dive || i.act === ACT.fall) { let lo = 9; for (const k of [B.pelvis, B.spine3, B.head]) lo = Math.min(lo, this.p[k * 3 + 1]); for (const k of [B.calfL, B.calfR, B.footL, B.footR]) lo = Math.min(lo, this.p[k * 3 + 1] + .08); const dv = i.act === ACT.dive && t < .75, H = dv ? .17 + .16 * Math.sin(Math.PI * clamp(t / .4, 0, 1)) : .17, up = (H - lo) * (lo < .17 ? 1 : dv ? ss(0, .1, t) : ss(.32, .46, t)); for (let k = 0; k < NB; k++) this.p[k * 3 + 1] += up; } // lies on the ground, never through it or over it
     // ----- eyes follow the ball
-    if (i.look && i.act !== ACT.fall && i.act !== ACT.dive) { const hx = this.p[15], hy = this.p[16], hz = this.p[17]; const dx = i.look.x - hx, dy2 = i.look.y - hy, dz = i.look.z - hz; let y = Math.atan2(dx, dz) - yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); const pt = Math.atan2(dy2, Math.hypot(dx, dz)); const k = 1 - Math.exp(-dt * 7), lim = Math.abs(y) > 2 ? 0 : 1; this.headY += (clamp(y, -1.15, 1.15) * lim - this.headY) * k; this.headP += (clamp(pt, -.5, .8) - this.headP) * k; } else { this.headY *= .9; this.headP *= .9; }
+    if (moved || Math.abs(this.chin) > .02) { const k = 1 - Math.exp(-dt * 6); this.headY += ((i.act === ACT.joy ? Math.sin(i.t * 1.7) * .35 : 0) - this.headY) * k; this.headP += (this.chin - this.headP) * k; } else if (i.look && i.act !== ACT.fall && i.act !== ACT.dive) { const hx = this.p[15], hy = this.p[16], hz = this.p[17]; const dx = i.look.x - hx, dy2 = i.look.y - hy, dz = i.look.z - hz; let y = Math.atan2(dx, dz) - yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); const pt = Math.atan2(dy2, Math.hypot(dx, dz)); const k = 1 - Math.exp(-dt * 7), lim = Math.abs(y) > 2 ? 0 : 1; this.headY += (clamp(y, -1.15, 1.15) * lim - this.headY) * k; this.headP += (clamp(pt, -.5, .8) - this.headP) * k; } else { this.headY *= .9; this.headP *= .9; }
     if (Math.abs(this.headY) + Math.abs(this.headP) > .01) { this.turn(B.neck, this.headY * .4, -this.headP * .4, yaw); this.turn(B.head, this.headY * .45, -this.headP * .45, yaw); this.fk(B.neck); }
     this.hands(i, dt, bell, cos, sin); this.clear(i); this.write();
   }
@@ -122,8 +123,7 @@ export class Animator {
     else if (i.act === ACT.shoulder && i.near?.foe) { // the arm on his side is folded in against the ribs, and the point of the shoulder meets him
       const f = i.near.foe, e = (f.x - i.x) * s - (f.z - i.z) * c > 0 ? 1 : 0, u = (e ? B.uarmL : B.uarmR) * 3, k = ss(0, .12, i.t) * (1 - ss(.32, .5, i.t)); this.miss = skin(f.p, P[u], P[u + 1], P[u + 2], this.skinAt) - .06; this.ik(e, P[B.spine1 * 3] + c * .2 + lx * (e ? .05 : -.05), P[B.spine1 * 3 + 1] + .06, P[B.spine1 * 3 + 2] + s * .2 + lz * (e ? .05 : -.05), k); }
     else if (i.act === ACT.block) { const k = bell; this.ik(1, i.x + c * .55 + lx * .18, 1.15, i.z + s * .55 + lz * .18, k); this.ik(0, i.x + c * .55 - lx * .18, 1.15, i.z + s * .55 - lz * .18, k); }
-    else if (i.act === ACT.joy) { const k = ss(0, .25, i.t) * (1 - ss(2, 2.5, i.t)), pump = Math.sin(i.t * 9) * .1, h = P[B.head * 3 + 1]; if (this.seed < .5) this.ik(0, i.x + c * .2 - lx * .3, h + .35 + pump, i.z + s * .2 - lz * .3, k); else { this.ik(0, i.x + c * .1 - lx * .5, h + .4 + pump, i.z + s * .1 - lz * .5, k); this.ik(1, i.x + c * .1 + lx * .5, h + .4 + pump, i.z + s * .1 + lz * .5, k); } }
-    else if (i.act === ACT.woe) { const k = ss(0, .3, i.t) * (1 - ss(1.6, 2.1, i.t)), h = P[B.head * 3 + 1]; this.ik(0, P[B.head * 3] - lx * .12 + c * .02, h + .14, P[B.head * 3 + 2] - lz * .12 + s * .02, k); this.ik(1, P[B.head * 3] + lx * .12 + c * .02, h + .14, P[B.head * 3 + 2] + lz * .12 + s * .02, k); }
+    else if (i.act === ACT.joy) this.joy(i, c, s, lx, lz); else if (i.act === ACT.woe) this.woe(i, c, s, lx, lz);
   }
 
   /** How much further he must lean to reach the man he is tackling or shouldering, in metres. It is found from what was missing in the last picture. */ private short = 0; private miss = 0; private into = [0, 0]; private away = [0, 0]; private skinAt = [0, 0, 0, 0, 0, 0, 0];
@@ -144,6 +144,30 @@ export class Animator {
     const H = B.head * 3, heads = Math.hypot(P[H] - f.p[H], P[H + 1] - f.p[H + 1], P[H + 2] - f.p[H + 2]) - .29; this.miss = Math.min(miss, heads); /* cheek to cheek at the very nearest */
   }
   private lead = 0;
+  /** How wide his mouth is open, 0 to 1. */ shout = 0; private chin = 0;
+  /** What sort of celebration or disappointment this one is: 0 to 3. */ private sort() { return this.seed < .36 ? 0 : this.seed < .6 ? 1 : this.seed < .82 ? 2 : 3; }
+  /** The body's part in it, before the arms: chest out and head back, or bent over and head down. */
+  private mood(i: PoseIn, dt: number) {
+    let chin = 0, open = 0; const t = i.t, n = this.sort();
+    if (i.act === ACT.joy) { const k = ss(0, .3, t) * (1 - ss(2, 2.6, t)), r = Math.max(0, Math.sin(t * (n ? 5 : 9.5) - .4)); this.bend(B.spine2, -(n === 1 ? .2 : .1) * k); this.bend(B.spine3, -(n === 1 ? .16 : .06) * k); if (n === 0) this.bend(B.spine1, .2 * k * r); chin = -(n === 3 || n === 2 ? .3 : .16) * k; open = k * (n === 3 ? .55 : .7 + .3 * r); }
+    else if (i.act === ACT.woe) { const k = ss(0, .35, t) * (1 - ss(1.6, 2.2, t)); if (n === 2) { this.bend(B.spine1, .5 * k); this.bend(B.spine2, .4 * k); this.bend(B.spine3, .2 * k); this.bend(B.neck, -.25 * k); } chin = (n === 3 ? -.42 : n === 1 ? .5 : .22) * k; open = n === 3 ? .35 * k * (1 - ss(.7, 1.1, t)) : 0; }
+    const e = 1 - Math.exp(-dt * 9); this.chin += (chin - this.chin) * e; this.shout += (open - this.shout) * (1 - Math.exp(-dt * 14)); return Math.abs(chin) > .02;
+  }
+  private clench(e: number, up: number, c: number, s: number) { const n = Math.hypot(1, up); this.grip([(e ? -s : s) / n * .9 + c * .1, up / n, (e ? c : -c) / n * .9 + s * .1], [0, 0, 0], .5, !!e, 1.4); }
+  /** A fist pumped at the chest, both fists and a roar, arms out like wings, or one fist held up to the crowd. */
+  private joy(i: PoseIn, c: number, s: number, lx: number, lz: number) {
+    const P = this.p, t = i.t, k = ss(0, .22, t) * (1 - ss(2, 2.55, t)), n = i.hurl && this.sort() === 1 ? 3 : this.sort(), h = P[B.head * 3 + 1], X = P[B.spine3 * 3], Y = P[B.spine3 * 3 + 1], Z = P[B.spine3 * 3 + 2], put = (e: number, f: number, o: number, y: number, w = k) => { const g = e ? 1 : -1; this.ik(e, X + c * f + lx * g * o, y, Z + s * f + lz * g * o, w); };
+    // the hurley stays in the right hand, so a hurler celebrates with it held up, or with the left
+    if (n === 0) { const e = i.hurl ? 1 : 0, r = Math.max(0, Math.sin(t * 9.5)) ** .7; put(e, .36 + .05 * r, .2, Y + .24 - .3 * r); if (k > .3) this.clench(e, .5, c, s); }
+    else if (n === 1) { const r = Math.sin(t * 13) * .02; for (const e of [0, 1]) { put(e, .24, .34, Y + .3 + r); if (k > .3) this.clench(e, 1.2, c, s); } }
+    else if (n === 2) { const r = Math.sin(t * 4) * .07; put(0, -.02, .74, Y + .1 + r); put(1, -.02, .74, Y + .1 - r); }
+    else { const e = i.hurl ? 0 : 1; put(e, .1, .2 + Math.sin(t * 5) * .03, h + .52); if (k > .3 && !i.hurl) this.clench(e, .2, c, s); }
+  }
+  /** Hands on the head, hands on the hips and eyes on the grass, bent over with hands on the knees, or a look to the sky. */
+  private woe(i: PoseIn, c: number, s: number, lx: number, lz: number) {
+    const P = this.p, t = i.t, k = ss(0, .35, t) * (1 - ss(1.6, 2.1, t)), n = this.sort(), H = B.head * 3; if (i.hurl && n === 0) { this.ik(1, P[H] + lx * .07 - c * .02, P[H + 1] + .13, P[H + 2] + lz * .07 - s * .02, k); return; }
+    for (const e of [0, 1]) { if (i.hurl && !e) continue; const g = e ? 1 : -1; if (n === 0) this.ik(e, P[H] + lx * g * .06 - c * .05, P[H + 1] + .135, P[H + 2] + lz * g * .06 - s * .05, k); else if (n === 1) this.ik(e, P[0] + lx * g * .2 + c * .06, P[1] + .07, P[2] + lz * g * .2 + s * .06, k); else if (n === 2) { const q = (e ? B.calfL : B.calfR) * 3; this.ik(e, P[q] + c * .05 + lx * g * .075, P[q + 1] + .14, P[q + 2] + s * .05 + lz * g * .075, k); } else { const r = 1 - ss(.7, 1.2, t); this.ik(e, i.x + c * .3 + lx * g * .42, mix(.8, 1.12, r), i.z + s * .3 + lz * g * .42, k * r); } }
+  }
   /** A hand that has gone into the other man is brought back out to where it touches him. */
   private clear(i: PoseIn) {
     const f = i.near?.foe; if (!f || f.d > 1.35 || i.own) return; const P = this.p, S = this.skinAt; for (const e of [0, 1]) { if (i.hurl && !e) continue; const h = (e ? B.handL : B.handR) * 3, g = h + 3, x = P[h] * .4 + P[g] * .6, y = P[h + 1] * .4 + P[g + 1] * .6, z = P[h + 2] * .4 + P[g + 2] * .6; if (skin(f.p, x, y, z, S) < 0) { const o = .012 - S[6]; this.ik(e, x + S[3] * o, y + S[4] * o, z + S[5] * o, 1); } }
@@ -216,7 +240,7 @@ export class Animator {
   private fkTo(b: number, end: number) { const g = this.g, p = this.p, q = this.q, J = this.J; for (let n = b; n <= end; n++) { const a = this.par[n], A = a * 4, o = n * 4, r = qmul([g[A], g[A + 1], g[A + 2], g[A + 3]], [q[o], q[o + 1], q[o + 2], q[o + 3]]); g[o] = r[0]; g[o + 1] = r[1]; g[o + 2] = r[2]; g[o + 3] = r[3]; rotG(g, A, J[n * 3] - J[a * 3], J[n * 3 + 1] - J[a * 3 + 1], J[n * 3 + 2] - J[a * 3 + 2], V.a); p[n * 3] = p[a * 3] + V.a[0]; p[n * 3 + 1] = p[a * 3 + 1] + V.a[1]; p[n * 3 + 2] = p[a * 3 + 2] + V.a[2]; } }
   /** Closes a hand (the right one unless told otherwise) round a handle pointing along d (a unit vector). Turns the wrist part of the way, curls the fingers, and puts the middle of the grip in `at`. */
   grip(d: number[], at: number[], turn = .95, left = false, close = 1) {
-    const curl = 1.85 * close; this.fist[left ? 1 : 0] = close;
+    const curl = 1.85 * close; this.fist[left ? 1 : 0] = Math.min(1, close); // over 1 is an empty fist, shut tight
     const J = this.J, g = this.g, p = this.p, h = left ? B.handL : B.handR, f = left ? B.fingL : B.fingR, F = [0, 1, 2].map(k => J[f * 3 + k] - J[h * 3 + k]), L = Math.hypot(F[0], F[1], F[2]), u = F.map(v => v / L), k = -u[1];
     // at rest the palm faces the ground and the thumb faces forward
     const N = [-k * u[0], -1 - k * u[1], -k * u[2]], nl = Math.hypot(N[0], N[1], N[2]); for (let i = 0; i < 3; i++) N[i] /= nl; const X = [u[1] * N[2] - u[2] * N[1], u[2] * N[0] - u[0] * N[2], u[0] * N[1] - u[1] * N[0]], T = X[2] < 0 ? X.map(v => -v) : X;
