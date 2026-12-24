@@ -17,6 +17,8 @@ export interface GoChance { p: number; side: Side; t: number; x: number; z: numb
 /** Actions that send the ball somewhere, and how far off square the body may be, in radians, when it goes. */
 const AIMED: Record<number, number> = { [ACT.hand]: .75, [ACT.fist]: .4, [ACT.kick]: .13, [ACT.shoot]: .13, [ACT.low]: .13, [ACT.place]: .13, [ACT.strike]: .13, [ACT.punt]: .13 };
 
+/** How fast a goalkeeper goes sideways in a dive, in metres a second. */
+const DIVE = 5.8;
 export class Match {
   o: MatchOpts; code: Code; r: Rng; pitch: Pitch = PITCH; kind: BallKind; hurl: boolean;
   tick = 0; phase: Phase = 'throwin'; pt = 0; half = 1; clock = 0; hooter = false; live = false;
@@ -120,7 +122,11 @@ export class Match {
     if (a === ACT.tackle && p.arg?.kind === 'hook' && this.owner >= 0) { const c = this.pl[this.owner], ux = c.x - p.x, uz = c.z - p.z, D = Math.hypot(ux, uz) || 1, v = clamp((D - .95) * 5, 0, 3); dx = c.vx + ux / D * v; dz = c.vz + uz / D * v; const h = Math.hypot(dx, dz), t = this.top(p); if (h > t) { dx *= t / h; dz *= t / h; } }
     // stepping into the kick: the run bends towards the target rather than carrying on across it
     if (!p.hit && p.arg && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike) && sp > .5) { const h = Math.atan2(dz, dx), n = h + angDiff(this.aimOf(p)!, h) * .6; dx = Math.cos(n) * sp; dz = Math.sin(n) * sp; }
-    if (a === ACT.dive && p.arg) { const v = p.t < .42 ? 4.6 : p.t < .62 ? 2 : 0; dx = 0; dz = (p.arg.dir ?? 1) * v; p.vz = dz; }
+    // he waits until he has read the shot, then goes for where the ball will pass, and no further
+    if (a === ACT.dive && p.arg) {
+      if (p.t < 0) { dx = dz = 0; p.arg.y = -1; } else { if (p.arg.y < 0) { const b = this.ball, sh = this.shot, off = b.z + b.vz * clamp((p.x - b.x) / (b.vx || 1), 0, 1) - p.z; p.arg.y = 1; if (sh && sh.set !== 'penalty') { p.arg.dir = Math.sign(off) || 1; p.arg.y = clamp((Math.abs(off) - .25) / 2, .2, 1); } }
+        dx = 0; dz = (p.arg.dir ?? 1) * (p.t < .42 ? DIVE : p.t < .62 ? 2 : 0) * (p.arg.y || 1); p.vz = dz; }
+    }
     const ex = dx - p.vx, ez = dz - p.vz, e = Math.hypot(ex, ez), cur = Math.hypot(p.vx, p.vz), faster = dx * p.vx + dz * p.vz > 0 && Math.hypot(dx, dz) > cur;
     const acc = (faster ? (5.2 + 3.4 * p.at.acc) * (1 - .5 * clamp(cur / 9, 0, 1)) + 1 : 8 + 3 * p.at.acc) * (1 - this.o.wet * .12) * (a === ACT.tackle && p.arg?.kind === 'hook' ? 2 : 1), k = e > acc * dt ? acc * dt / e : 1;
     p.vx += ex * k; p.vz += ez * k; p.x += p.vx * dt; p.z += p.vz * dt;

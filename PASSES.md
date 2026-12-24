@@ -184,3 +184,5 @@ Each pass is one look at the running game, one problem found, and one change che
 180. New: a team of the year when a season ends, with your own men picked out, and a medal for your player if they make it.
 181. Chest bands and stripes ended in ragged spikes at the armpit, with stray triangles of colour on the shoulder. The sleeve now meets the body along one clean seam.
 182. The coloured cuff on many jerseys showed only as a few torn specks. It is now a full band.
+183. Goalkeepers slid sideways, still standing, while they were meant to be reading a shot, and some then dived past the ball. They now hold their ground, dive for where the ball will pass, and stop there. The number of goals is about the same as before.
+184. A dive began with a leap nearly a metre straight up. The goalkeeper now pushes off low and lands on his side.

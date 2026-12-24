@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Match } from '../src/sim/match';
-import { total, noInput, type MatchOpts, type Side } from '../src/sim/types';
+import { ACT, total, noInput, type MatchOpts, type Side } from '../src/sim/types';
 import { capture, decode, encode, newFrame } from '../src/game/frame';
 import { teamsFor, panel, pickKits, colourGap } from '../src/data/teams';
 import { GROUNDS } from '../src/data/grounds';
@@ -27,4 +27,14 @@ describe('players and grounds', () => {
 describe('the online picture', () => {
   it('comes out of the wire as it went in', () => { const m = new Match(opts()); for (let i = 0; i < 1500; i++) m.step([noInput(), noInput()]); const f = newFrame(); capture(m, f, true); f.evs = m.evs.slice(-10); const g = decode(encode(f))!; expect(g.m.score).toEqual(f.m.score); expect(g.m.phase).toBe(f.m.phase); for (let i = 0; i < 30; i++) expect(Math.abs(g.p[i * 15] - f.p[i * 15])).toBeLessThan(.02); });
   it('ignores rubbish', () => { expect(decode(new ArrayBuffer(3))).toBeNull(); expect(decode(new Uint8Array(400).fill(255).buffer)).toBeNull(); });
+});
+
+describe('a goalkeeper diving', () => {
+  it('stands still until he has read the shot, then goes towards the ball and not past it', () => {
+    for (const z of [-2.4, -.9, 1.2, 2.6]) {
+      const m = new Match({ code: 'football', home: 'kerry', away: 'cork', seed: 5, halfSecs: 120, level: 'hard', human: [false, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: true }), k = m.pl[0]; k.z = 0; k.vz = 0; const from = k.z;
+      m.ball.x = k.x + 6; m.ball.z = z; m.ball.vx = -20; m.ball.vz = 0; m.start(k, ACT.dive, { x: 0, y: 0, z: 0, dir: -Math.sign(z) }); m.shot = { side: 1, low: true } as unknown as Match['shot']; k.t = -.1; m.move(k, 1 / 60); expect(k.z).toBeCloseTo(from, 3);
+      for (k.t = .01; k.t < .7; k.t += 1 / 60) m.move(k, 1 / 60); expect(Math.sign(k.z), `ball at ${z}`).toBe(Math.sign(z)); expect(Math.abs(k.z)).toBeLessThan(Math.abs(z) + .8);
+    }
+  });
 });
