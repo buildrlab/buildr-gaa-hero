@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DIVISIONS, DRAW_2027, HURLING_GROUPS, type Tree } from '../src/data/formats';
 import { TEAMS, teamsFor, team } from '../src/data/teams';
-import { counties, isFinal, knockout, leagueOrder, moveOn, myFixture, newSeason, nextYear, points, record, roundRobin, standing, table, validSeason, type Season, type Tally } from '../src/game/season';
+import { clubsFor } from '../src/data/clubs';
+import { counties, fixtureName, isFinal, knockout, leagueOrder, moveOn, myFixture, newSeason, nextYear, points, record, roundRobin, standing, table, validSeason, type Season, type Tally } from '../src/game/season';
 import { MATCHDAY, afterMatch, appeal, autoPick, available, newMen, people, rest } from '../src/game/squad';
 import { newSheet } from '../src/sim/types';
 
@@ -38,4 +39,10 @@ describe('the panel', () => {
   it('leaves out the injured and suspended, and keeps the rest of last week\'s team', () => { const M = newMen('kerry', 'football'), P = people(M, 'kerry', 'football'), a = autoPick(M, P); M[a[13]].ban = 1; M[a[0]].out = 2; const b = autoPick(M, P, a); expect(b).not.toContain(a[13]); expect(b).not.toContain(a[0]); expect(M[b[0]].slot).toBe(0); expect(b.slice(0, 15).filter((k, i) => k === a[i]).length).toBe(13); });
   it('serves a ban in matches and heals in weeks', () => { const M = newMen('cork', 'hurling'), P = people(M, 'cork', 'hurling'), sent = autoPick(M, P), day = sent.map(() => ({ ...newSheet(), min: 70 })); day[3].red = 1; day[3].straight = true; day[5].hurt = true; afterMatch(M, P, sent, day, 3, 1); const banned = M[sent[3]], hurt = M[sent[5]]; expect(banned.ban).toBeGreaterThan(0); expect(hurt.out).toBeGreaterThan(0); expect(available(banned)).toBe(false); rest(M, 10); expect(hurt.out).toBe(0); expect(banned.ban).toBeGreaterThan(0); const nx = autoPick(M, P, sent); let g = 0; while (banned.ban && g++ < 5) afterMatch(M, P, nx, nx.map(() => ({ ...newSheet(), min: 70 })), 0, g); expect(banned.ban).toBe(0); expect(g).toBeLessThan(4); });
   it('hears an appeal once, and two yellow cards bring no ban', () => { let won = 0; for (let i = 0; i < 300; i++) { const m = newMen('down', 'football')[0]; m.ban = 1; if (appeal(m, i)) won++; expect(appeal(m, i)).toBe(false); } expect(won).toBeGreaterThan(50); expect(won).toBeLessThan(140); const M = newMen('down', 'football'), P = people(M, 'down', 'football'), sent = autoPick(M, P), day = sent.map(() => ({ ...newSheet(), min: 70 })); day[4].red = 1; day[4].yellow = 2; afterMatch(M, P, sent, day, 0, 3); expect(M[sent[4]].ban).toBe(0); });
+});
+describe('a club season', () => {
+  const run = (code: 'football' | 'hurling', me: string, win: boolean, seed = 3) => { const s = newSeason(code, me, 'medium', 4, seed, true); const seen: string[] = []; for (let i = 0; i < 40 && !s.over; i++) { const f = myFixture(s)!; seen.push(fixtureName(s, f)); const mine = f.a === me; expect(record(s, (mine === win ? [[2, 15], [0, 9]] : [[0, 9], [2, 15]]) as [Tally, Tally])).toBe(true); moveOn(s); } return { s, seen }; };
+  it('goes from the county to Croke Park', () => { for (const [c, id] of [['football', 'c:kerry:fossa'], ['hurling', 'c:waterford:ballygunner'], ['football', 'c:leitrim:' + clubsFor('football', 'leitrim')[0].id.split(':')[2]]] as const) { const { s, seen } = run(c, id, true); expect(s.over).toBe(true); expect(s.winners.club).toBe(id); expect(s.honours.length).toBeGreaterThanOrEqual(3); expect(seen.at(-1)).toContain('final'); expect(standing(s)).toContain('All-Ireland champions'); } });
+  it('finishes for a club that loses every day', () => { const { s, seen } = run('football', 'c:kerry:fossa', false); expect(s.over).toBe(true); expect(seen.length).toBe(3); expect(s.winners.club).toBeTruthy(); nextYear(s); expect(s.year).toBe(2028); expect(myFixture(s)).toBeTruthy(); });
+  it('works for one club in every county, in both codes', () => { for (const code of ['football', 'hurling'] as const) for (const t of teamsFor('football')) { const L = clubsFor(code, t.id); if (!L.length) continue; const { s } = run(code, L[L.length - 1].id, true, 7); expect(s.winners.club, t.id + code).toBe(L[L.length - 1].id); } });
 });

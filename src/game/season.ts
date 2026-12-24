@@ -1,17 +1,19 @@
 // A full season for one county: the league, the provinces, then the race for Sam Maguire or Liam MacCarthy, year after year.
 // Pure data in and out, so that it can be saved, loaded and tested without a screen.
 import { DIVISIONS, DIV_NAMES, DRAW_2027, FINAL_GROUND, FIRST_YEAR, HURLING_GROUPS, TAILTEANN_HOLDER, type Tree } from '../data/formats';
-import { rating, team, teamsFor, type Code } from '../data/teams';
+import { club, clubsFor, isClub } from '../data/clubs';
+import { homeOf } from '../data/grounds';
+import { canPlay, rating, team, teamsFor, type Code } from '../data/teams';
 import { Rng } from '../sim/rng';
 import type { Level } from '../sim/types';
 import { newMen, rest, type Man } from './squad';
 
-export type CompId = 'league' | 'leagueFinal' | 'province' | 'sam' | 'tailteann' | 'munster' | 'leinster' | 'mcdonagh' | 'liam';
+export type CompId = 'league' | 'leagueFinal' | 'province' | 'sam' | 'tailteann' | 'munster' | 'leinster' | 'mcdonagh' | 'liam' | 'county' | 'club';
 /** Goals and points, with two-pointers already counted as two. */
 export type Tally = [number, number];
 export interface Fixture { comp: CompId; /** Division, or the round's own name inside its competition. */ tag: string; a: string; b: string; ground: string; score?: [Tally, Tally]; /** The winner, or 'draw'. */ win?: string; pens?: boolean }
 export interface Week { name: string; fx: Fixture[] }
-export type Stage = 'league' | 'leagueFinals' | 'province' | 'r1' | 'r2' | 'r3' | 'qf' | 'sf' | 'final' | 'groups' | 'mcSemi' | 'hurlingFinals' | 'done';
+export type Stage = 'league' | 'leagueFinals' | 'province' | 'r1' | 'r2' | 'r3' | 'qf' | 'sf' | 'final' | 'groups' | 'mcSemi' | 'hurlingFinals' | 'cGroups' | 'cQf' | 'cSf' | 'cFinal' | 'cAiSf' | 'cAiFinal' | 'done';
 export interface Honour { year: number; what: string }
 export interface Season {
   v: 2; year: number; code: Code; me: string; level: Level; half: number; seed: number; draws: number; withLeague: boolean;
@@ -25,16 +27,19 @@ export interface Row { id: string; p: number; w: number; d: number; l: number; f
 
 const GROUP: CompId[] = ['league', 'munster', 'leinster', 'mcdonagh'];
 /** A match that must have a winner on the day. */
-export const knockout = (f: Fixture) => !GROUP.includes(f.comp) || f.tag === 'Final' || f.tag === 'Semi-final';
+export const knockout = (f: Fixture) => (f.comp === 'county' ? !f.tag.startsWith('Group') : !GROUP.includes(f.comp) || f.tag === 'Final' || f.tag === 'Semi-final');
 export const points = (t: Tally) => t[0] * 3 + t[1];
 export const tallyText = (t: Tally) => `${t[0]}-${String(t[1]).padStart(2, '0')}`;
-const COMP_NAME: Record<CompId, string> = { league: 'National League', leagueFinal: 'League final', province: 'Provincial championship', sam: 'Sam Maguire', tailteann: 'Tailteann Cup', munster: 'Munster championship', leinster: 'Leinster championship', mcdonagh: 'Joe McDonagh Cup', liam: 'Liam MacCarthy' };
+const COMP_NAME: Record<CompId, string> = { league: 'National League', leagueFinal: 'League final', province: 'Provincial championship', sam: 'Sam Maguire', tailteann: 'Tailteann Cup', munster: 'Munster championship', leinster: 'Leinster championship', mcdonagh: 'Joe McDonagh Cup', liam: 'Liam MacCarthy', county: 'County championship', club: 'All-Ireland club championship' };
 export const compName = (c: CompId) => COMP_NAME[c];
 export const topCup = (code: Code) => (code === 'football' ? 'Sam Maguire' : 'Liam MacCarthy');
 
 const rng = (s: Season) => new Rng(s.seed * 131 + s.year * 977 + s.draws++ * 7919 + 17);
 function shuffle<T>(list: T[], r: Rng): T[] { const L = list.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r.next() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }
-const home = (id: string) => team(id).ground;
+const home = (id: string) => homeOf(team(id));
+/** This season belongs to a club, not a county. */
+export const clubSeason = (s: Season) => isClub(s.me);
+export const topKey = (s: Season) => (clubSeason(s) ? 'club' : s.code === 'football' ? 'sam' : 'liam');
 const loser = (f: Fixture) => (f.win === f.a ? f.b : f.a);
 const strength = (id: string, code: Code) => rating(team(id), code);
 
@@ -51,14 +56,14 @@ export function newSeason(code: Code, me: string, level: Level, half: number, se
   begin(s); return s;
 }
 function begin(s: Season) {
-  s.step = 0; s.past = []; s.pool = {}; s.winners = {}; s.over = false; s.week = { name: '', fx: [] };
+  s.step = 0; s.past = []; s.pool = {}; s.winners = {}; s.over = false; s.week = { name: '', fx: [] }; if (clubSeason(s)) { clubGroups(s); s.stage = 'cGroups'; schedule(s); settle(s); return; }
   s.trees = s.code === 'football' ? provincialTrees(s) : {};
   s.stage = s.withLeague && inLeague(s.takes ?? s.me, s.code) ? 'league' : s.code === 'football' ? 'province' : 'groups';
   schedule(s); settle(s);
 }
 /** Into the next year, with the divisions, the groups and the Tailteann Cup place as the last one left them. */
 export function nextYear(s: Season) {
-  if (!s.over) return; if (s.withLeague) promote(s); if (s.code === 'hurling') swapHurling(s); else s.holder = s.winners.tailteann ?? s.holder;
+  if (!s.over) return; if (clubSeason(s)) { /* a new draw every year */ } else if (s.withLeague) promote(s); if (clubSeason(s)) { /* nothing goes up or down */ } else if (s.code === 'hurling') swapHurling(s); else s.holder = s.winners.tailteann ?? s.holder;
   s.year++; s.men = s.men.map(m => ({ ...m, out: 0, what: '', ban: 0, tired: 0, form: m.form * .4, apps: 0, goals: 0, points: 0, reds: 0, rated: [] })); begin(s);
 }
 function promote(s: Season) {
@@ -76,12 +81,23 @@ export const entrantsOf = (s: Season) => teamsFor(s.code).map(t => t.id).filter(
 const provinceOf = (id: string) => { const p = team(id).province; return ['Connacht', 'Leinster', 'Munster', 'Ulster'].includes(p) ? p : 'Connacht'; };
 function provincialTrees(s: Season): Record<string, Tree> {
   const extra = (s.takes ?? s.me) === 'kilkenny', swap = (t: Tree): Tree => (typeof t === 'string' ? (t === s.takes ? s.me : t) : [swap(t[0]), swap(t[1])]); if (s.year === FIRST_YEAR) { const D = structuredClone(DRAW_2027); if (extra) ((D.Leinster as [Tree, Tree])[1] as [Tree, Tree])[1] = ['louth', ['wicklow', 'kilkenny']]; for (const p in D) D[p] = swap(D[p]); return D; }
+  return treesOf(s, entrantsOf(s));
+}
+/** A knockout draw in each province, with the weakest meeting early where the numbers are uneven. */
+function treesOf(s: Season, all: string[]): Record<string, Tree> {
   const out: Record<string, Tree> = {}; for (const p of ['Connacht', 'Leinster', 'Munster', 'Ulster']) {
-    const r = rng(s), L = entrantsOf(s).filter(id => provinceOf(id) === p); const full = 2 ** Math.floor(Math.log2(L.length)), ties = L.length - full;
+    const r = rng(s), L = all.filter(id => provinceOf(id) === p); if (!L.length) continue; const full = 2 ** Math.floor(Math.log2(L.length)), ties = L.length - full;
     const byRank = L.slice().sort((x, y) => strength(x, s.code) - strength(y, s.code)), early = shuffle(byRank.slice(0, Math.max(ties * 2, 0)), r); let slots: Tree[] = [...Array(ties)].map((_, i) => [early[i * 2], early[i * 2 + 1]] as Tree); slots = shuffle([...slots, ...byRank.slice(ties * 2)], r);
     while (slots.length > 1) slots = slots.reduce<Tree[]>((a, _, i) => (i % 2 ? a : [...a, [slots[i], slots[i + 1]] as Tree]), []); out[p] = slots[0];
   } return out;
 }
+/** The county's senior clubs, in groups of four. A small county has one group, and a county with hardly any clubs goes straight to its final. */
+function clubGroups(s: Season) {
+  const c = club(s.me)!.county, all = clubsFor(s.code, c).map(q => q.id).sort((a, b) => strength(b, s.code) - strength(a, s.code)), n = all.length >= 16 ? 16 : all.length >= 8 ? 8 : Math.min(6, all.length), L = all.slice(0, n); if (!L.includes(s.me)) L[L.length - 1] = s.me;
+  s.groups = {}; const k = n >= 16 ? 4 : n >= 8 ? 2 : n >= 4 ? 1 : 0; s.pool.entered = L; if (!k) return; const r = rng(s), pots: string[][] = []; for (let i = 0; i < L.length; i += k) pots.push(shuffle(L.slice(i, i + k), r)); for (let g = 0; g < k; g++) s.groups[`Group ${'ABCD'[g]}`] = pots.map(q => q[g]).filter(Boolean);
+}
+/** Who comes out of each of the other counties: usually one of the best few clubs. */
+function countyChampion(s: Season, county: string): string | null { const r = rng(s), L = clubsFor(s.code, county).map(c => ({ id: c.id, v: strength(c.id, s.code) + r.normal(3.2) })).sort((a, b) => b.v - a.v); return L[0]?.id ?? null; }
 const height = (t: Tree): number => (typeof t === 'string' ? 0 : 1 + Math.max(height(t[0]), height(t[1])));
 /** The ties at this depth of a bracket: 0 is the final. */
 function tiesAt(t: Tree, depth: number): [string, string][] { if (typeof t === 'string') return []; if (depth === 0) return typeof t[0] === 'string' && typeof t[1] === 'string' ? [[t[0], t[1]]] : []; return [...tiesAt(t[0], depth - 1), ...tiesAt(t[1], depth - 1)]; }
@@ -110,7 +126,7 @@ export function leagueOrder(s: Season): string[] { return s.divisions.flatMap((d
 
 // ---------- tables
 export function table(s: Season, comp: CompId, tag: string): Row[] {
-  const F = [...s.past, s.week].flatMap(w => w.fx).filter(f => f.comp === comp && f.tag !== 'Final' && f.tag !== 'Semi-final' && (!tag || f.tag === tag)), ids = comp === 'league' ? s.divisions[DIV_NAMES[s.code].indexOf(tag)] ?? [] : s.groups[comp] ?? [], T = new Map<string, Row>(ids.map(id => [id, { id, p: 0, w: 0, d: 0, l: 0, f: 0, a: 0, pts: 0 }]));
+  const F = [...s.past, s.week].flatMap(w => w.fx).filter(f => f.comp === comp && f.tag !== 'Final' && f.tag !== 'Semi-final' && (!tag || f.tag === tag)), ids = comp === 'league' ? s.divisions[DIV_NAMES[s.code].indexOf(tag)] ?? [] : comp === 'county' ? s.groups[tag] ?? [] : s.groups[comp] ?? [], T = new Map<string, Row>(ids.map(id => [id, { id, p: 0, w: 0, d: 0, l: 0, f: 0, a: 0, pts: 0 }]));
   for (const f of F) { if (!f.win || !f.score) continue; const [x, y] = f.score.map(points); for (const [id, me, them] of [[f.a, x, y], [f.b, y, x]] as [string, number, number][]) { const r = T.get(id); if (!r) continue; r.p++; r.f += me; r.a += them; if (f.win === 'draw') { r.d++; r.pts++; } else if (f.win === id) { r.w++; r.pts += 2; } else r.l++; } }
   const L = [...T.values()].sort((x, y) => y.pts - x.pts || (y.f - y.a) - (x.f - x.a) || y.f - x.f);
   // two counties level on points are split by their own meeting; three or more by scoring difference
@@ -118,6 +134,7 @@ export function table(s: Season, comp: CompId, tag: string): Row[] {
   return L;
 }
 export function myTable(s: Season): { name: string; rows: Row[]; comp: CompId } | null {
+  if (clubSeason(s)) { const g = Object.keys(s.groups).find(k => s.groups[k].includes(s.me)); return g ? { name: g, rows: table(s, 'county', g), comp: 'county' } : null; }
   if (s.stage === 'league' || s.stage === 'leagueFinals') { const i = s.divisions.findIndex(d => d.includes(s.me)); return { name: DIV_NAMES[s.code][i], rows: table(s, 'league', DIV_NAMES[s.code][i]), comp: 'league' }; }
   if (s.code === 'hurling') { const g = Object.keys(s.groups).find(k => s.groups[k].includes(s.me)) as CompId | undefined; if (g) return { name: compName(g), rows: table(s, g, ''), comp: g }; } return null;
 }
@@ -129,7 +146,8 @@ function schedule(s: Season) {
   const N = DIV_NAMES[s.code]; s.week = { name: '', fx: [] };
   if (s.stage === 'league') { s.week.name = `League, round ${s.step + 1}`; s.divisions.forEach((d, i) => { for (const [a, b] of roundRobin(d, d.length === 4)[s.step] ?? []) s.week.fx.push({ comp: 'league', tag: N[i], a, b, ground: home(a) }); }); }
   else if (s.stage === 'leagueFinals') { s.week.name = 'League finals'; s.divisions.forEach((_, i) => { const [a, b] = table(s, 'league', N[i]); s.week.fx.push({ comp: 'leagueFinal', tag: N[i], a: a.id, b: b.id, ground: 'croke' }); }); }
-  else if (s.stage === 'province') { const top = Math.max(...Object.values(s.trees).map(height)); s.step = top - 1; s.week.name = PROV_ROUND[s.step]; for (const p in s.trees) for (const [a, b] of tiesAt(s.trees[p], s.step)) s.week.fx.push({ comp: 'province', tag: p, a, b, ground: s.step === 0 ? FINAL_GROUND[p] : home(a) }); }
+  else if (s.stage === 'province') { const top = Math.max(...Object.values(s.trees).map(height)); s.step = top - 1; s.week.name = PROV_ROUND[s.step]; for (const p in s.trees) for (const [a, b] of tiesAt(s.trees[p], s.step)) s.week.fx.push({ comp: 'province', tag: p, a, b, ground: s.step === 0 ? FINAL_GROUND[p] : isClub(a) ? team(club(a)!.county).ground : home(a) }); }
+  else if (s.stage === 'cGroups') { s.week.name = `County championship, round ${s.step + 1}`; for (const g in s.groups) for (const [a, b] of roundRobin(s.groups[g])[s.step] ?? []) s.week.fx.push({ comp: 'county', tag: g, a, b, ground: home(a) }); }
   else if (s.stage === 'groups') { s.week.name = `Championship, round ${s.step + 1}`; for (const g of ['munster', 'leinster', 'mcdonagh'] as const) for (const [a, b] of roundRobin(s.groups[g])[s.step] ?? []) s.week.fx.push({ comp: g, tag: `Round ${s.step + 1}`, a, b, ground: home(a) }); }
 }
 const LENGTH = (s: Season) => Math.max(...s.divisions.map(d => roundRobin(d, d.length === 4).length));
@@ -157,12 +175,13 @@ const won = (F: Fixture[]) => F.map(f => f.win!), lost = (F: Fixture[]) => F.map
 function honour(s: Season, what: string, id: string, key: string) { s.winners[key] = id; if (id === s.me) s.honours.push({ year: s.year, what }); }
 
 function advance(s: Season) {
-  const w = s.past.at(-1) ?? { name: '', fx: [] }, P = s.pool, foot = s.code === 'football', go = (stage: Stage, name: string, fx: Fixture[]) => { s.stage = stage; s.step = 0; s.week = { name, fx }; };
+  const w = s.past.at(-1) ?? { name: '', fx: [] }, P = s.pool, countyGround = clubSeason(s) ? team(club(s.me)!.county).ground : '', foot = s.code === 'football', go = (stage: Stage, name: string, fx: Fixture[]) => { s.stage = stage; s.step = 0; s.week = { name, fx }; };
   switch (s.stage) {
     case 'league': s.step++; if (s.step >= LENGTH(s)) s.stage = 'leagueFinals'; return schedule(s);
     case 'leagueFinals': for (const f of w.fx) honour(s, `National League ${f.tag}`, f.win!, 'league ' + f.tag); s.step = 0; s.stage = foot ? 'province' : 'groups'; return schedule(s);
     case 'province': {
       const map = new Map(w.fx.map(f => [f.a + f.b, f.win!])); for (const p in s.trees) s.trees[p] = resolve(s.trees[p], map); if (s.step > 0) return schedule(s);
+      if (clubSeason(s)) { for (const f of w.fx) honour(s, `${f.tag} club champions`, f.win!, f.tag); const C = Object.values(s.trees).filter((t): t is string => typeof t === 'string'); if (C.length < 4) P.bye = C.splice(2); return go('cAiSf', 'All-Ireland club semi-finals', ties('club', 'Semi-final', drawPairs(s, C), 'semple')); }
       for (const f of w.fx) honour(s, `${f.tag} champions`, f.win!, f.tag); P.champs = won(w.fx); P.beaten = lost(w.fx); const q = samField(s), late = [...(q.others.includes('newyork') ? ['newyork'] : []), ...q.others.filter(x => x !== 'newyork').reverse()].slice(0, q.others.length - 16); P.late = late; P.sam = [...q.finalists, ...q.rest];
       return go('r1', 'All-Ireland series, round 1', [...ties('sam', 'Round 1', drawPairs(s, q.finalists, q.rest)), ...ties('tailteann', 'Round 1', drawPairs(s, q.others.filter(x => !late.includes(x))))]);
     }
@@ -175,18 +194,31 @@ function advance(s: Season) {
     case 'qf': if (foot) return go('sf', 'All-Ireland semi-finals', [...ties('sam', 'Semi-final', drawPairs(s, won(of(w, 'sam'))), 'croke'), ...ties('tailteann', 'Semi-final', drawPairs(s, won(of(w, 'tailteann'))), 'croke')]); return go('sf', 'All-Ireland semi-finals', ties('liam', 'Semi-final', drawPairs(s, P.champs, won(w.fx)), 'croke'));
     case 'sf': return go('final', 'All-Ireland final', foot ? [...ties('sam', 'Final', [won(of(w, 'sam')) as [string, string]], 'croke'), ...ties('tailteann', 'Final', [won(of(w, 'tailteann')) as [string, string]], 'croke')] : ties('liam', 'Final', [won(w.fx) as [string, string]], 'croke'));
     case 'final': for (const f of w.fx) honour(s, `${compName(f.comp)} ${f.comp === 'tailteann' ? 'winners' : 'and the All-Ireland'}`, f.win!, f.comp); s.stage = 'done'; s.over = true; s.week = { name: '', fx: [] }; return;
+    // clubs
+    case 'cGroups': {
+      const G = Object.keys(s.groups), top = (g: string, i: number) => table(s, 'county', g)[i].id; s.step++; if (G.length && s.step < Math.max(...G.map(g => roundRobin(s.groups[g]).length))) return schedule(s);
+      if (G.length === 4) return go('cQf', 'County quarter-finals', ties('county', 'Quarter-final', [[top(G[0], 0), top(G[1], 1)], [top(G[1], 0), top(G[0], 1)], [top(G[2], 0), top(G[3], 1)], [top(G[3], 0), top(G[2], 1)]], countyGround)); if (G.length === 2) return go('cSf', 'County semi-finals', ties('county', 'Semi-final', [[top(G[0], 0), top(G[1], 1)], [top(G[1], 0), top(G[0], 1)]], countyGround)); if (G.length === 1) return go('cFinal', 'County final', ties('county', 'Final', [[top(G[0], 0), top(G[0], 1)]], countyGround));
+      const E = P.entered; if (E.length > 1) return go('cFinal', 'County final', ties('county', 'Final', [[s.me, E.find(x => x !== s.me)!]], countyGround)); return provinces(s, s.me);
+    }
+    case 'cQf': return go('cSf', 'County semi-finals', ties('county', 'Semi-final', drawPairs(s, won(w.fx)), countyGround));
+    case 'cSf': return go('cFinal', 'County final', ties('county', 'Final', [won(w.fx) as [string, string]], countyGround));
+    case 'cFinal': honour(s, `${team(club(s.me)!.county).name} champions`, w.fx[0].win!, 'county'); return provinces(s, w.fx[0].win!);
+    case 'cAiSf': { const A = [...won(w.fx), ...(P.bye ?? [])].slice(0, 2); return go('cAiFinal', 'All-Ireland club final', ties('club', 'Final', [A as [string, string]], 'croke')); }
+    case 'cAiFinal': honour(s, 'All-Ireland club champions', w.fx[0].win!, 'club'); s.stage = 'done'; s.over = true; s.week = { name: '', fx: [] }; return;
     // hurling
     case 'groups': s.step++; if (s.step < 5) return schedule(s); { const T = table(s, 'mcdonagh', ''); return go('mcSemi', 'Joe McDonagh Cup semi-final', ties('mcdonagh', 'Semi-final', [[T[1].id, T[2].id]])); }
     case 'mcSemi': { const M = table(s, 'munster', ''), L = table(s, 'leinster', ''), J = table(s, 'mcdonagh', ''); P.third = [L[2].id, M[2].id]; return go('hurlingFinals', 'Provincial finals', [...ties('munster', 'Final', [[M[0].id, M[1].id]], home(M[0].id)), ...ties('leinster', 'Final', [[L[0].id, L[1].id]], 'croke'), ...ties('mcdonagh', 'Final', [[J[0].id, w.fx[0].win!]], 'croke')]); }
     case 'hurlingFinals': { const [m, l, j] = (['munster', 'leinster', 'mcdonagh'] as const).map(c => of(w, c, 'Final')[0]); honour(s, 'Munster champions', m.win!, 'munster'); honour(s, 'Leinster champions', l.win!, 'leinster'); honour(s, 'Joe McDonagh Cup winners', j.win!, 'mcdonagh'); P.champs = [m.win!, l.win!]; return go('qf', 'All-Ireland quarter-finals', ties('liam', 'Quarter-final', [[loser(m), P.third[0]], [loser(l), P.third[1]]], 'semple')); }
   }
 }
+/** The county champions go on to represent their county. */
+function provinces(s: Season, mine: string) { const c = club(s.me)!.county, champs = [...new Set(teamsFor('football').map(t => t.id))].map(id => (id === c ? mine : countyChampion(s, id))).filter((x): x is string => !!x); s.trees = treesOf(s, champs); s.stage = 'province'; schedule(s); }
 export const isFinal = (s: Season, f: Fixture) => f.comp === 'leagueFinal' || f.tag === 'Final' || (f.comp === 'province' && s.step === 0);
 
 /** Where the county stands, in one plain line. */
 export function standing(s: Season): string {
-  const n = team(s.me).name, f = myFixture(s), cup = s.code === 'football' ? 'sam' : 'liam'; if (f) return `${fixtureName(s, f)}: ${team(f.a).name} v ${team(f.b).name}`;
-  const top = s.winners[cup]; if (top === s.me) return `${n} are All-Ireland champions!`; const mine = s.honours.filter(h => h.year === s.year).map(h => h.what); return `${n}'s year is over.${mine.length ? ` You won: ${mine.join(', ')}.` : ''} ${top ? `${team(top).name} won the ${topCup(s.code)}.` : ''}`;
+  const n = team(s.me).name, f = myFixture(s), cup = topKey(s); if (f) return `${fixtureName(s, f)}: ${team(f.a).name} v ${team(f.b).name}`;
+  const top = s.winners[cup]; if (top === s.me) return `${n} are All-Ireland champions!`; const mine = s.honours.filter(h => h.year === s.year).map(h => h.what); return `${n}'s year is over.${mine.length ? ` You won: ${mine.join(', ')}.` : ''} ${top ? `${team(top).name} won the ${clubSeason(s) ? 'All-Ireland club championship' : topCup(s.code)}.` : ''}`;
 }
-export const fixtureName = (s: Season, f: Fixture) => (f.comp === 'league' ? `${f.tag}, round ${s.step + 1}` : f.comp === 'leagueFinal' ? `${f.tag} final` : f.comp === 'province' ? `${f.tag} ${['final', 'semi-final', 'quarter-final', 'first round', 'preliminary round'][s.step]}` : `${compName(f.comp)}, ${f.tag.replace(/^[A-Z]/, c => c.toLowerCase())}`);
-export const validSeason = (x: unknown): x is Season => { const s = x as Season; return !!s && s.v === 2 && !!s.week && Array.isArray(s.week.fx) && Array.isArray(s.past) && Array.isArray(s.men) && (teamsFor(s.code).some(t => t.id === s.me) || (s.me === 'dream' && teamsFor(s.code).some(t => t.id === s.takes))); };
+export const fixtureName = (s: Season, f: Fixture) => (f.comp === 'league' ? `${f.tag}, round ${s.step + 1}` : f.comp === 'leagueFinal' ? `${f.tag} final` : f.comp === 'county' ? `${team(club(f.a)!.county).name} championship, ${f.tag.startsWith('Group') ? `${f.tag.replace('G', 'g')}, round ${s.step + 1}` : f.tag.toLowerCase()}` : f.comp === 'province' ? `${f.tag} ${clubSeason(s) ? 'club ' : ''}${['final', 'semi-final', 'quarter-final', 'first round', 'preliminary round'][s.step]}` : `${compName(f.comp)}, ${f.tag.replace(/^[A-Z]/, c => c.toLowerCase())}`);
+export const validSeason = (x: unknown): x is Season => { const s = x as Season; return !!s && s.v === 2 && !!s.week && Array.isArray(s.week.fx) && Array.isArray(s.past) && Array.isArray(s.men) && ((isClub(s.me) && canPlay(s.me, s.code)) || teamsFor(s.code).some(t => t.id === s.me) || (s.me === 'dream' && teamsFor(s.code).some(t => t.id === s.takes))); };
