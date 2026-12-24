@@ -228,3 +228,6 @@ Each pass is one look at the running game, one problem found, and one change che
 224. A match of full length had 13 frees where a real championship match has 24. It now has 23, and at that length football comes close to the GAA's figures for 2026: 403 hand passes (418 in the report), 52 kick-outs (51) and 58 shots (63). Short matches are as they were.
 225. On a computer, the choice of season had its second option cut off. It now fits.
 226. In a career, calling for the ball brought a pass about one time in eight, and a man could wait three minutes for a touch. Team mates now look for him when he calls and the pass is on. In football he sees about 18 balls in a match instead of 11.
+227. Two friends on different versions of the game could be connected and then see nonsense. Both are now told to reload the page.
+228. In hurling, a puck-out aimed with the stick went only about 30 metres. It now looks for a man further out, with a clear line to him.
+229. Season and career set-up now ask whether you want the simple controls or the full ones, as a single match does.
