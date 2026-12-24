@@ -134,3 +134,6 @@ ol.who li.me { color: var(--gold, #ffc93c); font-weight: 600; } .xv ol.who li > 
 
 /* Four games don't fit on one line of a narrow box, so they go two by two there. */
 .opts .seg[data-seg=code] { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); } .opts .seg[data-seg=code] button { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+/* On a phone, a change is made in two steps: who comes off, and then who goes on. */
+@media (max-width: 760px) { .men.step { grid-template-columns: 1fr; } .men.step > div:last-child, .men.step.second > div:first-child { display: none; } .men.step.second > div:last-child { display: grid; } }
+.men .man > span:nth-child(3) { color: var(--gold); font-size: 14px; }
