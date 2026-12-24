@@ -84,6 +84,8 @@ export class World {
   }
   /** False until the graphics card has been given this ground. Until then a plain cloth in the two teams' colours hangs in front, so the page neither freezes nor goes black. Set it to true to draw at once. */
   ready: boolean = false; private warm: { maps: THREE.Texture[]; programs: Program[]; until: number } | null = null;
+  /** The browser took the graphics card away and gave it back: everything has to be sent to it again. */
+  again() { this.cloth?.remove(); this.cloth = null; this.ready = false; this.warm = null; this.drawn = 0; this.shade.done = false; }
   private cloth: HTMLElement | null = null; private drawn = 0;
   private veil(R: THREE.WebGLRenderer) {
     const c = this.cloth = document.createElement('div'), [a, b] = [team(this.o.home), team(this.o.away)].map(t => `#${new THREE.Color(t.crowd[0]).lerp(new THREE.Color('#07120d'), .45).getHexString()}`);

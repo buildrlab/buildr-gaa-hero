@@ -263,3 +263,9 @@ Each pass is one look at the running game, one problem found, and one change che
 259. Too many scores between weaker counties were goals, about one in four. A weaker goalkeeper is no longer beaten so easily, and weaker sides take their point more often.
 260. Twenty-three more county grounds were corrected: which sides have stands and terraces, their roofs and their seat colours. Nowlan Park is covered on four sides, Clones has its Hill, and Navan has its new stand. docs/GROUNDS.md says what is confirmed and what is a guess.
 261. Small grounds have shorter lamps and smaller scoreboards, and seven that seem to have no floodlights no longer show any by day.
+262. One hand pass in ten was lost, often to nobody. Men now hold a soft hand pass when they are on their own, and drop far fewer in every county and club.
+263. A man waiting for a long hand pass used to stand right under it and watch it sail over his head. He now runs to where he can catch it. Together these cut lost hand passes between top counties from 10.5% to 6.6%, and most of those are now cut out by a defender.
+264. If the browser takes the 3D picture away, as phones sometimes do, the match now pauses and says so, then carries on where it was when the picture comes back. Before, the screen simply went blank.
+265. The small county grounds have a rail with people along it, a path, rough grass and a boundary wall where there was plain grey, and green country beyond.
+266. The commentators have 116 new lines, so far fewer come round twice in a match. Eighteen surnames are said again to follow published guides, big moments now use the excited voice, and about 80 names no longer stumble or repeat.
+267. The analyst coaches the training drills, with a word after a good try and a nudge before the last one.

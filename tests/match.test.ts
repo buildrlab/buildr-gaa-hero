@@ -74,3 +74,16 @@ describe('a weaker county', () => {
     expect(shots / 4).toBeGreaterThan(10.5); expect(tries / shots).toBeLessThan(.2);
   }, 30000);
 });
+
+describe('a hand pass', () => {
+  it('to a man on his own is hardly ever lost', () => {
+    let all = 0, lost = 0; for (const seed of [700, 701, 702]) {
+      const m = new Match({ home: 'kerry', away: 'armagh', code: 'football', level: 'hard', seed, halfSecs: 300, human: [false, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false }); let n = 0, seen = 0, by = -1;
+      while (m.phase !== 'full' && n++ < 90000) {
+        m.step(); if (m.phase === 'break') m.resume(); if (by >= 0 && m.owner >= 0) { all++; if (m.pl[m.owner].side !== by) lost++; by = -1; }
+        for (const e of m.evs) if (e.n > seen) { seen = e.n; if (e.type === 'whistle') by = -1; if (e.type === 'hand' && m.phase === 'play' && !m.shot && m.intended >= 0) { const q = m.pl[m.intended]; by = m.pl.some(x => x.side !== q.side && x.off <= 0 && Math.hypot(x.x - q.x, x.z - q.z) < 3) ? -1 : e.side; } }
+      }
+    }
+    expect(all).toBeGreaterThan(200); expect(lost / all).toBeLessThan(.085);
+  }, 30000);
+});
