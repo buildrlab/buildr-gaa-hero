@@ -5,11 +5,14 @@ import { capture, decode, encode, newFrame, PN } from '../src/game/frame';
 import { teamsFor, panel, pickKits, colourGap } from '../src/data/teams';
 import { GROUNDS } from '../src/data/grounds';
 import { Bot, type BotKind } from '../tools/bots';
+import { enlistAll } from '../src/game/custom';
+enlistAll();
 const opts = (o: Partial<MatchOpts> = {}): MatchOpts => ({ code: 'football', home: 'kerry', away: 'mayo', seed: 7, halfSecs: 90, level: 'medium', human: [false, false], wind: { x: 1, z: -1 }, wet: 0, extraTime: false, hawkeye: true, ...o });
 const play = (m: Match, a?: Bot, b?: Bot, max = 900) => { let t = 0; const seen = new Set<string>(); while (m.phase !== 'full' && t++ < max * 60) { m.step([a ? a.read(m) : noInput(), b ? b.read(m) : noInput()]); if (m.phase === 'break') m.resume(); seen.add(m.phase); if (t % 30 === 0) { expect(Number.isFinite(m.ball.x + m.ball.y + m.ball.z)).toBe(true); for (const p of m.pl) if (p.off <= 0 && !(Math.abs(p.x) < 95 && Math.abs(p.z) < 65)) throw new Error(`player ${p.id} left the ground at ${p.x},${p.z} in ${m.phase}`); } } expect(m.phase).toBe('full'); return { secs: t / 60, seen }; };
 
 describe('matches always finish', () => {
   for (const code of ['football', 'hurling'] as const) for (const kind of ['decent', 'random', 'still', 'masher'] as BotKind[]) it(`${code}, ${kind} player against the computer`, () => { for (let s = 0; s < 2; s++) { const m = new Match(opts({ code, home: 'galway', away: 'cork', seed: s + 1, human: [s === 0, s === 1] })); play(m, s === 0 ? new Bot(kind, 0, s) : undefined, s === 1 ? new Bot(kind, 1, s) : undefined); } });
+  for (const kind of ['decent', 'random', 'still'] as BotKind[]) it(`compromise rules, ${kind} player against the computer`, () => { play(new Match(opts({ code: 'rules', home: 'ireland', away: 'australia', human: [true, false] })), new Bot(kind, 0, 3)); });
   it('two people on one screen', () => { play(new Match(opts({ human: [true, true] })), new Bot('decent', 0, 1), new Bot('random', 1, 2)); });
   it('extra time when level', () => { const m = new Match(opts({ extraTime: true, halfSecs: 20 })); m.score[0] = { g: 0, two: 0, p: 3 }; let halves = 0, t = 0; while (m.phase !== 'full' && t++ < 60 * 600) { m.step([noInput(), noInput()]); if (m.half === 2 && m.phase === 'play') m.score = [{ g: 0, two: 0, p: 3 }, { g: 0, two: 0, p: 3 }]; if (m.phase === 'break') { m.resume(); halves = m.half; } } expect(m.phase).toBe('full'); expect(halves).toBeGreaterThanOrEqual(2); });
 });
