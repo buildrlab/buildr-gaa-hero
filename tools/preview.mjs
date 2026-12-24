@@ -1,5 +1,5 @@
 // Puts a built copy beside the live game, at preview/<name>/, so that it can be tried on a real machine before it goes live.
-// Run with: node tools/preview.mjs <name> [folder with the built game]. The next npm run publish:pages clears all previews.
+// Run with: node tools/preview.mjs <name> [folder with the built game].
 import { execFileSync } from 'node:child_process'; import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 const [name, from = 'dist'] = process.argv.slice(2); if (!/^[a-z0-9-]+$/.test(name ?? '')) throw new Error('Give the preview a short name in small letters.'); if (!existsSync(join(from, 'index.html'))) throw new Error(`There is no built game in ${from}.`);
 const git = (args, cwd = process.cwd()) => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim();
