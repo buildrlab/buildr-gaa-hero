@@ -90,6 +90,23 @@ export const LINES = {
   scramble: a(.6, 1, `It's loose! It's anybody's ball!`, `Bodies everywhere!`, `It won't break for anyone!`, `Now, who wants it? It's there to be won!`, `It's bobbling around in there!`, `There's three or four of them after it!`),
   tight: a(.6, 1, `There's only a kick of the ball in it, and time is nearly up.`, `You couldn't leave your seat now.`, `The next score could win it.`, `Level, with the clock running down. This is what it's all about.`),
   done: a(.35, 1, `They can see the finish line from here.`, `It'd take a miracle now.`),
+  // ---- compromise rules, Ireland against Australia. Kept in a file of its own (packOf), so that nobody else has to fetch it
+  irGoal: a(1, 5, `{P}! Goal! That's worth six!`, `It's in the back of the net, and that's six points!`, `{P}! He goes for the big one, and he gets it! Six points!`, `It's a goal! A six-pointer! Listen to the noise!`, `Six points in one go! What a finish!`, `A goal for {K}, and it's worth six!`),
+  irOver: a(.55, 3, `{P}. That's an over. Three points!`, `Over the bar, and that's worth three!`, `{P}. He'll take the three points.`, `Three more for {K}!`, `{P}. A fine strike, and it's an over!`, `The red flag goes up. Three points.`, `It's an over! Three go on the board.`, `He's kicked it over, and that's three.`),
+  irFar: a(.75, 3, `{P}! From a long way out! Three points!`, `What a kick! It carries over the bar for three!`),
+  irFree: a(.35, 3, `{P}. The free is good, and it's three points.`, `Straight over from the free, and that's three more.`),
+  irBehind: a(.35, 2, `{P}. It's only a behind. One point.`, `It's gone the wrong side of the big post. Just a behind.`, `That's a behind. He wanted more than one from that.`, `{P}. He's pulled it a little, but it's worth one.`, `The white flag goes up, and it's a behind.`, `Not quite straight enough. They'll have to settle for one.`),
+  irRushed: a(.35, 2, `It's rushed over the line for a behind.`, `They've put it through themselves. One point is better than six.`),
+  irHeld: a(.6, 2, `{P}. He's wrapped him up!`, `He's caught him with the ball! He has to get rid of it!`, `{P}. Both arms around him, and he's going nowhere!`, `What a tackle! He has him held!`, `He's grabbed, and he has to let it go!`, `{P}. He's got a good hold of him!`),
+  irHolding: a(.45, 2, `Holding the ball! Free the other way!`, `He had his chance to get rid of it. That's holding the ball.`, `He held on to it, and the referee gives the free.`),
+  irHands: a(.35, 2, `That's the seventh hand pass, and you're only allowed six. Free out.`, `Too many hand passes in a row. Somebody had to kick it.`),
+  irShort: a(.35, 2, `The kick-out hasn't made the forty-five. That's a free in.`, `It has to travel past the forty-five, and it didn't.`),
+  irUp: a(.45, 2, `Back to the middle we go, and up goes the ball.`, `Up it goes again in the middle of the field.`, `They throw it up again, and everybody wants it.`),
+  irQ1: a(.4, 5, `There's the whistle, and that's the end of the first quarter.`, `That's quarter-time.`), irQ3: a(.4, 5, `And that's three-quarter time. One quarter left to play.`, `The third quarter is over.`),
+  irS2: a(.6, 3, `And we're off again in the second quarter!`, `The second quarter is under way!`), irS3: a(.6, 3, `The third quarter is under way!`, `The rest is over. Here we go for the third quarter!`), irS4: a(.7, 3, `Into the last quarter now, and away we go!`, `The last quarter! Eighteen minutes left to play!`),
+  irMTackle: b(1, `You have to move the ball before he gets his arms around you. That tackle is new to the Irish lads.`, `Look at the tackling. You'd never get away with that in a Gaelic match.`),
+  irMBall: b(1, `The round ball suits the Irish, and the tackling suits the Australians. That's what makes it a contest.`),
+  irMBehind: b(1, `They're kicking too many behinds. That's one point when it could have been three.`, `All those behinds are no good to you. They need to straighten up.`),
   // ---- the analyst, who names nobody
   mWon: b(3, `That all came from the turnover. Somebody worked awful hard to win that ball back.`, `Look at who won the ball back. He'll get no credit, but he should.`, `He won that ball himself, and he finished it himself.`),
   mPass: b(3, `The pass made it. He put it on a plate for him.`, `Watch the delivery in. That's what did the damage.`, `Lovely hands. He drew his man, and gave it at the right time.`, `That's good, patient play. They waited for the gap.`, `Two men went to him, and he found the one who was free.`),
@@ -129,9 +146,17 @@ export const LINES = {
   cLast: b(2, `This is the last one. You need it.`),
 } satisfies Record<string, Say>;
 export type Key = keyof typeof LINES;
+/** Which extra file a kind of line is kept in: say-rules.bin for compromise rules, and nothing for the lines every match needs. */
+export const packOf = (key: string): 'rules' | '' => (/^ir[A-Z]/.test(key) ? 'rules' : '');
+/** The two sides in compromise rules. Every {K} line is recorded for them as well, in the same file. */
+export const NATIONS = ['Ireland', 'Australia'];
 /** The words of the score: "Kerry", "one goal and", "twelve points". */
 export const GOALS = ['', 'One goal and', 'Two goals and', 'Three goals and', 'Four goals and', 'Five goals and', 'Six goals and'];
 const N = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine', 'thirty', 'thirty-one', 'thirty-two', 'thirty-three', 'thirty-four', 'thirty-five'];
+const TENS = ['', '', '', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+for (let n = N.length; n < 100; n++) N.push(TENS[Math.floor(n / 10)] + (n % 10 ? '-' + N[n % 10] : '')); N.push('a hundred');
+/** No county gets past this, so the rest are in a file of their own, say-totals.bin. */
+export const COMMON = 35;
 export const POINTS = N.map((w, i) => `${w[0].toUpperCase() + w.slice(1)} point${i === 1 ? '' : 's'}`);
 
 /** How the broadcast opens, for a ground we have been to. */

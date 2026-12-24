@@ -41,6 +41,14 @@ McCullagh=McCulla
 Murtagh=Murta
 Mimnagh=Mimna
 Moran=More-an
+Clark=Clarke
+Daicos=Day-koss
+Bontempelli=Bontem-pelly
+Milera=Milleera
+Wanganeen-Milera=Wonganeen Milleera
+Curnow=Kur-now
+Pearce=Pierce
+Impey=Impy
 McGrath=McGrah
 McGeough=McGoe
 Ruane=Roo-ann
@@ -149,7 +157,7 @@ U=[(s,t) for s,t in L if s not in alias]
 if __name__=='__main__':
     import random
     print(len(L),len(U),len(alias));json.dump(dict(U),open('say.json','w'));json.dump(alias,open('alias.json','w'))
-    cs="Antrim,Armagh,Carlow,Cavan,Clare,Cork,Derry,Donegal,Down,Dublin,Fermanagh,Galway,Kerry,Kildare,Kilkenny,Laois=Leesh,Leitrim,Limerick,London,Longford,Louth=Lowth,Mayo,Meath=Meeth,Monaghan=Monahan,New York,Offaly,Roscommon,Sligo,Tipperary,Tyrone,Waterford,Westmeath,Wexford,Wicklow".split(',')
+    cs="Antrim,Armagh,Carlow,Cavan,Clare,Cork,Derry,Donegal,Down,Dublin,Fermanagh,Galway,Kerry,Kildare,Kilkenny,Laois=Leesh,Leitrim,Limerick,London,Longford,Louth=Lowth,Mayo,Meath=Meeth,Monaghan=Monahan,New York,Offaly,Roscommon,Sligo,Tipperary,Tyrone,Waterford,Westmeath,Wexford,Wicklow,Ireland,Australia".split(',')
     CO=[('c-'+slug(c.split('=')[0]),c.split('=')[-1]) for c in cs];A=CO+U;json.dump(dict(A),open('say.json','w'))
     G=[A[i:i+8] for i in range(0,len(A),8)];json.dump([[s for s,_ in g] for g in G],open('groups.json','w'))
     for f,end,x,c in (('kc.json','.',.45,.5),('kx.json','!',.9,.3)):json.dump([[f'g{i:03d}',' ... '.join(t+end for _,t in g),x,c,2] for i,g in enumerate(G)],open(f,'w'),ensure_ascii=False)

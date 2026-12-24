@@ -1,4 +1,4 @@
-"""Finishes the recorded speech and packs it for the game: public/audio/say.bin (every line), who/<name>.bin (a surname or county, calm
+"""Finishes the recorded speech and packs it for the game: public/audio/say.bin (every line), say-<extra>.bin (lines only some games need), who/<name>.bin (a surname or county, calm
 then excited), shout.bin (voices from the stand and the field) and voice.json, which says where everything is.
   LAB=<folder the voices were made in> python3 tools/audio/voice/pack.py"""
 import concurrent.futures as cf, glob, hashlib, json, os, re, shutil, subprocess, sys
@@ -47,14 +47,17 @@ def bank(items, kbps):
 
 
 if __name__ == '__main__':
-    jobs = J('jobs.json'); alias = J('alias.json'); qc = J('qc.json'); say = []; miss = []; poor = []
+    jobs = J('jobs.json'); alias = J('alias.json'); qc = J('qc.json'); say = {}; miss = []; poor = []
     for k, p in jobs['pieces'].items():
         d = f"l{p['v']}"; T = sorted(((qc[f][0], f) for f in qc if f.startswith(d) and os.path.basename(f)[:10] == key(k) and os.path.exists(f'{LAB}/{f}')), reverse=True)  # the clearest take
         if not T: miss.append(k); continue
         if T[0][0] < .5: poor.append((T[0][0], p['say']))
-        say.append((k, finish(span(read(f'{LAB}/{T[0][1]}'), qc[T[0][1]]), -19 + 3.5 * max(0, p['x'] - .3))))
+        say.setdefault(p.get('in', ''), []).append((k, finish(span(read(f'{LAB}/{T[0][1]}'), qc[T[0][1]]), -19 + 3.5 * max(0, p['x'] - .3))))
     print('least clear:', sorted(poor))
-    blob, idx = bank(say, 32); open(f'{OUT}/say.bin', 'wb').write(blob); print('lines', len(say), 'missing', len(miss), len(blob) // 1000, 'kB'); print(miss[:40])
+    more = {}; sums = hashlib.md5()
+    for f in glob.glob(f'{OUT}/say*.bin'): os.remove(f)
+    for n in sorted(say): blob, more[n] = bank(say[n], 32); sums.update(blob); open(f"{OUT}/say{n and '-' + n}.bin", 'wb').write(blob); print(n or 'every match', len(say[n]), 'lines', len(blob) // 1000, 'kB')
+    idx = more.pop(''); print('missing', len(miss), miss[:40])
     D = f'{OUT}/who'; shutil.rmtree(D, ignore_errors=True); os.makedirs(D); best = takes(LAB)  # calm and excited: the clearest take of each
     names = sorted({n for _, n in best}); weak = [n for n in names if max(best.get(('c', n), (-9,))[0], best.get(('x', n), (-9,))[0]) < .2]; print('weak names, left out:', weak); print('no excited take:', [n for n in names if best.get(('x', n), (-9,))[0] <= .2], 'no calm take:', [n for n in names if best.get(('c', n), (-9,))[0] <= .2])
 
@@ -68,6 +71,6 @@ if __name__ == '__main__':
     slug = lambda s: re.sub(r'^-|-$', '', re.sub(r'[^a-z]+', '-', re.sub(r"['’]", '', ''.join(c for c in unicodedata.normalize('NFD', s) if not unicodedata.combining(c)).lower())))
     same = {a: b for a, b in alias.items() if a not in who and b in who}; lost = [n for n in jobs['names'] if slug(n) not in who and slug(n) not in same]
     print('names', len(who), 'files', sum(sum(v) for v in who.values()) // 1000, 'kB; without one:', len(lost), lost[:30])
-    json.dump({'v': hashlib.md5(open(f'{OUT}/say.bin', 'rb').read()).hexdigest()[:6] + str(len(who)), 'say': idx, 'who': who, 'same': same}, open(f'{OUT}/voice.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); print('voice.json', os.path.getsize(f'{OUT}/voice.json') // 1000, 'kB')
+    json.dump({'v': sums.hexdigest()[:6] + str(len(who)), 'say': idx, 'more': more, 'who': who, 'same': same}, open(f'{OUT}/voice.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); print('voice.json', os.path.getsize(f'{OUT}/voice.json') // 1000, 'kB')
     qs = J('qs.json'); sh = [(os.path.basename(f)[:-4], finish(span(read(f'{LAB}/{f}'), qs[f]), -18)) for f in sorted(qs) if qs[f][0] >= .25]
     if sh: blob, idx = bank(sh, 32); open(f'{OUT}/shout.bin', 'wb').write(blob); p = f'{OUT}/index.json'; I = json.load(open(p)); I['shout'] = idx; json.dump(I, open(p, 'w'), separators=(',', ':')); print('shouts', len(sh), len(blob) // 1000, 'kB')
