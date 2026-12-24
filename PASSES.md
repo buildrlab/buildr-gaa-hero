@@ -114,3 +114,22 @@ Each pass is one look at the running game, one problem found, and one change che
 110. Kick-outs were a coin toss. The man picked now breaks into space as the kicker runs up, and team mates fight for the break. The side kicking out wins about 60%.
 111. Watched catches, tackles and penalty saves again frame by frame after these changes. No faults seen.
 112. New tests: every drill can be passed, none by standing still, the body faces the ball on every kick, and the penalty keys go the right way.
+113. The championship is now a whole season: league, provinces, the race for Sam Maguire or Liam MacCarthy, promotion and relegation, year after year. The first year uses the real 2027 provincial football draw. [How it works](docs/SEASON.md).
+114. Injuries, suspensions, one appeal per ban, form and tiredness, all carried from match to match, with a team sheet you pick yourself.
+115. After four rounds, 13 of 15 starters were worn out. Recovery between matches is now quicker.
+116. Players were hurt once in every six matches or so. It is now about one every second match.
+117. Half-time and full-time analysis: possession, shots, frees, a shot map for each side, scorers, cards, marks out of ten and a verdict.
+118. Full-length football matches had seven goals and almost no two-pointers. They now average about 3.5 goals and 2.5 two-pointers.
+119. When a goalkeeper was sent off, the man who took over kept the wrong name on his back. Fixed.
+120. A dream team: any 21 county players, with your own name, colours, pattern and ground. It can play matches, go online, or take a county's place for a season.
+121. The four provinces as teams, picked from the best of their counties.
+122. A new team picker with tabs and a search that ignores fadas.
+123. About 1,600 real clubs. County players line out for their real clubs where a source confirms it. Everyone else at a club has a made-up name.
+124. A club ground with one small stand and a bank, under the club's own ground name where it is known.
+125. When two teams are far apart, you can even them up, so your own club can take on Kerry.
+126. David Clifford played for both sides in Fossa v Kerry. A county man now stays with his club, and a substitute takes his county place.
+127. The club scene: five club players catch the eye each week of a season, and you can call up to four of them into the county panel.
+128. On a phone, the ratings on the dream team pitch sat on top of the next line of players. Fixed.
+129. "Two from a county at most" picked four from one county, because the substitutes were not counted. Fixed, with a test.
+130. After penalties, the pundit still said the winners "got home by a point" and the big caption said "A draw". Both now talk about the shoot-out.
+131. The match preview showed both teams in green when Kerry met Meath. It now shows the jerseys they will wear.

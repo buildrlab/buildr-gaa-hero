@@ -1,6 +1,6 @@
 // The season screens: starting a county, the week ahead, the team sheet, tables and results, and the news after each match.
 import { ground } from '../data/grounds';
-import { POSITIONS, rating, team, type Code } from '../data/teams';
+import { POSITIONS, pickKits, rating, team, type Code } from '../data/teams';
 import { MAX_CALLS, afterMatch, appeal, autoPick, available, bestPick, calledUp, people, scout, type Man } from '../game/squad';
 import { enlist, loadDream } from '../game/custom';
 import { compName, counties, fixtureName, inLeague, isFinal, knockout, moveOn, myFixture, myTable, newSeason, nextYear, points, record, standing, table, tallyText, topCup, validSeason, type Fixture, type Row, type Season, type Tally } from '../game/season';
@@ -51,7 +51,7 @@ export class SeasonUI {
       <div class="row"><button class="btn" data-a="team">Pick the team</button><button class="btn" data-a="results">Results and tables</button><button class="btn" data-a="stats">Panel form</button><button class="btn" data-a="clubs">Club scene <small>Call up a player</small></button><button class="btn" data-a="sim">Skip this match <small>The computer plays it</small></button></div>
       <div class="desk">${T ? `<section><h3>${esc(T.name)}</h3>${tableHtml(T.rows, s.me, cut(s, T.comp, T.rows.length))}</section>` : ''}<section><h3>Who is missing</h3><ol class="who">${men || '<li>Nobody. A full panel to pick from.</li>'}</ol></section><section><h3>News</h3><ol class="who news">${s.last ? `<li>${esc(s.last)}</li>` : ''}${s.news.map(n => `<li class="${n.bad ? 'bad' : ''}">${esc(n.text)}</li>`).join('')}${hot.length ? `<li>In form: ${hot.map(esc).join(', ')}</li>` : ''}${!s.last && !s.news.length && !hot.length ? `<li>${esc(this.opening())}</li>` : ''}</ol></section></div>
       <div class="row"><button class="btn small" data-a="drop">Give up this season</button></div></div></div>`);
-    e.querySelector('.kits')!.append(kitPicture((home ? me : them).kit, (home ? me : them).irish, 110), kitPicture((home ? them : me).kit, (home ? them : me).irish, 110));
+    const K = pickKits(home ? me : them, home ? them : me); e.querySelector('.kits')!.append(kitPicture(K.home, (home ? me : them).irish, 110), kitPicture(K.away, (home ? them : me).irish, 110));
     let sure = false; a.on(e, { back: () => a.home(), play: () => this.play(f), team: () => this.teamSheet(), results: () => this.results(), stats: () => this.form(), clubs: () => this.clubScene(), sim: () => this.skip(f, e), drop: () => { if (!sure) { sure = true; e.querySelector('[data-a=drop]')!.textContent = 'Press again to give it up'; return; } this.s = null; this.keep(); this.begin(); } });
     for (const b of e.querySelectorAll<HTMLElement>('[data-appeal]')) b.onclick = () => { const k = +b.dataset.appeal!, ok = appeal(s.men[k], s.seed + s.past.length * 31 + k); s.news = [{ text: ok ? `${P[k].name}'s suspension is lifted on appeal. He can play.` : `${P[k].name}'s appeal fails. The suspension stands.`, bad: !ok }, ...s.news.filter(n => !n.text.startsWith(P[k].name))]; this.hub(); }; a.show(e);
   }

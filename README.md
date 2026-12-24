@@ -1,13 +1,13 @@
 # GAA Hero
 
-Gaelic football and hurling in your browser. Pick any county, play at any of 35 county grounds, and take on the computer or a friend. Free, with nothing to install, no account and nothing for sale.
+Gaelic football and hurling in your browser. Pick any county or any of about 1,600 clubs, play at any of 35 county grounds, and take on the computer or a friend. Free, with nothing to install, no account and nothing for sale.
 
 ![Play in Croke Park](docs/shots/play.jpg)
 
 | | |
 |---|---|
 | ![A goal, seen from behind the net](docs/shots/goal.jpg) | ![Lining up a hurling free at night](docs/shots/free.jpg) |
-| ![Hawk-Eye](docs/shots/hawk.jpg) | ![The championship](docs/shots/champ.jpg) |
+| ![Hawk-Eye](docs/shots/hawk.jpg) | ![A season](docs/shots/champ.jpg) |
 
 ## What is in it
 
@@ -15,7 +15,10 @@ Gaelic football and hurling in your browser. Pick any county, play at any of 35 
 - **33 football and 18 hurling panels** from 2026 match reports. [Where they come from, and which are incomplete](docs/PANELS.md).
 - **Four levels:** easy, medium, hard and advanced.
 - **Hawk-Eye** for shots that pass within 22 cm of a post. The umpires can be wrong. The flight of the ball is not.
-- **A championship** from the provinces to an All-Ireland final in Croke Park.
+- **Seasons** in the race for the Sam Maguire or the Liam MacCarthy, with the league, the provinces, injuries, suspensions and club players to call up. [How a season works](docs/SEASON.md).
+- **Every club in the 32 counties** as a team, against each other or against a county.
+- **A dream team** picked from every county panel, in a jersey you design.
+- **Analysis** at half-time and full time: possession, shot maps, scorers, cards and marks.
 - **Training**: 17 football and 15 hurling drills, from running and hand passing to frees, penalties, tackling and kick-outs. Pass one to open the next. There is also a free-taking challenge that moves further out each time you score.
 - **A friend** on the same keyboard, on gamepads, or online with a code.
 - Movement from motion capture, weather, wind, replays, substitutions and spoken commentary.
@@ -46,7 +49,7 @@ You need Node 22 or later.
 ```
 npm install
 npm run dev        # play it at the address it prints
-npm test           # rules, matches, championship and the online picture
+npm test           # rules, matches, seasons, clubs and the online picture
 npm run build      # one file, dist/index.html
 npm run publish:pages   # puts it on the gh-pages branch for GitHub Pages
 ```
