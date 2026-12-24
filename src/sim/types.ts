@@ -20,7 +20,7 @@ export interface Pl {
   stam: number; act: number; t: number; hit: boolean; arg: Arg | null;
   // movement wishes, set by the brain or a human each step
   mx: number; mz: number; spd: number; look: number | null;
-  steps: number; carry: 0 | 1 | 2; ct: number; lastHop: boolean; hold: number;
+  steps: number; carry: 0 | 1 | 2; ct: number; lastHop: boolean; hold: number; idle: number;
   cool: number; noTouch: number; stun: number; think: number; off: number; // off: seconds left in the sin bin, Infinity when sent off
   yellow: number; black: boolean; run: Run | null; lagX: number; lagZ: number; gain: number; tx: number; tz: number;
   goals: number; twos: number; points: number; tackles: number; wonKick: number; ran: number; cx: number; cz: number; subOn: boolean;
@@ -49,8 +49,8 @@ export interface MatchOpts {
 }
 export interface Skill { speed: number; react: number; err: number; tackle: number; think: number; vision: number; foul: number }
 export const LEVELS: Record<Level, Skill> = {
-  easy: { speed: .9, react: .62, err: 1.75, tackle: .5, think: .62, vision: .5, foul: 1.25 },
-  medium: { speed: .96, react: .42, err: 1.3, tackle: .75, think: .42, vision: .75, foul: 1.1 },
-  hard: { speed: 1, react: .28, err: 1, tackle: 1, think: .28, vision: 1, foul: 1 },
-  advanced: { speed: 1.03, react: .17, err: .82, tackle: 1.2, think: .18, vision: 1.15, foul: .85 },
+  easy: { speed: .84, react: .72, err: 2.3, tackle: .34, think: .8, vision: .35, foul: 1.3 },
+  medium: { speed: .92, react: .46, err: 1.5, tackle: .62, think: .46, vision: .7, foul: 1.1 },
+  hard: { speed: 1, react: .26, err: 1, tackle: 1, think: .28, vision: 1, foul: 1 },
+  advanced: { speed: 1.045, react: .14, err: .74, tackle: 1.3, think: .16, vision: 1.25, foul: .8 },
 };

@@ -55,7 +55,8 @@ function charge(m: Match, h: HumanState, p: Pl, i: Input, up: (k: keyof Input) =
 /** Stick position as left/right across the goal, whichever way the team is playing. */
 function lateral(_m: Match, _p: Pl, _ix: number, iz: number) { return clamp(iz, -1, 1); }
 function setPiece(m: Match, s: Side, h: HumanState, t: Pl, i: Input, down: (k: keyof Input) => boolean, up: (k: keyof Input) => boolean, ix: number, iz: number, dt: number) {
-  const S = m.set!; if (t.act) { h.kind = ''; return; } const d = m.gd(s, S.x, S.z), push = Math.hypot(ix, iz);
+  const S = m.set!; if (t.act) { h.kind = ''; return; } if (S.ready && S.t > 16 && !h.kind) { h.target = -1; if (S.shot) m.shoot(t, { mis: 1, pow: 1, aim: 0 }); else { const q = bestTarget(m, S, t); if (q) setPass(m, S, t, q); } return; }
+  const d = m.gd(s, S.x, S.z), push = Math.hypot(ix, iz);
   if (S.type === 'kickout' || !S.shot) { const q = push > .25 ? bestTarget(m, S, t, ix, iz) : h.target >= 0 && m.pl[h.target].side === s && m.pl[h.target].off <= 0 && h.target !== t.id ? m.pl[h.target] : bestTarget(m, S, t); h.target = q ? q.id : -1; if (q && (S.type === 'kickout' || !S.hands)) S.aim += clamp(angDiff(Math.atan2(q.z - S.z, q.x - S.x), m.setHeading({ ...S, aim: 0 })) - S.aim, -2 * dt, 2 * dt); if (q) t.look = Math.atan2(q.z - t.z, q.x - t.x); if (!S.ready) return;
     if (q && (up('kick') || up('hand') || up('act'))) { h.target = -1; S.aim = angDiff(Math.atan2(q.z - S.z, q.x - S.x), m.setHeading({ ...S, aim: 0 })); setPass(m, S, t, q); return; } if (down('shoot') && S.type !== 'kickout') { S.shot = true; S.aim = 0; S.hands = false; S.ready = false; } return; }
   // a shot at the posts: line it up, then hold and release

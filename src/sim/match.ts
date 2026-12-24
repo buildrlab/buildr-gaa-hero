@@ -32,7 +32,7 @@ export class Match {
   }
   fresh(i: number): Pl {
     const side = (i < 15 ? 0 : 1) as Side, slot = i % 15, who = this.panels[side][this.line[side][slot]];
-    return { id: i, side, slot, who, at: who.at, x: 0, z: 0, vx: 0, vz: 0, face: 0, y: 0, stam: 1, act: 0, t: 0, hit: false, arg: null, mx: 0, mz: 0, spd: 0, look: null, steps: 0, carry: 0, ct: 0, lastHop: false, hold: 0, cool: 0, noTouch: 0, stun: 0, think: this.r.next() * .4, off: 0, yellow: 0, black: false, run: null, lagX: 0, lagZ: 0, gain: 0, tx: 0, tz: 0, goals: 0, twos: 0, points: 0, tackles: 0, wonKick: 0, ran: 0, cx: 0, cz: 0, subOn: false };
+    return { id: i, side, slot, who, at: who.at, x: 0, z: 0, vx: 0, vz: 0, face: 0, y: 0, stam: 1, act: 0, t: 0, hit: false, arg: null, mx: 0, mz: 0, spd: 0, look: null, steps: 0, carry: 0, ct: 0, lastHop: false, hold: 0, idle: 0, cool: 0, noTouch: 0, stun: 0, think: this.r.next() * .4, off: 0, yellow: 0, black: false, run: null, lagX: 0, lagZ: 0, gain: 0, tx: 0, tz: 0, goals: 0, twos: 0, points: 0, tackles: 0, wonKick: 0, ran: 0, cx: 0, cz: 0, subOn: false };
   }
   ev(type: EvType, side: Side, p = -1, v?: number, s?: string, q?: number) { this.evs.push({ n: ++this.evN, type, side, p, v, s, q }); if (this.evs.length > 400) this.evs.splice(0, 200); }
   u(side: Side, x: number) { return x * this.dir[side]; }
@@ -119,7 +119,7 @@ export class Match {
     const a = p.act; const g = p.arg;
     if (a === ACT.tackle) return this.tackleHit(p); if (a === ACT.shoulder) return this.shoulderHit(p); if (a === ACT.pickup) return this.pickupHit(p);
     if (!g || a === ACT.dive || a === ACT.jump || a === ACT.fall || a === ACT.joy || a === ACT.woe || a === ACT.block) return;
-    const fromSet = this.phase === 'set' && this.set?.taker === p.id; if (this.owner !== p.id && !(fromSet && a === ACT.place)) return;
+    const fromSet = this.phase === 'set' && this.set?.taker === p.id; if (this.owner !== p.id && !(fromSet && (a === ACT.place || (this.hurl && a === ACT.strike)))) return;
     const set = fromSet ? this.set! : null, b = this.ball, press = set ? 0 : this.pressure(p);
     if (set) { b.x = set.x; b.z = set.z; if (set.hands) { b.x = p.x + Math.cos(p.face) * .5; b.z = p.z + Math.sin(p.face) * .5; } }
     else { b.x = p.x + Math.cos(p.face) * .45; b.z = p.z + Math.sin(p.face) * .45; }
@@ -183,7 +183,7 @@ export class Match {
     if (this.immune === c.id) { if (D < 1.3) this.advance(d, c); return; }
     const sk = this.skill[d.side], hum = this.isHuman(d.id), behind = Math.cos(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face)), expo = c.carry ? 1 : c.act ? .5 : .5, close = clamp(1.7 - D, 0, 1), rel = Math.hypot(d.vx - c.vx, d.vz - c.vz);
     this.stats[d.side].tackles++; const edge = d.at.tac - c.at.hands * .6 - c.at.str * .25;
-    const win = clamp((.27 + edge * .55) * expo * (.55 + .45 * close) * (behind > -.2 ? 1 : .45) * (hum ? 1.15 : sk.tackle) * (c.stam < .4 ? 1.2 : 1), .02, .72), foul = clamp((.05 + (behind < -.3 ? .1 : 0) + Math.max(0, rel - 4) * .025 + (1 - d.at.tac) * .06) * (hum ? 1 : sk.foul) * (expo < .9 ? 1.25 : .8), .02, .5), x = this.r.next();
+    const win = clamp((.27 + edge * .55) * expo * (.55 + .45 * close) * (behind > -.2 ? 1 : .45) * (hum ? 1.15 : sk.tackle) * (c.stam < .4 ? 1.2 : 1) * (1 + Math.min(3, c.idle * .5)), .02, .72), foul = clamp((.05 + (behind < -.3 ? .1 : 0) + Math.max(0, rel - 4) * .025 + (1 - d.at.tac) * .06) * (hum ? 1 : sk.foul) * (expo < .9 ? 1.25 : .8), .02, .5), x = this.r.next();
     if (x < win) {
       d.tackles++; c.noTouch = .5; c.stun = .35; this.stats[c.side].turnovers++; if (this.r.chance(.42)) { this.release(c, null); this.lastTouch = d.id; this.give(d); this.ev('steal', d.side, d.id, 0, '', c.id); }
       else { this.release(c, null); this.lastTouch = d.id; const h = this.r.range(-Math.PI, Math.PI); Object.assign(this.ball, { x: c.x + Math.cos(c.face) * .5, y: 1, z: c.z + Math.sin(c.face) * .5, vx: c.vx * .4 + Math.cos(h) * 3, vz: c.vz * .4 + Math.sin(h) * 3, vy: 1.5, rest: false }); d.noTouch = .15; this.ev('tackle', d.side, d.id, 0, '', c.id); }
@@ -198,7 +198,7 @@ export class Match {
   }
   pickupHit(p: Pl) { if (this.owner >= 0 || this.phase !== 'play') return; const b = this.ball, D = Math.hypot(b.x - p.x, b.z - p.z); if (D > 1.15 || b.y > 1.1) return; const rush = this.pl.some(q => q.side !== p.side && q.off <= 0 && this.dist(q, p) < 1.3), s = Math.hypot(b.vx, b.vz); if (this.r.chance((rush ? .72 : .97) - Math.max(0, s - 7) * .03 - (1 - p.at.hands) * .15 - this.o.wet * .06)) { this.give(p); this.ev('pickup', p.side, p.id); } else { b.vx = this.r.normal(2.4); b.vz = this.r.normal(2.4); b.vy = 1; p.noTouch = .3; this.lastTouch = p.id; } }
   give(p: Pl) {
-    const from = this.lastTouch >= 0 ? this.pl[this.lastTouch] : null, passed = this.prevOwner >= 0 && this.lastTouch === this.prevOwner; this.owner = p.id; p.hold = 0; p.carry = 0; p.lastHop = false; this.shot = null; this.ball.rest = false; this.ball.curl = 0; if (p.act !== ACT.jump && p.act !== ACT.dive) p.act = p.act === ACT.fall ? p.act : 0;
+    const from = this.lastTouch >= 0 ? this.pl[this.lastTouch] : null, passed = this.prevOwner >= 0 && this.lastTouch === this.prevOwner; this.owner = p.id; p.hold = 0; p.idle = 0; p.carry = 0; p.lastHop = false; this.shot = null; this.ball.rest = false; this.ball.curl = 0; if (p.act !== ACT.jump && p.act !== ACT.dive) p.act = p.act === ACT.fall ? p.act : 0;
     if (p.slot === 0 && !this.hurl && from && passed && from.side === p.side && from.id !== p.id) { const s = -this.dir[p.side]; if (this.u(p.side, p.x) < 0 && !(inLarge(this.pitch, p.x, p.z, s) && inLarge(this.pitch, this.flightFrom.x, this.flightFrom.z, s))) { this.ev('back', p.side, p.id); return this.awardFree((1 - p.side) as Side, p.x, p.z, 'Pass back to the goalkeeper'); } }
     if (from && from.side === p.side && passed && from.id !== p.id) this.stats[p.side].passOk++;
     if (this.koTarget > 0) { this.koTarget = -1; if (p.side === this.lastKickout) this.stats[p.side].koWon++; }
@@ -252,7 +252,7 @@ export class Match {
 
   // ---------- the ball at a player's feet or in the hands
   carryStep(dt: number) {
-    if (this.owner < 0) return; const p = this.pl[this.owner], b = this.ball; if (p.off > 0) { this.owner = -1; return; } const v = Math.hypot(p.vx, p.vz);
+    if (this.owner < 0) return; const p = this.pl[this.owner], b = this.ball; if (p.off > 0) { this.owner = -1; return; } const v = Math.hypot(p.vx, p.vz); p.idle = v < 1.2 && this.phase === 'play' ? p.idle + dt : 0; // a man standing still is easily robbed
     if (p.carry) { p.ct += dt; if (p.ct >= (p.carry === 1 ? (this.hurl ? 1.6 : .62) : .5)) { p.carry = 0; p.hold = 0; } } else if (this.phase === 'play' && v > 1) p.hold += dt * clamp(v / 5, .6, 1.25); else p.hold += dt * .3;
     if (this.phase === 'play' && !p.carry && !this.busy(p)) { const manual = this.o.manualSolo && this.isHuman(p.id); if (!manual && p.hold > (this.hurl ? .9 : .95)) this.solo(p); if (p.hold > 2.1) { const o = this.pl.filter(q => q.side !== p.side && q.off <= 0).sort((a, c) => this.dist(a, p) - this.dist(c, p))[0]; this.ev('foul', p.side, p.id, 0, 'steps', o.id); this.stats[p.side].frees++; this.awardFree(o.side, p.x, p.z, 'Too many steps'); return; } }
     const c = Math.cos(p.face), s = Math.sin(p.face); let f = .32, y = 1.15; if (p.carry === 1 && !this.hurl) { const k = p.ct / .62; f = .32 + .42 * Math.sin(k * Math.PI); y = 1.1 - .8 * Math.sin(k * Math.PI); } else if (p.carry === 2) { const k = p.ct / .5; f = .5; y = .11 + Math.abs(Math.cos(k * Math.PI)); }
