@@ -157,3 +157,6 @@ Each pass is one look at the running game, one problem found, and one change che
 153. 991 of the 1,236 county players are now at their real clubs, up from 868. The rest are left out because nobody could confirm their club.
 154. The club season screen says when a club's own colours could not be confirmed, as the match screen already did.
 155. A well-timed tackle won the ball only about one time in five, no better than luck. The timing now counts from when you press, so tackling while the ball is away from the hands works about twice as often as pressing at random.
+156. After a tackle the screen now says how it went: perfect or good timing, too far away, or that the ball was safe in his hands and you should wait for the solo.
+157. Dream team partnerships. Two players side by side from the same county pass better together, and better again from the same club. The team picture shows who knows whose game.
+158. Mud was drawn but never switched on, so nobody got dirty. Jerseys now soak in the rain, socks and shorts get muddy as the match goes on, a fall leaves a mark, and a substitute comes on clean.

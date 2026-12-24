@@ -113,3 +113,5 @@ button, select, input { font: inherit; color: inherit; } button { cursor: pointe
 .cols a { color: var(--gold); }
 .train { margin: 14px 0 4px; } .train label { display: block; font-size: 13px; opacity: .8; margin-bottom: 6px; } .train .seg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 760px; } .train p { margin: 6px 0 0; font-size: 14px; opacity: .85; }
 @media (max-width: 620px) { .train .seg { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.power.word .tr { visibility: hidden; }
+.links { position: absolute; inset: 0; width: 100%; height: 100%; } .links line { stroke: rgba(255, 255, 255, .16); stroke-width: 1.2; vector-effect: non-scaling-stroke; } .links line.county { stroke: #ffc93c; stroke-width: 3; } .links line.club { stroke: #4be08c; stroke-width: 5; }

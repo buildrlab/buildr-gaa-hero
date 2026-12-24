@@ -213,11 +213,12 @@ export class Match {
   solo(p: Pl) { if (this.owner !== p.id || p.carry || this.busy(p)) return false; const hop = !this.hurl && !p.lastHop && this.r.chance(.32); p.carry = hop ? 2 : 1; p.ct = 0; p.lastHop = hop; this.ev(hop ? 'hop' : 'solo', p.side, p.id); return true; }
 
   // ---------- contact between players
+  private tell(d: Pl, k: number) { if (!this.isHuman(d.id)) return; const h = this.hs[d.side]; h.tackle = k; h.tackleT = .9; }
   tackleHit(d: Pl) {
-    const c = this.owner >= 0 ? this.pl[this.owner] : null; if (!c || c.side === d.side || this.phase !== 'play') return; const D = this.dist(c, d); if (D > 1.6) return;
+    const c = this.owner >= 0 ? this.pl[this.owner] : null; if (!c || c.side === d.side || this.phase !== 'play') return; const D = this.dist(c, d); if (D > 1.6) { if (D < 5) this.tell(d, 1); return; }
     if (this.immune === c.id) { if (D < 1.3) this.advance(d, c); return; }
     const sk = this.skill[d.side], hum = this.isHuman(d.id), behind = Math.cos(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face)), timing = hum ? Math.max(d.timed, this.exposed()) : 0, expo = c.carry || timing > 0 ? 1 + timing * .75 : .5, close = clamp(1.7 - D, 0, 1), rel = Math.hypot(d.vx - c.vx, d.vz - c.vz);
-    this.stats[d.side].tackles++; const edge = d.at.tac - c.at.hands * .6 - c.at.str * .25;
+    this.tell(d, timing > .75 ? 4 : timing > 0 ? 3 : 2); this.stats[d.side].tackles++; const edge = d.at.tac - c.at.hands * .6 - c.at.str * .25;
     const win = clamp((.27 + edge * .55) * expo * (.55 + .45 * close) * (behind > -.2 ? 1 : .45) * (hum ? 1.15 : sk.tackle) * (c.stam < .4 ? 1.2 : 1) * (1 + Math.min(3, c.idle * .5)), .02, .72), foul = clamp((hum ? 1 : 2.1) * (.05 + (behind < -.3 ? .1 : 0) + Math.max(0, rel - 4) * .025 + (1 - d.at.tac) * .06) * (hum ? 1 : sk.foul) * (expo < .9 ? 1.25 : .8 - timing * .3), .02, .5), x = this.r.next();
     if (x < win) {
       d.tackles++; this.sheet(d).tackles++; c.noTouch = .5; c.stun = .35; this.stats[c.side].turnovers++; if (this.r.chance(.42)) { this.release(c, null); this.lastTouch = d.id; this.give(d); this.ev('steal', d.side, d.id, 0, '', c.id); }

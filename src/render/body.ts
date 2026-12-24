@@ -101,7 +101,7 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
         else if (r == 4) { c = uBoots; float sole = smoothstep(.022, .014, vRest.y); c = mix(c, vec3(.9), sole * .8); float lace = smoothstep(.004,.0,abs(abs(vRest.x) - .118) - .012) * smoothstep(.05, .06, vRest.y) * step(.35, fract(vRest.z * 70.)) * step(.02, vRest.z); c = mix(c, vec3(.92), lace * .85); gRough = .35; }
         else if (r == 5) { vec2 p = vU - .5; float d = length(p); c = vec3(.78,.75,.72); vec3 iris = mix(vec3(.12,.2,.3), vec3(.16,.1,.05), step(.5, uStubble)); c = mix(iris, c, smoothstep(.20, .23, d)); c = mix(vec3(.01), c, smoothstep(.08, .10, d)); gRough = .12; if (vU.x == 0.) c = vec3(.4); }
         else { vec4 t = texture2D(uHairMap, vU); c = uHair * (.35 + 1.3 * dot(t.rgb, vec3(.33))); gRough = .6; }
-        float mud = uMud * smoothstep(.95, .1, vRest.y) * smoothstep(.35, .75, n3(vRest * 9.) * .6 + n3(vRest * 31.) * .4);
+        float up = smoothstep(.5 + uMud * 1.15, .05, vRest.y), mud = smoothstep(0., .25, uMud) * smoothstep(.03, .22, up) * smoothstep(.78 - .5 * uMud * (.4 + .6 * up), .92 - .36 * uMud, n3(vRest * 9.) * .5 + n3(vRest * 31.) * .3 + n3(vRest * 90.) * .1 + up * .22);
         if (r > 0 && r < 5) c = mix(c, vec3(.16,.11,.06), mud * .85); else if (r == 0) c = mix(c, vec3(.2,.13,.08), mud * .6);
         c *= 1. - uWet * .22; gRough = mix(gRough, .28, uWet * .55);
         diffuseColor.rgb = c; }`)

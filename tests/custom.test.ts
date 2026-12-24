@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DREAM_SIZE, cleanDream, enlist, everyone, fill, loadDream, provinceTeams } from '../src/game/custom';
+import { DREAM_SIZE, cleanDream, enlist, everyone, fill, loadDream, partners, provinceTeams } from '../src/game/custom';
 import { lifted, makePanel, stoodDown, strengthOf } from '../src/sim/people';
 import { ground, homeOf } from '../src/data/grounds';
 import { team, teamsFor } from '../src/data/teams';
@@ -27,4 +27,7 @@ describe('clubs on the field', () => {
 describe('call-ups', () => {
   it('come from real clubs in the county, with names that are nobody on a county panel', () => { for (const c of codes) for (const t of teamsFor(c)) { const men = newMen(t.id, c), L = scout(t.id, c, 2027, 3, 11, men); if (!clubsFor(c, t.id).length) continue; expect(L.length, t.id + c).toBeGreaterThan(3); const names = new Set(everyone(c).map(s => s.name)); for (const q of L) { expect(names.has(q.name), q.name).toBe(false); expect(clubsFor(c, t.id).some(x => x.name === q.club)).toBe(true); } } });
   it('join the panel and are not offered twice', () => { const men = newMen('cork', 'hurling'), q = scout('cork', 'hurling', 2027, 1, 5, men)[0]; men.push(calledUp(q.p, q.slot, q.club)); expect(people(men, 'cork', 'hurling').at(-1)!.name).toBe(q.name); expect(scout('cork', 'hurling', 2027, 1, 5, men).some(x => x.name === q.name)).toBe(false); });
+});
+describe('partnerships', () => {
+  it('counts neighbours from one county, and one club for more', () => { const K = everyone('football').filter(s => s.county === 'kerry'), L = Array(21).fill(null); expect(partners(L, 'football').every(v => v === 0)).toBe(true); for (let i = 0; i < 15; i++) L[i] = { county: 'kerry', name: K[i].name }; const v = partners(L, 'football'); expect(v.every(x => x >= 1)).toBe(true); L[13] = { county: 'dublin', name: everyone('football').find(s => s.county === 'dublin')!.name }; expect(partners(L, 'football').filter(x => !x).length).toBe(3); });
 });

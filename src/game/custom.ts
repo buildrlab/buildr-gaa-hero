@@ -1,5 +1,6 @@
 // Teams the game puts together: the four provinces, and the dream team you pick yourself.
 import { makeKit, plainWhite, register, team, teamsFor, TEAMS, type Code, type Kit, type Pattern, type Team } from '../data/teams';
+import { clubOf } from '../data/clubs';
 import { makePanel, overall, setSquad, slotOf } from '../sim/people';
 import type { Person } from '../sim/types';
 
@@ -30,6 +31,12 @@ export function fill(picks: (Pick | null)[], code: Code, from = everyone(code), 
   for (let i = 0; i < DREAM_SIZE; i++) { if (L[i]) continue; const best = [limit, 99].map(c => from.filter(s => room(s, c))).find(l => l.length)?.slice().sort((a, b) => suits(b, coverSlot(i)) - suits(a, coverSlot(i)))[0]; if (best) put(i, best); }
   return L;
 }
+/** Jerseys that play beside each other. */
+export const BESIDE: [number, number][] = [[0, 2], [1, 2], [2, 3], [1, 4], [2, 5], [3, 6], [4, 5], [5, 6], [4, 8], [5, 7], [5, 8], [6, 7], [7, 8], [8, 9], [7, 10], [8, 10], [7, 11], [9, 10], [10, 11], [9, 12], [10, 13], [11, 14], [12, 13], [13, 14]];
+/** Who knows whose game: 0 strangers, 1 the same county, 2 the same club too. One number for each pair in BESIDE. */
+export function partners(L: (Pick | null)[], code: Code): number[] { return BESIDE.map(([a, b]) => { const p = L[a], q = L[b]; if (!p || !q || p.county !== q.county) return 0; const c = clubOf(p.county, p.name, code); return c && c === clubOf(q.county, q.name, code) ? 2 : 1; }); }
+/** Men who play together all year pass better and read each other's runs. It can add up to four in the hundred. */
+function understand(P: Person[], L: (Pick | null)[], code: Code): Person[] { const n = Array(P.length).fill(0); partners(L, code).forEach((v, i) => { for (const k of BESIDE[i]) n[k] += v; }); return P.map((p, i) => (n[i] ? { ...p, at: { ...p.at, kick: Math.min(.99, p.at.kick + Math.min(4, n[i]) * .01), hands: Math.min(.99, p.at.hands + Math.min(4, n[i]) * .01), awr: Math.min(.99, p.at.awr + Math.min(4, n[i]) * .01) } } : p)); }
 function squadOf(picks: (Pick | null)[], code: Code, from = everyone(code)): Person[] { const by = new Map(everyone(code).map(s => [key(s), s])); return fill(picks, code, from).filter(Boolean).map((x, i) => { const s = by.get(key(x!)); return s ? { ...s.p, num: i + 1, starter: i < 15, ovr: Math.round(suits(s, coverSlot(i))) } : null; }).filter((p): p is Person => !!p); }
 const mean = (P: Person[]) => Math.round(P.slice(0, 15).reduce((a, p) => a + p.ovr, 0) / Math.max(1, Math.min(15, P.length))) - 2;
 
@@ -55,6 +62,6 @@ export function saveDream(d: Dream) { try { localStorage.setItem(KEY, JSON.strin
 const light = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return r * .3 + g * .59 + b * .11 > 150; };
 /** Put a dream team on the list of teams under this id, with `takes` when it stands in for a county in a season. */
 export function enlist(d: Dream, id = 'dream', takes = ''): Team {
-  const kit = makeKit(d.a, d.b, d.pattern, d.shorts, d.a, light(d.a) ? '#15161a' : '#ffffff', { hoop: d.b }), P = (['football', 'hurling'] as Code[]).map(c => squadOf(d.picks[c], c)); setSquad(id, 'football', P[0]); setSquad(id, 'hurling', P[1]); const old = takes ? team(takes) : null, letters = d.name.replace(/[^\p{L}]/gu, '').toUpperCase();
+  const kit = makeKit(d.a, d.b, d.pattern, d.shorts, d.a, light(d.a) ? '#15161a' : '#ffffff', { hoop: d.b }), P = (['football', 'hurling'] as Code[]).map(c => { const L = fill(d.picks[c], c); return understand(squadOf(L, c), L, c); }); setSquad(id, 'football', P[0]); setSquad(id, 'hurling', P[1]); const old = takes ? team(takes) : null, letters = d.name.replace(/[^\p{L}]/gu, '').toUpperCase();
   const t: Team = { id, name: d.name, irish: d.name, short: (letters + 'XXX').slice(0, 3), province: old?.province ?? 'Leinster', ground: old?.ground ?? d.ground, fb: mean(P[0]), hu: mean(P[1]), kit, alt: plainWhite(d.a === '#ffffff' ? d.b : d.a), gk: TEAMS[0].gk, crowd: [d.a, d.b] }; register(t); return t;
 }
