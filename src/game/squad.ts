@@ -3,7 +3,7 @@ import { clubPanel, clubsFor, countyMen } from '../data/clubs';
 import { rating, team, type Code } from '../data/teams';
 import { Rng, clamp, hash } from '../sim/rng';
 import { lineOf, makePanel, makePerson, overall, slotOf } from '../sim/people';
-import type { Person, Sheet } from '../sim/types';
+import type { Attr, Person, Sheet } from '../sim/types';
 
 export interface Man {
   /** Place in the published panel, or -1 for a club player who was called up. */ i: number; /** Kept only for a call-up. */ who?: Person; club?: string; slot: number;
@@ -28,7 +28,20 @@ export function scout(county: string, code: Code, year: number, week: number, se
 export const available = (m: Man) => m.out <= 0 && m.ban <= 0;
 
 /** Everyone on the panel as players, in the same order as the men. */
-export function people(men: Man[], id: string, code: Code): Person[] { const P = makePanel(id, code); return men.map(m => m.who ?? P[m.i]).map((p, k) => ({ ...p, form: men[k].form, tired: men[k].tired })); }
+export function people(men: Man[], id: string, code: Code, w: Work = {}): Person[] {
+  const P = makePanel(id, code), lift: Partial<Attr> = {}; for (const t of TRAINING) { const v = (w.train === t.id ? .045 : 0) + Math.min(.04, (w.trained?.[t.id] ?? 0) * .005); for (const a of t.skills) lift[a] = (lift[a] ?? 0) + v; } const tire = w.train === 'rest' ? .5 : w.train === 'fitness' ? 1.25 : 1;
+  return men.map(m => m.who ?? P[m.i]).map((p, k) => { const at = { ...p.at }; for (const a in lift) at[a as keyof Attr] = Math.min(.99, at[a as keyof Attr] + lift[a as keyof Attr]!); return { ...p, at, form: men[k].form, tired: Math.min(1, men[k].tired * tire) }; });
+}
+/** What the panel works on between matches. It helps most in the next match, and a little of it stays for the year. */
+export interface Work { train?: string; trained?: Record<string, number> }
+export const TRAINING: { id: string; name: string; note: string; skills: (keyof Attr)[] }[] = [
+  { id: 'rest', name: 'Recovery', note: 'Tired legs come back twice as fresh.', skills: [] },
+  { id: 'shooting', name: 'Shooting', note: 'Shots and frees are more accurate.', skills: ['sho', 'free'] },
+  { id: 'passing', name: 'Passing', note: 'Kicks go where they are aimed, and players pick better options.', skills: ['kick', 'awr'] },
+  { id: 'defence', name: 'Defending', note: 'Cleaner tackles, and stronger in the challenge.', skills: ['tac', 'str'] },
+  { id: 'highball', name: 'High ball', note: 'Better in the air, for kick-outs and long deliveries.', skills: ['jmp', 'hands'] },
+  { id: 'fitness', name: 'Fitness', note: 'More running late in the match, but heavier legs to start.', skills: ['sta', 'spd'] },
+];
 
 const useful = (p: Person, m: Man, slot: number) => overall(p.at, slot) * (slot === 0 || m.slot === 0 ? (slot === m.slot ? 1 : .3) : lineOf(slot) === lineOf(m.slot) ? 1 : .955) + m.form * 3 - m.tired * 7;
 /** Fifteen starters in position and up to eleven more: last week's team where it can still stand, then the best man for each gap. */

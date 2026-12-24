@@ -3,7 +3,7 @@ import { DIVISIONS, DRAW_2027, HURLING_GROUPS, type Tree } from '../src/data/for
 import { TEAMS, teamsFor, team } from '../src/data/teams';
 import { clubsFor } from '../src/data/clubs';
 import { counties, fixtureName, isFinal, knockout, leagueOrder, moveOn, myFixture, newSeason, nextYear, points, record, roundRobin, standing, table, validSeason, type Season, type Tally } from '../src/game/season';
-import { MATCHDAY, afterMatch, appeal, autoPick, available, newMen, people, rest } from '../src/game/squad';
+import { MATCHDAY, afterMatch, appeal, autoPick, available, newMen, people, rest, TRAINING } from '../src/game/squad';
 import { newSheet } from '../src/sim/types';
 
 const leaves = (t: Tree): string[] => (typeof t === 'string' ? [t] : [...leaves(t[0]), ...leaves(t[1])]);
@@ -45,4 +45,7 @@ describe('a club season', () => {
   it('goes from the county to Croke Park', () => { for (const [c, id] of [['football', 'c:kerry:fossa'], ['hurling', 'c:waterford:ballygunner'], ['football', 'c:leitrim:' + clubsFor('football', 'leitrim')[0].id.split(':')[2]]] as const) { const { s, seen } = run(c, id, true); expect(s.over).toBe(true); expect(s.winners.club).toBe(id); expect(s.honours.length).toBeGreaterThanOrEqual(3); expect(seen.at(-1)).toContain('final'); expect(standing(s)).toContain('All-Ireland champions'); } });
   it('finishes for a club that loses every day', () => { const { s, seen } = run('football', 'c:kerry:fossa', false); expect(s.over).toBe(true); expect(seen.length).toBe(3); expect(s.winners.club).toBeTruthy(); nextYear(s); expect(s.year).toBe(2028); expect(myFixture(s)).toBeTruthy(); });
   it('works for one club in every county, in both codes', () => { for (const code of ['football', 'hurling'] as const) for (const t of teamsFor('football')) { const L = clubsFor(code, t.id); if (!L.length) continue; const { s } = run(code, L[L.length - 1].id, true, 7); expect(s.winners.club, t.id + code).toBe(L[L.length - 1].id); } });
+});
+describe('training', () => {
+  it('helps the next match most, keeps a little, and never passes the limit', () => { const men = newMen('kerry', 'football'), A = people(men, 'kerry', 'football'), B = people(men, 'kerry', 'football', { train: 'shooting' }), C = people(men, 'kerry', 'football', { trained: { shooting: 30 } }); expect(B[4].at.sho).toBeGreaterThan(A[4].at.sho); expect(C[4].at.sho).toBeGreaterThan(A[4].at.sho); expect(C[4].at.sho).toBeLessThanOrEqual(B[4].at.sho + 1e-9); for (const t of TRAINING) for (const p of people(men, 'kerry', 'football', { train: t.id, trained: { [t.id]: 99 } })) for (const v of Object.values(p.at)) expect(v).toBeLessThanOrEqual(1); men[5].tired = .8; expect(people(men, 'kerry', 'football', { train: 'rest' })[5].tired).toBeCloseTo(.4); });
 });

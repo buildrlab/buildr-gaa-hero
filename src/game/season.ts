@@ -21,6 +21,7 @@ export interface Season {
   divisions: string[][]; groups: Record<string, string[]>; trees: Record<string, Tree>; holder: string;
   /** Who is still involved, kept between rounds. */ pool: Record<string, string[]>;
   /** The county that a dream team stands in for. */ takes?: string;
+  /** This week's training, and how often each kind was done this year. */ train?: string; trained?: Record<string, number>;
   winners: Record<string, string>; honours: Honour[]; men: Man[]; note: string; over: boolean;
 }
 export interface Row { id: string; p: number; w: number; d: number; l: number; f: number; a: number; pts: number }
@@ -64,7 +65,7 @@ function begin(s: Season) {
 /** Into the next year, with the divisions, the groups and the Tailteann Cup place as the last one left them. */
 export function nextYear(s: Season) {
   if (!s.over) return; if (clubSeason(s)) { /* a new draw every year */ } else if (s.withLeague) promote(s); if (clubSeason(s)) { /* nothing goes up or down */ } else if (s.code === 'hurling') swapHurling(s); else s.holder = s.winners.tailteann ?? s.holder;
-  s.year++; s.men = s.men.map(m => ({ ...m, out: 0, what: '', ban: 0, tired: 0, form: m.form * .4, apps: 0, goals: 0, points: 0, reds: 0, rated: [] })); begin(s);
+  s.year++; s.men = s.men.map(m => ({ ...m, out: 0, what: '', ban: 0, tired: 0, form: m.form * .4, apps: 0, goals: 0, points: 0, reds: 0, rated: [] })); s.trained = {}; begin(s);
 }
 function promote(s: Season) {
   const T = s.divisions.map((_, i) => table(s, 'league', DIV_NAMES[s.code][i]).map(r => r.id)); if (T.some(t => !t.length)) return;
