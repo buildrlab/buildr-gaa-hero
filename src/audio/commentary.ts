@@ -57,7 +57,7 @@ export class Commentary {
       case 'wide': if (e.s === 'shot') P([`${l} drags it wide.`, `Wide! ${l} won't be happy with that.`, `It's off target from ${p}.`, `${l} snatched at that one.`, `Plenty of legs, but no accuracy from ${l}.`, `The umpire waves it wide. A let-off for ${O}.`, `Ah, ${l} should do better there.`], 3); break;
       case 'save': P([`What a save! ${p} keeps it out!`, `${p} gets down brilliantly!`, `Denied by ${l}! Magnificent goalkeeping!`], 4, .8); break;
       case 'post': P(['Off the woodwork!', 'It hits the post!', 'It clips the upright!'], 4, .7); break;
-      case 'block': P([`Blocked down by ${p}!`, `Super block from ${l}! That's worth a score.`], 3, .4); break;
+      case 'block': P(e.s === 'hook' ? [`Hooked by ${p}!`, `Great hook from ${l}! He never got the strike away.`, `${l} gets the hurley in, and that's a brilliant hook.`] : [`Blocked down by ${p}!`, `Super block from ${l}! That's worth a score.`], 3, .4); break;
       case 'steal': case 'tackle': P([`${p} strips the ball!`, `Turnover! Great tackle from ${l}.`, `${l} gets a hand in, and ${C} have it.`, `Robbed! ${p} picks his pocket.`], 2, .3); break;
       case 'hit': if ((e.v ?? 0) > 3) P([`That's a fair shoulder from ${l}!`, `You could hear that one in the stand!`], 2, .4); break;
       case 'catch': if (e.v === 1 && e.s === 'contest' && Math.random() < .65) P([`What a catch by ${p}!`, `${l} rises highest!`, `Plucked from the clouds by ${p}!`, `Great hands from ${l}.`, `${p} goes up among them and comes down with it.`, `${C} win the one that matters, through ${l}.`], 2, .5); break;

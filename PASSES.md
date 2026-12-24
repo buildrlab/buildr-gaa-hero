@@ -162,3 +162,4 @@ Each pass is one look at the running game, one problem found, and one change che
 158. Mud was drawn but never switched on, so nobody got dirty. Jerseys now soak in the rain, socks and shorts get muddy as the match goes on, a fall leaves a mark, and a substitute comes on clean.
 159. Hurling has ground strokes. Hold the strike button as you reach a loose ball to pull on it first time, or the goal button to pull for goal. The computer does it too when it is under pressure near goal.
 160. Two new training drills: first-time hand passes in both games, and pulling on the ground in hurling. A player now goes to meet the ball when you have already asked for the pass.
+161. Hurlers can hook. Press the block button from behind or beside a man as he swings and you reach in and stop his hurley. The computer does it about six times a match, and scoring stays the same.

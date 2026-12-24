@@ -109,6 +109,8 @@ export class Match {
     if (has) sp *= this.hurl ? .95 : .93; if (p.carry) sp *= .96; if (p.stun > 0) sp *= .35;
     if (a === ACT.fall) sp = 0; else if (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike) sp *= p.t < TIMING[a].m ? .72 : .45; else if (a === ACT.punt) sp *= .55; else if (a === ACT.jump) sp *= p.t < .3 ? .6 : .3; else if (a === ACT.pickup) sp *= .55; else if (a === ACT.joy || a === ACT.woe) sp = Math.min(sp, a === ACT.joy ? 4 : 1.2); else if (a === ACT.tackle && p.t > TIMING[a].m) sp *= .7; else if (a === ACT.block) sp *= .5;
     let dx = p.mx * sp, dz = p.mz * sp;
+    // reaching in for a hook: go with the man, half a yard off his back
+    if (a === ACT.tackle && p.arg?.kind === 'hook' && this.owner >= 0) { const c = this.pl[this.owner], ux = c.x - p.x, uz = c.z - p.z, D = Math.hypot(ux, uz) || 1, v = clamp((D - .95) * 5, 0, 3); dx = c.vx + ux / D * v; dz = c.vz + uz / D * v; const h = Math.hypot(dx, dz), t = this.top(p); if (h > t) { dx *= t / h; dz *= t / h; } }
     // stepping into the kick: the run bends towards the target rather than carrying on across it
     if (!p.hit && p.arg && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike) && sp > .5) { const h = Math.atan2(dz, dx), n = h + angDiff(this.aimOf(p)!, h) * .6; dx = Math.cos(n) * sp; dz = Math.sin(n) * sp; }
     if (a === ACT.dive && p.arg) { const v = p.t < .42 ? 4.6 : p.t < .62 ? 2 : 0; dx = 0; dz = (p.arg.dir ?? 1) * v; p.vz = dz; }
@@ -148,13 +150,14 @@ export class Match {
   /** The instant boot, hand or shoulder meets its target. */
   contact(p: Pl) {
     const a = p.act; const g = p.arg;
-    if (a === ACT.tackle) return this.tackleHit(p); if (a === ACT.shoulder) return this.shoulderHit(p); if (a === ACT.pickup) return this.pickupHit(p); if (g?.kind === 'pull' || g?.kind === 'pullgoal') return this.pullHit(p);
+    if (a === ACT.tackle) { if (g?.kind !== 'hook') this.tackleHit(p); return; } if (a === ACT.shoulder) return this.shoulderHit(p); if (a === ACT.pickup) return this.pickupHit(p); if (g?.kind === 'pull' || g?.kind === 'pullgoal') return this.pullHit(p);
     if (!g || a === ACT.dive || a === ACT.jump || a === ACT.fall || a === ACT.joy || a === ACT.woe || a === ACT.block) return;
     const fromSet = this.phase === 'set' && this.set?.taker === p.id; if (this.owner !== p.id && !(fromSet && (a === ACT.place || (this.hurl && a === ACT.strike)))) return;
     const set = fromSet ? this.set! : null, b = this.ball, press = set ? 0 : this.pressure(p);
     if (set) { b.x = set.x; b.z = set.z; if (set.hands) { b.x = p.x + Math.cos(p.face) * .5; b.z = p.z + Math.sin(p.face) * .5; } }
     else { b.x = p.x + Math.cos(p.face) * .45; b.z = p.z + Math.sin(p.face) * .45; }
     b.y = a === ACT.place ? .15 : a === ACT.hand || a === ACT.fist ? 1 : a === ACT.strike ? 1 : .32; b.rest = false; b.curl = 0;
+    if (!set && this.hurl && a === ACT.strike && this.hooked(p)) return;
     // a defender with arms out in front can block a kick
     if (!set && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike)) for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.stun > 0) continue; const dx = d.x - p.x, dz = d.z - p.z, D = Math.hypot(dx, dz), ang = Math.abs(angDiff(Math.atan2(dz, dx), Math.atan2(g.z - p.z, g.x - p.x))); if (D < 1.55 && ang < .5) { const ch = (d.act === ACT.block && d.t < .55 ? .3 : .04) * (.6 + .6 * d.at.tac) * (a === ACT.low ? .7 : 1) * this.skill[d.side].tackle * (this.drill ? 3.2 : 1); if (this.r.chance(ch)) { this.release(p, null); b.y = 1.1; const on = this.gd(p.side, p.x, p.z) < 32 && this.r.chance(.45) ? -3.6 : 1; /* some blocks only take the pace off it */ b.vx = -Math.cos(p.face) * 3 * on + this.r.normal(2.5); b.vz = -Math.sin(p.face) * 3 * on + this.r.normal(2.5) * (on < 0 ? 2 : 1); b.vy = 2 + this.r.next() * 3; this.lastTouch = d.id; d.noTouch = .35; p.noTouch = .5; if (g.kind === 'point' || g.kind === 'low') this.mark(p, p.x, p.z, 'blocked', false, g.kind === 'low'); this.shot = null; this.ev('block', d.side, d.id, 0, '', p.id); this.stats[d.side].tackles++; d.tackles++; return; } } }
     // passes are aimed at where the receiver will be, judged at the moment of contact
@@ -209,7 +212,15 @@ export class Match {
   private exposed() { const c = this.owner >= 0 ? this.pl[this.owner] : null; return c && c.carry ? Math.sin(Math.PI * clamp(c.ct / (c.carry === 1 ? .62 : .5), .08, .92)) : 0; }
   shoulder(d: Pl) { if (this.busy(d) || d.cool > 0 || d.stun > 0) return false; d.cool = 1; return this.start(d, ACT.shoulder); }
   jump(p: Pl) { if (this.busy(p) || p.cool > 0 && p.act) return false; return this.start(p, ACT.jump); }
-  block(d: Pl) { if (this.busy(d) || d.cool > 0) return false; d.cool = .7; return this.start(d, ACT.block); }
+  block(d: Pl) { if (this.busy(d) || d.cool > 0) return false; d.cool = .7; return this.canHook(d) ? this.start(d, ACT.tackle, { x: 0, y: 0, z: 0, kind: 'hook' }) : this.start(d, ACT.block); }
+  /** Hurling: from behind or beside a man who is swinging, reach in and hook his hurley instead of standing in front of the ball. */
+  canHook(d: Pl) { const c = this.owner >= 0 ? this.pl[this.owner] : null; return this.hurl && !!c?.arg && c.side !== d.side && c.act === ACT.strike && !c.hit && this.dist(c, d) < 2.3 && Math.abs(angDiff(Math.atan2(d.z - c.z, d.x - c.x), Math.atan2(c.arg.z - c.z, c.arg.x - c.x))) > .75; }
+  private hooked(p: Pl): boolean {
+    for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.act !== ACT.tackle || d.arg?.kind !== 'hook' || d.t < .06 || this.dist(p, d) > 2.15) continue; if (!this.r.chance(clamp(.62 * (.55 + .7 * d.at.tac) * (this.isHuman(d.id) ? 1 : this.skill[d.side].tackle), .1, .85))) continue;
+      this.release(p, null); const b = this.ball, h = p.face + this.r.normal(.9), v = 1.5 + this.r.next() * 2; Object.assign(b, { y: .9, vx: Math.cos(h) * v, vz: Math.sin(h) * v, vy: .5 }); this.lastTouch = d.id; d.noTouch = .3; p.noTouch = .55; p.stun = .3; this.shot = null;
+      if (p.arg?.kind === 'point' || p.arg?.kind === 'low') this.mark(p, p.x, p.z, 'blocked', false, p.arg.kind === 'low'); this.ev('block', d.side, d.id, 0, 'hook', p.id); this.stats[d.side].tackles++; d.tackles++; this.sheet(d).tackles++; return true; }
+    return false;
+  }
   solo(p: Pl) { if (this.owner !== p.id || p.carry || this.busy(p)) return false; const hop = !this.hurl && !p.lastHop && this.r.chance(.32); p.carry = hop ? 2 : 1; p.ct = 0; p.lastHop = hop; this.ev(hop ? 'hop' : 'solo', p.side, p.id); return true; }
 
   // ---------- contact between players
