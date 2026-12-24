@@ -44,7 +44,7 @@ export class Session {
     this.t += dt; this.com.tick(dt); if (this.stopped) return; const M = this.match;
     if (this.replay) { this.playReplay(dt); return; }
     if (this.intro > 0) { this.intro -= dt; if (this.intro <= 0) { this.world.override = null; this.world.snap(this.f, this.focus); } }
-    const holding = this.paused || this.intro > 0; if (!holding) { this.mine = this.bot && M ? this.bot.read(M) : this.input(0, this.s.mode === 'local' ? 0 : this.s.mySide); }
+    const holding = this.paused || this.intro > 0 || !this.world.ready /* the ground is still being got ready */; if (!holding) { this.mine = this.bot && M ? this.bot.read(M) : this.input(0, this.s.mode === 'local' ? 0 : this.s.mySide); }
     if (M) {
       if (!holding || this.s.mode === 'host') {
         const slow = this.slow > 0 ? .45 : 1; this.slow -= dt; this.acc += Math.min(dt, .1) * slow; const inp: [Input, Input] = this.s.mode === 'local' ? [this.mine, this.input(1, 1)] : this.s.mode === 'host' ? (this.s.mySide === 0 ? [this.mine, this.friendIn()] : [this.friendIn(), this.mine]) : this.s.mySide === 0 ? [this.mine, noInput()] : [noInput(), this.mine];
