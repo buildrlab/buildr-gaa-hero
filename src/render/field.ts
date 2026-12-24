@@ -134,7 +134,9 @@ function walls(night: boolean) {
   }; return m;
 }
 /** Six broadleaf trees, painted leaf by leaf on one sheet: dark underneath and inside, lighter where the crown catches the sky. */
+let painted: THREE.CanvasTexture | null = null;
 function treeSheet() {
+  if (painted) return painted; // the drawing is kept from one ground to the next
   const W = 1536, H = 1024, S = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!, r = new Rng(12);
   for (let k = 0; k < 6; k++) {
     const X = (k % 3) * S + S / 2, Y = Math.floor(k / 3) * S + S - 6, tall = r.range(.86, 1), wide = r.range(.62, .92), top = 480 * tall, mid = top * .6; x.save(); x.beginPath(); x.rect(X - S / 2 + 3, Y - S + 9, S - 6, S - 6); x.clip(); x.lineCap = 'round';
@@ -146,7 +148,7 @@ function treeSheet() {
   }
   // the see-through parts take the leaf colour, so that no pale rim shows at a distance
   const im = x.getImageData(0, 0, W, H), D = im.data; for (let i = 0; i < D.length; i += 4) if (D[i + 3] < 40) { D[i] = 38; D[i + 1] = 48; D[i + 2] = 26; if (D[i + 3] < 1) D[i + 3] = 1; } x.putImageData(im, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return painted = t;
 }
 /** Trees that always turn their broad side to the camera, standing singly and in rows along the field boundaries. */
 function trees(n: number, r: Rng, night: boolean) {

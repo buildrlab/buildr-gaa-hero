@@ -26,6 +26,7 @@ export async function loadAssets(progress: (k: number) => void = () => {}): Prom
 }
 export interface WorldOpts { home: string; away: string; ground: string; weather: Weather; code: Code; quality: 0 | 1 | 2; names: [string[], string[]]; seed: number; wind: { x: number; z: number }; /** An empty ground, with nobody but the bench and no referee. */ training?: boolean }
 export type CamMode = 'broadcast' | 'close' | 'behind' | 'high';
+interface Program { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown }
 interface Body { mesh: THREE.SkinnedMesh; an: Animator; mat: THREE.MeshStandardMaterial; key: string; lods: THREE.BufferGeometry[]; stick?: THREE.Object3D; /** Mud and grass from going to ground, 0 to 1. */ dirt?: number; /** When he came on, in match minutes. */ on?: number }
 const SKINS = [[1.04, 1.03, 1.03], [1.05, .99, .96], [.97, .92, .87], [1.09, 1.07, 1.07], [1.0, .96, .94]], HAIRS = ['#2a1a10', '#4a2f1a', '#15100c', '#6b4020', '#8f5b2c', '#5b3a22', '#8c4322', '#33231a', '#8f6a3c'], BOOTS = ['#0e1013', '#f4f5f6', '#e3f04a', '#e4483a', '#1b57c9', '#ff8a1e', '#101418', '#15181c'];
 
@@ -77,7 +78,29 @@ export class World {
     b.set(B[0], B[1], B[2]); if (own >= 0) this.held(own, f, b); if (this.o.code === 'hurling' && own < 0) this.ball.scale.setScalar(1.35); this.ballV.copy(b).sub(pb); const v = this.ballV.length(); if (v < 4 && v > .001) { const ax = new THREE.Vector3(this.ballV.z, 0, -this.ballV.x); const air = b.y > .3 ? .35 : 1; if (ax.lengthSq() > 1e-8) this.spin.premultiply(new THREE.Quaternion().setFromAxisAngle(ax.normalize(), v / .22 * air)); this.ball.quaternion.copy(this.spin.normalize()); } pb.copy(b); this.drawTrail(b, own < 0 && Math.hypot(B[3], B[4], B[5]) > 13);
     this.moveOfficials(f, dt); this.shadows(f); const nowH = this.joyH, nowA = this.joyA; this.joyH *= Math.exp(-dt * .3); this.joyA *= Math.exp(-dt * .3); this.stadium.update(this.t, .1 + nowH, .1 + nowA); this.field.update(this.t, dt); (this.skyM.material as THREE.ShaderMaterial).uniforms.uT.value += dt * .25; if (this.rain) { const u = (this.rain.material as THREE.ShaderMaterial).uniforms; u.uT.value = this.t; (u.uC.value as THREE.Vector3).copy(this.cam.position).addScaledVector(this.cam.getWorldDirection(new THREE.Vector3()), 14); }
     if (this.override) this.override(dt); else this.camera(f, dt * slow, focus);
-    this.sunFollow(); this.lod(); this.mow(); this.blades?.update(this.cam, dt); this.shade.bake(R, this.stadium.shell); R.toneMapping = THREE.CustomToneMapping; R.toneMappingExposure = this.W.exp; if (this.post) this.post.render(R, this.scene, this.cam, this.cam.position.distanceTo(this.look), 0); else R.render(this.scene, this.cam); void P;
+    this.sunFollow(); this.lod(); this.mow(); this.blades?.update(this.cam, dt); R.toneMapping = THREE.CustomToneMapping; R.toneMappingExposure = this.W.exp; if (!this.ready && !this.prepare(R)) return; if (this.cloth && this.drawn++ > 1) this.unveil(); /* the first pictures, which take longest, are drawn behind the cloth */ this.shade.bake(R, this.stadium.shell); if (this.post) this.post.render(R, this.scene, this.cam, this.cam.position.distanceTo(this.look), 0); else R.render(this.scene, this.cam); void P;
+  }
+  /** False until the graphics card has been given this ground. Until then a plain cloth in the two teams' colours hangs in front, so the page neither freezes nor goes black. Set it to true to draw at once. */
+  ready: boolean = false; private warm: { maps: THREE.Texture[]; programs: Program[]; until: number } | null = null;
+  private cloth: HTMLElement | null = null; private drawn = 0;
+  private veil(R: THREE.WebGLRenderer) {
+    const c = this.cloth = document.createElement('div'), [a, b] = [team(this.o.home), team(this.o.away)].map(t => `#${new THREE.Color(t.crowd[0]).lerp(new THREE.Color('#07120d'), .45).getHexString()}`);
+    c.style.cssText = `position:fixed;inset:0;pointer-events:none;transition:opacity .45s;background:radial-gradient(120% 90% at 50% 40%,transparent 30%,rgba(3,9,6,.72)),linear-gradient(105deg,${a} 18%,#0b1a13 50%,${b} 82%)`; R.domElement.after(c);
+  }
+  private unveil() { const c = this.cloth!; this.cloth = null; c.style.opacity = '0'; setTimeout(() => c.remove(), 500); }
+  private prepare(R: THREE.WebGLRenderer): boolean {
+    if (!this.warm) {
+      this.veil(R);
+      R.debug.checkShaderErrors = import.meta.env.DEV; // each check waits for the graphics card
+      const maps = new Set<THREE.Texture>(), w = this.warm = { maps: [] as THREE.Texture[], programs: [] as Program[], until: performance.now() + 4000 };
+      this.scene.traverse(o => { for (const k of [(o as THREE.Mesh).material ?? []].flat()) for (const v of [...Object.values(k), ...Object.values((k as THREE.ShaderMaterial).uniforms ?? {}).map(u => u?.value), ...Object.values((k.userData.u ?? {}) as Record<string, THREE.IUniform>).map(u => u?.value)]) if (v instanceof THREE.Texture && !(v instanceof THREE.DepthTexture) && v.image) maps.add(v); }); w.maps = [...maps];
+      // programs depend on where they draw to, so they are built for the same target the match uses
+      const old = R.getRenderTarget(); if (this.post) { this.post.compile(R); R.setRenderTarget(this.post.main); } R.compile(this.scene, this.cam); R.setRenderTarget(old); w.programs = [...(R.info.programs ?? [])] as unknown as Program[]; return false;
+    }
+    const w = this.warm, t = performance.now(); while (w.maps.length && performance.now() - t < 5) R.initTexture(w.maps.pop()!);
+    // asking a program about its inputs waits for the graphics card, so that is spread over several frames too
+    if (!w.maps.length && w.programs.every(p => p.isReady())) while (w.programs.length && performance.now() - t < 5) { const p = w.programs.pop()!; p.getUniforms(); p.getAttributes(); }
+    return this.ready = (!w.maps.length && !w.programs.length) || t > w.until;
   }
   /** The bands show because the grass is rolled one way and then the other: strongest looking along the mower's path, faint from the side. */
   private mow() { const d = this.cam.getWorldDirection(new THREE.Vector3()), k = .05 + .085 * Math.abs(d.z) / (Math.hypot(d.x, d.z) || 1); this.field.grass.userData.u.uMow.value = k; if (this.blades) this.blades.u.uMow.value = k; }
@@ -180,7 +203,7 @@ export class World {
   apply() { const s = this.shake, near = this.override ? .2 : this.near; if (this.cam.near !== near) { this.cam.near = near; this.cam.updateProjectionMatrix(); } this.cam.position.set(this.eye.x + .013 + (Math.random() - .5) * s, this.eye.y + (Math.random() - .5) * s, this.eye.z); this.shake *= .9; this.cam.lookAt(this.look); if (Math.abs(this.cam.fov - this.fov) > .01) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); } }
   snap(f: Frame, focus: number) { for (let i = 0; i < 40; i++) this.camera(f, .2, focus); }
   resize(w: number, h: number) { this.small = h > 300 && h < 480; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-  dispose() { this.stadium.dispose(); this.post?.dispose(); this.shade.dispose(); this.scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m as unknown as THREE.SkinnedMesh).skeleton?.dispose(); for (const k of m.material ? [m.material].flat() : []) { if (this.mats.includes(k)) continue; const vals = [...Object.values(k), ...Object.values((k as THREE.ShaderMaterial).uniforms ?? {}).map(u => u?.value)]; for (const v of vals) if (v instanceof THREE.Texture) v.dispose(); k.dispose(); } }); this.sun.shadow.map?.dispose(); for (const m of this.mats) { (m.userData.u?.uKit.value as THREE.Texture | undefined)?.dispose(); m.dispose(); } this.geos.clear(); }
+  dispose() { this.cloth?.remove(); this.stadium.dispose(); this.post?.dispose(); this.shade.dispose(); this.scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m as unknown as THREE.SkinnedMesh).skeleton?.dispose(); for (const k of m.material ? [m.material].flat() : []) { if (this.mats.includes(k)) continue; const vals = [...Object.values(k), ...Object.values((k as THREE.ShaderMaterial).uniforms ?? {}).map(u => u?.value)]; for (const v of vals) if (v instanceof THREE.Texture) v.dispose(); k.dispose(); } }); this.sun.shadow.map?.dispose(); for (const m of this.mats) { (m.userData.u?.uKit.value as THREE.Texture | undefined)?.dispose(); m.dispose(); } this.geos.clear(); }
 }
 const mixN = (a: number, b: number, k: number) => a + (b - a) * k;
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x); void GOAL;
