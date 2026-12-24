@@ -272,3 +272,6 @@ Each pass is one look at the running game, one problem found, and one change che
 268. At a goal the commentator was buried under the roar. The crowd now drops back under his call, then swells again.
 269. The crowd rises as a man shapes to shoot and while the ball is in the air, and no longer treats every kick-out near goal as an attack.
 270. A late free in a close match is now taken in a hush.
+271. Players' feet slid along the grass as they ran, by about a metre and a half a second at full speed and more going sideways. Steps now match the speed, and a foot stays where it lands.
+272. A man moving sideways or backwards turns his hips to the run and keeps his chest on the ball. Boots no longer sink into the ground.
+273. A high catch is drawn down to the chest instead of jumping there, heels fold up in a sprint, and fingers curl.
