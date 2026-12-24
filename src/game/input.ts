@@ -11,7 +11,7 @@ export const KEYS = { solo: { move: 'W A S D or arrows', sprint: 'Shift', hand: 
 export class Controls {
   down = new Set<string>(); touch: Input = noInput(); touchOn = false; onKey: (code: string, e: KeyboardEvent) => boolean | void = () => {}; lastPad = [0, 0]; padSeen = 0; live = false;
   constructor() {
-    addEventListener('keydown', e => { const t = e.target as HTMLElement; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (!e.repeat) { this.down.add(e.code); if (this.onKey(e.code, e)) e.preventDefault(); } if (this.live && (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Enter')) e.preventDefault(); });
+    addEventListener('keydown', e => { const t = e.target as HTMLElement; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (!e.repeat) { this.down.add(e.code); if (this.onKey(e.code, e)) e.preventDefault(); } if (this.live && t?.tagName !== 'BUTTON' && (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Enter')) e.preventDefault(); });
     addEventListener('keyup', e => this.down.delete(e.code)); addEventListener('blur', () => this.down.clear()); document.addEventListener('visibilitychange', () => this.down.clear());
   }
   private keys(m: Map_): Raw { const on = (k: string[]) => k.some(c => this.down.has(c)), r = noInput() as Raw; r.x = (on(m.right) ? 1 : 0) - (on(m.left) ? 1 : 0); r.z = (on(m.down) ? 1 : 0) - (on(m.up) ? 1 : 0); const l = Math.hypot(r.x, r.z); if (l > 1) { r.x /= l; r.z /= l; } for (const b of ['sprint', 'hand', 'kick', 'shoot', 'low', 'act'] as Btn[]) r[b] = on(m[b]); r.any = l > 0; return r; }

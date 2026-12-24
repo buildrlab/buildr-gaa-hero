@@ -5,8 +5,8 @@ import { outsideArc } from './pitch';
 import { angDiff, clamp } from './rng';
 import { ACT, noInput, type Input, type Pl, type Side } from './types';
 
-export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number; picked: boolean; since: number }
-export const newHuman = (): HumanState => ({ active: 7, prev: noInput(), charge: 0, kind: '', ideal: 0, aim: 0, fresh: true, lock: 0, press: 0, judged: 0, judgedT: 0, two: false, target: -1, picked: false, since: 0 });
+export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number; picked: boolean; since: number; /** The direction still held from the pass that is on its way. */ held: number | null }
+export const newHuman = (): HumanState => ({ active: 7, prev: noInput(), charge: 0, kind: '', ideal: 0, aim: 0, fresh: true, lock: 0, press: 0, judged: 0, judgedT: 0, two: false, target: -1, picked: false, since: 0, held: null });
 const CHARGE = 1.05; // seconds from nothing to a full swing
 
 export function humanControl(m: Match, s: Side, i: Input, dt: number) {
@@ -14,6 +14,7 @@ export function humanControl(m: Match, s: Side, i: Input, dt: number) {
   const mag = Math.hypot(i.x, i.z), ix = mag > 1 ? i.x / mag : i.x, iz = mag > 1 ? i.z / mag : i.z, push = Math.min(1, mag);
   // who am I?
   const own = m.owner >= 0 ? m.pl[m.owner] : null; if (own && own.side === s) h.active = own.id; else if (m.set && m.set.side === s) h.active = m.set.taker; else if (m.intended >= 0 && m.pl[m.intended].side === s) h.active = m.intended; else if (m.phase === 'play' || m.phase === 'set') { const cur = m.pl[h.active], near = nearest(m, s); if (down('hand') && !own) { h.active = nearest(m, s, h.active).id; h.lock = 1.2; } else if (cur.off > 0 || cur.side !== s || cur.act === ACT.fall || (h.lock <= 0 && near !== cur && danger(m, near) + 4 < danger(m, cur))) { h.active = near.id; h.lock = .5; } }
+  if ((m.set?.type === 'penalty' && m.set.side !== s) || (m.shot?.set === 'penalty' && m.shot.side !== s)) { h.active = s * 15; h.kind = ''; h.prev = { ...i }; return; } // facing a penalty: only the dive is yours
   const p = m.pl[h.active]; if (p.off > 0) { h.prev = { ...i }; return; } const S = m.set && m.set.side === s && m.phase === 'set' ? m.set : null;
   if (S) { setPiece(m, s, h, p, i, down, up, ix, iz, dt); h.prev = { ...i }; return; }
   if (m.phase !== 'play') { h.charge = 0; h.kind = ''; h.prev = { ...i }; if (m.go?.p === p.id) { p.mx = ix; p.mz = iz; p.spd = push * 3; } return; }
@@ -22,8 +23,10 @@ export function humanControl(m: Match, s: Side, i: Input, dt: number) {
   const top = m.top(p), run = i.sprint ? top : top * .74;
   // A long ball: the steer leans towards where it will come down, unless you clearly run the other way.
   const drop = chasing && h.active === m.intended && m.flight < 4 && m.ball.y > 2.2 ? m.path.find(q => q.y < 2.3 && q.t > .12) : undefined;
-  if (push > .12) { let x = ix, z = iz; if (drop) { const D = Math.hypot(drop.x - p.x, drop.z - p.z), a = (drop.x - p.x) / (D || 1), b = (drop.z - p.z) / (D || 1), k = a * ix + b * iz > -.85 ? clamp(D / 2, 0, .72) : 0; x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } else if (chasing && m.path.length && m.flight > .1) { const B = m.ball, D = Math.hypot(B.x - p.x, B.z - p.z), k = clamp(1 - D / 9, 0, .55); if (B.y < 3.2 && D > .3) { const a = (B.x + B.vx * .2 - p.x) / D, b = (B.z + B.vz * .2 - p.z) / D; if (a * ix + b * iz > .1) { x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } } } const n = Math.hypot(x, z) || 1; p.mx = x / n; p.mz = z / n; p.spd = run * push; } else if (has || !(chasing && h.active === m.intended)) { p.mx = p.mz = 0; p.spd = 0; }
-  p.look = own && own.side !== s && m.dist(p, own) < 7 && !i.sprint ? Math.atan2(own.z - p.z, own.x - p.x) : push > .12 ? null : Math.atan2(m.ball.z - p.z, m.ball.x - p.x); if (has) { p.look = push > .12 ? null : p.face; p.think = 1; }
+  // Holding the way you passed must not send the receiver running off with his back to the ball: until the stick changes, he goes to meet it himself.
+  if (has) h.held = push > .2 ? Math.atan2(iz, ix) : null; else if (h.held !== null && (h.active !== m.intended || push < .2 || Math.abs(angDiff(Math.atan2(iz, ix), h.held)) > .5)) h.held = null; const meet = chasing && h.held !== null;
+  if (meet) { /* the brain has already sent him */ } else if (push > .12) { let x = ix, z = iz; if (drop) { const D = Math.hypot(drop.x - p.x, drop.z - p.z), a = (drop.x - p.x) / (D || 1), b = (drop.z - p.z) / (D || 1), k = a * ix + b * iz > -.85 ? clamp(D / 2, 0, .72) : 0; x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } else if (chasing && m.path.length && m.flight > .1) { const B = m.ball, D = Math.hypot(B.x - p.x, B.z - p.z), k = clamp(1 - D / 9, 0, .55); if (B.y < 3.2 && D > .3) { const a = (B.x + B.vx * .2 - p.x) / D, b = (B.z + B.vz * .2 - p.z) / D; if (a * ix + b * iz > .1) { x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } } } const n = Math.hypot(x, z) || 1; p.mx = x / n; p.mz = z / n; p.spd = run * push; } else if (has || !(chasing && h.active === m.intended)) { p.mx = p.mz = 0; p.spd = 0; }
+  p.look = own && own.side !== s && m.dist(p, own) < 7 && !i.sprint ? Math.atan2(own.z - p.z, own.x - p.x) : push > .12 && !meet ? null : Math.atan2(m.ball.z - p.z, m.ball.x - p.x); if (has) { p.look = push > .12 ? null : p.face; p.think = 1; }
   if (has) {
     if (!h.kind && !m.busy(p)) { if (down('shoot')) start(h, 'shoot'); else if (down('low')) start(h, 'low'); else if (down('kick')) start(h, 'kick'); }
     if (h.kind) charge(m, h, p, i, up, ix, iz, dt); else if (down('hand')) { const q = passTo(m, p, ix, iz, push, 5, 23); if (q) m.handpass(p, q); } if (down('act')) m.solo(p); return finish(h, i);

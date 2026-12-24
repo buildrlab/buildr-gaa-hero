@@ -22,7 +22,7 @@ const C = (h: string) => new THREE.Color(h);
 export interface StadiumOpts { home: string[]; away: string[]; crowd: number; night: boolean; fill: number; quality: number }
 export class Stadium {
   group = new THREE.Group(); crowdU = { uT: { value: 0 }, uHome: { value: .15 }, uAway: { value: .15 }, uLight: { value: new THREE.Color(1, 1, 1) } }; flagU = { uT: { value: 0 }, uWind: { value: 1 } }; board!: THREE.CanvasTexture; boardC!: HTMLCanvasElement; seats: { p: THREE.Vector3; n: THREE.Vector3; home: boolean }[] = []; glow: THREE.Sprite[] = [];
-  constructor(public g: Ground, public o: StadiumOpts) { this.stands(); this.crowd(); this.boards(); this.flags(); this.scoreboard(); if (g.lights || o.night) this.lights(); }
+  constructor(public g: Ground, public o: StadiumOpts) { this.stands(); this.crowd(); this.boards(); if (o.crowd > 100) this.flags(); this.scoreboard(); if (g.lights || o.night) this.lights(); }
 
   private stands() {
     const m = new Mesher(), a = new THREE.Vector3(), n = new THREE.Vector3(), r = new Rng(77); const conc = C('#a7aaad'), dark = C('#3a3f46'), wall = C(this.g.wall);

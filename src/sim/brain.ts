@@ -27,12 +27,12 @@ const MARKS = [0, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 
 export function throwInSpot(slot: number): XZ { const T: XZ[] = [[-70, 0], [-50, 17], [-52, 0], [-50, -17], [-28, 26], [-30, 0], [-28, -26], [-1.1, 1], [-14, -9], [17, 27], [15, 3], [17, -27], [44, 17], [48, 0], [44, -17]]; return T[slot]; }
 
-function shape(m: Match, slot: number, bu: number, bz: number): XZ {
+export function shape(m: Match, slot: number, bu: number, bz: number): XZ {
   const A = (m.hurl ? ATT_H : ATT)[slot], k = clamp((bu + 50) / 50, 0, 1), q = clamp(bu / 38, 0, 1); const a = bu < 0 ? lerp(A[0][0], A[1][0], k) : lerp(A[1][0], A[2][0], q), z = bu < 0 ? lerp(A[0][1], A[1][1], k) : lerp(A[1][1], A[2][1], q); return [a, clamp(z + bz * (slot === 0 ? .1 : .17), -41, 41)];
 }
 /** Forwards interchange: each line of three turns over every so often, so no one man lives in front of goal. */
 const swap = (m: Match, slot: number, s: Side) => { if (slot < 9) return slot; const line = slot < 12 ? 9 : 12, k = Math.floor((m.tick / 60 + s * 9 + line * 2) / (m.hurl ? 34 : 24)); return line + (slot - line + k) % 3; };
-const go = (p: Pl, x: number, z: number, speed: number, stop = .5) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < stop) { p.mx = p.mz = 0; p.spd = 0; return d; } p.mx = dx / d; p.mz = dz / d; p.spd = Math.min(speed, 1 + d * 1.6); return d; };
+export const go = (p: Pl, x: number, z: number, speed: number, stop = .5) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < stop) { p.mx = p.mz = 0; p.spd = 0; return d; } p.mx = dx / d; p.mz = dz / d; p.spd = Math.min(speed, 1 + d * 1.6); return d; };
 
 /** Fraction of shots expected to go over from here, from the same error model the ball uses. */
 export function chance(m: Match, p: Pl, x: number, z: number, press: number, set = false) {
@@ -55,7 +55,7 @@ function pensThink(m: Match, dt: number) {
   if (m.phase === 'set') setMoves(m, dt); keepers(m);
 }
 export function think(m: Match, dt: number) {
-  if (m.pens) return pensThink(m, dt);
+  if (m.pens) return pensThink(m, dt); if (m.drill && !m.drill.full && m.phase !== 'set' && m.phase !== 'dead') return m.drill.think(dt); if (m.drill && m.phase === 'set' && !m.drill.full) { m.drill.think(dt); return setMoves(m, dt); }
   if (m.phase === 'dead') return deadTime(m); if (m.phase === 'hawk') { for (const p of m.pl) { p.mx = p.mz = 0; p.spd = 0; p.look = Math.atan2(m.ball.z - p.z, m.ball.x - p.x); } return; }
   if (m.phase === 'throwin' && m.pt < 1.75) { for (const p of m.pl) { p.mx = p.mz = 0; p.look = Math.atan2(-p.z, -p.x); p.spd = 0; if (p.slot === 7) { const s = m.dir[p.side]; go(p, -s * .75, s * .25, 3, .15); if (m.pt > 1.62 && !p.act && m.r.chance(.3)) m.jump(p); } } return; }
   const sideBall: Side = m.phase === 'set' ? m.set!.side : m.owner >= 0 ? m.pl[m.owner].side : m.intended >= 0 ? m.pl[m.intended].side : m.poss;
@@ -149,15 +149,15 @@ function press(m: Match, d: Pl, c: Pl, helper: boolean, dt: number) {
 const p_look = (d: Pl, c: Pl) => { d.look = Math.atan2(c.z - d.z, c.x - d.x); };
 
 // ---------- loose ball
-function chase(m: Match) {
+export function chase(m: Match) {
   const b = m.ball, P = m.path; if (!P.length) return; const top2: { p: Pl; t: number; x: number; z: number; y: number }[][] = [[], []];
-  for (const p of m.pl) { if (p.off > 0 || p.act === ACT.fall || p.stun > .3) continue; if (p.slot === 0 && (m.gd((1 - p.side) as Side, P[Math.min(P.length - 1, 12)].x, P[Math.min(P.length - 1, 12)].z) > 20)) continue; const v = m.top(p) * .92, react = p.id === m.intended ? 0 : m.flight < m.skill[p.side].react ? .15 : 0; let hit = P[P.length - 1], T = hit.t + 9; for (const q of P) { if (q.y > 2.5 || Math.abs(q.x) > m.pitch.hl + 1 || Math.abs(q.z) > m.pitch.hw + 1) continue; const D = Math.hypot(q.x - p.x, q.z - p.z) - .7; if (D <= v * Math.max(0, q.t - react - .1)) { hit = q; T = q.t; break; } } if (T > 50) T = 50; if (T > hit.t) T = Math.hypot(hit.x - p.x, hit.z - p.z) / v + hit.t * .2; const bias = p.id === m.intended ? -.5 : 0, slot = !m.hurl && ((p.slot >= 12 && m.u(p.side, hit.x) < 0) || (p.slot <= 3 && p.slot > 0 && m.u(p.side, hit.x) > 0)) ? 6 : 0; top2[p.side].push({ p, t: T + bias + slot, x: hit.x, z: hit.z, y: hit.y }); }
+  for (const p of m.pl) { if (p.off > 0 || p.act === ACT.fall || p.stun > .3 || (m.drill?.alone && p === m.drill.me)) continue; if (p.slot === 0 && (m.gd((1 - p.side) as Side, P[Math.min(P.length - 1, 12)].x, P[Math.min(P.length - 1, 12)].z) > 20)) continue; const v = m.top(p) * .92, react = p.id === m.intended ? 0 : m.flight < m.skill[p.side].react ? .15 : 0; let hit = P[P.length - 1], T = hit.t + 9; for (const q of P) { if (q.y > 2.5 || Math.abs(q.x) > m.pitch.hl + 1 || Math.abs(q.z) > m.pitch.hw + 1) continue; const D = Math.hypot(q.x - p.x, q.z - p.z) - .7; if (D <= v * Math.max(0, q.t - react - .1)) { hit = q; T = q.t; break; } } if (T > 50) T = 50; if (T > hit.t) T = Math.hypot(hit.x - p.x, hit.z - p.z) / v + hit.t * .2; const bias = p.id === m.intended ? -.5 : 0, slot = !m.hurl && ((p.slot >= 12 && m.u(p.side, hit.x) < 0) || (p.slot <= 3 && p.slot > 0 && m.u(p.side, hit.x) > 0)) ? 6 : 0; top2[p.side].push({ p, t: T + bias + slot, x: hit.x, z: hit.z, y: hit.y }); }
   const shotOver = m.shot && !m.shot.low && b.vy > -4 && b.y > 3; for (const s of [0, 1]) { const L = top2[s].sort((a, c) => a.t - c.t), n = m.owner < 0 && m.flight < 9 ? (m.intended >= 0 && m.pl[m.intended].side === s ? 1 : 2) : 1; for (let i = 0; i < Math.min(n, L.length); i++) { const { p, x, z, y, t } = L[i]; if (shotOver) continue; if (m.busy(p) && p.act !== ACT.jump) continue; p.run = null; p.look = Math.atan2(b.z - p.z, b.x - p.x); const D = go(p, x, z, m.top(p), .12); if (i === 1 && D < 2) { p.spd *= .5; } void t; void y;
       const fall = b.vy * b.vy + 19.6 * (b.y - 2.8), tt = fall > 0 ? (b.vy + Math.sqrt(fall)) / 9.8 : 9, hd = Math.hypot(b.x + b.vx * tt * .95 - p.x - p.vx * tt * .5, b.z + b.vz * tt * .95 - p.z - p.vz * tt * .5); if (b.y > 2.4 && hd < 1.3 && tt < .44 && tt > .24 && !m.busy(p)) { const foe = m.pl.some(q => q.side !== p.side && q.off <= 0 && Math.hypot(q.x - b.x, q.z - b.z) < 3); if (foe || m.r.chance(.06)) m.jump(p); } } }
 }
 
 // ---------- goalkeepers
-function keepers(m: Match) {
+export function keepers(m: Match) {
   for (const s of [0, 1] as Side[]) { const g = m.pl[s * 15]; if (m.pens && (s === m.pens.turn || m.pens.pending) && !g.act) { if (s === m.pens.turn) go(g, m.pitch.hl - 9, 17, 4, .5); continue; } if (g.off > 0 || m.owner === g.id || (m.set && m.set.taker === g.id)) continue; const dir = m.dir[s], gx = -m.pitch.hl * dir, b = m.ball, dx = b.x - gx, dz = b.z, D = Math.hypot(dx, dz); if (g.act === ACT.dive) continue; if (m.owner < 0 && m.phase === 'play' && g.run) { g.run = null; } const danger = D < 45 || m.owner < 0; g.look = Math.atan2(dz - g.z, b.x - g.x);
     // a point attempt dropping short under the bar: get under it, and jump for a high one
     if (m.phase === 'play' && m.owner < 0 && !m.shot?.low && D < 40) { const hit = m.path.find(q => Math.abs(q.x - gx) < .9 && q.y > .15); if (hit && hit.y < 3.1 && Math.abs(hit.z) < 4) { const left = hit.t - m.pathAge / 60; go(g, gx + dir * .5, clamp(hit.z, -3.1, 3.1), m.top(g), .05); if (hit.y > 2 && left < .32 && !g.act) m.start(g, ACT.jump); continue; } }
@@ -168,7 +168,7 @@ function keepers(m: Match) {
 export function keeperReact(m: Match) {
   const sh = m.shot; if (!sh) return; const g = m.pl[(1 - sh.side) * 15], b = m.ball; if (g.off > 0 || !sh.low) return;
   // a person facing a penalty picks the side: whichever way the stick is held as it is struck
-  if (sh.set === 'penalty' && m.o.human[g.side] && Math.abs(m.inputs[g.side].z) > .3) { m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: Math.sign(m.inputs[g.side].z) }); g.t = -.08; return; } const gx = m.pitch.hl * m.dir[sh.side], t = Math.abs((g.x - b.x) / (b.vx || 1)); const z = b.z + b.vz * t, off = z - g.z; void gx; if (Math.abs(b.z + b.vz * Math.abs((gx - b.x) / (b.vx || 1))) > 4.2) return; if (Math.abs(off) > .75) { const human = m.o.human[g.side] ? m.skill[g.side].react * .8 : m.skill[g.side].react, wait = clamp(.1 + human * .32 + m.r.normal(.03), .06, .4) - (g.at.gk - .7) * .12, guess = sh.set === 'penalty' && m.r.chance(.36) ? Math.sign(m.r.next() - .5) : Math.sign(off); m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: guess }); g.t = -Math.max(.02, sh.set === 'penalty' ? wait - .1 : wait); }
+  if (sh.set === 'penalty' && m.o.human[g.side] && Math.abs(m.inputs[g.side].z) > .3) { m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: Math.sign(m.inputs[g.side].z) }); g.t = -.08; return; } if (m.drill && sh.side === 1) return; const gx = m.pitch.hl * m.dir[sh.side], t = Math.abs((g.x - b.x) / (b.vx || 1)); const z = b.z + b.vz * t, off = z - g.z; void gx; if (Math.abs(b.z + b.vz * Math.abs((gx - b.x) / (b.vx || 1))) > 4.2) return; if (Math.abs(off) > .75) { const human = m.o.human[g.side] ? m.skill[g.side].react * .8 : m.skill[g.side].react, wait = clamp(.1 + human * .32 + m.r.normal(.03), .06, .4) - (g.at.gk - .7) * .12, guess = sh.set === 'penalty' && m.r.chance(.36) ? Math.sign(m.r.next() - .5) : Math.sign(off); m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: guess }); g.t = -Math.max(.02, sh.set === 'penalty' ? wait - .1 : wait); }
 }
 
 // ---------- set pieces
