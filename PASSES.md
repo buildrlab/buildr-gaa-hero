@@ -279,3 +279,4 @@ Each pass is one look at the running game, one problem found, and one change che
 275. On a solo the ball often met the trailing foot. He now adjusts his stride so that the foot coming forward meets it.
 276. A man beaten to a high ball no longer throws his arms up twice, and players in replays move at the speed of the replay.
 277. When a kick or strike was cut short, a foot could jump over a metre in one frame. It no longer does.
+278. In a replay the umpires already had their flags up before the score. The flags and arms now follow the replay, and go up as it is given.
