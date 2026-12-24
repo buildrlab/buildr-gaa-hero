@@ -3,9 +3,11 @@ import { noInput, type Input } from '../sim/types';
 export type Btn = 'sprint' | 'hand' | 'kick' | 'shoot' | 'low' | 'act';
 export type Raw = Input & { any: boolean }; // x: screen right, z: screen down
 type Map_ = { up: string[]; down: string[]; left: string[]; right: string[] } & Record<Btn, string[]>;
-const SOLO: Map_ = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], sprint: ['ShiftLeft', 'ShiftRight'], hand: ['KeyJ'], kick: ['KeyK'], shoot: ['KeyL'], low: ['KeyI'], act: ['Space'] };
+const SOLO: Map_ = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], sprint: ['ShiftLeft', 'ShiftRight'], hand: ['KeyJ'], kick: ['KeyK'], shoot: ['KeyL'], low: ['KeyI', 'Enter'], act: ['Space'] };
 const P1: Map_ = { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], sprint: ['ShiftLeft'], hand: ['KeyF'], kick: ['KeyG'], shoot: ['KeyH'], low: ['KeyT'], act: ['Space'] };
 const P2: Map_ = { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], sprint: ['ShiftRight', 'Numpad0'], hand: ['KeyM', 'Numpad1'], kick: ['Comma', 'Numpad2'], shoot: ['Period', 'Numpad3'], low: ['Slash', 'Numpad5'], act: ['Enter', 'NumpadEnter'] };
+/** With simple controls only two buttons matter, and each has a second key for the other hand. */
+export const EASY = { keys: { pass: 'Space', shoot: 'L' }, pad: { pass: 'A / ✕', shoot: 'B / ○' }, touch: { pass: 'Pass', shoot: 'Shoot' } };
 export const KEYS = { solo: { move: 'W A S D or arrows', sprint: 'Shift', hand: 'J', kick: 'K', shoot: 'L', low: 'I', act: 'Space' }, p1: { move: 'W A S D', sprint: 'Left Shift', hand: 'F', kick: 'G', shoot: 'H', low: 'T', act: 'Space' }, p2: { move: 'Arrows', sprint: 'Right Shift', hand: 'M', kick: ',', shoot: '.', low: '/', act: 'Enter' }, pad: { move: 'Left stick', sprint: 'Right trigger', hand: 'A / ✕', kick: 'X / □', shoot: 'B / ○', low: 'Y / △', act: 'Left bumper' } };
 
 export class Controls {

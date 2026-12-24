@@ -48,11 +48,11 @@ export function chance(m: Match, p: Pl, x: number, z: number, press: number, set
 function worth(m: Match, q: Pl, x: number, z: number, room: number) {
   const u = m.u(q.side, x), press = clamp(1 - room / 4, 0, 1), d = m.gd(q.side, x, z), base = .3 + .42 * clamp((u + 60) / 110, 0, 1); let v = base; if (d < m.range(q)) { const c = chance(m, q, x, z, press * .8); v = Math.max(v, c * (outsideArc(m.pitch, x, z, m.dir[q.side]) && !m.hurl ? 1.85 : 1) * .94); } if (d < 17 && Math.abs(z) < 11) v += .64 * (1 - press) * (1 - d / 24); return v - Math.min(.42, m.fed[q.id] * .14);
 }
-function lane(m: Match, p: Pl, q: Pl, kick: boolean) { // how safely a pass gets there
+export function lane(m: Match, p: Pl, q: Pl, kick: boolean) { // how safely a pass gets there
   const dx = q.x - p.x, dz = q.z - p.z, D = Math.hypot(dx, dz) || 1, ux = dx / D, uz = dz / D; let risk = 0; for (const o of m.pl) { if (o.side === p.side || o.off > 0) continue; const ox = o.x - p.x, oz = o.z - p.z, a = ox * ux + oz * uz; if (a < .4 || a > D + 1.5) continue; const l = Math.abs(-ox * uz + oz * ux), f = a / D, high = kick && f < .82 && D > 16 ? .12 : 1, w = kick ? 1 + 2.6 * f : .9 + 1.5 * f; if (l < w) risk += (1 - l / w) * high * (a < 1.5 && !kick ? .4 : 1) * .75; }
   return clamp((kick ? .93 - D * .004 : .97 - D * .007) - risk, .02, .98);
 }
-function roomOf(m: Match, q: Pl) { let r = 9; for (const o of m.pl) if (o.side !== q.side && o.off <= 0) { const d = Math.hypot(o.x - q.x, o.z - q.z); if (d < r) r = d; } return r; }
+export function roomOf(m: Match, q: Pl) { let r = 9; for (const o of m.pl) if (o.side !== q.side && o.off <= 0) { const d = Math.hypot(o.x - q.x, o.z - q.z); if (d < r) r = d; } return r; }
 
 /** A shoot-out: everybody else waits in two rows well back from the spot, facing the goal. */
 function pensThink(m: Match, dt: number) {
