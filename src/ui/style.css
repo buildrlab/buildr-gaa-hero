@@ -131,3 +131,6 @@ ol.who li.me { color: var(--gold, #ffc93c); font-weight: 600; } .xv ol.who li > 
 .opt small { color: var(--dim); font-size: 14px; line-height: 1.35; }
 @media (max-height: 520px), (max-width: 760px) { .coach { font-size: 19px; padding: 6px 13px; bottom: auto; top: calc(64px + env(safe-area-inset-top)); max-width: 56vw; } .coach kbd { font-size: 17px; } }
 @media (max-width: 760px) and (orientation: portrait) { .coach { top: calc(178px + env(safe-area-inset-top)); max-width: 92vw; } }
+/* On a phone, a change is made in two steps: who comes off, and then who goes on. */
+@media (max-width: 760px) { .men.step { grid-template-columns: 1fr; } .men.step > div:last-child, .men.step.second > div:first-child { display: none; } .men.step.second > div:last-child { display: grid; } }
+.men .man > span:nth-child(3) { color: var(--gold); font-size: 14px; }

@@ -11,9 +11,7 @@ import { el, esc } from './hud';
 type Tab = 'county' | 'club' | 'province' | 'dream';
 const TABS: [Tab, string][] = [['county', 'Counties'], ['club', 'Clubs'], ['province', 'Provinces'], ['dream', 'Dream team']];
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-/** A club's own Irish name, without the words for "GAA club" that would push it out of the box. */
-export const shortIrish = (s: string) => s.replace(/\b(?:cumann\s+l[uú]\S*\s+(?:chleas\s+)?gael|c\.?\s?l\.?\s?g\.?(?=\s|$))/gi, '').replace(/^\s*(?:na|an)?\s*$/i, '').replace(/\s+/g, ' ').trim();
-const tile = (t: Team, code: Code, line = shortIrish(t.irish)) => `<button class="tile" data-id="${t.id}" data-find="${esc(plain(t.name + ' ' + t.irish))}" style="--a:${t.kit.a};--b:${t.kit.b}"><b>${esc(t.name)}</b><small><span>${esc(line)}</span><b title="Rating">${rating(t, code)}</b></small></button>`;
+const tile = (t: Team, code: Code, line = t.irish) => `<button class="tile" data-id="${t.id}" data-find="${esc(plain(t.name + ' ' + t.irish))}" style="--a:${t.kit.a};--b:${t.kit.b}"><b>${esc(t.name)}</b><small><span>${esc(line)}</span><b title="Rating">${rating(t, code)}</b></small></button>`;
 
 /** Opens the picker over whatever is on screen. */
 export function pickTeam(app: App, done: (id: string) => void, o: { only?: Tab[]; tab?: Tab; title?: string; note?: string } = {}) {
@@ -25,7 +23,7 @@ export function pickTeam(app: App, done: (id: string) => void, o: { only?: Tab[]
     if (find) { find.hidden = false; find.placeholder = tab === 'club' ? 'Search every club' : 'Search'; }
     if (tab === 'club') {
       const q = find?.value.trim() ?? '', all = q ? findClubs(q, code) : clubsFor(code, county).slice().sort((a, b) => a.name.localeCompare(b.name)), L = all.slice(0, 90), C = teamsFor('football').filter(t => CLUBS.some(c => c.county === t.id));
-      body.innerHTML = `<div class="tools">${q ? `<p class="status" style="text-align:left;margin:0">${all.length ? `${all.length} club${all.length > 1 ? 's' : ''} found${all.length > L.length ? `, the first ${L.length} shown` : ''}.` : `No ${code} club matches that.`}</p>` : `<select aria-label="County">${C.map(t => `<option value="${t.id}" ${t.id === county ? 'selected' : ''}>${t.name}, ${clubsFor(code, t.id).length} clubs</option>`).join('')}</select>`}</div><div class="grid clubs">${L.map(t => tile(t, code, q ? team(t.county).name : t.irish === t.name ? t.home : shortIrish(t.irish) || t.home)).join('')}</div>`;
+      body.innerHTML = `<div class="tools">${q ? `<p class="status" style="text-align:left;margin:0">${all.length ? `${all.length} club${all.length > 1 ? 's' : ''} found${all.length > L.length ? `, the first ${L.length} shown` : ''}.` : `No ${code} club matches that.`}</p>` : `<select aria-label="County">${C.map(t => `<option value="${t.id}" ${t.id === county ? 'selected' : ''}>${t.name}, ${clubsFor(code, t.id).length} clubs</option>`).join('')}</select>`}</div><div class="grid clubs">${L.map(t => tile(t, code, q ? team(t.county).name : t.irish === t.name ? t.home : t.irish)).join('')}</div>`;
       const s = body.querySelector('select'); if (s) s.onchange = () => { county = s.value; draw(); }; for (const b of body.querySelectorAll<HTMLElement>('[data-id]')) b.onclick = () => choose(b.dataset.id!); return;
     }
     const L = tab === 'province' ? provinceTeams(code) : teamsFor(code).slice().sort((a, b) => a.name.localeCompare(b.name)); body.innerHTML = `<div class="grid">${L.map(t => tile(t, code)).join('')}</div>`; for (const b of body.querySelectorAll<HTMLElement>('[data-id]')) b.onclick = () => choose(b.dataset.id!); filter();
