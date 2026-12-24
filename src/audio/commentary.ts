@@ -51,8 +51,8 @@ export class Commentary {
 
   /** A new match: everything said so far is forgotten, and the names of the players are fetched. */
   fresh(t: Talk) {
-    this.talk = t; this.told.clear(); this.tally.clear(); this.missed.clear(); this.won = { p: -1, at: -99 }; this.gave = { p: -1, at: -99 }; this.run = { side: -1, n: 0 }; this.next = null; this.free = this.asked = 0; this.named = -1; this.late = -99; this.reading = this.changed = null; const g = this.snd?.gantry; if (!g) return;
-    g.clear(); const w = new Set([countySlug(t.county(0)), countySlug(t.county(1))]); for (let i = 0; i < 30; i++) w.add(slug(surname(t.name(i)))); void g.meet([...w]);
+    this.talk = t; this.told.clear(); this.tally.clear(); this.missed.clear(); this.won = { p: -1, at: -99 }; this.gave = { p: -1, at: -99 }; this.run = { side: -1, n: 0 }; this.next = null; this.free = this.asked = 0; this.named = -1; this.late = -99; this.reading = this.changed = null; this.live = this.over = false; const g = this.snd?.gantry; if (!g) return;
+    g.clear(); g.extra(...(t.ir ? ['rules', 'totals'] : [])); const w = new Set([countySlug(t.county(0)), countySlug(t.county(1))]); for (let i = 0; i < 30; i++) w.add(slug(surname(t.name(i)))); void g.meet([...w]);
   }
   /** As the teams come out. */
   welcome() { const t = this.talk; if (!t) return; if (this.snd?.fans.solemn) { this.caption(`The last lines of the anthem at ${t.ground}.`, true); return; } const w = welcomeTo(t.ground), g = this.gantry; if (!g || g.knows({ say: w, v: 0 })) { this.speak([{ say: w, v: 0 }], w, 3, .3, false); this.then(t.cup ? 'welcomeCup' : t.rain ? 'welcomeRain' : 'welcome', {}, .35, t.cup || t.rain ? undefined : 1); } else this.call(t.cup ? 'welcomeCup' : t.rain ? 'welcomeRain' : 'welcome'); }
@@ -79,33 +79,35 @@ export class Commentary {
   private score(e: Ev, t: Talk) {
     if (this.run.side === e.side) this.run.n++; else this.run = { side: e.side, n: 1 }; const n = (this.tally.get(e.p) ?? 0) + 1; this.tally.set(e.p, n); const d = t.lead() * (e.side ? -1 : 1), was = d - (e.type === 'goal' ? t.ir ? 6 : 3 : e.type === 'over' ? 3 : e.type === 'two' ? 2 : 1), R = this.run.n, w = { side: e.side }, first = [...this.tally.values()].reduce((a, b) => a + b, 0) === 1, wait = e.type === 'goal' ? 2.4 : e.type === 'two' ? 1 : .45, end = late(t, 10);
     if (e.type === 'goal') { if (Math.random() < .75) this.then(this.how(e) ?? 'mGoal', {}, wait); else this.then(d === 0 ? 'level' : was <= 0 && d > 0 ? 'front' : 'mGoal', w, wait); }
-    else if (first) this.then('first', {}, wait); else if (d === 0) this.then('level', w, wait); else if (was <= 0 && d > 0) this.then('front', w, wait); else if (R === 3) this.then('mRun3', {}, wait); else if (R === 5) this.then('mRun5', {}, wait); else if (n >= 4 && n % 2 === 0 && e.p >= 0) this.then('mHot', {}, wait); else if (d < 0 && d >= (t.ir ? -4 : -2) && was < (t.ir ? -4 : -2) && (t.half() > 1 || t.min() > 18)) this.then(Math.random() < .5 ? 'back' : 'mClose', w, wait); else if (d >= (t.ir ? 18 : 9) && was < (t.ir ? 18 : 9)) this.then('mClear', {}, wait);
-    else if (end && Math.abs(d) <= 2 && this.now - this.late > 60) { this.late = this.now; this.then('tight', {}, wait, d ? Math.floor(Math.random() * 3) : 3); } else { const how = Math.random() < .3 ? this.how(e) : null; if (how) this.then(how, {}, wait); else if (d > 0 && d <= 10 && Math.random() < .55) this.then('leadBy', w, wait, d - 1); }
+    else if (first && !(t.ir && t.totals()[0].p + t.totals()[1].p)) this.then('first', {}, wait); else if (d === 0) this.then('level', w, wait); else if (was <= 0 && d > 0) this.then('front', w, wait); else if (R === 3) this.then('mRun3', {}, wait); else if (R === 5) this.then('mRun5', {}, wait); else if (n >= 4 && n % 2 === 0 && e.p >= 0) this.then('mHot', {}, wait); else if (d < 0 && d >= (t.ir ? -4 : -2) && was < (t.ir ? -4 : -2) && (t.half() > 1 || t.min() > 18)) this.then(Math.random() < .5 ? 'back' : 'mClose', w, wait); else if (d >= (t.ir ? 18 : 9) && was < (t.ir ? 18 : 9)) this.then('mClear', {}, wait);
+    else if (end && Math.abs(d) <= (t.ir ? 6 : 2) && this.now - this.late > 60) { this.late = this.now; this.then('tight', {}, wait, d ? Math.floor(Math.random() * 3) : 3); } else { const how = Math.random() < .3 ? this.how(e) : null; if (how) this.then(how, {}, wait); else if (d > 0 && d <= 10 && Math.random() < .55) this.then('leadBy', w, wait, d - 1); }
   }
   /** Where a score came from: the ball that was won back, or the pass before it. */
   private how(e: Ev): Key | null { if (e.s === 'free' || e.s === '45' || e.s === 'penalty' || e.p < 0) return null; const mine = (p: number) => p >= 0 && sideOf(p) === e.side; return mine(this.won.p) && this.now - this.won.at < 14 ? 'mWon' : mine(this.gave.p) && this.gave.p !== e.p && this.now - this.gave.at < 6 ? 'mPass' : null; }
   /** In a lull, the second voice says what the numbers show. Each thing is said once a half. */
   private colour() {
-    const t = this.talk; if (!t || t.half() < 1 || this.free < 2 || this.now - this.asked < 22 || t.min() < 4) return; const S = t.stats(); if (!S) return; this.asked = this.now; const h = t.half(), out: Key[] = [], add = (k: Key, when: boolean) => { if (when && !this.told.has(k + h)) out.push(k); }, pc = (a: number, all: number) => 100 * a / Math.max(1, all), d = Math.abs(t.lead());
+    const t = this.talk; if (!t || this.over || t.half() < 1 || this.free < 2 || this.now - this.asked < 22 || t.min() < 4) return; const S = t.stats(); if (!S) return; this.asked = this.now; const h = t.half(), out: Key[] = [], add = (k: Key, when: boolean) => { if (when && !this.told.has(k + h)) out.push(k); }, pc = (a: number, all: number) => 100 * a / Math.max(1, all), d = Math.abs(t.lead());
     for (const s of [0, 1]) { const A = S[s], B = S[1 - s], poss = pc(A.poss, A.poss + B.poss); add('mPoss', (t.min() > 10 || h > 1) && poss >= 58 && poss <= 85); add('mWides', A.wides >= 4 && A.wides >= B.wides + 2); add(t.hurl ? 'mPuck' : 'mKick', B.koAll >= 4 && pc(B.koWon, B.koAll) <= 45); add('mSharp', A.shots >= 5 && pc(A.scores, A.shots) >= 75); add('mTurn', A.turnovers >= 6 && A.turnovers >= B.turnovers + 3); add('mFrees', A.frees >= 5 && A.frees >= B.frees + 3); add('mKeeper', A.saves >= 2); add('mTwos', !t.hurl && A.twoHit >= 2); }
-    add('mRain', t.rain); add('mCup', t.cup); add('mTight', late(t, 13) && d <= (t.ir ? 6 : 3)); add('done', late(t, 7) && d >= (t.ir ? 19 : 10)); if (!out.length) return; const k = out[Math.floor(Math.random() * Math.min(3, out.length))]; this.told.add(k + h); this.call(k);
+    add('mRain', t.rain); add('mCup', t.cup); if (t.ir) { add('irMTackle', S[0].tackles + S[1].tackles > 12); add('irMBall', h < 3 && !this.told.has('irMBall1')); add('irMBehind', S.some(A => A.behinds >= 4)); } add('mTight', late(t, 13) && d <= (t.ir ? 6 : 3)); add('done', late(t, 7) && d >= (t.ir ? 19 : 10)); if (!out.length) return; const k = out[Math.floor(Math.random() * Math.min(3, out.length))]; this.told.add(k + h); this.call(k, {}, t.ir && k === 'mKick' ? 1 : -1); /* nobody may go short in compromise rules */
   }
   /** The score, read out: "Kerry. One goal and twelve points. Cork. Eleven points." */
-  private read(t: Talk, first?: Key, who: Whom = {}) {
-    if (first) this.call(first, who); const sc = t.totals().map(s => (t.ir ? [0, total(s)] : [s.g, s.p + s.two * 2])); const g = this.gantry, P: Part[] = [], T: string[] = [];
+  private read(t: Talk, first: Key, who: Whom = {}) {
+    this.call(first, who); const sc = t.totals().map(s => (t.ir ? [0, total(s)] : [s.g, s.p + s.two * 2])); const g = this.gantry, P: Part[] = [], T: string[] = [];
     for (const s of t.lead() < 0 ? [1, 0] : [0, 1]) { const [G, p] = sc[s], C = t.county(s); if (G >= GOALS.length || p >= POINTS.length) return; P.push({ who: countySlug(C) }); if (G) P.push({ say: GOALS[G], v: 0 }); P.push({ say: POINTS[p], v: 0 }); T.push(`${C}, ${G ? GOALS[G].toLowerCase() + ' ' : ''}${POINTS[p].toLowerCase()}.`); }
     if (g && !P.every(p => g.knows(p))) return; this.reading = { P, text: T.join(' ') };
   }
-  /** Set by a goal in compromise rules, so that the throw-up after it isn't called as a new quarter. */ private live = false;
+  /** Set by a goal in compromise rules, so that the throw-up after it isn't called as a new quarter. */ private live = false; /** The match has been played, so there is nothing more to advise. */ private over = false;
   private reading: { P: Part[]; text: string } | null = null;
 
   event(e: Ev, t: Talk) {
     const s = e.side, hurl = t.hurl, me: Whom = { p: e.p, side: s }, end = late(t, 8), close = Math.abs(t.lead()) <= (t.ir ? 6 : 3), scored = e.type === 'goal' || e.type === 'two' || e.type === 'point' || e.type === 'over'; if (!['bounce', 'solo', 'hop'].includes(e.type)) this.idle = 0;
     if (e.type === 'throwin' && t.half() === 1) this.run = { side: -1, n: 0 }; if (['tackle', 'steal', 'block'].includes(e.type)) this.won = { p: e.p, at: this.now }; if (e.type === 'hand' || (e.type === 'kick' || e.type === 'strike') && t.where(e.p) !== 'close') this.gave = { p: e.p, at: this.now }; if (scored || ['shot', 'behind', 'held', 'wide', 'save', 'card', 'penalty', 'half', 'full', 'hawk', 'throwin'].includes(e.type)) this.next = null;
     switch (e.type) {
-      case 'throwin': if (t.ir && this.live) { this.live = false; break; } /* after a goal */ if (t.ir && t.half() > 1) { this.call('second', {}, 1); this.changed = null; break; } this.call(t.half() === 1 ? hurl ? 'throwinHurl' : 'throwin' : t.half() > 2 ? 'extra' : 'second'); if (t.half() > 1 && this.changed) { this.next = this.changed; this.changed = null; } break;
-      case 'goal': this.live = !!t.ir; this.call(end && close && Math.random() < .7 ? 'goalLate' : hurl && Math.random() < .4 ? 'goalHurl' : 'goal', me); if (e.s !== 'pens') this.score(e, t); break;
-      case 'over': { const L = OVERS[e.s === 'free' || e.s === '45' ? 'free' : (e.v ?? 0) > 38 ? 'far' : 'point'], [k, n] = L[Math.floor(Math.random() * L.length)]; this.call(k, me, n); this.score(e, t); break; }
+      case 'throwin': if (t.ir && this.live) { this.live = false; this.call('irUp'); break; } /* after a goal */ if (t.ir && t.half() > 1) { this.call((['irS2', 'irS3', 'irS4'] as const)[t.half() - 2] ?? 'irS4'); this.changed = null; break; } this.call(t.half() === 1 ? hurl ? 'throwinHurl' : 'throwin' : t.half() > 2 ? 'extra' : 'second'); if (t.half() > 1 && this.changed) { this.next = this.changed; this.changed = null; } break;
+      case 'goal': this.live = !!t.ir; this.call(end && close && Math.random() < .7 ? 'goalLate' : t.ir && Math.random() < .6 ? 'irGoal' : hurl && Math.random() < .4 ? 'goalHurl' : 'goal', me); if (e.s !== 'pens') this.score(e, t); break;
+      case 'over': { const own = e.s === 'free' || e.s === '45' ? 'irFree' : (e.v ?? 0) > 38 ? 'irFar' : 'irOver'; if (Math.random() < (own === 'irFree' ? .5 : .7) && this.call(own, me)) { this.score(e, t); break; } const L = OVERS[e.s === 'free' || e.s === '45' ? 'free' : (e.v ?? 0) > 38 ? 'far' : 'point'], [k, n] = L[Math.floor(Math.random() * L.length)]; this.call(k, me, n); this.score(e, t); break; }
+      case 'behind': if (e.p >= 0) this.call('irBehind', me); else this.call('irRushed'); break;
+      case 'held': if (Math.random() < .65) this.call('irHeld', me); break;
       case 'two': this.call('two', me); this.score(e, t); break;
       case 'point': this.call(e.s === 'free' ? 'free' : e.s === '45' ? hurl ? 'sixtyfive' : 'fortyfive' : (e.v ?? 0) > (hurl ? 58 : 36) ? 'far' : 'point', me); this.score(e, t); break;
       case 'wide': if (e.s !== 'shot') break; this.call(end && close ? 'wideLate' : 'wide', me); if (e.p >= 0) { const n = (this.missed.get(e.p) ?? 0) + 1; this.missed.set(e.p, n); if (n >= 2) this.then(n === 2 ? 'mMiss2' : 'mMiss3'); else if (Math.random() < .25) this.then('mWide'); } break;
@@ -116,8 +118,8 @@ export class Commentary {
       case 'steal': case 'tackle': this.call(hurl ? 'stealHurl' : 'steal', me); break;
       case 'hit': if ((e.v ?? 0) > 3) this.call('hit', me); break;
       case 'catch': if (e.v === 1 && e.s === 'contest' && Math.random() < .7) this.call(hurl ? 'catchHurl' : 'catch', me); break;
-      case 'mark': this.call('mark', me); break;
-      case 'foul': if (e.s === 'steps') this.call('steps'); else if (e.s === 'holding') this.call('steal', {}, LINES.steal.t.indexOf('He held on too long, and he\'s lost it.')); else if (e.s === 'hands' || e.s === 'short') this.call('foul', {}, LINES.foul.t.indexOf('The whistle goes. Free.')); else if (e.s === 'three up' || e.s === 'four back') this.call('breach'); else this.call('foul'); break;
+      case 'mark': if (!t.ir || Math.random() < .4) this.call('mark', me); break;
+      case 'foul': if (e.s === 'steps') this.call('steps'); else if (e.s === 'holding') this.call('irHolding'); else if (e.s === 'hands') this.call('irHands'); else if (e.s === 'short') this.call('irShort'); else if (e.s === 'three up' || e.s === 'four back') this.call('breach'); else this.call('foul'); break;
       case 'card': this.call(e.s === 'red' ? e.v ? 'red2' : 'red' : e.s === 'black' ? 'black' : 'yellow', me); break;
       case 'pens': this.call('pens'); break;
       case 'pen': if (!e.v) this.call('penMiss'); break;
@@ -133,10 +135,10 @@ export class Commentary {
       case 'back': this.call('backpass'); break;
       case 'adv': this.call('adv'); break;
       case 'advback': this.call('advback'); break;
-      case 'hooter': this.call('hooter'); break;
+      case 'hooter': if (!t.ir || t.half() === 4) this.call('hooter'); /* a quarter ends in words of its own */ break;
       case 'kickout': if (this.now > this.busy + 1 && !this.next && Math.random() < .25) this.call(hurl ? 'puckout' : 'kickout'); break;
-      case 'half': if (t.ir && t.half() !== 2) { if (this.gantry) this.read(t); break; } if (/[1-9]/.test(t.score())) { this.read(t, 'half'); this.then(Math.abs(t.lead()) >= 7 ? 'mHalfBig' : 'mHalfTight', {}, .5); } else this.call('halfBlank'); break;
-      case 'full': { const d = t.lead(); if (!d) this.read(t, 'fullDraw'); else if (e.s === 'pens') this.call('fullPens'); else this.read(t, t.cup ? 'fullCup' : 'fullWin', me); if (d) this.then(t.cup ? 'mCupWon' : Math.abs(d) <= 2 ? 'mFullTight' : 'mFullBig', {}, 1.2); break; }
+      case 'half': this.live = false; if (t.ir && t.half() !== 2) { this.read(t, t.half() === 1 ? 'irQ1' : 'irQ3'); break; } if (/[1-9]/.test(t.score())) { this.read(t, 'half'); this.then(Math.abs(t.lead()) >= (t.ir ? 13 : 7) ? 'mHalfBig' : 'mHalfTight', {}, .5); } else this.call('halfBlank'); break;
+      case 'full': { this.over = true; const d = t.lead(); if (!d) this.read(t, 'fullDraw'); else if (e.s === 'pens') this.call('fullPens'); else this.read(t, t.cup ? 'fullCup' : 'fullWin', me); if (d) this.then(t.cup ? 'mCupWon' : Math.abs(d) <= (t.ir ? 6 : 2) ? 'mFullTight' : 'mFullBig', {}, 1.2); break; }
       case 'shot': if (e.s === 'low') this.call('shot', me); else if (e.s === 'two' && Math.random() < .5) this.call('shotTwo'); break;
       case 'hand': { this.hands = [...this.hands.slice(-2), { p: e.p, at: this.now }]; const [a, b, c] = this.hands; if (c && a.p === c.p && b.p !== a.p && c.at - a.at < 6 && this.now - this.oneTwo > 25 && this.now > this.busy) { this.oneTwo = this.lastPlay = this.now; this.call('oneTwo'); break; } }
       // falls through
