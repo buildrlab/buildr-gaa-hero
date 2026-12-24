@@ -61,18 +61,31 @@ function pensThink(m: Match, dt: number) {
 }
 export function think(m: Match, dt: number) {
   if (m.pens) return pensThink(m, dt); if (m.drill && !m.drill.full && m.phase !== 'set' && m.phase !== 'dead') return m.drill.think(dt); if (m.drill && m.phase === 'set' && !m.drill.full) { m.drill.think(dt); return setMoves(m, dt); }
-  if (m.phase === 'dead') return deadTime(m); if (m.phase === 'hawk') { for (const p of m.pl) { p.mx = p.mz = 0; p.spd = 0; p.look = Math.atan2(m.ball.z - p.z, m.ball.x - p.x); } return; }
+  if (m.phase === 'dead') { deadTime(m); if (m.next && m.next !== 'throwin' && !m.go) giveRoom(m, m.next); return; } if (m.phase === 'hawk') { for (const p of m.pl) { p.mx = p.mz = 0; p.spd = 0; p.look = Math.atan2(m.ball.z - p.z, m.ball.x - p.x); } return; }
   if (m.phase === 'throwin' && m.pt < 1.75) { for (const p of m.pl) { p.mx = p.mz = 0; p.look = Math.atan2(-p.z, -p.x); p.spd = 0; if (m.hurl) { if (p.slot === 7 || p.slot === 8) p.look = Math.PI / 2; /* facing the referee */ continue; } if (p.slot === 7) { const s = m.dir[p.side]; go(p, -s * .75, s * .25, 3, .15); } } return; }
   const sideBall: Side = m.phase === 'set' ? m.set!.side : m.owner >= 0 ? m.pl[m.owner].side : m.intended >= 0 ? m.pl[m.intended].side : m.poss;
   for (const s of [0, 1] as Side[]) if (s === sideBall) attack(m, s, dt); else defend(m, s, dt);
   if (m.owner < 0 && m.phase === 'play') chase(m);
-  if (m.phase === 'set') setMoves(m, dt);
+  if (m.phase === 'set') { setMoves(m, dt); if (m.set) giveRoom(m, m.set); }
   keepers(m);
 }
 function deadTime(m: Match) {
   const n = m.next, S = n && n !== 'throwin' ? n : null; const T = S && S.type !== 'kickout' ? pickTakerLite(m, S) : -1;
   for (const p of m.pl) { if (p.off > 0) continue; p.look = Math.atan2(m.ball.z - p.z, m.ball.x - p.x); if (m.go && m.go.p === p.id) { p.spd *= .985; continue; } if (S) { if (p.id === T && m.pt > -.8) { go(p, S.x, S.z, 6.5, 1.2); continue; } const [u, z] = S.type === 'kickout' ? koSpot(m, p, S) : p.side === S.side ? shape(m, p.slot, m.u(p.side, S.x), S.z * m.dir[p.side]) : [0, 0]; if (S.type === 'kickout' || p.side === S.side) go(p, u * m.dir[p.side], z * m.dir[p.side], S.type === 'kickout' ? 5.8 : 4.4, 2); else { const man = m.pl[(1 - p.side) * 15 + MARKS[p.slot]]; const g = -m.dir[p.side] * m.pitch.hl; go(p, lerp(man.x, g, .06), man.z * .95, 4.4, 2); } } else { p.mx = p.mz = 0; } }
 }
+/** How far the other side must stand from a dead ball: 20 metres from a free puck or a 65 in hurling, 13 from everything else. */
+export const roomFor = (m: Match, S: SetPiece) => (m.hurl && (S.type === 'free' || S.type === '45') ? 20 : 13);
+/** Nobody but the goalkeeper stays inside it, and nobody just stops at the edge of it in a heap. */
+function giveRoom(m: Match, S: SetPiece) {
+  if (S.type === 'kickout' || S.type === 'penalty') return; const R = roomFor(m, S) + .4, s = (1 - S.side) as Side, L = m.pitch;
+  for (let i = s * 15 + 1; i < s * 15 + 15; i++) {
+    const p = m.pl[i]; if (p.off > 0) continue; let dx = p.x - S.x, dz = p.z - S.z, D = Math.hypot(dx, dz); if (D > R + 1.5) continue; if (D < .5) { dx = -m.dir[s]; dz = 0; D = 1; }
+    let a = Math.atan2(dz, dx) + ((p.slot % 3) - 1) * .12, x = S.x + Math.cos(a) * R, z = S.z + Math.sin(a) * R; for (let k = 1; k < 12 && (Math.abs(x) > L.hl - .3 || Math.abs(z) > L.hw - .5); k++) { a += (k % 2 ? 1 : -1) * k * .22; x = S.x + Math.cos(a) * R; z = S.z + Math.sin(a) * R; }
+    go(p, x, z, D < R - .4 ? m.top(p) * .8 : 3, .3); p.look = Math.atan2(S.z - p.z, S.x - p.x);
+  }
+}
+/** Has everybody gone back far enough for it to be taken? */
+const clearOf = (m: Match, S: SetPiece) => S.type === 'kickout' || S.type === 'penalty' || !m.pl.some(p => p.side !== S.side && p.slot > 0 && p.off <= 0 && Math.hypot(p.x - S.x, p.z - S.z) < roomFor(m, S) - .3);
 let liteKey = -1, lite = -1;
 function pickTakerLite(m: Match, S: SetPiece) { if (S.taker >= 0) return S.taker; const k = m.evN; if (k !== liteKey) { liteKey = k; lite = pickTaker(m, S); } return lite; }
 
@@ -203,13 +216,13 @@ function setMoves(m: Match, dt: number) {
     else if (S.type === 'penalty') { if (m.pens && (p.slot || p.side === S.side)) continue; if (p.slot === 0 && p.side !== S.side) { go(p, m.dir[S.side] * (m.pitch.hl - .25), 0, 5, .1); p.look = m.dir[S.side] > 0 ? Math.PI : 0; continue; } if (!m.hurl) { // both sides still have to keep men back and men up
         if (p.side === S.side && p.slot >= 2 && p.slot <= 4) { go(p, -m.dir[S.side] * 9, (p.slot - 3) * 15, m.top(p) * .8, .6); continue; }
         if (p.side !== S.side && p.slot >= 12) { go(p, m.dir[p.side] * 9, (p.slot - 13) * 15, m.top(p) * .8, .6); continue; } }
-      const k = hash('pen' + p.id) % 20; go(p, S.x - m.dir[S.side] * (11.5 + (k % 5) * 1.3), (k - 9.5) * 1.9, m.top(p) * .8, .6); p.look = m.dir[S.side] > 0 ? 0 : Math.PI; } }
+      const k = hash('pen' + p.id) % 20; go(p, S.x - m.dir[S.side] * (13.3 + (k % 5) * 1.2), (k - 9.5) * 1.9, m.top(p) * .8, .6); p.look = m.dir[S.side] > 0 ? 0 : Math.PI; } }
   if (!t.act) { go(t, hx, hz, m.dist(t, S) > 12 ? run : 5.2, .3); t.look = S.ready || m.dist(t, S) < 4 ? m.setHeading(S) : null; if (S.ready && m.owner !== t.id) t.look = Math.atan2(S.z - t.z, S.x - t.x); }
   else if (t.act === ACT.place) { const k = t.t; if (k > .28 && k < 1.12) { const D = Math.hypot(S.x - t.x, S.z - t.z); t.mx = (S.x - t.x) / (D || 1); t.mz = (S.z - t.z) / (D || 1); t.spd = D > .55 ? Math.min(5.4, (D - .42) / Math.max(.06, 1.1 - k)) : .6; } else t.spd = k < .3 ? 0 : 2; }
   else if (t.act === ACT.punt) { t.mx = Math.cos(m.setHeading(S)); t.mz = Math.sin(m.setHeading(S)); t.spd = 2.6; }
   if (S.to !== undefined && !t.act) { // a man is picked: walk round behind the ball until lined up with him, then take it
     const q = m.pl[S.to]; S.since = (S.since ?? 0) + dt; if (q.off > 0) { S.to = undefined; return; } S.aim = angDiff(Math.atan2(q.z - S.z, q.x - S.x), m.setHeading({ ...S, aim: 0 })); const [x, z] = m.setStance(S, t); if ((S.hands || Math.hypot(t.x - x, t.z - z) < .45) && Math.abs(angDiff(m.setHeading(S), t.face)) < .2 || S.since > 2.5) { S.to = undefined; setPass(m, S, t, q); } return; }
-  if (!m.mine(t.id) && S.ready && !t.act && S.t > S.think) takeSet(m, S, t);
+  if (!m.mine(t.id) && S.ready && !t.act && S.t > S.think && (S.t > S.think + 3 || clearOf(m, S))) takeSet(m, S, t);
 }
 const nearestFoe = (m: Match, p: Pl) => { let b = m.pl[(1 - p.side) * 15 + 7], v = 1e9; for (const q of m.pl) if (q.side !== p.side && q.off <= 0) { const d = m.dist(p, q); if (d < v) { v = d; b = q; } } return b; };
 const goalD = (m: Match, x: number, z: number, ref: number) => Math.hypot(Math.sign(ref) * m.pitch.hl - x, z);

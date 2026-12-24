@@ -38,3 +38,9 @@ describe('a goalkeeper diving', () => {
     }
   });
 });
+
+describe('room at a dead ball', () => {
+  it('sends the other side back 13 metres, or 20 from a free puck', () => {
+    for (const code of ['football', 'hurling'] as const) { let n = 0, close = 0; for (let seed = 1; seed < 7; seed++) { const m = new Match(opts({ code, seed, halfSecs: 200 })); let was: { x: number; z: number; side: Side; type: string } | null = null, t = 0; while (m.phase !== 'full' && t++ < 60000) { const S = m.phase === 'set' ? m.set : null; if (was && !S && was.type === 'free') { n++; const w = was; if (m.pl.some(p => p.side !== w.side && p.slot > 0 && p.off <= 0 && Math.hypot(p.x - w.x, p.z - w.z) < (code === 'hurling' ? 18.5 : 11.5))) close++; } was = S ? { x: S.x, z: S.z, side: S.side, type: S.type } : null; m.step(); if (m.phase === 'break') m.resume(); } } expect(n, code).toBeGreaterThan(5); expect(close / n, code).toBeLessThan(.15); }
+  });
+});

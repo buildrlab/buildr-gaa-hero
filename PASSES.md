@@ -190,3 +190,5 @@ Each pass is one look at the running game, one problem found, and one change che
 186. Football throw-ins now follow the 2026 rule book too: one man from each side contests it, the other midfielder starts on the sideline, and everybody else waits behind the 45s.
 187. The television camera now closes in on the midfielders for the throw-in and pulls back as the ball comes in, in place of a wide view of empty grass.
 188. Before a throw-in the ball hung in the air by itself and the football midfielders jumped too early for it. The referee now holds it and throws it, and they go up to meet it.
+189. Opponents stood as close as 4 metres to a free. They now go back 13 metres, or 20 from a free puck or a 65 in hurling, and the kicker waits until they have.
+190. A point kicked straight from a sideline outside the arc could count for two. The rule book gives two points only for frees, solo-and-gos and open play, so it now counts for one.

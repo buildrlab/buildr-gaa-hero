@@ -184,7 +184,7 @@ export class Match {
     const h = Math.atan2(v.vz, v.vx) + yaw, hs = Math.hypot(v.vx, v.vz) * f; b.vx = Math.cos(h) * hs; b.vz = Math.sin(h) * hs; b.vy = v.vy * f * (g.kind === 'low' ? 1 + this.r.normal(err) : 1); sp *= f;
     const isShot = g.kind === 'point' || g.kind === 'low', d = this.gd(p.side, b.x, b.z);
     this.release(p, g.to ?? null); this.flightKick = a !== ACT.hand && a !== ACT.fist; this.flightFrom = { x: b.x, z: b.z };
-    const two = !this.hurl && isShot && a !== ACT.fist && set?.type !== '45' && set?.type !== 'penalty' && outsideArc(this.pitch, set ? set.x : b.x, set ? set.z : b.z, this.dir[p.side]);
+    const two = !this.hurl && isShot && a !== ACT.fist && set?.type !== '45' && set?.type !== 'penalty' && set?.type !== 'sideline' && outsideArc(this.pitch, set ? set.x : b.x, set ? set.z : b.z, this.dir[p.side]);
     this.shot = isShot ? { by: p.id, side: p.side, two, low: g.kind === 'low', x: b.x, z: b.z, set: set?.type ?? null, fist: a === ACT.fist, t: 0, dist: d } : null;
     if (isShot) { const st = this.stats[p.side]; st.shots++; this.sheet(p).shots++; this.mark(p, set ? set.x : b.x, set ? set.z : b.z, 'short', !!set, g.kind === 'low'); if (two) st.twoTry++; if (g.kind === 'low') st.goalTry++; this.ev('shot', p.side, p.id, d, g.kind === 'low' ? 'low' : two ? 'two' : 'point'); brain.keeperReact(this); } else this.stats[p.side].passes++;
     this.ev(a === ACT.hand || a === ACT.fist ? 'hand' : this.hurl ? 'strike' : 'kick', p.side, p.id, sp, set?.type);
