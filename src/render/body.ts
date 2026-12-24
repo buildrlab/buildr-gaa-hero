@@ -149,7 +149,10 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           c = uHair * (.34 + 1.5 * t.r * t.r + .35 * lock) + uHair * vec3(1.25, 1., .75) * smoothstep(.62, 1., t.r) * .55; gH = t.r * .0011 + lock * .0009; gRough = .74; }
         float up = smoothstep(.5 + uMud * 1.15, .05, vRest.y), mud = smoothstep(0., .25, uMud) * smoothstep(.03, .22, up) * smoothstep(.78 - .5 * uMud * (.4 + .6 * up), .92 - .36 * uMud, n3(vRest * 9.) * .5 + n3(vRest * 31.) * .3 + n3(vRest * 90.) * .1 + up * .22);
         if (r > 0 && r < 5) c = mix(c, vec3(.16,.11,.06), mud * .85); else if (r == 0) c = mix(c, vec3(.2,.13,.08), mud * .6);
-        c *= 1. - uWet * .22; gRough = mix(gRough, .28, uWet * .55);
+        if (uWet > 0.) { // soaked: cloth darkens and clings, so that skin shows through the pale parts; hair lies dark; skin runs with water
+          float soak = uWet * smoothstep(.25, .7, n3(vRest * 7.) * .7 + n3(vRest * 23.) * .3 + smoothstep(1.2, 1.5, vRest.y) * .22);
+          if (r == 1 || r == 2) { float pale = smoothstep(.35, .8, dot(c, vec3(.33))); c = mix(c, c * mix(vec3(.66), uSkinTint * vec3(1.02, .8, .72), pale * .5), soak); gRough = mix(gRough, .42, soak); gH *= 1. + .5 * soak; }
+          else if (r > 5) { c *= 1. - .45 * uWet; gRough = mix(gRough, .34, uWet); } else { c *= 1. - .16 * uWet; float bead = smoothstep(.62, .75, n3(vRest * vec3(150., 60., 150.))); gRough = mix(gRough, .3 - .12 * bead, uWet * .75); } }
         diffuseColor.rgb = c; diffuseColor.a = gEdge; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', `
