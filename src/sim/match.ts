@@ -72,7 +72,7 @@ export class Match {
   private heroOn() { const H = this.o.hero; if (!H || this.half !== 2) return; const on = this.bench[H.side].find(i => this.panels[H.side][i].name === H.name); if (on === undefined) return; const slot = H.slot, at = this.pl.filter(p => p.side === H.side && p.off <= 0 && (slot === 0 ? p.slot === 0 : lineOf(p.slot) === lineOf(slot))).sort((a, b) => a.who.ovr + a.stam * 10 - b.who.ovr - b.stam * 10)[0]; if (at) this.sub(H.side, at.slot, on); }
   /** Carry on after a break. */
   resume() {
-    if (this.phase !== 'break') return; this.half++; this.clock = 0; this.hooter = false; if (this.half === 3) this.extra = true; this.dir = [-this.dir[0], -this.dir[1]]; for (const p of this.pl) p.stam = Math.min(1, p.stam + (this.half === 2 ? .35 : .2)); this.heroOn(); this.autoSubs(true); this.toThrowIn();
+    if (this.phase !== 'break') return; this.makeAsked(); this.half++; this.clock = 0; this.hooter = false; if (this.half === 3) this.extra = true; this.dir = [-this.dir[0], -this.dir[1]]; for (const p of this.pl) p.stam = Math.min(1, p.stam + (this.half === 2 ? .35 : .2)); this.heroOn(); this.autoSubs(true); this.toThrowIn();
   }
 
   // ---------- one sixtieth of a second
@@ -428,14 +428,24 @@ export class Match {
   }
   /** Hurt men come off as soon as the ball is dead. With nobody left to bring on, they play on. */
   helpOff() { for (const p of this.pl) if (p.hurt && p.off <= 0) this.sub(p.side, p.slot); }
-  maybeSub() { this.helpOff(); if (this.drill || this.half < 2 && this.clock < this.halfSecs * .8) return; this.autoSubs(false); }
+  /** Changes a person has asked for while the ball was in play. They are made when it next goes dead. */
+  asked: { s: Side; slot: number; on: number }[] = [];
+  ask(s: Side, slot: number, on: number) {
+    if (this.phase !== 'play' && this.phase !== 'hawk' && this.phase !== 'throwin') return this.sub(s, slot, on);
+    if (this.pl[s * 15 + slot]?.off > 0 || !this.bench[s].includes(on)) return false; this.asked = this.asked.filter(a => a.s !== s || (a.slot !== slot && a.on !== on)); if (this.subsUsed[s] + this.asked.filter(a => a.s === s).length >= this.maxSubs) return false; this.asked.push({ s, slot, on }); return true;
+  }
+  private makeAsked() { for (const a of this.asked.splice(0)) this.sub(a.s, a.slot, a.on); }
+  maybeSub() { this.makeAsked(); this.helpOff(); if (this.drill || this.half < 2 && this.clock < this.halfSecs * .8) return; this.autoSubs(false); }
   autoSubs(half: boolean) {
     for (const s of [0, 1] as Side[]) { const max = this.maxSubs; if (this.o.human[s] && !half) { if (this.half < 2) continue; } if (this.subsUsed[s] >= max || !this.bench[s].length) continue; const late = this.half >= 2 ? this.clock / this.halfSecs : 0, need = Math.floor(late * 5.4); if (!half && this.subsUsed[s] >= need) continue;
-      const tired = this.pl.filter(p => p.side === s && p.slot > 0 && p.off <= 0 && !p.subOn && p.id !== this.hero(s)).sort((a, b) => a.stam + a.who.ovr * .012 - b.stam - b.who.ovr * .012)[0]; if (!tired || (half && tired.stam > .45)) continue; this.sub(s, tired.slot); }
+      const tired = this.pl.filter(p => p.side === s && p.slot > 0 && p.off <= 0 && !p.subOn && p.id !== this.hero(s) && p.id !== this.set?.taker).sort((a, b) => a.stam + a.who.ovr * .012 - b.stam - b.who.ovr * .012)[0]; if (!tired || (half && tired.stam > .45)) continue; this.sub(s, tired.slot); }
   }
   sub(s: Side, slot: number, with_?: number) {
     const B = this.bench[s], p = this.pl[s * 15 + slot]; if (this.subsUsed[s] >= this.maxSubs || !B.length || p.off > 0) return false; let i = with_ !== undefined ? B.indexOf(with_) : -1; if (i < 0) { const need = (q: Person) => (slot === 0 ? q.at.gk * 3 : slot < 7 ? q.at.tac * 1.5 : slot < 9 ? q.at.str + q.at.sta * .5 : q.at.sho * 1.5) + q.ovr * .01; i = 0; for (let j = 1; j < B.length; j++) if (need(this.panels[s][B[j]]) > need(this.panels[s][B[i]])) i = j; }
-    const on = B.splice(i, 1)[0], off = p.who; this.line[s][slot] = on; p.who = this.panels[s][on]; p.at = this.shaped(p.who); p.hurt = false; p.stam = 1 - (p.who.tired ?? 0) * .3; p.yellow = 0; p.goals = p.points = p.twos = 0; p.subOn = true; this.subsUsed[s]++; this.ev('sub', s, p.id, 0, `${p.who.name} for ${off.name}`); return true;
+    const on = B.splice(i, 1)[0], off = p.who; this.line[s][slot] = on; p.who = this.panels[s][on]; p.at = this.shaped(p.who); p.hurt = false; p.stam = 1 - (p.who.tired ?? 0) * .3; p.yellow = 0; p.goals = p.points = p.twos = 0; p.subOn = true; this.subsUsed[s]++;
+    // he runs on from the line in front of the dugouts, unless the play is waiting on this very man
+    if (slot && this.phase !== 'break' && !this.pens && this.set?.taker !== p.id) Object.assign(p, { x: s ? 11 : -11, z: -this.pitch.hw - 1.1, vx: 0, vz: 0, spd: 0, face: Math.PI / 2, act: 0, t: 0, stun: 0, run: null });
+     this.ev('sub', s, p.id, 0, `${p.who.name} for ${off.name}`); return true;
   }
   maybeEnd() {
     const inFlight = this.phase === 'play' && this.owner < 0 && this.shot && this.shot.t < 5, waiting = (this.phase === 'dead' && this.next && this.next !== 'throwin' && (this.next.type === 'free' || this.next.type === 'penalty' || this.next.type === '45') && (this.pt < 0 || !!this.go)) || (this.phase === 'set' && this.set && this.set.type !== 'kickout' && this.set.type !== 'sideline'), busyShot = this.owner >= 0 && [ACT.shoot, ACT.low, ACT.strike, ACT.punt, ACT.place, ACT.fist].includes(this.pl[this.owner].act as never) && !this.pl[this.owner].hit;

@@ -52,7 +52,7 @@ export class Session {
         if (n >= 8) this.acc = 0;
       } lerpFrame(this.a, this.b, Math.min(1, this.acc * 60), this.f);
     } else this.guest(dt, holding);
-    if (this.b.m) { const ph = this.b.m.phase; if (ph === 'break' && !this.inBreak) { this.inBreak = true; this.hooks.breakTime(this); } if (ph !== 'break') this.inBreak = false; if (ph === 'full' && !this.ended) { this.ended = true; this.hooks.ended(this); } const lk = JSON.stringify(this.b.m.line); if (lk !== this.lineKey) { if (this.lineKey) this.world.setLine([0, 1].map(s => this.b.m.line[s].map(i => this.panels[s][i].name)) as [string[], string[]], this.b.m.line.map(l => l.map(i => i + 1)) as [number[], number[]]); this.lineKey = lk; } }
+    if (this.b.m) { const ph = this.b.m.phase; if (ph === 'break' && !this.inBreak) { this.inBreak = true; this.hooks.breakTime(this); } if (ph !== 'break') this.inBreak = false; if (ph === 'full' && !this.ended) { this.ended = true; this.hooks.ended(this); } const lk = JSON.stringify(this.b.m.line); if (lk !== this.lineKey) { if (this.lineKey) this.world.setLine([0, 1].map(s => this.b.m.line[s].map(i => this.panels[s][i].name)) as [string[], string[]], this.b.m.line.map(l => l.map(i => i + 1)) as [number[], number[]], this.b.m.phase !== 'break' && this.b.m.phase !== 'full' && !this.replay); this.lineKey = lk; } }
     if (this.wantReplay && this.t > this.wantReplay.at) { const w = this.wantReplay; this.wantReplay = null; if (this.replays && !this.paused && this.s.mode !== 'host' && this.s.mode !== 'guest') this.startReplay(w.from, w.kind); }
     this.crowd(dt);
   }

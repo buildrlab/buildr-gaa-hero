@@ -44,3 +44,16 @@ describe('room at a dead ball', () => {
     for (const code of ['football', 'hurling'] as const) { let n = 0, close = 0; for (let seed = 1; seed < 7; seed++) { const m = new Match(opts({ code, seed, halfSecs: 200 })); let was: { x: number; z: number; side: Side; type: string } | null = null, t = 0; while (m.phase !== 'full' && t++ < 60000) { const S = m.phase === 'set' ? m.set : null; if (was && !S && was.type === 'free') { n++; const w = was; if (m.pl.some(p => p.side !== w.side && p.slot > 0 && p.off <= 0 && Math.hypot(p.x - w.x, p.z - w.z) < (code === 'hurling' ? 18.5 : 11.5))) close++; } was = S ? { x: S.x, z: S.z, side: S.side, type: S.type } : null; m.step(); if (m.phase === 'break') m.resume(); } } expect(n, code).toBeGreaterThan(5); expect(close / n, code).toBeLessThan(.15); }
   });
 });
+
+describe('a substitution', () => {
+  const until = (m: Match, ok: () => boolean) => { let n = 0; while (!ok() && n++ < 60000) m.step(); return ok(); };
+  const start = () => new Match({ home: 'kerry', away: 'mayo', code: 'football', level: 'medium', seed: 8, halfSecs: 240, human: [false, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: true });
+  it('asked for in open play waits until the ball is dead', () => {
+    const m = start(); expect(until(m, () => m.phase === 'play' && m.owner >= 0)).toBe(true); const on = m.bench[0][3], slot = 10; expect(m.ask(0, slot, on)).toBe(true); expect(m.line[0][slot]).not.toBe(on); expect(m.asked).toHaveLength(1);
+    expect(until(m, () => m.line[0][slot] === on)).toBe(true); expect(m.phase).not.toBe('play'); expect(m.asked).toHaveLength(0);
+  });
+  it('brings the new man on from the sideline, and never the man about to take the kick', () => {
+    const m = start(); expect(until(m, () => m.phase === 'set' && m.set!.type !== 'penalty')).toBe(true); const taker = m.set!.taker, slot = [9, 10, 11].find(k => k !== taker)!; expect(m.sub(0, slot)).toBe(true); expect(m.pl[slot].z).toBeLessThan(-m.pitch.hw); for (let i = 0; i < 240; i++) m.step(); expect(m.pl[slot].z).toBeGreaterThan(-m.pitch.hw);
+    const t = m.set?.taker ?? -1; if (t % 15 > 0 && m.phase === 'set') { const z = m.pl[t].z; m.sub(t < 15 ? 0 : 1, t % 15); expect(Math.abs(m.pl[t].z - z)).toBeLessThan(.5); }
+  });
+});
