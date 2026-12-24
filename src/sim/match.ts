@@ -271,7 +271,9 @@ export class Match {
   }
   touches(): boolean {
     const b = this.ball, sp = Math.hypot(b.vx, b.vy, b.vz); let best: Pl | null = null, bd = 9;
+    const early = this.flight < .17 && this.lastKick >= 0 && this.lastTouch === this.lastKick ? this.pl[this.lastKick].side : -1; // blocks are settled at the moment of the kick, so a marker cannot also pluck it off the boot
     for (const p of this.pl) {
+      if (early >= 0 && p.side !== early) continue;
       if (p.off > 0 || p.noTouch > 0 || p.act === ACT.fall || (p.stun > 0 && p.act !== ACT.jump)) continue; const D = Math.hypot(b.x - p.x, b.z - p.z); if (D > 1.5) continue;
       if (b.y < .75 && b.vy < 2.5) { if (D < 1.05 && !this.busy(p)) { if (p.slot === 0 && sp > 12) { /* keeper: save below */ } else { this.start(p, ACT.pickup); continue; } } }
       const gk = p.slot === 0 && this.gd((1 - p.side) as Side, p.x, p.z) < 16, dive = p.act === ACT.dive, top = (dive ? 2.3 : 2.2) + p.y * 1.05 + (gk ? .15 : 0), R = dive ? .82 : gk ? .82 : p.id === this.intended ? .95 : p.act === ACT.jump ? .85 : .7; if (b.y > top || (b.y < .55 && !gk)) continue; if (D < R && D < bd) { best = p; bd = D; }

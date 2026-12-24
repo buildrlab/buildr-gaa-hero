@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { Match } from '../src/sim/match';
+import { total, noInput, type MatchOpts, type Side } from '../src/sim/types';
+import { capture, decode, encode, newFrame } from '../src/game/frame';
+import { teamsFor, panel, pickKits, colourGap } from '../src/data/teams';
+import { GROUNDS } from '../src/data/grounds';
+import { Bot, type BotKind } from '../tools/bots';
+const opts = (o: Partial<MatchOpts> = {}): MatchOpts => ({ code: 'football', home: 'kerry', away: 'mayo', seed: 7, halfSecs: 90, level: 'medium', human: [false, false], wind: { x: 1, z: -1 }, wet: 0, extraTime: false, hawkeye: true, ...o });
+const play = (m: Match, a?: Bot, b?: Bot, max = 900) => { let t = 0; const seen = new Set<string>(); while (m.phase !== 'full' && t++ < max * 60) { m.step([a ? a.read(m) : noInput(), b ? b.read(m) : noInput()]); if (m.phase === 'break') m.resume(); seen.add(m.phase); if (t % 30 === 0) { expect(Number.isFinite(m.ball.x + m.ball.y + m.ball.z)).toBe(true); for (const p of m.pl) if (p.off <= 0 && !(Math.abs(p.x) < 95 && Math.abs(p.z) < 65)) throw new Error(`player ${p.id} left the ground at ${p.x},${p.z} in ${m.phase}`); } } expect(m.phase).toBe('full'); return { secs: t / 60, seen }; };
+
+describe('matches always finish', () => {
+  for (const code of ['football', 'hurling'] as const) for (const kind of ['decent', 'random', 'still', 'masher'] as BotKind[]) it(`${code}, ${kind} player against the computer`, () => { for (let s = 0; s < 2; s++) { const m = new Match(opts({ code, home: 'galway', away: 'cork', seed: s + 1, human: [s === 0, s === 1] })); play(m, s === 0 ? new Bot(kind, 0, s) : undefined, s === 1 ? new Bot(kind, 1, s) : undefined); } });
+  it('two people on one screen', () => { play(new Match(opts({ human: [true, true] })), new Bot('decent', 0, 1), new Bot('random', 1, 2)); });
+  it('extra time when level', () => { const m = new Match(opts({ extraTime: true, halfSecs: 20 })); m.score[0] = { g: 0, two: 0, p: 3 }; let halves = 0, t = 0; while (m.phase !== 'full' && t++ < 60 * 600) { m.step([noInput(), noInput()]); if (m.half === 2 && m.phase === 'play') m.score = [{ g: 0, two: 0, p: 3 }, { g: 0, two: 0, p: 3 }]; if (m.phase === 'break') { m.resume(); halves = m.half; } } expect(m.phase).toBe('full'); expect(halves).toBeGreaterThanOrEqual(2); });
+});
+describe('the same start gives the same match', () => { it('repeats exactly', () => { const a = new Match(opts()), b = new Match(opts()); play(a); play(b); expect(b.score).toEqual(a.score); expect(b.stats).toEqual(a.stats); }); });
+describe('scoring', () => {
+  const put = (y: number, z: number, two: boolean, hawkeye = false, code: 'football' | 'hurling' = 'football') => { const m = new Match(opts({ hawkeye, code, home: 'galway', away: 'cork' })); for (let i = 0; i < 240; i++) m.step([noInput(), noInput()]); m.phase = 'play'; m.owner = -1; m.score = [{ g: 0, two: 0, p: 0 }, { g: 0, two: 0, p: 0 }]; const s = (m.dir[0] > 0 ? 0 : 1) as Side, by = s * 15 + 13; m.lastTouch = m.lastKick = by; m.shot = { by, side: s, two, low: false, t: 1, dist: 45, set: '' } as unknown as Match['shot']; m.outOfPlay(true, m.pitch.hl, y, z); return { m, s, n: total(m.score[s]) }; };
+  it('one over the bar, two from outside the arc, three for a goal', () => { expect(put(5, 0, false).n).toBe(1); expect(put(5, 0, true).n).toBe(2); expect(put(1, 0, false).n).toBe(3); });
+  it('nothing for a wide', () => { expect(put(5, 6, true).n).toBe(0); });
+  it('Hawk-Eye decides the close ones by where the ball really went', () => { for (const [z, want] of [[3.2, 1], [3.3, 0]] as const) { const { m, s } = put(6, z, false, true); expect(m.phase).toBe('hawk'); expect(total(m.score[s])).toBe(0); for (let i = 0; i < 60 * 12 && m.phase === 'hawk'; i++) m.step([noInput(), noInput()]); expect(total(m.score[s])).toBe(want); } });
+});
+describe('players and grounds', () => {
+  it('every county has fifteen different starters and some subs', () => { for (const code of ['football', 'hurling'] as const) for (const t of teamsFor(code)) { const P = panel(t.id, code); expect(P.starters.length, t.name).toBe(15); expect(new Set([...P.starters, ...P.subs]).size, t.name).toBe(P.starters.length + P.subs.length); expect(P.subs.length, t.name).toBeGreaterThan(0); expect(GROUNDS.some(g => g.id === t.ground), t.name).toBe(true); } });
+  it('no two counties ever line out in jerseys that look alike', () => { const T = teamsFor('football'); for (const a of T) for (const b of T) if (a !== b) { const { home: x, away: y } = pickKits(a, b); expect(colourGap(x.a, y.a), `${a.name} v ${b.name}`).toBeGreaterThan(.3); } });
+});
+describe('the online picture', () => {
+  it('comes out of the wire as it went in', () => { const m = new Match(opts()); for (let i = 0; i < 1500; i++) m.step([noInput(), noInput()]); const f = newFrame(); capture(m, f, true); f.evs = m.evs.slice(-10); const g = decode(encode(f))!; expect(g.m.score).toEqual(f.m.score); expect(g.m.phase).toBe(f.m.phase); for (let i = 0; i < 30; i++) expect(Math.abs(g.p[i * 15] - f.p[i * 15])).toBeLessThan(.02); });
+  it('ignores rubbish', () => { expect(decode(new ArrayBuffer(3))).toBeNull(); expect(decode(new Uint8Array(400).fill(255).buffer)).toBeNull(); });
+});

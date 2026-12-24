@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "sim": "tsx tools/simulate.ts"
+    "sim": "tsx tools/simulate.ts",
+    "balance": "tsx tools/balance.ts",
+    "publish:pages": "node tools/publish.mjs"
   },
   "dependencies": {
     "peerjs": "^1.5.5",

@@ -1,0 +1,61 @@
+# GAA Hero
+
+Gaelic football and hurling in your browser. Pick any county, play at any of 35 county grounds, and take on the computer or a friend. Free, with nothing to install, no account and nothing for sale.
+
+![Play in Croke Park](docs/shots/play.jpg)
+
+| | |
+|---|---|
+| ![A goal, seen from behind the net](docs/shots/goal.jpg) | ![Lining up a hurling free at night](docs/shots/free.jpg) |
+| ![Hawk-Eye](docs/shots/hawk.jpg) | ![The championship](docs/shots/champ.jpg) |
+
+## What is in it
+
+- **The rules as they are in 2026.** Two points from outside the 40 metre arc, solo and go, kick-outs past the arc, four back and three up, marks, the 50 metre advance, the hooter, and black, yellow and red cards.
+- **33 football and 18 hurling panels** from 2026 match reports. [Where they come from, and which are incomplete](docs/PANELS.md).
+- **Four levels:** easy, medium, hard and advanced.
+- **Hawk-Eye** for shots that pass within 22 cm of a post. The umpires can be wrong. The flight of the ball is not.
+- **A championship** from the provinces to an All-Ireland final in Croke Park.
+- **A friend** on the same keyboard, on gamepads, or online with a code.
+- Movement from motion capture, weather, wind, replays, substitutions and spoken commentary.
+
+## Controls
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Run | W A S D or arrows | Left stick |
+| Sprint | Shift | Right trigger |
+| Handpass, or switch player | J | A |
+| Kick pass, or send a second man | K | X |
+| Point, or tackle | L | B |
+| Goal, or shoulder | I | Y |
+| Solo or hop, or jump | Space | Left bumper |
+| Change camera, pause | C, Escape | Start |
+
+Hold the shot button and let go when the bar reaches the marked band. Phones and tablets get a stick and buttons on the screen.
+
+## Playing online
+
+One player presses **Get a code** and the other types it in. The two browsers then talk straight to each other. A free public PeerJS server introduces them and carries nothing after that. Some work, school and mobile networks block direct connections, and there is no relay to get round that. If it fails, try another network.
+
+## Run it yourself
+
+You need Node 22 or later.
+
+```
+npm install
+npm run dev        # play it at the address it prints
+npm test           # rules, matches, championship and the online picture
+npm run build      # one file, dist/index.html
+npm run publish:pages   # puts it on the gh-pages branch for GitHub Pages
+```
+
+`npm run sim` plays computer matches and prints the numbers. `npm run balance` shows how a scripted player does at each level. [PASSES.md](PASSES.md) lists every improvement pass.
+
+## Credits
+
+- Body mesh from [MakeHuman](http://www.makehumancommunity.org/) (CC0).
+- Movement from [100STYLE](https://www.ianxmason.com/100style/) by Ian Mason and others (CC BY 4.0), and from mocap.cs.cmu.edu. The CMU database was created with funding from NSF EIA-0196217.
+- [three.js](https://threejs.org/) and [PeerJS](https://peerjs.com/) (MIT). Barlow typeface (SIL Open Font License).
+
+An unofficial fan game. It is not connected to the GAA, the players, any county board or any sponsor. Hawk-Eye is a trade mark of its owner.

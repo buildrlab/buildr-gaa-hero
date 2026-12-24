@@ -17,3 +17,25 @@ Each pass is one look at the running game, one problem found, and one change che
 13. Evening matches were brown and wet matches too dark. Both relit.
 14. Ground names carried sponsors. Removed.
 15. Hawk-Eye was called about twice in every match. It now needs the ball within 22 cm of the post.
+16. The shade under each player's feet was a hard-edged coin. Now a soft smudge.
+17. Players jumped too late and caught high balls at the chest. The jump is timed so the hands meet the ball at the top.
+18. Players leapt when nobody was near them. Now mostly for contested balls.
+19. A goal replay could stop the match with an error on its first frame. Fixed.
+20. Title screen ran off the bottom of a small laptop. Resized.
+21. County picker let the page behind show through, and ratings wrapped. Fixed.
+22. On an upright phone the pause button sat on the score and the map sat on the clock. Moved.
+23. On an upright phone the TV view wasted the screen. It now plays from behind, further back.
+24. Hurling helmets left the back of the hair showing. Reshaped.
+25. After a hurling substitution an empty helmet stayed on the pitch. Removed.
+26. New: a championship, from the provinces to a final in Croke Park, saved in the browser.
+27. "1 points" fixed.
+28. Each match left a few pictures in the graphics memory. All are now released.
+29. The crowd was too quiet next to the whistle and the boot. Raised, by measurement.
+30. The penalty bar said "Shot for a point", and a big arrow covered the goal. Fixed.
+31. One camera angle tore the grass at the throw-in. The pitch is now drawn in smaller pieces.
+32. Markers plucked one handpass in eight straight off the hand. Handpasses now find their man about 92% of the time.
+33. With fewer cheap turnovers, hard and advanced became far too strong (the scripted player won 2 and 1 of ten). Both eased. Average scores for and against that player, ten matches a level: medium 7.0 to 6.7, hard 9.4 to 7.0, advanced 9.4 to 10.4. Ten matches is a small sample, so expect the order of medium and hard to wobble.
+34. An umpire who had waved the green flag for a goal waved it again for the next point. Fixed.
+35. Hawk-Eye said "21 cm outside the post" for a ball that looked as if it touched the post, because the gap is measured to the inside edge. It now says "Wide by 21 cm" or "Inside by 8 cm".
+36. "Substitution" was written across the posts while you lined up a free. It is now small, under the score.
+37. Behind a free, players standing between the camera and the kicker showed as giant heads. They are now left out of the picture.

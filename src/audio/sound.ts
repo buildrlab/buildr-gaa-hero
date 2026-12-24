@@ -14,7 +14,7 @@ export class Sound {
   }
   setVol(v: number) { this.vol = v; if (this.c) this.out.gain.setTargetAtTime(v, this.c.currentTime, .05); }
   /** Base crowd noise 0..1; swells follow the play. */
-  ambience(k: number, dt: number) { if (!this.ok) return; this.level += (k - this.level) * Math.min(1, dt * 1.6); const t = this.c!.currentTime; this.crowd.gain.setTargetAtTime(.16 + this.level * .5, t, .15); this.hum.gain.setTargetAtTime(this.level * .5, t, .2); }
+  ambience(k: number, dt: number) { if (!this.ok) return; this.level += (k - this.level) * Math.min(1, dt * 1.6); const t = this.c!.currentTime; this.crowd.gain.setTargetAtTime(.24 + this.level * .8, t, .15); this.hum.gain.setTargetAtTime(this.level * .7, t, .2); }
   quiet() { if (!this.ok) return; const t = this.c!.currentTime; this.crowd.gain.setTargetAtTime(.0, t, .4); this.hum.gain.setTargetAtTime(0, t, .4); this.rainG.gain.setTargetAtTime(0, t, .3); }
   rain(on: boolean) { if (this.ok) this.rainG.gain.setTargetAtTime(on ? .12 : 0, this.c!.currentTime, .6); }
   roar(k: number, len = 2.2, attack = .12) { if (!this.ok) return; const t = this.c!.currentTime, g = this.roarG.gain; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(.0001, g.value), t); g.linearRampToValueAtTime(k, t + attack); g.setTargetAtTime(0, t + attack + len * .35, len * .4); }
