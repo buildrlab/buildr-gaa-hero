@@ -105,9 +105,9 @@ export class Commentary {
     switch (e.type) {
       case 'throwin': if (t.ir && this.live) { this.live = false; this.call('irUp'); break; } /* after a goal */ if (t.ir && t.half() > 1) { this.call((['irS2', 'irS3', 'irS4'] as const)[t.half() - 2] ?? 'irS4'); this.changed = null; break; } this.call(t.half() === 1 ? hurl ? 'throwinHurl' : 'throwin' : t.half() > 2 ? 'extra' : 'second'); if (t.half() > 1 && this.changed) { this.next = this.changed; this.changed = null; } break;
       case 'goal': this.live = !!t.ir; this.call(end && close && Math.random() < .7 ? 'goalLate' : t.ir && Math.random() < .6 ? 'irGoal' : hurl && Math.random() < .4 ? 'goalHurl' : 'goal', me); if (e.s !== 'pens') this.score(e, t); break;
-      case 'over': { const own = e.s === 'free' || e.s === '45' ? 'irFree' : (e.v ?? 0) > 38 ? 'irFar' : 'irOver'; if (Math.random() < .7 && this.call(own, me)) { this.score(e, t); break; } const L = OVERS[e.s === 'free' || e.s === '45' ? 'free' : (e.v ?? 0) > 38 ? 'far' : 'point'], [k, n] = L[Math.floor(Math.random() * L.length)]; this.call(k, me, n); this.score(e, t); break; }
+      case 'over': { const own = e.s === 'free' || e.s === '45' ? 'irFree' : (e.v ?? 0) > 38 ? 'irFar' : 'irOver'; if (Math.random() < (own === 'irFree' ? .5 : .7) && this.call(own, me)) { this.score(e, t); break; } const L = OVERS[e.s === 'free' || e.s === '45' ? 'free' : (e.v ?? 0) > 38 ? 'far' : 'point'], [k, n] = L[Math.floor(Math.random() * L.length)]; this.call(k, me, n); this.score(e, t); break; }
       case 'behind': if (e.p >= 0) this.call('irBehind', me); else this.call('irRushed'); break;
-      case 'held': this.call('irHeld', me); break;
+      case 'held': if (Math.random() < .65) this.call('irHeld', me); break;
       case 'two': this.call('two', me); this.score(e, t); break;
       case 'point': this.call(e.s === 'free' ? 'free' : e.s === '45' ? hurl ? 'sixtyfive' : 'fortyfive' : (e.v ?? 0) > (hurl ? 58 : 36) ? 'far' : 'point', me); this.score(e, t); break;
       case 'wide': if (e.s !== 'shot') break; this.call(end && close ? 'wideLate' : 'wide', me); if (e.p >= 0) { const n = (this.missed.get(e.p) ?? 0) + 1; this.missed.set(e.p, n); if (n >= 2) this.then(n === 2 ? 'mMiss2' : 'mMiss3'); else if (Math.random() < .25) this.then('mWide'); } break;
@@ -118,7 +118,7 @@ export class Commentary {
       case 'steal': case 'tackle': this.call(hurl ? 'stealHurl' : 'steal', me); break;
       case 'hit': if ((e.v ?? 0) > 3) this.call('hit', me); break;
       case 'catch': if (e.v === 1 && e.s === 'contest' && Math.random() < .7) this.call(hurl ? 'catchHurl' : 'catch', me); break;
-      case 'mark': this.call('mark', me); break;
+      case 'mark': if (!t.ir || Math.random() < .4) this.call('mark', me); break;
       case 'foul': if (e.s === 'steps') this.call('steps'); else if (e.s === 'holding') this.call('irHolding'); else if (e.s === 'hands') this.call('irHands'); else if (e.s === 'short') this.call('irShort'); else if (e.s === 'three up' || e.s === 'four back') this.call('breach'); else this.call('foul'); break;
       case 'card': this.call(e.s === 'red' ? e.v ? 'red2' : 'red' : e.s === 'black' ? 'black' : 'yellow', me); break;
       case 'pens': this.call('pens'); break;
@@ -135,7 +135,7 @@ export class Commentary {
       case 'back': this.call('backpass'); break;
       case 'adv': this.call('adv'); break;
       case 'advback': this.call('advback'); break;
-      case 'hooter': this.call('hooter'); break;
+      case 'hooter': if (!t.ir || t.half() === 4) this.call('hooter'); /* a quarter ends in words of its own */ break;
       case 'kickout': if (this.now > this.busy + 1 && !this.next && Math.random() < .25) this.call(hurl ? 'puckout' : 'kickout'); break;
       case 'half': this.live = false; if (t.ir && t.half() !== 2) { this.read(t, t.half() === 1 ? 'irQ1' : 'irQ3'); break; } if (/[1-9]/.test(t.score())) { this.read(t, 'half'); this.then(Math.abs(t.lead()) >= (t.ir ? 13 : 7) ? 'mHalfBig' : 'mHalfTight', {}, .5); } else this.call('halfBlank'); break;
       case 'full': { this.over = true; const d = t.lead(); if (!d) this.read(t, 'fullDraw'); else if (e.s === 'pens') this.call('fullPens'); else this.read(t, t.cup ? 'fullCup' : 'fullWin', me); if (d) this.then(t.cup ? 'mCupWon' : Math.abs(d) <= (t.ir ? 6 : 2) ? 'mFullTight' : 'mFullBig', {}, 1.2); break; }
