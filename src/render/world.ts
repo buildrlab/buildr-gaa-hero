@@ -77,7 +77,19 @@ export class World {
     b.set(B[0], B[1], B[2]); if (own >= 0) this.held(own, f, b); if (this.o.code === 'hurling' && own < 0) this.ball.scale.setScalar(1.35); this.ballV.copy(b).sub(pb); const v = this.ballV.length(); if (v < 4 && v > .001) { const ax = new THREE.Vector3(this.ballV.z, 0, -this.ballV.x); const air = b.y > .3 ? .35 : 1; if (ax.lengthSq() > 1e-8) this.spin.premultiply(new THREE.Quaternion().setFromAxisAngle(ax.normalize(), v / .22 * air)); this.ball.quaternion.copy(this.spin.normalize()); } pb.copy(b); this.drawTrail(b, own < 0 && Math.hypot(B[3], B[4], B[5]) > 13);
     this.moveOfficials(f, dt); this.shadows(f); const nowH = this.joyH, nowA = this.joyA; this.joyH *= Math.exp(-dt * .3); this.joyA *= Math.exp(-dt * .3); this.stadium.update(this.t, .1 + nowH, .1 + nowA); this.field.update(this.t, dt); (this.skyM.material as THREE.ShaderMaterial).uniforms.uT.value += dt * .25; if (this.rain) { const u = (this.rain.material as THREE.ShaderMaterial).uniforms; u.uT.value = this.t; (u.uC.value as THREE.Vector3).copy(this.cam.position).addScaledVector(this.cam.getWorldDirection(new THREE.Vector3()), 14); }
     if (this.override) this.override(dt); else this.camera(f, dt * slow, focus);
-    this.sunFollow(); this.lod(); this.mow(); this.blades?.update(this.cam, dt); this.shade.bake(R, this.stadium.shell); R.toneMapping = THREE.CustomToneMapping; R.toneMappingExposure = this.W.exp; if (this.post) this.post.render(R, this.scene, this.cam, this.cam.position.distanceTo(this.look), 0); else R.render(this.scene, this.cam); void P;
+    this.sunFollow(); this.lod(); this.mow(); this.blades?.update(this.cam, dt); R.toneMapping = THREE.CustomToneMapping; R.toneMappingExposure = this.W.exp; if (!this.ready && !this.prepare(R)) return; this.shade.bake(R, this.stadium.shell); if (this.post) this.post.render(R, this.scene, this.cam, this.cam.position.distanceTo(this.look), 0); else R.render(this.scene, this.cam); void P;
+  }
+  /** False until the graphics card has been given this ground. Until then nothing is drawn and the last picture stays up, so the page does not freeze. Set it to true to draw at once. */
+  ready: boolean = false; private warm: { compiled: boolean; maps: THREE.Texture[]; until: number } | null = null;
+  private prepare(R: THREE.WebGLRenderer): boolean {
+    if (!this.warm) {
+      const maps = new Set<THREE.Texture>(), w = this.warm = { compiled: false as boolean, maps: [] as THREE.Texture[], until: performance.now() + 4000 };
+      this.scene.traverse(o => { for (const k of [(o as THREE.Mesh).material ?? []].flat()) for (const v of [...Object.values(k), ...Object.values((k as THREE.ShaderMaterial).uniforms ?? {}).map(u => u?.value), ...Object.values((k.userData.u ?? {}) as Record<string, THREE.IUniform>).map(u => u?.value)]) if (v instanceof THREE.Texture && !(v instanceof THREE.DepthTexture) && v.image) maps.add(v); }); w.maps = [...maps];
+      // programs depend on where they draw to, so they are built for the same target the match uses
+      const old = R.getRenderTarget(); if (this.post) { this.post.compile(R); R.setRenderTarget(this.post.main); } const done = () => { w.compiled = true; }; R.compileAsync(this.scene, this.cam).then(done, done); R.setRenderTarget(old); return false;
+    }
+    const w = this.warm, t = performance.now(); while (w.maps.length && performance.now() - t < 5) R.initTexture(w.maps.pop()!);
+    return this.ready = (w.compiled && !w.maps.length) || t > w.until;
   }
   /** The bands show because the grass is rolled one way and then the other: strongest looking along the mower's path, faint from the side. */
   private mow() { const d = this.cam.getWorldDirection(new THREE.Vector3()), k = .05 + .085 * Math.abs(d.z) / (Math.hypot(d.x, d.z) || 1); this.field.grass.userData.u.uMow.value = k; if (this.blades) this.blades.u.uMow.value = k; }
