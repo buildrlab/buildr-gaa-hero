@@ -82,3 +82,18 @@ Each pass is one look at the running game, one problem found, and one change che
 78. Trees were blocky. They are rounder, with shade underneath.
 79. New: a match still level after extra time goes to penalties, five each and then one each.
 80. New: when you face a penalty, hold a side to pick which way your goalkeeper dives.
+81. The dugouts were empty. The subs and the management sit in them now, and the advertising boards no longer run across the front.
+82. Thirty-five real minutes a half gave football scores like 5-60. The longest match is now fifteen minutes a half, which gives scores the size of real ones.
+83. Men hung in the air for most of a second when they jumped for a ball. Jumps are lower and quicker.
+84. Two men going for the same ball stood inside each other. They keep a body's width apart.
+85. Advanced was barely harder than hard over 42 matches each. It is a little quicker and more accurate now.
+86. Two players on one keyboard had key hints lying over the name plates. Moved up.
+87. Played through the menus by script for one player, two players and a phone. No errors.
+88. Read whole matches of commentary as text. It said a man lands "the forty-five" in hurling, said a team "edge ahead" after a goal, repeated itself, and talked about the lead after the final whistle. Fixed, and the reader is kept as a tool.
+89. With two O'Connors on the field nobody knew which one was meant. Shared surnames now get the full name.
+90. Played eight matches in a row at different grounds and counted what the graphics card holds. Nothing piles up.
+91. Easy was hard on a beginner after the goalkeeping and attacking changes. The computer shoots wider and tackles less there, and takes on fewer goals.
+92. The shoot-out now has tests, for both codes, for what an online friend sees, and for choosing the side to dive.
+93. The commentator said Wexford were level when they were a point up, because the score was read a moment too early. Every line about what a score means was affected. Fixed.
+94. On short screens the results showed through behind the buttons. The button bar is solid now.
+95. Hawk-Eye was rarely needed in a short match. It now looks at anything within about 40 cm of a football post or 25 cm of a hurling one, which is about once a match. Watched a "Tá" and a "Níl" through and checked the picture against the distance shown.

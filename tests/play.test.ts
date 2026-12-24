@@ -1,7 +1,8 @@
 // Faults found by playing, kept from coming back.
 import { describe, expect, it } from 'vitest';
 import { Match } from '../src/sim/match';
-import { leadOf, penGoals, type MatchOpts } from '../src/sim/types';
+import { ACT, leadOf, noInput, penGoals, type MatchOpts } from '../src/sim/types';
+import { capture, decode, encode, newFrame } from '../src/game/frame';
 import { Bot } from '../tools/bots';
 const opts = (o: Partial<MatchOpts>): MatchOpts => ({ code: 'football', home: 'kerry', away: 'mayo', seed: 5, halfSecs: 240, level: 'medium', human: [false, false], wind: { x: 0, z: 1 }, wet: 0, extraTime: false, hawkeye: true, ...o });
 const play = (m: Match, bot?: Bot) => { let t = 0; while (m.phase !== 'full' && t++ < 90000) { if (bot) m.step([bot.read(m), m.inputs[1]]); else m.step(); if (m.phase === 'break') m.resume(); } return m; };
@@ -19,4 +20,9 @@ describe('penalties', () => {
     let made = 0, all = 0; for (const code of ['football', 'hurling'] as const) for (let seed = 1; seed < 7; seed++) { const m = level({ code, seed, home: 'cork', away: 'clare' }), [a, b] = penGoals(m.pens!); expect(m.phase).toBe('full'); expect(a).not.toBe(b); expect(Math.abs(m.pens!.log[0].length - m.pens!.log[1].length)).toBeLessThan(2); expect(m.score).toEqual([{ g: 0, two: 0, p: 5 }, { g: 0, two: 0, p: 5 }]); expect(Math.sign(leadOf(m))).toBe(Math.sign(a - b)); made += a + b; all += m.pens!.log[0].length + m.pens!.log[1].length; }
     expect(made / all).toBeGreaterThan(.45); expect(made / all).toBeLessThan(.92);
   });
+});
+
+describe('a friend online', () => {
+  it('sees the shoot-out exactly as the host does', () => { const m = new Match(opts({ seed: 3, extraTime: true })); m.half = 4; m.startPens(); for (let i = 0; i < 60 * 40; i++) m.step(); const f = capture(m, newFrame(), true), g = decode(encode(f))!; expect(m.pens!.log[0].length + m.pens!.log[1].length).toBeGreaterThan(1); expect(g.m.pens).toEqual(m.pens); expect(g.p[0]).toBeCloseTo(m.pl[0].x, 1); });
+  it('can pick the side to dive for a penalty', () => { for (const z of [1, -1]) { const m = new Match(opts({ seed: 3, extraTime: true, human: [false, true] })); m.half = 4; m.startPens(); m.pens!.turn = 0; let dir = 0; for (let i = 0; i < 60 * 25 && !dir; i++) { m.step([m.inputs[0], { ...noInput(), z }]); if (m.pens!.turn === 0 && m.pl[15].act === ACT.dive) dir = m.pl[15].arg!.dir!; } expect(dir).toBe(z); } });
 });

@@ -10,3 +10,5 @@ window.strip = (who, n = 16, step = 1 / 12, o = {}) => { const s = app.s, R = ap
   s.world.override = null; app.resize(); void old; return c.toDataURL('image/jpeg', .85); };
 /** Computer against computer until one of these players starts this action; returns the player, or null. */
 window.untilAct = (act, who = [0, 15], max = 700) => { const s = app.s; s.match.o.human = [false, false]; s.bot = null; for (let i = 0; i < max * 30; i++) { s.update(1 / 30); if (s.match.phase === 'break') { app.close(); s.match.resume(); } for (const k of who) if (s.match.pl[k].act === act) return k; } return null; };
+/** Bend the next point attempt so that it crosses z metres from the middle of the goal, and wait for Hawk-Eye to be asked. */
+window.hawkAt = z => { const s = app.s, M = s.match; M.o.human = [false, false]; s.bot = null; for (let n = 0; !M.hawk && n < 9000 && M.phase !== 'full'; n++) { const b = M.ball; if (M.shot && !M.shot.low && M.owner < 0) { const g = M.dir[M.shot.side] * M.pitch.hl, T = Math.abs((g - b.x) / (b.vx || 1)); if (T < 1.2 && T > .05) b.vz = (z - b.z) / T; } s.update(1 / 60); if (M.phase === 'break') { app.close(); M.resume(); } } return M.phase; };

@@ -1,0 +1,12 @@
+// Everything the commentator says in a match, as text. Usage: tsx tools/transcript.ts [code] [seed] [half seconds]
+import { team } from '../src/data/teams';
+import type { Code } from '../src/data/teams';
+import { Commentary, type Talk } from '../src/audio/commentary';
+import { Match } from '../src/sim/match';
+import { leadOf, scoreline } from '../src/sim/types';
+const [code = 'football', seed = '1', half = '240'] = process.argv.slice(2), hurl = code === 'hurling', H = hurl ? 'limerick' : 'armagh', A = hurl ? 'cork' : 'kerry';
+const m = new Match({ code: code as Code, home: H, away: A, seed: +seed, halfSecs: +half, level: 'hard', human: [false, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: true, hawkeye: true }), c = new Commentary(), who = (i: number) => m.pl[i].who.name;
+const t: Talk = { name: who, last: i => who(i).split(' ').slice(1).join(' ') || who(i), county: s => team([H, A][s]).name, score: () => m.score.map(scoreline).join(' to '), lead: () => leadOf(m), min: () => m.min, half: () => m.half, ground: 'Croke Park', hurl, num: i => (i % 15) + 1 };
+c.caption = s => console.log(`${m.half}:${m.min.toFixed(1).padStart(4)}  ${m.score.map(scoreline).join(' ')}  ${s}`); let seen = 0, g = 0;
+while (m.phase !== 'full' && g++ < 200000) { m.step(); if (m.phase === 'break') m.resume(); c.tick(1 / 60); for (const e of m.evs) if (e.n > seen) { seen = e.n; c.event(e, t); } }
+for (let i = 0; i < 300; i++) c.tick(1 / 60);

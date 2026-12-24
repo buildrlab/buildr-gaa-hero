@@ -103,7 +103,7 @@ function carrier(m: Match, p: Pl, dt: number) {
   const facing = Math.cos(angDiff(Math.atan2(-p.z, m.pitch.hl * dir - p.x), p.face)); const ang = Math.abs(Math.atan2(p.z, m.pitch.hl - u));
   if (d < (m.hurl ? 21 : 15.5) && ang < .95 && ahead === 0 && facing > .1) { const want = lead <= -3 || late < .5 ? .85 : .55; if (d < 11 || m.r.chance(.6 * want)) { if (m.r.chance(want * (.55 + .45 * sk.vision))) { const k = m.pl[(1 - s) * 15], a = k.z > p.z * .25 ? -1 : 1; m.shootLow(p, a * m.r.range(.55, .98), m.r.next()); return; } } }
   // the way is open: some men take their point, others put the head down and go for goal
-  if (d >= (m.hurl ? 17 : 13) && d < (m.hurl ? 34 : 27) && ang < .75 && ahead === 0 && press < .75 && facing > .3 && late < .5 && (m.gotAt * 7 + p.id * 13) % 100 < (m.hurl ? 62 : 48)) { p.think = Math.min(p.think, .2); return; }
+  if (d >= (m.hurl ? 17 : 13) && d < (m.hurl ? 34 : 27) && ang < .75 && ahead === 0 && press < .75 && facing > .3 && late < .5 && (m.gotAt * 7 + p.id * 13) % 100 < (m.hurl ? 62 : 48) * Math.min(1, sk.vision ** 3)) { p.think = Math.min(p.think, .2); return; }
   // a point, or two
   let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (!m.hurl && outsideArc(m.pitch, p.x, p.z, dir) ? 1.45 + late * .5 : 1); if (d < 6 && ang > 1.1) shot *= .3; }
   const patience = m.hurl ? .52 : lerp(.76, .5, clamp((T - 4) / 24, 0, 1)) - late * .12; if (shot + kindOut > patience && p.hold + p.ct > .15) { const over = m.r.normal(.05 * sk.err); if (!m.hurl && d < 14 && ang < .8 && press > .5 && m.r.chance(.5)) { m.fist(p); return; } m.shoot(p, { pow: 1 + over * .5 }); return; }
