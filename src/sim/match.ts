@@ -7,7 +7,7 @@ import { humanControl, type HumanState, newHuman } from './human';
 import { lineOf, makePanel } from './people';
 import { GOAL, LINES, PITCH, goalDist, inLarge, inSmall, outsideArc, type Pitch } from './pitch';
 import { Rng, angDiff, clamp, hash, lerp } from './rng';
-import { ACT, LEVELS, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type ShotMark, type Skill, type Stats } from './types';
+import { ACT, COUNTY, LEVELS, TOP_FOOTBALL, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type ShotMark, type Skill, type Stats } from './types';
 
 export const DT = 1 / 60;
 export interface Shot { by: number; side: Side; two: boolean; low: boolean; x: number; z: number; set: SetType | null; fist?: boolean; t: number; dist: number }
@@ -37,7 +37,7 @@ export class Match {
   constructor(o: MatchOpts) {
     this.o = o; this.code = o.code; this.hurl = o.code === 'hurling'; this.kind = this.hurl ? SLIOTAR : FOOTBALL; this.r = new Rng(o.seed);
     this.panels = [o.squads?.[0] ?? makePanel(o.home, o.code), o.squads?.[1] ?? makePanel(o.away, o.code)]; this.sheets = this.panels.map(P => P.map(newSheet)) as [Sheet[], Sheet[]]; const xi = [...Array(15).keys()]; this.line = [xi.slice(), xi.slice()]; this.bench = [0, 1].map(s => this.panels[s].map((_, i) => i).slice(15)) as [number[], number[]];
-    const ai = LEVELS[o.level], anyHuman = o.human[0] || o.human[1]; this.skill = [0, 1].map(s => (anyHuman && (!o.human[s] || o.hero) ? ai : LEVELS.hard)) as [Skill, Skill];
+    const ai = { ...LEVELS[o.level], ...(o.level === 'advanced' && !this.hurl ? TOP_FOOTBALL : {}) }, anyHuman = o.human[0] || o.human[1]; this.skill = [0, 1].map(s => (anyHuman && (!o.human[s] || o.hero) ? ai : COUNTY)) as [Skill, Skill];
     for (let i = 0; i < 30; i++) this.pl.push(this.fresh(i)); this.toThrowIn();
   }
   fresh(i: number): Pl {

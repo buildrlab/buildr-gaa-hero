@@ -238,3 +238,4 @@ Each pass is one look at the running game, one problem found, and one change che
 234. Hurlers struck nearly every pass. They now play about 100 hand passes to 170 stick passes in a full-length match. The GAA counted 104 and 145 a match in the 2023 league.
 235. The sliotar looked as big as a football from the television camera. It is now drawn smaller and brighter.
 236. A man pulled down tipped upside down for a moment before he landed. His legs now go from under him and he lands on his back.
+237. In football, Hard played much like Medium, and Advanced was too easy for a good player. In my trials a steady scripted player now wins by about 7 on Medium, 5 on Hard and 3 on Advanced. Your team mates and matches between two computer teams are unchanged.
