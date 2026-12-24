@@ -125,7 +125,7 @@ export class Match {
     if (!p.hit && p.arg && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike) && sp > .5) { const h = Math.atan2(dz, dx), n = h + angDiff(this.aimOf(p)!, h) * .6; dx = Math.cos(n) * sp; dz = Math.sin(n) * sp; }
     // he waits until he has read the shot, then goes for where the ball will pass, and no further
     if (a === ACT.dive && p.arg) {
-      if (p.t < 0) { dx = dz = 0; p.arg.y = -1; } else { if (p.arg.y < 0) { const b = this.ball, sh = this.shot, off = b.z + b.vz * clamp((p.x - b.x) / (b.vx || 1), 0, 1) - p.z; p.arg.y = 1; if (sh && sh.set !== 'penalty') { p.arg.dir = Math.sign(off) || 1; p.arg.y = clamp((Math.abs(off) - .25) / 2, .2, 1); } }
+      if (p.t < 0) { dx = dz = 0; p.arg.y = -1; } else { if (p.arg.y < 0 && ((this.ball.x - p.x) * this.dir[p.side] < -.1 || this.phase !== 'play')) { p.act = 0; p.arg = null; return; } /* it is past him already: he is beaten where he stands */ if (p.arg.y < 0) { const b = this.ball, sh = this.shot, off = b.z + b.vz * clamp((p.x - b.x) / (b.vx || 1), 0, 1) - p.z; p.arg.y = 1; if (sh && sh.set !== 'penalty') { p.arg.dir = Math.sign(off) || 1; p.arg.y = clamp((Math.abs(off) - .25) / 2, .2, 1); } }
         dx = 0; dz = (p.arg.dir ?? 1) * (p.t < .42 ? DIVE : p.t < .62 ? 2 : 0) * (p.arg.y || 1); p.vz = dz; }
     }
     const ex = dx - p.vx, ez = dz - p.vz, e = Math.hypot(ex, ez), cur = Math.hypot(p.vx, p.vz), faster = dx * p.vx + dz * p.vz > 0 && Math.hypot(dx, dz) > cur;

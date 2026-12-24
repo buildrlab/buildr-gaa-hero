@@ -202,3 +202,4 @@ Each pass is one look at the running game, one problem found, and one change che
 198. The linesman stood on top of the man taking a sideline ball. He now moves a few metres along and gives him room.
 199. The substitutes in the dugouts were drawn from the crowd, long hair, dark jumpers and all. They now look like a panel, in the county's colours.
 200. On a puck-out the sliotar lay on the grass and jumped up to the hurley as it was struck. The goalkeeper now stands with it in his hand, throws it up and strikes it.
+201. A beaten goalkeeper sometimes dived after the ball was already in the net. He now stays on his feet when it has gone past him.
