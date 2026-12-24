@@ -209,3 +209,10 @@ Each pass is one look at the running game, one problem found, and one change che
 205. The ring that shows where a pass will go only appeared while a button was held. With simple controls it shows all the time.
 206. Changing the controls in the middle of a match did nothing until the next one. It now works at once, online too.
 207. In a career, a man on the bench had to play the whole team until half-time. The first half now goes by quickly and he comes on for the second.
+208. The light was flat. Matches now have real sunlight with the stands' shadows across the pitch, and a picture graded like a television camera's.
+209. Men off the ball stood like posts. They now bend their knees, plant their feet, lean into the man beside them, put their hands on their hips or raise one for a pass.
+210. Jerseys had a dotted seam down the front and hung stiffly. They now fold and hang properly, with clean collars and hairlines.
+211. Outside the grounds were plain blocks. There are now painted trees and houses with windows, white roof trusses and proper floodlights.
+212. Deep green flags came out black on Apple graphics at night and in rain. They stay green.
+213. Hawk-Eye's picture looked like the match with the players taken away. It is now a drawn ground of its own, as on television.
+214. Hands jumped from one place to another between actions. Arms now ease from one job to the next: sudden jumps by men off the ball fell from 303 to 102 in the same 50 seconds.
