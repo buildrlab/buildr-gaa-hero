@@ -1,7 +1,7 @@
 // The training ground: short drills with a pass mark, each one opening the next. A drill sets up one small situation at a time on the real match engine,
 // so a ball kicked here flies, drops and is caught exactly as it will be in a match.
 import { solveKick } from './ball';
-import { chase, keepers, shape } from './brain';
+import { chase, keepers } from './brain';
 import type { Code } from '../data/teams';
 import type { Match } from './match';
 import { LINES } from './pitch';
@@ -23,7 +23,7 @@ const LINE = (d: number, z: number, m: Match): [number, number] => [m.dir[0] * (
 export class Drill {
   i = -1; hits = 0; log: boolean[] = []; state: 'wait' | 'live' | 'after' | 'done' = 'wait'; t = 0; left = 0; msg = ''; ok = false; /** The last try did not count either way. */ void = false; marks: Mark[] = []; meter = ''; want = -1; me: Pl; foe = -1; n = 0; full = false; /** This time the learner gets no help from the computer. */ alone = false; seen = 0; shotGone = false; passed = false; v: number[] = [];
   constructor(public m: Match, public s: Spec) {
-    m.drill = this; m.o.practice = true; m.o.hawkeye = false; m.dir = [1, -1]; this.me = m.pl.slice(1, 15).reduce((a, b) => (b.at.sho + b.at.kick > a.at.sho + a.at.kick ? b : a)); this.next();
+    m.drill = this; m.o.practice = true; m.o.hawkeye = false; m.dir = [1, -1]; this.me = m.pl.slice(m.law.keeper ? 1 : 0, m.n).reduce((a, b) => (b.at.sho + b.at.kick > a.at.sho + a.at.kick ? b : a)); this.next();
   }
   get h() { return this.m.hurl; }
   // ---------- laying out a try
@@ -36,11 +36,11 @@ export class Drill {
   put(p: Pl | number, x: number, z: number, face = 0) { const q = typeof p === 'number' ? this.m.pl[p] : p; q.off = 0; q.x = x; q.z = z; q.face = face; return q; }
   give(p: Pl) { const m = this.m; m.owner = p.id; m.poss = p.side; m.gotAt = m.tick; if (p.side === 0) m.hs[0].active = p.id; Object.assign(m.ball, { x: p.x, z: p.z, y: 1.1 }); }
   /** Team mates other than the one being trained, then opponents. */
-  mates(n: number) { return this.m.pl.filter(p => p.side === 0 && p.slot > 0 && p !== this.me).slice(0, n); }
-  keeper(s: Side) { return this.put(s * 15, -this.m.dir[s] * (this.m.pitch.hl - .8), 0, this.m.dir[s] > 0 ? 0 : Math.PI); }
+  mates(n: number) { return this.m.pl.filter(p => p.side === 0 && !this.m.gk(p) && p !== this.me).slice(0, n); }
+  keeper(s: Side) { return this.put(s * this.m.n, -this.m.dir[s] * (this.m.pitch.hl - .8), 0, this.m.dir[s] > 0 ? 0 : Math.PI); }
   placed(type: SetType, side: Side, x: number, z: number, taker: Pl, shot: boolean) { const m = this.m; m.next = { type, side, x, z, taker: taker.id, t: 0, ready: false, hands: false, think: 0, aim: 0, note: '', shot }; const a = Math.atan2(-z, m.dir[side] * m.pitch.hl - x); this.put(taker, x - Math.cos(a) * 3.4, z - Math.sin(a) * 3.4, a); m.beginSet(); }
   /** All thirty players, in their usual places for a ball at this spot. */
-  everyone(x: number, z: number) { const m = this.m; this.full = true; for (const p of m.pl) { const s = m.dir[p.side], [u, w] = shape(m, p.slot, x * s, z * s); this.put(p, u * s, w * s, s > 0 ? 0 : Math.PI); } }
+  everyone(x: number, z: number) { const m = this.m; this.full = true; for (const p of m.pl) { const s = m.dir[p.side], [u, w] = m.spot(p.slot, x * s, z * s); this.put(p, u * s, w * s, s > 0 ? 0 : Math.PI); } }
 
   // ---------- the end of a try
   end(ok: boolean, msg: string) {
@@ -67,7 +67,7 @@ export class Drill {
   /** Everybody a person is not controlling. */
   think(dt: number) {
     const m = this.m; void dt; for (const p of m.pl) { if (p.off > 0 || p.id === this.foe) continue; p.mx = p.mz = p.spd = 0; if (p.id !== m.owner) p.look = Math.atan2(m.ball.z - p.z, m.ball.x - p.x); }
-    if (this.state !== 'live') return; if (m.owner < 0 && m.phase === 'play' && !m.shot) chase(m); keepers(m);
+    if (this.state !== 'live') return; if (m.owner < 0 && m.phase === 'play' && !m.shot) chase(m); if (m.law.keeper) keepers(m);
   }
 }
 
@@ -149,7 +149,7 @@ export const DRILLS: Spec[] = [
     setup(d, i) { const m = d.m, z = [0, 6, -6][i % 3]; d.put(d.me, 0, z); d.put(18, 1.6, z + .8, Math.PI); d.give(d.me); d.marks = [{ x: 18, z, r: 2.6, hot: true }]; d.n = 0; m.ev('whistle', 0); m.phase = 'dead'; m.pt = -1.4; m.next = { type: 'free', side: 0, x: 0, z, taker: d.me.id, t: 0, ready: false, hands: false, think: 0, aim: 0, note: 'Foul', shot: false }; m.go = { p: d.me.id, side: 0, t: 0, x: 0, z, mark: false }; m.hs[0].active = d.me.id; },
     tick(d) { if (d.m.phase === 'set' || (d.m.phase === 'dead' && !d.m.go)) return d.miss('Too slow. Hold a direction and press sprint as soon as you hear the whistle.'); if (d.n && Math.hypot(d.me.x - d.marks[0].x, d.me.z - d.marks[0].z) < 2.8) d.hit('Gone before they could turn.'); }, on(d, e) { if (e.type === 'go') d.n = 1; } },
   { id: 'out', name: 'Kick-outs', need: 3, of: 6, secs: 24, goal: h => h ? 'You are the goalkeeper. Pick out a team mate with the puck-out and make sure your side wins it.' : 'You are the goalkeeper. Pick out a team mate with the kick-out and make sure your side wins it.', how: h => [['move', 'Point at the player you want'], ['kick', h ? 'Puck it to him' : 'Kick it to him']], tip: (h, ir) => h ? 'Look for the man with grass around him.' : ir ? 'It has to reach the 45, or the free goes to the other side. Look for the man with grass around him.' : 'It has to go past the arc. Look for the man with grass around him.',
-    setup(d) { const m = d.m, x = -(m.pitch.hl - (d.h ? 4.2 : d.m.ir ? 11.5 : LINES.l20)); d.everyone(-20, 0); d.placed('kickout', 0, x, 0, m.pl[0], false); m.lastKickout = 0; },
+    setup(d) { const m = d.m, x = -(m.pitch.hl - d.m.law.kickOut); d.everyone(-20, 0); d.placed('kickout', 0, x, 0, m.pl[0], false); m.lastKickout = 0; },
     tick(d) { const m = d.m; if (m.phase === 'play' && m.owner >= 0 && m.owner !== 0) { if (m.pl[m.owner].side === 0) d.hit(`Your ball. Good ${d.h ? 'puck' : 'kick'}-out.`); else d.miss('They won it. Look for a man on his own.'); } }, on(d, e) { if (d.m.ir && e.side === 0 && e.p > 0 && (e.type === 'catch' || e.type === 'mark') && d.m.pitch.hl + d.m.pl[e.p].x < LINES.l45 - .5) d.miss('Short of the 45. Hold the button for longer, or pick a man further out.'); else if (e.side === 0 && (e.type === 'catch' || e.type === 'mark') && e.p > 0) d.hit(e.type === 'mark' ? 'A mark! You cannot ask for more than that.' : `Your ball. Good ${d.h ? 'puck' : 'kick'}-out.`); }, whistle(d, t) { d.miss(t === 'sideline' ? 'Over the sideline.' : 'The whistle went. Try again.'); } },
   { id: 'attack', name: 'Put it all together', need: 2, of: 5, secs: 40, goal: () => 'Fifteen against fifteen. Start from your own half and get a score. Lose the ball and the attack is over.', how: (h, ir) => [['hand', 'Hand pass'], ['kick', h ? 'Strike pass' : 'Kick pass'], ['shoot', ir ? 'Over the bar' : 'Point'], ['low', 'Goal'], ['sprint', 'Sprint']], tip: () => 'Pass before you are tackled, and shoot when the way is clear.',
     setup(d, i) { const m = d.m, z = [0, 14, -14, 6, -6][i % 5]; d.everyone(-14, z); const p = m.pl[6]; d.put(p, -14, z); d.give(p); m.lastTouch = p.id; d.v = [0]; },

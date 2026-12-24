@@ -29,7 +29,7 @@ const TURF = `
       }`;
 
 /** Which lines are painted for each game. */
-export const LINED = { football: 0, rules: .4, hurling: 1 } as const;
+export const LINED = { football: 0, rules: .4, hurling: 1, afl: 2 } as const;
 export function grassMaterial(lines: number, wet: number, seed: number, shade: SunShade | null = null) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 - wet * .35 }); const u = { /** Whose lines: 0 football, .4 compromise rules, 1 hurling. */ uHurl: { value: lines }, uWetG: { value: wet }, uSeed: { value: seed % 10 }, uAim: { value: new THREE.Vector4(0, 0, 0, 0) }, uAimC: { value: new THREE.Color(1, 1, 1) }, uArcHi: { value: new THREE.Vector2(0, 0) }, uTg: { value: 0 }, uMow: { value: .1 }, uSheen: { value: new THREE.Color(0, 0, 0) } }; m.userData.u = u;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = vec2(position.x, position.z);');

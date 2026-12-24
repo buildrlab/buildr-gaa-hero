@@ -1,7 +1,7 @@
 // Choosing a team: any county, a province, or your own dream team. And the workshop where the dream team is made.
 import { CLUBS, club, clubsFor, findClubs, isClub } from '../data/clubs';
 import { GROUNDS } from '../data/grounds';
-import { POSITIONS, partialPanel, parent, rating, team, teamsFor, type Code, type Pattern, type Team } from '../data/teams';
+import { POSITIONS, partialPanel, rating, team, teamsFor, type Code, type Pattern, type Team } from '../data/teams';
 import { BESIDE, partners, DREAM_SIZE, PATTERNS, coverSlot, enlist, everyone, fill, loadDream, provinceTeams, saveDream, suits, type Dream, type Star } from '../game/custom';
 import { makePanel } from '../sim/people';
 import { kitPicture } from '../render/kit';
@@ -42,7 +42,7 @@ export function showPanel(app: App, id: string) {
 const SPOT: [number, number][] = [[50, 93], [80, 80], [50, 80], [20, 80], [80, 64], [50, 64], [20, 64], [36, 50], [64, 50], [80, 36], [50, 36], [20, 36], [80, 18], [50, 18], [20, 18]];
 /** The dream team workshop. */
 export function workshop(app: App, back: () => void) {
-  let d: Dream = loadDream(), code = parent(app.p.code), slot = -1, q = '', from = '';
+  let d: Dream = loadDream(), code: 'football' | 'hurling' = app.p.code === 'hurling' ? 'hurling' : 'football', slot = -1, q = '', from = '';
   const e = el('<div class="pick workshop"></div>'), save = () => { saveDream(d); enlist(d); }; const known = () => new Map(everyone(code).map(s => [s.county + '|' + s.name, s]));
   const draw = () => {
     const K = known(), L = d.picks[code], t = enlist(d), bond = partners(L, code), n = L.filter(Boolean).length, card = (i: number) => { const x = L[i], s = x ? K.get(x.county + '|' + x.name) : null; return `<button class="${i < 15 ? 'spot' : 'sub'} ${i === slot ? 'on' : ''} ${s ? '' : 'empty'}" data-s="${i}" ${i < 15 ? `style="left:${SPOT[i][0]}%;top:${SPOT[i][1]}%"` : ''}><i style="background:${s ? team(s.county).kit.a : 'transparent'}">${i + 1}</i><span>${s ? esc(s.name.split(' ').slice(1).join(' ') || s.name) : i < 15 ? 'Pick' : 'Substitute'}</span>${s ? `<em>${suits(s, coverSlot(i))}</em>` : ''}</button>`; };
