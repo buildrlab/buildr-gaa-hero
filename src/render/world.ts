@@ -9,6 +9,7 @@ import { GOAL, PITCH } from '../sim/pitch';
 import { hash } from '../sim/rng';
 import { ACT, TIMING } from '../sim/types';
 import { Animator, Motion, type PoseIn } from './anim';
+import type { Around } from './stance';
 import { BONE, DirectSkeleton, People, playerMaterial } from './body';
 import { Blades, Field, WEATHER, backdrop, rainMesh, sky, type Weather } from './field';
 import { kitTexture } from './kit';
@@ -87,8 +88,17 @@ export class World {
   }
   private poseAll(f: Frame, dt: number) {
     const P = f.p, m = f.m, hurl = this.o.code === 'hurling', ballP = { x: f.ball[0], y: f.ball[1], z: f.ball[2] }; const oc = m.owner >= 0 ? m.owner * PN : -1;
-    for (let i = 0; i < 30; i++) { const o = i * PN, s = i < 15 ? 0 : 1, own = m.owner === i; const d = oc >= 0 ? Math.hypot(P[oc] - P[o], P[oc + 1] - P[o + 1]) : 99; const foe = m.owner >= 0 && (m.owner < 15 ? 0 : 1) !== s; const pi: PoseIn = { x: P[o], z: P[o + 1], y: P[o + 2], vx: P[o + 3], vz: P[o + 4], face: P[o + 5], act: P[o + 6], t: P[o + 7], carry: own ? P[o + 8] : 0, ct: P[o + 9], dir: P[o + 10], stam: P[o + 12], own, ball: ballP, look: own ? null : ballP, hurl, guard: foe && d < 5 && m.phase === 'play', excited: 0, ax: 0, az: 0 }; const b = this.bodies[i]; b.an.update(pi, Math.min(dt, .05)); b.mat.userData.u.uFlex.value.set(Math.sin(b.an.phase * 6.283) * Math.min(1, b.an.sp / 4), b.an.sp); this.soil(b, P[o + 6], m.min, dt); b.mesh.visible = !(P[o + 11] > 0 && Math.abs(P[o + 1]) > PITCH.hw + 6); if (b.stick) this.stick(b, pi, own); if (i === this.cup) this.lift(b, pi); } this.trophy.visible = this.cup >= 0;
+    for (let i = 0; i < 30; i++) { const o = i * PN, s = i < 15 ? 0 : 1, own = m.owner === i; const d = oc >= 0 ? Math.hypot(P[oc] - P[o], P[oc + 1] - P[o + 1]) : 99; const foe = m.owner >= 0 && (m.owner < 15 ? 0 : 1) !== s; const pi: PoseIn = { x: P[o], z: P[o + 1], y: P[o + 2], vx: P[o + 3], vz: P[o + 4], face: P[o + 5], act: P[o + 6], t: P[o + 7], carry: own ? P[o + 8] : 0, ct: P[o + 9], dir: P[o + 10], stam: P[o + 12], own, ball: ballP, look: own ? null : ballP, hurl, guard: foe && d < 5 && m.phase === 'play', excited: 0, ax: 0, az: 0, near: this.around(f, i) }; if (!own && m.set && m.set.taker === i && !pi.act) pi.look = this.upfield(pi, ballP); const b = this.bodies[i]; b.an.update(pi, Math.min(dt, .05)); b.mat.userData.u.uFlex.value.set(Math.sin(b.an.phase * 6.283) * Math.min(1, b.an.sp / 4), b.an.sp); this.soil(b, P[o + 6], m.min, dt); b.mesh.visible = !(P[o + 11] > 0 && Math.abs(P[o + 1]) > PITCH.hw + 6); if (b.stick) this.stick(b, pi, own); if (i === this.cup) this.lift(b, pi); } this.trophy.visible = this.cup >= 0;
   }
+  /** What each player has to be ready for, for the way he stands. */
+  private around(f: Frame, i: number): Around {
+    const P = f.p, m = f.m, o = i * PN, s = i < 15 ? 0 : 1, x = P[o], z = P[o + 1], bd = Math.hypot(f.ball[0] - x, f.ball[2] - z), play = m.phase === 'play', set = m.phase === 'set', mine = m.owner >= 0 && (m.owner < 15 ? 0 : 1) === s; let foe: Around['foe'] = null;
+    if ((play || set || m.phase === 'throwin') && bd < 16) for (let j = s ? 0 : 15, e = j + 15; j < e; j++) { const k = j * PN, d = Math.hypot(P[k] - x, P[k + 1] - z); if (d < 1.7 && P[k + 11] <= 0 && (!foe || d < foe.d)) foe = { x: P[k], z: P[k + 1], d }; }
+    const near = 1 - clamp01((bd - 10) / (i % 15 ? 30 : 45)), taker = m.set?.taker === i;
+    return { alert: play || m.phase === 'throwin' ? near : set ? taker ? .15 : .3 + .5 * near : 0, foe, easy: !play && !(set && (near > .3 || m.set!.ready)) || (play && bd > 60), call: (play || set) && mine && m.owner !== i && bd > 9 && bd < 38 };
+  }
+  /** A man over a dead ball looks down at it, then up the field at what is on. */
+  private upfield(p: PoseIn, ball: { x: number; y: number; z: number }) { const k = this.t * .55 % 1; return k < .42 ? ball : { x: p.x + Math.cos(p.face + Math.sin(this.t * 1.3) * .55) * 30, y: 1.7, z: p.z + Math.sin(p.face + Math.sin(this.t * 1.3) * .55) * 30 }; }
   /** A phone on its side: closer pictures, so the players can be made out. */
   small = false;
   cup = -1; trophy = new THREE.Group();

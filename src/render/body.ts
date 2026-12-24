@@ -45,6 +45,11 @@ export class People {
     }
     // jerseys are worn loose: the hem stands a little off the shorts, so the two never cut through each other
     for (let i = 0; i < n0; i++) if (reg[i] === 1 && Math.abs(slim[i * 3]) < .23) { const y = slim[i * 3 + 1], k = Math.min(1, Math.max(0, (1.17 - y) / .17)), x = pos[i * 3], z = pos[i * 3 + 2] - .02, l = Math.hypot(x, z) || 1, e = .026 * k * k * (3 - 2 * k); pos[i * 3] += x / l * e; pos[i * 3 + 2] += z / l * e; pos[i * 3 + 1] -= .022 * k; }
+    // and they hang nearly straight from the chest to the hem, without following the waist in
+    const trunk = (i: number) => { let b = 0; const o = i * 4; for (let k = 1; k < 4; k++) if (sw[o + k] > sw[o + b]) b = k; const j = si[o + b]; return reg[i] === 1 && (j <= BONE.clavL || j === BONE.clavR || j === BONE.thighL || j === BONE.thighR); };
+    const Y0 = .96, DY = .02, wide = new Float32Array(20), on: number[] = []; for (let i = 0; i < n0; i++) if (trunk(i) && slim[i * 3 + 1] < 1.34) { on.push(i); const b = Math.min(19, Math.max(0, Math.round((slim[i * 3 + 1] - Y0) / DY))); wide[b] = Math.max(wide[b], Math.abs(pos[i * 3])); }
+    const at = (y: number) => { const f = Math.min(18.99, Math.max(0, (y - Y0) / DY)), b = Math.floor(f), u = wide[b] || wide[b + 1], v = wide[b + 1] || u; return u + (v - u) * (f - b); }, top = at(1.31), low = at(1.02);
+    for (const i of on) { const y = slim[i * 3 + 1], w = at(y); if (y < 1.02 || y > 1.31 || !w) continue; const k = (y - 1.02) / .29, want = low + (top - low) * k, g = Math.max(0, want / w - 1) * .8; pos[i * 3] *= 1 + g; pos[i * 3 + 2] = .02 + (pos[i * 3 + 2] - .02) * (1 + g * .45); }
     const tri = lod ? this.arr(H.lods!, 'l' + lod) : this.arr(a, 'tri');
     const idx = new Uint32Array(tri.length + (h ? h.nt * 3 : 0)); idx.set(tri);
     if (h) {
@@ -99,7 +104,7 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
                    mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
       float rdg(vec3 p){ float n = n3(p) * 2. - 1.; return exp(-n * n * 7.); }
       /** Height of the cloth in metres: long pulls from the shoulders to the far hip, bunching above the hem, small creases on top. They shift as he runs. */
-      float folds(vec3 p, int r){ float sx = p.x < 0. ? -1. : 1., ax = abs(p.x); p.y += uFlex.x * .018 * sx; vec3 w = vec3(n3(p * 5. + 3.), n3(p * 5. + 9.), n3(p * 5. + 17.)) - .5;
+      float folds(vec3 p, int r){ float sx = clamp(p.x * 22., -1., 1.), ax = sqrt(p.x * p.x + .0006); p.y += uFlex.x * .018 * sx; vec3 w = vec3(n3(p * 5. + 3.), n3(p * 5. + 9.), n3(p * 5. + 17.)) - .5;
         if (r == 2) { vec3 q = p + w * .05; return rdg(vec3(q.x * 26., q.y * 5. + ax * 14., q.z * 26.)) * .0065 + rdg(q * vec3(44., 16., 44.) + 5.) * .0025; }
         float arm = smoothstep(.19, .25, ax), low = smoothstep(1.24, 1.02, p.y) * (1. - arm), pit = smoothstep(.2, .02, length(vec2(ax - .17, p.y - 1.33))); vec3 q = p + w * .07;
         float d = rdg(vec3((q.x * .75 + q.y * .55 * sx) * 13., (q.y - q.x * .4 * sx) * 4., q.z * 8.)) * (.004 + .007 * pit); d += rdg(vec3(q.x * 6., q.y * 17. + uFlex.x, q.z * 6.) + 31.) * .0075 * low; d += rdg(vec3(q.x * 19., q.y * 4., q.z * 19.) + 11.) * .004 * (1. - low); d += rdg(vec3(q.x * 26., q.y * 9., q.z * 13.) + 41.) * .006 * arm; return d + rdg(q * 27. + 7.) * .0013; }`)
