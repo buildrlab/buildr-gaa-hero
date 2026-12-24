@@ -116,14 +116,20 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
         float d = rdg(vec3((ax * .75 + q.y * .55) * 13., (q.y - ax * .4) * 4., q.z * 8. + p.x * 5.)) * (.004 + .007 * pit); d += rdg(vec3(q.x * 6., q.y * 17. + uFlex.x, q.z * 6.) + 31.) * .0075 * low; d += rdg(vec3(q.x * 19., q.y * 4., q.z * 19.) + 11.) * .004 * (1. - low); d += rdg(vec3(q.x * 26., q.y * 9., q.z * 13.) + 41.) * .006 * arm; return d + rdg(q * 27. + 7.) * .0013; }`)
       .replace('#include <map_fragment>', `
       { int r = int(vReg + .5); vec3 c; gRough = .8; gH = 0.; if (r == 2 && vSlim.y > 1.045) discard; // tucked under the jersey
-        if (r == 0) { if (!gl_FrontFacing) discard; float sx = abs(vRest.x); if (sx > .098 && sx < .215 && vRest.y < 1.545 - (sx - .098) * .1 && vRest.y > 1.2) discard; c = texture2D(uSkin, vU).rgb * uSkinTint; gRough = .52; { float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, .86) * vec3(1.07, 1.05, 1.06); float bl = n3(vRest * 34.) * .6 + n3(vRest * 90.) * .4; c *= mix(vec3(1.05, 1.03, 1.02), vec3(1., .9, .87), bl * .7); float kn = smoothstep(.09, .02, abs(vRest.y - .50)) * step(vRest.y, .8) * smoothstep(-.02, .06, vRest.z); c *= mix(vec3(1.), vec3(1., .84, .8), kn * .7); }
+        if (r == 0) { if (!gl_FrontFacing) discard; float sx = abs(vRest.x); if (sx > .098 && sx < .215 && vRest.y < (sx > .128 ? 1.62 : 1.545 - (sx - .098) * .1) && vRest.y > 1.2) discard; c = texture2D(uSkin, vU).rgb * uSkinTint; gRough = .52; { float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, .86) * vec3(1.07, 1.05, 1.06); float bl = n3(vRest * 34.) * .6 + n3(vRest * 90.) * .4; c *= mix(vec3(1.05, 1.03, 1.02), vec3(1., .9, .87), bl * .7); float kn = smoothstep(.09, .02, abs(vRest.y - .50)) * step(vRest.y, .8) * smoothstep(-.02, .06, vRest.z); c *= mix(vec3(1.), vec3(1., .84, .8), kn * .7); }
+          if (vRest.y > 1.5 && abs(vRest.x) < .11) { // the face up close: flushed cheeks and nose, darker sockets, pores, and a little sweat where skin shines
+            float fx = abs(vRest.x), up = smoothstep(.0, .06, vRest.z), cheek = exp(-dot(vec2(fx - .043, vRest.y - 1.668), vec2(fx - .043, vRest.y - 1.668)) * 1900.) * up, nose = exp(-dot(vec2(fx, vRest.y - 1.680), vec2(fx, vRest.y - 1.680)) * 5200.) * up, ear = smoothstep(.074, .084, fx);
+            c *= mix(vec3(1.), vec3(1.07, .80, .76), clamp(cheek * .62 + nose * .5 + ear * .55, 0., 1.) * (.6 + .8 * n3(vRest * 60.)));
+            float socket = exp(-dot(vec2((fx - .032) * .75, vRest.y - 1.7125), vec2((fx - .032) * .75, vRest.y - 1.7125)) * 5200.) * up; c *= mix(vec3(1.), vec3(.74, .66, .66), socket * .6);
+            float pore = n3(vRest * 700.) * .6 + n3(vRest * 1500.) * .4; c *= .93 + .14 * pore; c *= 1. - .16 * smoothstep(.70, .82, n3(vRest * 240. + 7.)) * (1. - ear); gH = pore * .00016 + n3(vRest * vec3(60., 330., 60.)) * .00035 * smoothstep(1.735, 1.755, vRest.y);
+            float shine = clamp(nose + cheek * .7 + smoothstep(1.735, 1.76, vRest.y) * up, 0., 1.); gRough = mix(.6, .4, shine * (.5 + .6 * n3(vRest * 120.))); }
           float jaw = smoothstep(1.665, 1.635, vRest.y) * smoothstep(1.54, 1.575, vRest.y) * smoothstep(-.005, .05, vRest.z); float ax = abs(vRest.x);
           c = mix(c, c * mix(vec3(.62,.56,.52), uHair * 1.2 + .15, .4), jaw * uStubble * (.7 + .5 * n3(vRest * 900.)));
           float by = 1.7345 + .006 * smoothstep(.012, .04, ax) - .012 * smoothstep(.04, .062, ax);
           float brow = smoothstep(.0062, .002, abs(vRest.y - by)) * smoothstep(.010, .018, ax) * smoothstep(.062, .05, ax) * smoothstep(.06, .08, vRest.z);
           c = mix(c, uHair * .7 + .02, brow * .75 * (.6 + .6 * n3(vRest * vec3(500., 1400., 500.))));
           float line = 1.708 + vRest.z * (vRest.z > 0. ? .80 : 1.0) - smoothstep(.05, .075, ax) * .012;
-          float scalp = smoothstep(-.010, .024, vRest.y - line + (n3(vRest * 260.) - .5) * .014) * step(ax, .083); c = mix(c, c * .35 + uHair * (.4 + .5 * n3(vRest * 700.)), scalp * uBuzz);
+          float scalp = smoothstep(-.012, .008, vRest.y - line + (n3(vRest * 260.) - .5) * .014) * step(ax, .083); c = mix(c, c * .22 + uHair * (.45 + .5 * n3(vRest * 700.)), scalp * uBuzz);
           // Tracksuit bottoms and long sleeves, for managers, medics and umpires.
           if (uLong > .5 && ax < .33 && vRest.y < 1.05 && vRest.y > .07) { c = uLegs * (.85 + .3 * n3(vRest * vec3(60., 9., 60.))); gRough = .9; }
           else if (uLong > .5 && ax > .19 && dot(vec3(ax, vRest.yz) - vec3(.53, 1.13, .22), vec3(.498, -.498, .71)) < -.03) { c = uSleeve * (.85 + .3 * n3(vRest * 40.)); gRough = .9; }
@@ -136,7 +142,11 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
         else if (r == 3) { c = texture2D(uKit, vec2(.25, .01 + clamp(1. - vU.y, 0., 1.) * .23)).rgb; gRough = .9; float rib = sin(atan(vRest.z - .015, abs(vRest.x) - .18) * 58.); gH = rib * .00016 + rdg(vec3(vRest.x * 9., vRest.y * 34., vRest.z * 9.) + 3.) * .0022 * smoothstep(.3, .1, vRest.y); c *= .97 + .035 * rib; }
         else if (r == 4) { c = uBoots; float sole = smoothstep(.022, .014, vRest.y); c = mix(c, vec3(.9), sole * .8); float lace = smoothstep(.004,.0,abs(abs(vRest.x) - .118) - .012) * smoothstep(.05, .06, vRest.y) * step(.35, fract(vRest.z * 70.)) * step(.02, vRest.z); c = mix(c, vec3(.92), lace * .85); float ax2 = abs(abs(vRest.x) - .2); float cut = smoothstep(.004, 0., abs(vRest.y - .052 - .22 * vRest.z) - .004) * step(.03, ax2) * step(vRest.z, .1); c = mix(c, mix(vec3(.93), vec3(.05), step(.45, dot(uBoots, vec3(.33)))), cut * .8); c *= .82 + .25 * n3(vRest * vec3(70., 40., 26.)); gH = rdg(vec3(vRest.x * 30., vRest.y * 30., vRest.z * 60.)) * .001 * smoothstep(.02, .12, vRest.z); gRough = .46; }
         else if (r == 5) { vec2 p = vU - .5; float d = length(p); c = vec3(.78,.75,.72); vec3 iris = mix(vec3(.13,.18,.23), vec3(.15,.1,.055), step(.5, uStubble)); c *= mix(.62, 1., smoothstep(.42, .1, d)); c = mix(iris * (.7 + 1.3 * smoothstep(.1, .27, d)), c, smoothstep(.27, .31, d)); c = mix(vec3(.01), c, smoothstep(.12, .14, d)); c *= .42 + .58 * smoothstep(.32, -.12, p.y); gRough = .15; if (vU.x == 0.) c = vec3(.4); }
-        else { vec4 t = texture2D(uHairMap, vU); soft((t.a - .42) / max(fwidth(t.a), .02) + .5); c = uHair * (.10 + 1.75 * t.r); gRough = .58; }
+        else { vec4 t = texture2D(uHairMap, vU); float ax = abs(vRest.x), front = 1.708 + vRest.z * (vRest.z > 0. ? .80 : 1.0) - smoothstep(.05, .075, ax) * .012;
+          // cut close at the sides and thinning into the hairline, so that it grows out of the scalp and doesn't sit on it
+          float thin = max(smoothstep(.016, -.006, vRest.y - front) * step(vU.y, .5) /* the two longer cuts fall over the forehead */, smoothstep(1.735, 1.69, vRest.y) * smoothstep(.055, .072, ax) * .8), strand = t.r * .5 + n3(vRest * vec3(1500., 330., 1500.)) * .6;
+          float a = t.a - thin * (1.05 - strand); soft((a - .42) / max(fwidth(a), .04) + .5); float lock = n3(vRest * vec3(70., 40., 70.));
+          c = uHair * (.34 + 1.5 * t.r * t.r + .35 * lock) + uHair * vec3(1.25, 1., .75) * smoothstep(.62, 1., t.r) * .55; gH = t.r * .0011 + lock * .0009; gRough = .74; }
         float up = smoothstep(.5 + uMud * 1.15, .05, vRest.y), mud = smoothstep(0., .25, uMud) * smoothstep(.03, .22, up) * smoothstep(.78 - .5 * uMud * (.4 + .6 * up), .92 - .36 * uMud, n3(vRest * 9.) * .5 + n3(vRest * 31.) * .3 + n3(vRest * 90.) * .1 + up * .22);
         if (r > 0 && r < 5) c = mix(c, vec3(.16,.11,.06), mud * .85); else if (r == 0) c = mix(c, vec3(.2,.13,.08), mud * .6);
         c *= 1. - uWet * .22; gRough = mix(gRough, .28, uWet * .55);
@@ -144,13 +154,13 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', `
       { // folds in the cloth, tilted by how the height changes across the screen, so that they stay true in any pose
-        int r = int(vReg + .5); if (r > 0 && r < 5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float fade = 1. - smoothstep(.006, .022, length(sx)); if (fade > 0.) { vec2 dh = clamp(vec2(dFdx(gH), dFdy(gH)), -.02, .02) * fade; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); if (abs(det) > 1e-12) { vec3 g = sign(det) * (dh.x * r1 + dh.y * r2) / abs(det); float m = length(g); normal = normalize(normal - g * min(1., 1.1 / max(m, 1e-5))); } } } }`)
+        int r = int(vReg + .5); if (r != 5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float fade = 1. - smoothstep(.006, .022, length(sx)); if (fade > 0.) { vec2 dh = clamp(vec2(dFdx(gH), dFdy(gH)), -.02, .02) * fade; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); if (abs(det) > 1e-12) { vec3 g = sign(det) * (dh.x * r1 + dh.y * r2) / abs(det); float m = length(g); normal = normalize(normal - g * min(1., 1.1 / max(m, 1e-5))); } } } }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS > 0
       if (vReg < .5) { // light travels a little way through skin, so its shadows start red
         float nl = dot(normal, directionalLights[0].direction); reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * vec3(.026, .007, .003) * smoothstep(-.35, .02, nl) * (1. - smoothstep(.05, .55, nl)); }
       #endif`); sunlit(s, shade);
   };
-  m.customProgramCacheKey = () => 'player-v8' + (shade ? 's' : '');
+  m.customProgramCacheKey = () => 'player-v9' + (shade ? 's' : '');
   return m;
 }
