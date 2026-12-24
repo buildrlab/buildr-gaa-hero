@@ -39,3 +39,11 @@ Each pass is one look at the running game, one problem found, and one change che
 35. Hawk-Eye said "21 cm outside the post" for a ball that looked as if it touched the post, because the gap is measured to the inside edge. It now says "Wide by 21 cm" or "Inside by 8 cm".
 36. "Substitution" was written across the posts while you lined up a free. It is now small, under the score.
 37. Behind a free, players standing between the camera and the kicker showed as giant heads. They are now left out of the picture.
+38. The half-time numbers showed your own puck-outs won: 0 of 11. The game locked on to one receiver as the ball was set down, even once he was marked. It now keeps looking for the free man until you pick one with the stick.
+39. Running towards a long ball in the air dragged the receiver away from where it would land. The steer now leans towards the landing spot. With both changes the scripted player wins about 60% of its own football kick-outs and 42% of its own puck-outs.
+40. The computer's players almost never fouled. Frees now come at about three a team in a short match.
+41. All four levels measured again over 20 matches each. The scripted player, as Kerry against Mayo, wins 18 on easy, 15 on medium, 14 on hard and 5 on advanced.
+42. The hurley hung in the air beside an open hand. The hand now turns to it and closes round it, with both hands on it for a strike or a block.
+43. Hurlers dragged the hurley along the grass as they ran. They now carry it.
+44. The buttons said "Kick" in hurling. They now say "Strike" and "Puck".
+45. The match used to stop dead at the last whistle. The winners now run to their captain, the camera goes down to them, and in a provincial or All-Ireland final the captain lifts a cup.

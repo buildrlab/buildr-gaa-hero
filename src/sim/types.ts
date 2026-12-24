@@ -49,8 +49,8 @@ export interface MatchOpts {
 }
 export interface Skill { speed: number; react: number; err: number; tackle: number; think: number; vision: number; foul: number }
 export const LEVELS: Record<Level, Skill> = {
-  easy: { speed: .84, react: .72, err: 2.3, tackle: .34, think: .8, vision: .35, foul: 1.3 },
-  medium: { speed: .92, react: .46, err: 1.5, tackle: .62, think: .46, vision: .7, foul: 1.1 },
-  hard: { speed: .97, react: .34, err: 1.15, tackle: .85, think: .35, vision: .88, foul: 1 },
-  advanced: { speed: 1.01, react: .22, err: .9, tackle: 1.08, think: .24, vision: 1.08, foul: .9 },
+  easy: { speed: .82, react: .8, err: 2.7, tackle: .28, think: .9, vision: .28, foul: 1.3 },
+  medium: { speed: .92, react: .46, err: 1.55, tackle: .62, think: .46, vision: .68, foul: 1.1 },
+  hard: { speed: .99, react: .28, err: 1.03, tackle: 1.02, think: .29, vision: 1, foul: 1 },
+  advanced: { speed: 1.035, react: .16, err: .76, tackle: 1.25, think: .18, vision: 1.22, foul: .85 },
 };

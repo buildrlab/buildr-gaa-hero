@@ -80,7 +80,15 @@ export class Match {
     if (this.hooter && this.phase !== 'hawk') this.maybeEnd();
     if (!Number.isFinite(this.ball.x + this.ball.y + this.ball.z)) { Object.assign(this.ball, newBall()); }
   }
-  idle(dt: number) { for (const p of this.pl) { p.mx = p.mz = 0; p.spd = 0; this.action(p, dt); this.move(p, dt); } }
+  idle(dt: number) {
+    const lead = total(this.score[0]) - total(this.score[1]), win = this.phase === 'full' && lead && this.pt > 1.4 ? (lead > 0 ? 0 : 1) : -1, cap = win < 0 ? null : this.pl[win * 15 + 8];
+    for (const p of this.pl) { p.mx = p.mz = 0; p.spd = 0; if (cap && p.side === win && p.off <= 0) this.gather(p, cap); else if (cap && p.side !== win && this.dist(p, cap) < 11) { const d = this.dist(p, cap) || 1, x = (p.x - cap.x) / d + Math.sign(p.x - cap.x || 1), z = (p.z - cap.z) / d, l = Math.hypot(x, z); p.act = 0; p.mx = x / l; p.mz = z / l; p.spd = 4; p.look = null; } this.action(p, dt); this.move(p, dt); }
+  }
+  /** The winners run to their captain, then jump about around him. */
+  gather(p: Pl, cap: Pl) {
+    if (p === cap) { p.look = Math.PI / 2; if (!p.act && this.pt > 3) this.start(p, ACT.joy); return; } const k = p.slot > 8 ? p.slot - 1 : p.slot, back = k >= 7, a = -Math.PI * (back ? .08 + (k - 7) / 6 * .84 : .02 + k / 6 * .96), r = back ? 2.7 : 1.5, x = cap.x + Math.cos(a) * r, z = cap.z + Math.sin(a) * r, d = Math.hypot(x - p.x, z - p.z);
+    if (d > .35) { if (p.act === ACT.joy && d > 2) p.act = 0; p.mx = (x - p.x) / d; p.mz = (z - p.z) / d; p.spd = Math.min(7.2, d * 2.2); p.look = null; } else { p.look = Math.PI / 2; if (!p.act && this.r.chance(.03)) this.start(p, ACT.joy); }
+  }
 
   // ---------- movement
   move(p: Pl, dt: number) {
@@ -183,7 +191,7 @@ export class Match {
     if (this.immune === c.id) { if (D < 1.3) this.advance(d, c); return; }
     const sk = this.skill[d.side], hum = this.isHuman(d.id), behind = Math.cos(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face)), expo = c.carry ? 1 : c.act ? .5 : .5, close = clamp(1.7 - D, 0, 1), rel = Math.hypot(d.vx - c.vx, d.vz - c.vz);
     this.stats[d.side].tackles++; const edge = d.at.tac - c.at.hands * .6 - c.at.str * .25;
-    const win = clamp((.27 + edge * .55) * expo * (.55 + .45 * close) * (behind > -.2 ? 1 : .45) * (hum ? 1.15 : sk.tackle) * (c.stam < .4 ? 1.2 : 1) * (1 + Math.min(3, c.idle * .5)), .02, .72), foul = clamp((.05 + (behind < -.3 ? .1 : 0) + Math.max(0, rel - 4) * .025 + (1 - d.at.tac) * .06) * (hum ? 1 : sk.foul) * (expo < .9 ? 1.25 : .8), .02, .5), x = this.r.next();
+    const win = clamp((.27 + edge * .55) * expo * (.55 + .45 * close) * (behind > -.2 ? 1 : .45) * (hum ? 1.15 : sk.tackle) * (c.stam < .4 ? 1.2 : 1) * (1 + Math.min(3, c.idle * .5)), .02, .72), foul = clamp((hum ? 1 : 2.1) * (.05 + (behind < -.3 ? .1 : 0) + Math.max(0, rel - 4) * .025 + (1 - d.at.tac) * .06) * (hum ? 1 : sk.foul) * (expo < .9 ? 1.25 : .8), .02, .5), x = this.r.next();
     if (x < win) {
       d.tackles++; c.noTouch = .5; c.stun = .35; this.stats[c.side].turnovers++; if (this.r.chance(.42)) { this.release(c, null); this.lastTouch = d.id; this.give(d); this.ev('steal', d.side, d.id, 0, '', c.id); }
       else { this.release(c, null); this.lastTouch = d.id; const h = this.r.range(-Math.PI, Math.PI); Object.assign(this.ball, { x: c.x + Math.cos(c.face) * .5, y: 1, z: c.z + Math.sin(c.face) * .5, vx: c.vx * .4 + Math.cos(h) * 3, vz: c.vz * .4 + Math.sin(h) * 3, vy: 1.5, rest: false }); d.noTouch = .15; this.ev('tackle', d.side, d.id, 0, '', c.id); }

@@ -54,3 +54,5 @@ button, select, input { font: inherit; color: inherit; } button { cursor: pointe
 
 /* Quiet news, such as a substitution: under the score, clear of the play and the posts. */
 .note.info { left: max(16px, env(safe-area-inset-left)); top: calc(64px + env(safe-area-inset-top)); transform: translateY(-6px); text-align: left; } .note.info.on { transform: none; } .note.info h2 { font-size: clamp(18px, 1.9vw, 26px); } .note.info p { font-size: clamp(15px, 1.4vw, 20px); }
+/* The last whistle: leave the screen to the winners. */
+.over .plate, .over .radar, .over .wind, .over .tips, .over .touch, .over .bar { visibility: hidden; }

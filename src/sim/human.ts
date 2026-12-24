@@ -5,8 +5,8 @@ import { outsideArc } from './pitch';
 import { angDiff, clamp } from './rng';
 import { ACT, noInput, type Input, type Pl, type Side } from './types';
 
-export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number }
-export const newHuman = (): HumanState => ({ active: 7, prev: noInput(), charge: 0, kind: '', ideal: 0, aim: 0, fresh: true, lock: 0, press: 0, judged: 0, judgedT: 0, two: false, target: -1 });
+export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number; picked: boolean; since: number }
+export const newHuman = (): HumanState => ({ active: 7, prev: noInput(), charge: 0, kind: '', ideal: 0, aim: 0, fresh: true, lock: 0, press: 0, judged: 0, judgedT: 0, two: false, target: -1, picked: false, since: 0 });
 const CHARGE = 1.05; // seconds from nothing to a full swing
 
 export function humanControl(m: Match, s: Side, i: Input, dt: number) {
@@ -20,7 +20,9 @@ export function humanControl(m: Match, s: Side, i: Input, dt: number) {
   const has = m.owner === p.id, chasing = !has && m.owner < 0;
   // running: full control, with a nudge onto a loose ball so that catches feel fair
   const top = m.top(p), run = i.sprint ? top : top * .74;
-  if (push > .12) { let x = ix, z = iz; if (chasing && m.path.length && m.flight > .1) { const B = m.ball, D = Math.hypot(B.x - p.x, B.z - p.z), k = clamp(1 - D / 9, 0, .55); if (B.y < 3.2 && D > .3) { const a = (B.x + B.vx * .2 - p.x) / D, b = (B.z + B.vz * .2 - p.z) / D; if (a * ix + b * iz > .1) { x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } } } const n = Math.hypot(x, z) || 1; p.mx = x / n; p.mz = z / n; p.spd = run * push; } else if (has || !(chasing && h.active === m.intended)) { p.mx = p.mz = 0; p.spd = 0; }
+  // A long ball: the steer leans towards where it will come down, unless you clearly run the other way.
+  const drop = chasing && h.active === m.intended && m.flight < 4 && m.ball.y > 2.2 ? m.path.find(q => q.y < 2.3 && q.t > .12) : undefined;
+  if (push > .12) { let x = ix, z = iz; if (drop) { const D = Math.hypot(drop.x - p.x, drop.z - p.z), a = (drop.x - p.x) / (D || 1), b = (drop.z - p.z) / (D || 1), k = a * ix + b * iz > -.85 ? clamp(D / 2, 0, .72) : 0; x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } else if (chasing && m.path.length && m.flight > .1) { const B = m.ball, D = Math.hypot(B.x - p.x, B.z - p.z), k = clamp(1 - D / 9, 0, .55); if (B.y < 3.2 && D > .3) { const a = (B.x + B.vx * .2 - p.x) / D, b = (B.z + B.vz * .2 - p.z) / D; if (a * ix + b * iz > .1) { x = x * (1 - k) + a * k; z = z * (1 - k) + b * k; } } } const n = Math.hypot(x, z) || 1; p.mx = x / n; p.mz = z / n; p.spd = run * push; } else if (has || !(chasing && h.active === m.intended)) { p.mx = p.mz = 0; p.spd = 0; }
   p.look = own && own.side !== s && m.dist(p, own) < 7 && !i.sprint ? Math.atan2(own.z - p.z, own.x - p.x) : push > .12 ? null : Math.atan2(m.ball.z - p.z, m.ball.x - p.x); if (has) { p.look = push > .12 ? null : p.face; p.think = 1; }
   if (has) {
     if (!h.kind && !m.busy(p)) { if (down('shoot')) start(h, 'shoot'); else if (down('low')) start(h, 'low'); else if (down('kick')) start(h, 'kick'); }
@@ -55,10 +57,12 @@ function charge(m: Match, h: HumanState, p: Pl, i: Input, up: (k: keyof Input) =
 /** Stick position as left/right across the goal, whichever way the team is playing. */
 function lateral(_m: Match, _p: Pl, _ix: number, iz: number) { return clamp(iz, -1, 1); }
 function setPiece(m: Match, s: Side, h: HumanState, t: Pl, i: Input, down: (k: keyof Input) => boolean, up: (k: keyof Input) => boolean, ix: number, iz: number, dt: number) {
-  const S = m.set!; if (t.act) { h.kind = ''; return; } if (S.ready && S.t > 16 && !h.kind) { h.target = -1; if (S.shot) m.shoot(t, { mis: 1, pow: 1, aim: 0 }); else { const q = bestTarget(m, S, t); if (q) setPass(m, S, t, q); } return; }
+  const S = m.set!; if (t.act) { h.kind = ''; return; } if (S.ready && S.t > 16 && !h.kind) { h.target = -1; h.picked = false; if (S.shot) m.shoot(t, { mis: 1, pow: 1, aim: 0 }); else { const q = bestTarget(m, S, t); if (q) setPass(m, S, t, q); } return; }
   const d = m.gd(s, S.x, S.z), push = Math.hypot(ix, iz);
-  if (S.type === 'kickout' || !S.shot) { const q = push > .25 ? bestTarget(m, S, t, ix, iz) : h.target >= 0 && m.pl[h.target].side === s && m.pl[h.target].off <= 0 && h.target !== t.id ? m.pl[h.target] : bestTarget(m, S, t); h.target = q ? q.id : -1; if (q && (S.type === 'kickout' || !S.hands)) S.aim += clamp(angDiff(Math.atan2(q.z - S.z, q.x - S.x), m.setHeading({ ...S, aim: 0 })) - S.aim, -2 * dt, 2 * dt); if (q) t.look = Math.atan2(q.z - t.z, q.x - t.x); if (!S.ready) return;
-    if (q && (up('kick') || up('hand') || up('act'))) { h.target = -1; S.aim = angDiff(Math.atan2(q.z - S.z, q.x - S.x), m.setHeading({ ...S, aim: 0 })); setPass(m, S, t, q); return; } if (down('shoot') && S.type !== 'kickout') { S.shot = true; S.aim = 0; S.hands = false; S.ready = false; } return; }
+  if (S.type === 'kickout' || !S.shot) { // The stick picks a man and he stays picked. Until then the marker follows whoever is free, looking again twice a second.
+    h.since += dt; if (push > .25) h.picked = true; const keep = h.target >= 0 && m.pl[h.target].side === s && m.pl[h.target].off <= 0 && h.target !== t.id && (h.picked || h.since < .45);
+    const q = push > .25 ? bestTarget(m, S, t, ix, iz) : keep ? m.pl[h.target] : bestTarget(m, S, t); if (!keep) h.since = 0; h.target = q ? q.id : -1; if (q && (S.type === 'kickout' || !S.hands)) S.aim += clamp(angDiff(Math.atan2(q.z - S.z, q.x - S.x), m.setHeading({ ...S, aim: 0 })) - S.aim, -2 * dt, 2 * dt); if (q) t.look = Math.atan2(q.z - t.z, q.x - t.x); if (!S.ready) return;
+    if (q && (up('kick') || up('hand') || up('act'))) { h.target = -1; h.picked = false; S.aim = angDiff(Math.atan2(q.z - S.z, q.x - S.x), m.setHeading({ ...S, aim: 0 })); setPass(m, S, t, q); return; } if (down('shoot') && S.type !== 'kickout') { S.shot = true; S.aim = 0; S.hands = false; S.ready = false; } return; }
   // a shot at the posts: line it up, then hold and release
   S.aim = 0; h.aim = clamp(h.aim + iz * dt * 1.5, -1.6, 1.6); if (!S.ready) return; h.ideal = S.type === 'penalty' ? .7 : idealFor(m, t, d); h.two = !m.hurl && S.type === 'free' && outsideArc(m.pitch, S.x, S.z, m.dir[s]);
   if (!h.kind) { if (S.type !== 'penalty' && down('kick')) { S.shot = false; S.hands = !m.hurl; return; } if (down('shoot') || down('low') || down('act')) { h.kind = 'shoot'; h.charge = 0; } return; }

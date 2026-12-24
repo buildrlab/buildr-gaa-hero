@@ -7,14 +7,14 @@ import { team } from '../data/teams';
 import { ground } from '../data/grounds';
 import { World, type Assets, type CamMode, type WorldOpts } from '../render/world';
 import { HawkView } from '../render/hawk';
-import { capture, copyFrame, encode, lerpFrame, newFrame, type Frame } from './frame';
+import { PN, capture, copyFrame, encode, lerpFrame, newFrame, type Frame } from './frame';
 import { toPitch, type Controls } from './input';
 import type { Sound } from '../audio/sound';
 import type { Commentary, Talk } from '../audio/commentary';
 import type { Net } from '../net/net';
 
 export type Mode = 'cpu' | 'local' | 'host' | 'guest' | 'demo';
-export interface Setup extends Omit<MatchOpts, 'human'> { mode: Mode; mySide: 0 | 1; ground: string; weather: WorldOpts['weather'] }
+export interface Setup extends Omit<MatchOpts, 'human'> { mode: Mode; mySide: 0 | 1; ground: string; weather: WorldOpts['weather']; /** A cup for the winners. */ trophy?: boolean }
 export interface Hooks { event(e: Ev, s: Session): void; ended(s: Session): void; breakTime(s: Session): void }
 
 export class Session {
@@ -71,7 +71,13 @@ export class Session {
   private crowd(dt: number) { const m = this.f.m; if (!m) return; const near = Math.max(0, 1 - (72 - Math.abs(this.f.ball[0])) / 45), close = Math.abs(total(m.score[0]) - total(m.score[1])) < 4 && m.half % 2 === 0 && m.min > 26 ? .22 : 0; this.tension += ((near * .4 + close + (m.shot ? .35 : 0)) - this.tension) * Math.min(1, dt * 2); if (!this.paused) this.snd.ambience(this.s.mode === 'demo' ? .12 : .25 + this.tension * .75, dt); this.world.stadium.flagU.uWind.value = 1; }
 
   draw(R: THREE.WebGLRenderer, dt: number, aspect: number) {
-    if (this.hawk) { this.hawkT += dt; if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r.f, r.cam, r.kind, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } W.render(R, this.f, this.paused ? 0 : dt, this.focus);
+    if (this.hawk) { this.hawkT += dt; if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r.f, r.cam, r.kind, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } if (this.b.m?.phase === 'full') this.finale(dt); W.render(R, this.f, this.paused ? 0 : dt, this.focus);
+  }
+  fin = 0;
+  /** After the last whistle the camera goes down to the winners. */
+  private finale(dt: number) {
+    const W = this.world, d = total(this.f.m.score[0]) - total(this.f.m.score[1]); this.fin += dt; if (!d || this.fin < 1.6) return; const i = d > 0 ? 8 : 23, t = this.fin - 1.6; W.cup = this.s.trophy && t > 1.2 ? i : -1; W.joyH = Math.max(W.joyH, d > 0 ? 1.2 : .1); W.joyA = Math.max(W.joyA, d < 0 ? 1.2 : .1);
+    W.override = () => { const x = this.f.p[i * PN], z = this.f.p[i * PN + 1], a = Math.PI / 2 - .55 + t * .09, r = 8.4 - Math.min(2, t * .25); W.eye.set(x + Math.cos(a) * r, 1.5 + t * .05, z + Math.sin(a) * r); W.look.set(x, 1.55, z); W.fov = 40 * Math.max(1, 1.2 / W.cam.aspect); W.apply(); };
   }
   private replayCam(f: Frame, k: number, kind: string, dt: number) { const W = this.world, b = W.ball.position, e = Math.sign(b.x) || 1; const L = new THREE.Vector3(b.x, b.y * .85 + .4, b.z), E = new THREE.Vector3(); let fov = 34; if (kind === 'goal' && k === 0) { E.set(e * 78.5, 3.4, b.z * .3 - 2.5); fov = 44; } else if (k === 1) { E.set(b.x - e * 9, 2.1, b.z + 7); fov = 40; } else { E.set(e * 58, 5.5, 40); fov = 17; } const q = 1 - Math.exp(-dt * 5), jump = W.eye.distanceTo(E) > 30; W.eye.lerp(E, jump ? 1 : q); W.look.lerp(L, jump ? 1 : q * 1.6 > 1 ? 1 : q * 1.6); W.fov = fov; W.apply(); void f; }
   private introCam(t: number) { const W = this.world, k = 1 - t / 7; const a = -2.2 + k * 1.25, r = 118 - k * 40; W.eye.set(Math.cos(a) * r * .72, 40 - k * 24, Math.sin(a) * r * -.62); if (W.eye.z > 58) W.eye.z = 58; W.eye.x = Math.max(-74, Math.min(74, W.eye.x)); W.look.set(0, 2 + k * 2, -8 * (1 - k)); W.fov = 52 - k * 14; W.apply(); }
