@@ -30,7 +30,7 @@ export interface Pl {
   slow?: number; steps: number; carry: 0 | 1 | 2; ct: number; lastHop: boolean; hold: number; idle: number;
   cool: number; noTouch: number; stun: number; think: number; off: number; // off: seconds left in the sin bin, Infinity when sent off
   yellow: number; black: boolean; run: Run | null; lagX: number; lagZ: number; gain: number; tx: number; tz: number;
-  goals: number; twos: number; points: number; tackles: number; wonKick: number; ran: number; cx: number; cz: number; subOn: boolean; /** Hurt, and playing on until the ball goes dead. */ hurt: boolean;
+  goals: number; twos: number; points: number; tackles: number; wonKick: number; ran: number; cx: number; cz: number; subOn: boolean; /** How well timed the tackle he is making was, 0 to 1. Only for a man under a person's control. */ timed: number; /** Hurt, and playing on until the ball goes dead. */ hurt: boolean;
 }
 export interface Run { kind: 'cut' | 'show' | 'loop'; x: number; z: number; t: number }
 export interface Arg { x: number; y: number; z: number; loft?: number; err?: number; curl?: number; to?: number; pow?: number; kind?: string; dir?: number; two?: boolean }

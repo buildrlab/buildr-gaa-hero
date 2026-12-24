@@ -156,3 +156,4 @@ Each pass is one look at the running game, one problem found, and one change che
 152. Umpires had bare arms and legs under their white coats. They, the managers and the medics now wear long sleeves and trousers.
 153. 991 of the 1,236 county players are now at their real clubs, up from 868. The rest are left out because nobody could confirm their club.
 154. The club season screen says when a club's own colours could not be confirmed, as the match screen already did.
+155. A well-timed tackle won the ball only about one time in five, no better than luck. The timing now counts from when you press, so tackling while the ball is away from the hands works about twice as often as pressing at random.
