@@ -37,6 +37,8 @@ const V = { a: [0, 0, 0], b: [0, 0, 0] };
 export interface PoseIn { x: number; z: number; y: number; vx: number; vz: number; face: number; act: number; t: number; carry: number; ct: number; dir: number; stam: number; own: boolean; ball: { x: number; y: number; z: number }; look: { x: number; y: number; z: number } | null; hurl: boolean; guard: boolean; excited: number; ax: number; az: number; /** What is going on round him. */ near?: Around; /** Seconds left of a sidestep, from half a second down. */ step?: number }
 
 /** Seconds after a clip's mark at which the boot, swinging through, actually meets a ball in front of the player. */
+/** Where in the stride each foot, left then right, is passing under him on its way forward. */
+const TAP = [.91, .41];
 const STRIKE: Record<string, number> = { kick: .05, kickC: .06, kickB: .085, place: .07 };
 
 const GAITS = ['walk', 'jog', 'run', 'sprint'];
@@ -74,7 +76,9 @@ export class Animator {
     { const to = sp > .25 ? Math.atan2(-s, f) : 0, a = Math.abs(to); if (a > 1.95) G.back = true; else if (a < 1.6) G.back = false; const line = G.back ? wrap(to + Math.PI) : to, want = clamp(line, -1.15, 1.15) * (.62 + .3 * ss(1, 4, sp)) * move, r = dt * 7.5; G.hip += clamp((want - G.hip) * (1 - Math.exp(-dt * 11)), -r, r); G.rho += clamp(wrap(line - G.hip - G.rho), -dt * 8, dt * 8); { const on = G.still > .5 ? sp < .4 : sp < .22; G.still = clamp(G.still + (on ? dt : -dt) * 9, 0, 1); } G.dirn += clamp((G.back ? -1 : 1) - G.dirn, -dt * 6, dt * 6); }
     if (move < 1) { const g = Math.max(i.guard ? .8 : 0, this.st.alert * .9), tired = i.stam < .35 && sp < 1 ? 1 - i.stam / .35 : 0, e = (1 - move); add('tired', e * tired, this.idle); add('ready', e * (1 - tired) * (.45 + g * .4), this.idle); add('idle', e * (1 - tired) * (.55 - g * .4), this.idle + 3); }
     if (move > 0) { const w1 = ss(1.6, 3.2, sp), w2 = ss(3.4, 5.6, sp), F = move; add('walk', F * (1 - w1), ph); add('jog', F * w1 * (1 - w2) * .45, ph); add('run', F * w1 * (1 - w2) * .55, ph); add('sprint', F * w2, ph); }
-    norm(q); for (let j = 0; j < 3; j++) q[NB * 4 + j] = j === 1 ? q[NB * 4 + 1] : 0; const beat = cadence(sp) * (1 + .22 * Math.abs(Math.sin(G.rho)) + (G.back ? .12 : 0)); this.phase = (ph + beat * G.dirn * dt + 1) % 1;
+    norm(q); for (let j = 0; j < 3; j++) q[NB * 4 + j] = j === 1 ? q[NB * 4 + 1] : 0; let beat = cadence(sp) * (1 + .22 * Math.abs(Math.sin(G.rho)) + (G.back ? .12 : 0));
+    // a solo is played with whichever foot can be coming forward as the ball drops, and his stride is hurried or held a little to meet it
+    if (i.carry === 1 && !i.hurl) { const left = .31 - i.ct, off = (k: number) => { const e = TAP[k] - ph - beat * left; return e - Math.round(e); }; if (!this.solo) { this.solo = true; this.tap = Math.abs(off(0)) < Math.abs(off(1)) ? 0 : 1; } if (left > .03 && !G.back) beat *= clamp(1 + off(this.tap) / (left * beat), .5, 1.6); } else this.solo = false; this.phase = (ph + beat * G.dirn * dt + 1) % 1;
     const reach = clamp(sp / (beat * Math.max(.5, long / Math.max(move, .05))), .25, 1.75);
     if (sp > 6) { const k = (sp - 6) * .06; this.amp(B.uarmL, k); this.amp(B.uarmR, k); }
     // ----- one-off actions from the mocap library
@@ -116,11 +120,11 @@ export class Animator {
       if (Math.abs(A[0]) + Math.abs(A[1]) > .002) { pitch += (A[0] * cos + A[1] * sin) / 1.6; roll += (A[0] * sin - A[1] * cos) / 1.6; } }
     if (st.near > .01) { const x = st.push[0], z = st.push[1], d = Math.hypot(x, z) || 1, k = .17 * st.near * st.free; pitch += k * .7 * (x * cos + z * sin) / d; roll += k * (x * sin - z * cos) / d; }
     // solo: the right foot swings up to meet the ball
-    if (i.carry === 1 && !i.hurl) { const k = Math.sin(clamp(i.ct / .62, 0, 1) * Math.PI) ** 2; this.bend(B.thighR, -.72 * k); this.bend(B.calfR, .1 * k); this.bend(B.spine1, .12 * k); }
+    if (i.carry === 1 && !i.hurl) { const k = Math.sin(clamp(i.ct / .62, 0, 1) * Math.PI) ** 2; const g = this.tap ? B.thighR : B.thighL; this.bend(g, -.5 * k); this.bend(g + 1, .1 * k); this.bend(B.spine1, .12 * k); }
     // the hips face the run and the back twists the chest round to where he is looking
     if (Math.abs(G.hip) > .005) { this.spin(B.spine1, G.hip * .3); this.spin(B.spine2, G.hip * .35); this.spin(B.spine3, G.hip * .35); }
     // ----- world transform of every bone
-    const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x + inX; this.root[1] = i.y + dy; this.root[2] = i.z + inZ; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir, G.hip); this.fk(0); const down = i.act === ACT.dive || i.act === ACT.fall; if (!down) { const up = -Math.min(this.low(0), this.low(1)); if (up > 0) for (let b = 0; b < NB; b++) this.p[b * 3 + 1] += up; } /* boots on the grass, not in it */ this.step(i.face, down ? 0 : (1 - G.still) * (1 - w), reach, dt); if (st.free > .02) this.plant(i, G.still, dt); if (cut > 0) this.dig(i);
+    const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x + inX; this.root[1] = i.y + dy; this.root[2] = i.z + inZ; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir, G.hip); this.fk(0); const down = i.act === ACT.dive || i.act === ACT.fall; if (!down) { const up = -Math.min(this.low(0), this.low(1)); if (up > 0) for (let b = 0; b < NB; b++) this.p[b * 3 + 1] += up; } /* boots on the grass, not in it */ this.step(i.face, down ? 0 : (1 - G.still) * (1 - w), reach, dt); this.brace(i, clip && !down && (i.act !== ACT.jump || i.y < .02) ? ss(.05, .5, w) : 0, clip.startsWith('kick') || clip === 'place' ? t - T.m : 9, sp, dt); if (st.free > .02) this.plant(i, G.still, dt); if (cut > 0) this.dig(i);
     if (i.act === ACT.dive || i.act === ACT.fall) { let lo = 9; for (const k of [B.pelvis, B.spine3, B.head]) lo = Math.min(lo, this.p[k * 3 + 1]); for (const k of [B.calfL, B.calfR, B.footL, B.footR]) lo = Math.min(lo, this.p[k * 3 + 1] + .08); const dv = i.act === ACT.dive && t < .75, H = dv ? .17 + .16 * Math.sin(Math.PI * clamp(t / .4, 0, 1)) : .17, up = (H - lo) * (lo < .17 ? 1 : dv ? ss(0, .1, t) : ss(.32, .46, t)); for (let k = 0; k < NB; k++) this.p[k * 3 + 1] += up; } // lies on the ground, never through it or over it
     // ----- eyes follow the ball
     if (moved || Math.abs(this.chin) > .02) { const k = 1 - Math.exp(-dt * 6); this.headY += ((i.act === ACT.joy ? Math.sin(i.t * 1.7) * .35 : 0) - this.headY) * k; this.headP += (this.chin - this.headP) * k; } else if (i.look && i.act !== ACT.fall && i.act !== ACT.dive) { const hx = this.p[15], hy = this.p[16], hz = this.p[17]; const dx = i.look.x - hx, dy2 = i.look.y - hy, dz = i.look.z - hz; let y = Math.atan2(dx, dz) - yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); const pt = Math.atan2(dy2, Math.hypot(dx, dz)); const k = 1 - Math.exp(-dt * 7), lim = Math.abs(y) > 2 ? 0 : 1; this.headY += (clamp(y, -1.15, 1.15) * lim - this.headY) * k; this.headP += (clamp(pt, -.5, .8) - this.headP) * k; } else { this.headY *= .9; this.headP *= .9; }
@@ -143,7 +147,8 @@ export class Animator {
       { const T = this.taken, k = T.d > 0 ? 1 - ss(0, T.d, T.t) : 0; if (k > 0) { bx = mix(bx, i.x + T.x, k); by = mix(by, i.y + T.y, k); bz = mix(bz, i.z + T.z, k); } }
       if (i.act === ACT.hand || i.act === ACT.fist) { const k = clamp(i.t / TIMING[i.act].m, 0, 1), after = clamp((i.t - TIMING[i.act].m) / .22, 0, 1), sw = i.t < TIMING[i.act].m ? mix(-.3, .1, k * k) : mix(.1, .5, after); this.ik(1, bx + lx * .05, by - .14, bz + lz * .05, this.hold); this.ik(0, bx - lx * .16 + c * sw, by - .22 + Math.max(0, sw) * .5 + (k < 1 ? .1 * (1 - k) : 0), bz - lz * .16 + s * sw, 1); }
       else { const g = .115; this.ik(1, bx + lx * g, by - .05, bz + lz * g, this.hold * l); this.ik(0, bx - lx * g, by - .05, bz - lz * g, this.hold * r); } this.ballAt[0] = bx; this.ballAt[1] = by; this.ballAt[2] = bz; return; }
-    if (i.act === ACT.jump) { const k = ss(.08, .28, i.t) * (1 - ss(.55, .8, i.t)), g = .13, near = !i.own && Math.hypot(b.x - i.x, b.z - i.z) < 1.6 && b.y > 1.6; const tx = near ? b.x : i.x + c * .25, tz = near ? b.z : i.z + s * .25, ty = near ? b.y : P[B.head * 3 + 1] + .6; this.ik(1, tx + lx * g, ty, tz + lz * g, k); this.ik(0, tx - lx * g, ty, tz - lz * g, k); }
+    if (i.act !== ACT.jump) { this.seen = false; this.late = 0; }
+    if (i.act === ACT.jump) { const g = .13, near = !i.own && Math.hypot(b.x - i.x, b.z - i.z) < 1.6 && b.y > i.y + 1.75; if (near) this.seen = true; else if (this.seen) this.late += dt; /* once the ball is taken or past him his arms come down, and stay down */ const k = ss(.08, .28, i.t) * (1 - ss(.55, .8, i.t)) * (1 - ss(0, .28, this.late)); const tx = near ? b.x : i.x + c * .25, tz = near ? b.z : i.z + s * .25, ty = near ? b.y : P[B.head * 3 + 1] + .6; this.ik(1, tx + lx * g, ty, tz + lz * g, k); this.ik(0, tx - lx * g, ty, tz - lz * g, k); const d = TIMING[ACT.jump]!.d, low = i.own ? 0 : ss(0, .3, this.late) * (1 - ss(d - .2, d, i.t)) * .9, y = P[B.spine3 * 3 + 1] - .2; for (const e of [0, 1]) this.ik(e, i.x + c * .3 + lx * (e ? .27 : -.27), y, i.z + s * .3 + lz * (e ? .27 : -.27), low); }
     else if (i.act === ACT.pickup || i.act === ACT.dive) { const k = i.act === ACT.dive ? ss(.05, .25, i.t) * (1 - ss(.7, .95, i.t)) : bell; const g = .1; let tx = b.x, ty = b.y, tz = b.z; if (i.act === ACT.dive && Math.hypot(b.x - i.x, b.z - i.z) > 2) { const h = P[B.head * 3 + 1]; tx = P[B.head * 3]; ty = h + .15; tz = P[B.head * 3 + 2] + i.dir * .65; } this.ik(1, tx + lx * g, ty, tz + lz * g, k); this.ik(0, tx - lx * g, ty, tz - lz * g, k); }
     else if (i.act === ACT.tackle) this.grapple(i, c, s, dt);
     else if (i.act === ACT.shoulder && i.near?.foe) { // the arm on his side is folded in against the ribs, and the point of the shoulder meets him
@@ -169,7 +174,7 @@ export class Animator {
       const gap = Math.hypot(x - P[u], y - P[u + 1], z - P[u + 2]) - arm; if (on) miss = gap; this.lay(e, i, x, y, z, k * (on ? 1 : .9) * (1 - ss(.1, .4, gap)), dt); }
     const H = B.head * 3, heads = Math.hypot(P[H] - f.p[H], P[H + 1] - f.p[H + 1], P[H + 2] - f.p[H + 2]) - .29; this.miss = Math.min(miss, heads); /* cheek to cheek at the very nearest */
   }
-  private lead = 0; private curl = 0; /** Where he took the ball, from his own spot, and how long ago. */ private taken = { x: 0, y: 0, z: 0, t: 0, d: 0 };
+  private lead = 0; private seen = false; private late = 0; private solo = false; /** The foot he is soloing with: 0 left, 1 right. */ tap: 0 | 1 = 1; private curl = 0; private dip = 0; private stand = [0, 1].map(() => ({ on: false, x: 0, z: 0, ox: 0, oz: 0, air: 0, lift: 0, px: 0, pz: 0 })); /** Where he took the ball, from his own spot, and how long ago. */ private taken = { x: 0, y: 0, z: 0, t: 0, d: 0 };
   /** How wide his mouth is open, 0 to 1. */ shout = 0; private chin = 0;
   /** What sort of celebration or disappointment this one is: 0 to 3. */ private sort() { return this.seed < .36 ? 0 : this.seed < .6 ? 1 : this.seed < .82 ? 2 : 3; }
   /** The body's part in it, before the arms: chest out and head back, or bent over and head down. */
@@ -254,6 +259,21 @@ export class Animator {
       if (F.on && need > 0) { sag = Math.max(sag, Math.min(need, .07)); if (need > .11) F.on = false; } to.push([X, Y, Z, ...qmul(qaxis(0, 1, 0, a), [G[f / 3 * 4], G[f / 3 * 4 + 1], G[f / 3 * 4 + 2], G[f / 3 * 4 + 3]])]);
     }
     D.sag += (sag * w - D.sag) * (1 - Math.exp(-dt * 24)); for (let b = 0; b < NB; b++) P[b * 3 + 1] -= D.sag; for (const k of [0, 1] as const) this.leg(k, to[k], h);
+  }
+
+  /** A kick or a swing on the run: the foot he stands on grips where it lands, and he skips on to a new spot once his body has gone past it. `hit` is the time since a kick was struck. */
+  private brace(i: PoseIn, w: number, hit: number, sp: number, dt: number) {
+    const N = this.stand, P = this.p, G = this.g; if (!w && N.every(F => Math.abs(F.ox) + Math.abs(F.oz) < .004)) { for (const F of N) { F.on = false; F.ox = F.oz = F.air = F.lift = 0; } return; }
+    const ease = 1 - Math.exp(-dt * 11), to: number[][] = []; let sag = 0;
+    for (const k of [0, 1] as const) {
+      const F = N[k], t = (k ? B.toeR : B.toeL) * 3, f = (k ? B.footR : B.footL) * 3, hip = (k ? B.thighR : B.thighL) * 3, low = this.low(k), x = P[t], z = P[t + 2], swing = k === 1 && hit > -.34 && hit < .34, soon = k === 0 && hit < -.05 - .24 / Math.max(2, sp); /* his last stride before a kick is still part of the run */ F.air = Math.max(0, F.air - dt);
+      if (!w || swing || soon || low > .05) F.on = false; else if (!F.on && low < .03 && F.air <= 0) { F.on = true; F.x = x + F.ox; F.z = z + F.oz; }
+      if (F.on) { F.ox = F.x - x; F.oz = F.z - z; } else { /* on to the next spot, no further from the hip than the leg can reach the ground */ let ex = 0, ez = 0; if (w && !swing) { const rx = P[f] - P[hip], rz = P[f + 2] - P[hip + 2]; ex = rx + i.vx * .1; ez = rz + i.vz * .1; const m = Math.min(1, .4 / (Math.hypot(ex, ez) || 1)); ex = ex * m - rx; ez = ez * m - rz; } F.ox += (ex - F.ox) * ease; F.oz += (ez - F.oz) * ease; }
+      const La = dist(P, hip / 3, hip / 3 + 1) + dist(P, hip / 3 + 1, hip / 3 + 2), X = P[f] + F.ox * w, Z = P[f + 2] + F.oz * w, fast = Math.hypot(X - F.px, Z - F.pz) / Math.max(dt, .004); F.px = X; F.pz = Z; F.lift += ((!F.on && w ? .06 * ss(.6, 3, fast) * w * (1 - ss(.02, .1, low)) : 0) - F.lift) * (1 - Math.exp(-dt * 40)); /* a foot on its way somewhere clears the grass */
+      const far = Math.hypot(X - P[hip], Z - P[hip + 2]), Y = P[f + 1] + .07 * Math.min(1, 2.2 * Math.sin(Math.PI * clamp(F.air / .2, 0, 1))) * w + F.lift, need = P[hip + 1] - Y - Math.sqrt(Math.max(0, (La * .995) ** 2 - far * far));
+      if (F.on && need > 0) { sag = Math.max(sag, Math.min(need, .08)); if (need > .1 && sp > .4) { F.on = false; F.air = .2; } } to.push([X, Y, Z, G[f / 3 * 4], G[f / 3 * 4 + 1], G[f / 3 * 4 + 2], G[f / 3 * 4 + 3]]);
+    }
+    this.dip += (sag * w - this.dip) * (1 - Math.exp(-dt * 24)); for (let b = 0; b < NB; b++) P[b * 3 + 1] -= this.dip; for (const k of [0, 1] as const) this.leg(k, to[k], i.face);
   }
 
   // ----- maths

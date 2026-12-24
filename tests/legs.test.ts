@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { Animator, Motion, type PoseIn } from '../src/render/anim';
 import { BONE as B } from '../src/render/body';
+import { ACT, TIMING } from '../src/sim/types';
 
 const buf = readFileSync('src/assets/motion.bin'), head = JSON.parse(readFileSync('src/assets/motion.json', 'utf8')), people = JSON.parse(readFileSync('src/assets/people.json', 'utf8'));
 const M = new Motion(head, buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer), J = new Float32Array(people.joints.flat()), dt = 1 / 60;
@@ -16,3 +17,9 @@ it('keeps a planted foot where it landed, whichever way a man runs', () => {
   for (const [v, deg] of [[1.4, 0], [3.5, 0], [5.5, 0], [8.5, 0], [2.5, 45], [2.5, 90], [2.5, -90], [2.5, 180]]) { const r = run(v, deg), at = `${v} m/s at ${deg}°`; expect(r.n, at).toBeGreaterThan(40); expect(r.slide, at).toBeLessThan(.4); expect(r.low, at).toBeGreaterThan(.01); }
 });
 it('stands on the grass, not in it', () => { expect(run(0, 0).low).toBeGreaterThan(.02); });
+it('stands still on the other foot while he strikes the ball on the run', () => {
+  for (const v of [2, 3.5, 5]) { const a = new Animator(M, J, people.parent, { boneMatrices: new Float32Array(24 * 16), update() { /* no picture */ } } as never), T = TIMING[ACT.shoot]!; let was = 0; for (let i = 0; i < 60 + T.m * 60 + 6; i++) { const t = (i - 60) / 60, x = v * i * dt; a.update({ ...still, x, vx: v, act: t >= 0 ? ACT.shoot : 0, t: Math.max(0, t) }, dt); if (t > T.m - .03 && t < T.m + .08) expect(Math.abs(a.p[B.toeL * 3] - was) / dt, `${v} m/s`).toBeLessThan(.3); was = a.p[B.toeL * 3]; } }
+});
+it('solos with a foot that is coming forward, whatever stride he is in', () => {
+  for (const v of [2, 4, 6, 8]) for (const wait of [0, 7, 14, 21, 28]) { const a = new Animator(M, J, people.parent, { boneMatrices: new Float32Array(24 * 16), update() { /* no picture */ } } as never); for (let i = 0; i <= 118 + wait; i++) { const x = v * i * dt, ct = (i - 100 - wait) / 60; a.update({ ...still, x, vx: v, own: true, carry: ct >= 0 ? 1 : 0, ct: Math.max(0, ct) }, dt); } const t = [B.toeL, B.toeR][a.tap] * 3; expect(a.p[t] - a.p[0], `${v} m/s, ${wait} frames in`).toBeGreaterThan(.4); expect(a.p[t + 1]).toBeGreaterThan(.2); }
+});
