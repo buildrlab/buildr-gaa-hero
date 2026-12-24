@@ -20,7 +20,7 @@ export interface Pl {
   stam: number; act: number; t: number; hit: boolean; arg: Arg | null;
   // movement wishes, set by the brain or a human each step
   mx: number; mz: number; spd: number; look: number | null;
-  steps: number; carry: 0 | 1 | 2; ct: number; lastHop: boolean; hold: number; idle: number;
+  slow?: number; steps: number; carry: 0 | 1 | 2; ct: number; lastHop: boolean; hold: number; idle: number;
   cool: number; noTouch: number; stun: number; think: number; off: number; // off: seconds left in the sin bin, Infinity when sent off
   yellow: number; black: boolean; run: Run | null; lagX: number; lagZ: number; gain: number; tx: number; tz: number;
   goals: number; twos: number; points: number; tackles: number; wonKick: number; ran: number; cx: number; cz: number; subOn: boolean;
@@ -28,7 +28,7 @@ export interface Pl {
 export interface Run { kind: 'cut' | 'show' | 'loop'; x: number; z: number; t: number }
 export interface Arg { x: number; y: number; z: number; loft?: number; err?: number; curl?: number; to?: number; pow?: number; kind?: string; dir?: number; two?: boolean }
 
-export interface SetPiece { type: SetType; side: Side; x: number; z: number; taker: number; t: number; ready: boolean; hands: boolean; think: number; aim: number; note?: string; shot: boolean; pen?: boolean; moved?: boolean }
+export interface SetPiece { type: SetType; side: Side; x: number; z: number; taker: number; t: number; ready: boolean; hands: boolean; think: number; aim: number; note?: string; shot: boolean; pen?: boolean; moved?: boolean; to?: number; since?: number }
 export interface Input { x: number; z: number; sprint: boolean; hand: boolean; kick: boolean; shoot: boolean; low: boolean; act: boolean }
 export const noInput = (): Input => ({ x: 0, z: 0, sprint: false, hand: false, kick: false, shoot: false, low: false, act: false });
 

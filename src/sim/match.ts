@@ -13,6 +13,9 @@ export interface Shot { by: number; side: Side; two: boolean; low: boolean; x: n
 export interface HawkCase { side: Side; by: number; two: boolean; y: number; z: number; end: number; truth: boolean; call: boolean; t: number }
 export interface GoChance { p: number; side: Side; t: number; x: number; z: number; mark: boolean }
 
+/** Actions that send the ball somewhere, and how far off square the body may be, in radians, when it goes. */
+const AIMED: Record<number, number> = { [ACT.hand]: .75, [ACT.fist]: .4, [ACT.kick]: .13, [ACT.shoot]: .13, [ACT.low]: .13, [ACT.place]: .13, [ACT.strike]: .13, [ACT.punt]: .13 };
+
 export class Match {
   o: MatchOpts; code: Code; r: Rng; pitch: Pitch = PITCH; kind: BallKind; hurl: boolean;
   tick = 0; phase: Phase = 'throwin'; pt = 0; half = 1; clock = 0; hooter = false; live = false;
@@ -98,6 +101,8 @@ export class Match {
     if (has) sp *= this.hurl ? .95 : .93; if (p.carry) sp *= .96; if (p.stun > 0) sp *= .35;
     if (a === ACT.fall) sp = 0; else if (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike) sp *= p.t < TIMING[a].m ? .72 : .45; else if (a === ACT.punt) sp *= .55; else if (a === ACT.jump) sp *= p.t < .3 ? .6 : .3; else if (a === ACT.pickup) sp *= .55; else if (a === ACT.joy || a === ACT.woe) sp = Math.min(sp, a === ACT.joy ? 4 : 1.2); else if (a === ACT.tackle && p.t > TIMING[a].m) sp *= .7; else if (a === ACT.block) sp *= .5;
     let dx = p.mx * sp, dz = p.mz * sp;
+    // stepping into the kick: the run bends towards the target rather than carrying on across it
+    if (!p.hit && p.arg && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike) && sp > .5) { const h = Math.atan2(dz, dx), n = h + angDiff(this.aimOf(p)!, h) * .6; dx = Math.cos(n) * sp; dz = Math.sin(n) * sp; }
     if (a === ACT.dive && p.arg) { const v = p.t < .42 ? 4.6 : p.t < .62 ? 2 : 0; dx = 0; dz = (p.arg.dir ?? 1) * v; p.vz = dz; }
     const ex = dx - p.vx, ez = dz - p.vz, e = Math.hypot(ex, ez), cur = Math.hypot(p.vx, p.vz), faster = dx * p.vx + dz * p.vz > 0 && Math.hypot(dx, dz) > cur;
     const acc = (faster ? (5.2 + 3.4 * p.at.acc) * (1 - .5 * clamp(cur / 9, 0, 1)) + 1 : 8 + 3 * p.at.acc) * (1 - this.o.wet * .12), k = e > acc * dt ? acc * dt / e : 1;
@@ -106,19 +111,28 @@ export class Match {
     // tiredness: sprinting costs, jogging and standing recover
     const drain = 95 / (this.halfSecs * 2 + 200); if (this.live || s > 5) p.stam = clamp(p.stam + (s > 6 ? -(s - 5) * .011 * (1.5 - p.at.sta) : s < 4 ? .011 : .002) * dt * drain * 2.2, .05, 1);
     const want = p.look !== null && s < 4.6 ? p.look : s > .7 ? Math.atan2(p.vz, p.vx) : p.look ?? p.face;
-    if (a !== ACT.fall && a !== ACT.dive) { let w = want; if (p.arg && p.t <= TIMING[a]?.m && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike || a === ACT.fist || a === ACT.hand || a === ACT.punt)) { const t = Math.atan2(p.arg.z - p.z, p.arg.x - p.x); w = a === ACT.hand && s > 2 ? p.face + clamp(angDiff(t, p.face), -.6, .6) : t; } p.face += clamp(angDiff(w, p.face), -(s < 2 ? 9 : 7) * dt, (s < 2 ? 9 : 7) * dt); }
+    // whoever is about to strike the ball turns the whole body to where it is going
+    if (a !== ACT.fall && a !== ACT.dive) { const aim = this.aimOf(p), w = aim === null || (a === ACT.place && p.t < .5) ? want : aim, r = a === ACT.hand || a === ACT.fist ? 10 : s < 2 || aim !== null ? 9 : 7; p.face += clamp(angDiff(w, p.face), -r * dt, r * dt); }
     const L = this.pitch, m = this.phase === 'play' ? 1.2 : 3.5; p.x = clamp(p.x, -L.hl - m, L.hl + m); p.z = clamp(p.z, -L.hw - m, L.hw + m);
   }
+  /** The heading a kick, puck or pass is about to leave on, until it has gone. */
+  aimOf(p: Pl): number | null { return p.arg && !p.hit && AIMED[p.act] !== undefined ? this.fromSet(p) ? Math.atan2(p.arg.z - this.set!.z, p.arg.x - this.set!.x) : Math.atan2(p.arg.z - p.z, p.arg.x - p.x) : null; }
+  private fromSet(p: Pl) { return this.phase === 'set' && this.set?.taker === p.id && !this.set.hands; }
+  /** Aim a pass at where the receiver will be when it gets there. */
+  lead(p: Pl, from: { x: number; z: number }) { const g = p.arg!; if (g.to === undefined || p.act === ACT.fist) return; const hand = p.act === ACT.hand, q = this.pl[g.to], D = Math.hypot(q.x - from.x, q.z - from.z), T = hand ? D / 14.5 : D / (this.hurl ? 24 : 16), k = hand ? .95 : .8, L = this.pitch; if (D < this.range(p) * 1.05 + 6) { g.x = clamp(q.x + q.vx * T * k, -L.hl + 1.5, L.hl - 1.5); g.z = clamp(q.z + q.vz * T * k, -L.hw + 1.2, L.hw - 1.2); } }
   bump(dt: number) {
     for (let i = 0; i < 30; i++) { const a = this.pl[i]; if (a.off > 0) continue; for (let j = i + 1; j < 30; j++) { const b = this.pl[j]; if (b.off > 0) continue; const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz; if (d2 > .7056 || d2 < 1e-6) continue; const d = Math.sqrt(d2), o = (.84 - d) * .5, wa = b.at.str / (a.at.str + b.at.str), nx = dx / d, nz = dz / d; a.x -= nx * o * 2 * wa; a.z -= nz * o * 2 * wa; b.x += nx * o * 2 * (1 - wa); b.z += nz * o * 2 * (1 - wa);
       const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (rv < 0) { const f = Math.min(1, 9 * dt); a.vx += nx * rv * f * wa; a.vz += nz * rv * f * wa; b.vx -= nx * rv * f * (1 - wa); b.vz -= nz * rv * f * (1 - wa); } } }
   }
 
   // ---------- actions
-  start(p: Pl, act: number, arg: Pl['arg'] = null) { if (p.act === ACT.fall || p.off > 0 || (p.act === ACT.dive && (act === ACT.joy || act === ACT.woe))) return false; p.act = act; p.t = 0; p.hit = false; p.arg = arg; return true; }
+  start(p: Pl, act: number, arg: Pl['arg'] = null) { if (p.act === ACT.fall || p.off > 0 || (p.act === ACT.dive && (act === ACT.joy || act === ACT.woe))) return false; p.act = act; p.t = 0; p.slow = 0; p.hit = false; p.arg = arg; return true; }
   busy(p: Pl) { return p.act !== 0 && p.act !== ACT.joy && p.act !== ACT.woe; }
   action(p: Pl, dt: number) {
-    if (!p.act) { p.y = 0; return; } p.t += dt; const T = TIMING[p.act];
+    if (!p.act) { p.y = 0; return; } const T = TIMING[p.act];
+    if (!p.hit && p.arg && AIMED[p.act] !== undefined) this.lead(p, this.fromSet(p) ? this.set! : p);
+    // still turning: the swing waits a moment, so the ball never leaves sideways off the body
+    const aim = this.aimOf(p), late = aim !== null && p.t > T.m - .1 && (p.slow ?? 0) < .4 && Math.abs(angDiff(aim, p.face)) > AIMED[p.act]; p.slow = late ? (p.slow ?? 0) + dt : p.hit || !p.act ? 0 : p.slow; p.t += late ? Math.max(0, Math.min(dt * .3, T.m - .005 - p.t)) : dt;
     if (p.act === ACT.jump) { const h = .3 + .34 * p.at.jmp, up = .1, air = 2 * Math.sqrt(2 * h / 9.81), k = (p.t - up) / air; p.y = k > 0 && k < 1 ? 4 * h * k * (1 - k) : 0; } else p.y = p.act === ACT.dive && p.t < .7 ? Math.max(0, .1 * Math.sin(p.t / .7 * Math.PI)) : 0;
     if (!p.hit && p.t >= T.m) { p.hit = true; this.contact(p); }
     if (p.t >= T.d) { p.act = 0; p.arg = null; p.y = 0; }
@@ -136,7 +150,7 @@ export class Match {
     // a defender with arms out in front can block a kick
     if (!set && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike)) for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.stun > 0) continue; const dx = d.x - p.x, dz = d.z - p.z, D = Math.hypot(dx, dz), ang = Math.abs(angDiff(Math.atan2(dz, dx), Math.atan2(g.z - p.z, g.x - p.x))); if (D < 1.55 && ang < .5) { const ch = (d.act === ACT.block && d.t < .55 ? .3 : .04) * (.6 + .6 * d.at.tac) * (a === ACT.low ? .7 : 1) * this.skill[d.side].tackle; if (this.r.chance(ch)) { this.release(p, null); b.y = 1.1; const on = this.gd(p.side, p.x, p.z) < 32 && this.r.chance(.45) ? -3.6 : 1; /* some blocks only take the pace off it */ b.vx = -Math.cos(p.face) * 3 * on + this.r.normal(2.5); b.vz = -Math.sin(p.face) * 3 * on + this.r.normal(2.5) * (on < 0 ? 2 : 1); b.vy = 2 + this.r.next() * 3; this.lastTouch = d.id; d.noTouch = .35; p.noTouch = .5; this.shot = null; this.ev('block', d.side, d.id, 0, '', p.id); this.stats[d.side].tackles++; d.tackles++; return; } } }
     // passes are aimed at where the receiver will be, judged at the moment of contact
-    if (g.to !== undefined && a !== ACT.fist) { const q = this.pl[g.to], D = Math.hypot(q.x - b.x, q.z - b.z), T = a === ACT.hand ? D / 14.5 : D / (this.hurl ? 24 : 16), k = a === ACT.hand ? .95 : .8, L = this.pitch, R = this.range(p) * 1.05; if (D < R + 6) { g.x = clamp(q.x + q.vx * T * k, -L.hl + 1.5, L.hl - 1.5); g.z = clamp(q.z + q.vz * T * k, -L.hw + 1.2, L.hw - 1.2); } }
+    this.lead(p, b);
     const err = (g.err ?? 0) * (1 + press * .8), yaw = this.r.normal(err), pw = 1 + this.r.normal(err * .42); let v: { vx: number; vy: number; vz: number };
     if (a === ACT.hand) v = solveKick(b.x, b.y, b.z, g.x, g.y, g.z, g.loft ?? .2, this.kind, this.o.wind);
     else if (g.kind === 'low') { const D = Math.max(1, Math.hypot(g.x - b.x, g.z - b.z)), S = g.pow ?? 24, t = D / S * (1 + D * this.kind.k * .5); v = { vx: (g.x - b.x) / t, vz: (g.z - b.z) / t, vy: (g.y - b.y) / t + 4.9 * t }; }

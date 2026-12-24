@@ -168,7 +168,7 @@ function keepers(m: Match) {
 export function keeperReact(m: Match) {
   const sh = m.shot; if (!sh) return; const g = m.pl[(1 - sh.side) * 15], b = m.ball; if (g.off > 0 || !sh.low) return;
   // a person facing a penalty picks the side: whichever way the stick is held as it is struck
-  if (sh.set === 'penalty' && m.o.human[g.side] && Math.abs(m.inputs[g.side].z) > .3) { m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: Math.sign(m.inputs[g.side].z) }); g.t = -.08; return; } const gx = m.pitch.hl * m.dir[sh.side], t = Math.abs((g.x - b.x) / (b.vx || 1)); const z = b.z + b.vz * t, off = z - g.z; void gx; if (Math.abs(b.z + b.vz * Math.abs((gx - b.x) / (b.vx || 1))) > 4.2) return; if (Math.abs(off) > .75) { const human = m.o.human[g.side] ? m.skill[g.side].react * .8 : m.skill[g.side].react, wait = clamp(.1 + human * .32 + m.r.normal(.03), .06, .4) - (g.at.gk - .7) * .12, guess = sh.set === 'penalty' && m.r.chance(.5) ? Math.sign(m.r.next() - .5) : Math.sign(off); m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: guess }); g.t = -Math.max(.02, sh.set === 'penalty' ? wait - .1 : wait); }
+  if (sh.set === 'penalty' && m.o.human[g.side] && Math.abs(m.inputs[g.side].z) > .3) { m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: Math.sign(m.inputs[g.side].z) }); g.t = -.08; return; } const gx = m.pitch.hl * m.dir[sh.side], t = Math.abs((g.x - b.x) / (b.vx || 1)); const z = b.z + b.vz * t, off = z - g.z; void gx; if (Math.abs(b.z + b.vz * Math.abs((gx - b.x) / (b.vx || 1))) > 4.2) return; if (Math.abs(off) > .75) { const human = m.o.human[g.side] ? m.skill[g.side].react * .8 : m.skill[g.side].react, wait = clamp(.1 + human * .32 + m.r.normal(.03), .06, .4) - (g.at.gk - .7) * .12, guess = sh.set === 'penalty' && m.r.chance(.36) ? Math.sign(m.r.next() - .5) : Math.sign(off); m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: guess }); g.t = -Math.max(.02, sh.set === 'penalty' ? wait - .1 : wait); }
 }
 
 // ---------- set pieces
@@ -198,14 +198,16 @@ function setMoves(m: Match, dt: number) {
   if (!t.act) { go(t, hx, hz, m.dist(t, S) > 12 ? run : 5.2, .3); t.look = S.ready || m.dist(t, S) < 4 ? m.setHeading(S) : null; if (S.ready && m.owner !== t.id) t.look = Math.atan2(S.z - t.z, S.x - t.x); }
   else if (t.act === ACT.place) { const k = t.t; if (k > .28 && k < 1.12) { const D = Math.hypot(S.x - t.x, S.z - t.z); t.mx = (S.x - t.x) / (D || 1); t.mz = (S.z - t.z) / (D || 1); t.spd = D > .55 ? Math.min(5.4, (D - .42) / Math.max(.06, 1.1 - k)) : .6; } else t.spd = k < .3 ? 0 : 2; }
   else if (t.act === ACT.punt) { t.mx = Math.cos(m.setHeading(S)); t.mz = Math.sin(m.setHeading(S)); t.spd = 2.6; }
-  if (!m.o.human[S.side] && S.ready && !t.act && S.t > S.think) takeSet(m, S, t); void dt;
+  if (S.to !== undefined && !t.act) { // a man is picked: walk round behind the ball until lined up with him, then take it
+    const q = m.pl[S.to]; S.since = (S.since ?? 0) + dt; if (q.off > 0) { S.to = undefined; return; } S.aim = angDiff(Math.atan2(q.z - S.z, q.x - S.x), m.setHeading({ ...S, aim: 0 })); const [x, z] = m.setStance(S, t); if ((S.hands || Math.hypot(t.x - x, t.z - z) < .45) && Math.abs(angDiff(m.setHeading(S), t.face)) < .2 || S.since > 2.5) { S.to = undefined; setPass(m, S, t, q); } return; }
+  if (!m.o.human[S.side] && S.ready && !t.act && S.t > S.think) takeSet(m, S, t);
 }
 const goalD = (m: Match, x: number, z: number, ref: number) => Math.hypot(Math.sign(ref) * m.pitch.hl - x, z);
 export function takeSet(m: Match, S: SetPiece, t: Pl) {
   if (t.act) return; S.ready = true;
   if (S.type === 'penalty') { m.shootLow(t, m.r.chance(.5) ? m.r.range(.62, .98) : -m.r.range(.62, .98), m.r.next()); return; }
   if (S.shot) { m.shoot(t, { pow: 1 + m.r.normal(.02 * m.skill[t.side].err) }); return; }
-  const q = bestTarget(m, S, t); if (!q) { m.shoot(t); return; } setPass(m, S, t, q);
+  const q = bestTarget(m, S, t); if (!q) { m.shoot(t); return; } S.to = q.id; S.since = 0;
 }
 /** Teammate choice for a kick-out, sideline or long free. */
 export function bestTarget(m: Match, S: SetPiece, t: Pl, dirX?: number, dirZ?: number): Pl | null {
