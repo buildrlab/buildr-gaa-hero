@@ -33,6 +33,7 @@ export function centreSpot(m: AflMatch, slot: number): XZ {
 const planOf = (m: AflMatch, s: Side) => m.o.plans?.[s] ?? EVEN;
 
 export function think(m: AflMatch, dt: number) {
+  if (m.drill && !m.drill.full && m.contest) return rucks(m);
   if (m.drill && !m.drill.full && m.phase !== 'set' && m.phase !== 'dead' && m.phase !== 'throwin') return m.drill.think(dt);
   if (m.drill && !m.drill.full && m.phase === 'set') { m.drill.think(dt); return setMoves(m, dt); }
   if (m.phase === 'dead') return deadTime(m); if (m.phase === 'throwin') return stoppage(m);

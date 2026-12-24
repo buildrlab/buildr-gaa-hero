@@ -1,10 +1,10 @@
 // Someone doing the training drills as the card describes them, by pressing buttons only. Shows that every drill can be passed, and how hard it is. Usage: tsx tools/pupil.ts [football|hurling] [goes at each] [slip]
-import { Match } from '../src/sim/match'; import { Drill, drillsFor, type Spec } from '../src/sim/drills'; import { Rng } from '../src/sim/rng'; import { noInput, type Input } from '../src/sim/types';
+import { startMatch } from '../src/afl/match'; import { Drill, drillsFor, type Spec } from '../src/sim/drills'; import { Rng } from '../src/sim/rng'; import { noInput, type Input } from '../src/sim/types';
 import { Bot } from './bots';
 import { enlistAll } from '../src/game/custom';
 import type { Code } from '../src/data/teams';
 enlistAll();
-export const drillMatch = (code: Code, seed: number, home = code === 'rules' ? 'ireland' : 'cork', away = code === 'rules' ? 'australia' : 'clare') => new Match({ code, home, away, seed, halfSecs: 600, level: 'medium', human: [true, false], wind: { x: .5, z: .4 }, wet: 0, extraTime: false, hawkeye: false, practice: true });
+export const drillMatch = (code: Code, seed: number, home = code === 'rules' ? 'ireland' : code === 'afl' ? 'afl:geelong' : 'cork', away = code === 'rules' ? 'australia' : code === 'afl' ? 'afl:sydney' : 'clare') => startMatch({ code, home, away, seed, halfSecs: 600, level: 'medium', human: [true, false], wind: { x: .5, z: .4 }, wet: 0, extraTime: false, hawkeye: false, practice: true });
 /** `slip` is how far off the ideal this person lets go of the button; 0 never errs. */
 export function attempt(s: Spec, code: Code, seed: number, slip = .06, kind: 'pupil' | 'still' | 'masher' = 'pupil') {
   const m = drillMatch(code, seed), d = m.drill = new Drill(m, s), r = new Rng(seed + 77), bot = new Bot(kind === 'pupil' ? 'decent' : kind, 0, seed); let mis = 0, t = 0, key = -1; const notes: string[] = [];
@@ -17,6 +17,11 @@ export function press(d: Drill, mis: number, r: Rng, bot: Bot): Input {
   switch (d.s.id) {
     case 'run': { const M = d.marks[d.n]; if (M) to(M.x, M.z); i.sprint = true; break; }
     case 'solo': to(d.marks[0].x, d.marks[0].z); i.act = p.hold > 1.2; break;
+    case 'bounce': to(d.marks[0].x, d.marks[0].z); i.sprint = true; i.act = p.hold > 10; break;
+    case 'setshot': if (m.set?.ready && d.t > .3) shoot('shoot'); break;
+    case 'running': i.x = .4; if (d.t > .3) shoot('shoot'); break;
+    case 'snap': i.x = .3; if (d.t > .3) { i.low = h.kind ? h.charge < h.ideal + mis : m.tick % 10 > 5; } break;
+    case 'ruck': i.x = -.6; i.z = d.i % 2 ? .8 : -.8; i.act = m.contest && m.ball.vy < 0 && m.ball.y < 5.2 + mis * 6; break;
     case 'hand': to(T!.x, T!.z); i.hand = d.t > .5 && tap(); break;
     case 'quick': to(T!.x, T!.z); if (m.owner !== p.id && Math.hypot(m.ball.x - p.x, m.ball.z - p.z) > 5 + mis * 8) { i.x = i.z = 0; } else i.hand = tap(); break;
     case 'pull': { const b = m.ball; to(b.x + b.vx * .2, b.z + b.vz * .2); i.low = Math.hypot(b.x - p.x, b.z - p.z) < 5; break; }
@@ -24,7 +29,7 @@ export function press(d: Drill, mis: number, r: Rng, bot: Bot): Input {
     case 'point': i.x = .4; if (d.t > .3) shoot('shoot'); break;
     case 'two': case 'free': if (d.t > .3) shoot('shoot'); break;
     case 'pen': i.z = d.i % 2 ? .9 : -.9; if (m.set?.ready) shoot('shoot'); break;
-    case 'goal': if (m.owner === p.id) { if (m.gd(0, p.x, p.z) > 13 && !h.kind) { to(m.pitch.hl - 8, 0); i.sprint = true; } else { i.z = m.pl[15].z > p.z * .4 ? -.9 : .9; shoot('low'); } } break;
+    case 'goal': if (m.owner === p.id) { if (m.gd(0, p.x, p.z) > 13 && !h.kind) { to(m.pitch.hl - 8, 0); i.sprint = true; } else { i.z = m.pl[m.n].z > p.z * .4 ? -.9 : .9; shoot('low'); } } break;
     case 'save': i.z = f!.act && f!.t > (d.h ? .1 : .9) ? Math.sign(Math.sin(f!.face)) : 0; break;
     case 'catch': { const b = m.ball, L = m.path.find(q => q.y < 2.6 && q.t > .05 && b.vy < 6); if (L) { const D = to(L.x - p.vx * .25, L.z - p.vz * .25), k = Math.min(1, D / 1.6); i.x *= k; i.z *= k; } const fall = b.vy < 0 ? (b.y - 2.7) / -b.vy : 9; i.act = fall < .28 && fall > 0; break; }
     case 'tackle': { const D = to(f!.x - 1, f!.z); i.sprint = D > 4; if (m.dist(p, f!) < 1.3) i.shoot = f!.carry > 0 && tap(20); break; }
@@ -34,7 +39,7 @@ export function press(d: Drill, mis: number, r: Rng, bot: Bot): Input {
     case 'shoulder': { const s = Math.sign(p.z - f!.z || 1); to(f!.x + f!.vx * .3, f!.z + s * .6); i.sprint = true; i.low = m.dist(p, f!) < 1.25 && Math.abs(p.x - f!.x) < .5 && tap(20); break; }
     case 'block': { const D = to(f!.x - 1.05 + (f!.act ? 0 : f!.vx * .15), f!.z); if (D < .2) i.x = i.z = 0; i.sprint = D > 3; i.act = f!.act > 0 && f!.t > .14 && tap(8); break; }
     case 'go': i.x = 1; i.sprint = d.t > .3; if (d.n) to(d.marks[0].x, d.marks[0].z); break;
-    case 'out': { if (m.set?.ready) { let q = null, best = 0; for (const a of m.pl.slice(1, 15)) { let o = 9; for (const b of m.pl.slice(15)) o = Math.min(o, m.dist(a, b)); const D = m.dist(a, m.ball), v = D > 20 && D < 50 ? o : 0; if (v > best) { best = v; q = a; } } if (q) { i.x = q.x - m.set.x; i.z = q.z - m.set.z; } i.kick = m.set.t > 3 && tap(40); } break; }
+    case 'out': { if (m.set?.ready) { let q = null, best = 0; for (const a of m.pl.slice(m.afl ? 0 : 1, m.n)) { if (a.id === m.set.taker) continue; let o = 9; for (const b of m.pl.slice(m.n)) o = Math.min(o, m.dist(a, b)); const D = m.dist(a, m.ball), v = D > 20 && D < 50 ? o : 0; if (v > best) { best = v; q = a; } } if (q) { i.x = q.x - m.set.x; i.z = q.z - m.set.z; } i.kick = m.set.t > 3 && tap(40); } break; }
     default: return bot.read(m);
   } void r; return i;
 }

@@ -7,6 +7,7 @@ import { makePanel } from '../sim/people';
 import { kitPicture } from '../render/kit';
 import type { App } from './app';
 import { el, esc } from './hud';
+import { AFL_SQUAD, PLACE, ROLE_NAME, clubList } from '../afl/league';
 
 type Tab = 'county' | 'club' | 'province' | 'dream';
 const TABS: [Tab, string][] = [['county', 'Counties'], ['club', 'Clubs'], ['province', 'Provinces'], ['dream', 'Dream team']];
@@ -15,7 +16,7 @@ const tile = (t: Team, code: Code, line = t.irish) => `<button class="tile" data
 
 /** Opens the picker over whatever is on screen. */
 export function pickTeam(app: App, done: (id: string) => void, o: { only?: Tab[]; tab?: Tab } = {}) {
-  const code = app.p.code, tabs = (code === 'rules' ? [['county', 'Countries'], ['dream', 'Dream team']] as typeof TABS : TABS).filter(t => !o.only || o.only.includes(t[0])); let tab = o.tab ?? tabs[0][0], county = club(app.p.home)?.county ?? club(app.p.away)?.county ?? (teamsFor(code).some(t => t.id === app.p.home) ? app.p.home : 'dublin');
+  const code = app.p.code, tabs = (code === 'afl' ? [['county', 'Clubs']] as typeof TABS : code === 'rules' ? [['county', 'Countries'], ['dream', 'Dream team']] as typeof TABS : TABS).filter(t => !o.only || o.only.includes(t[0])); let tab = o.tab ?? tabs[0][0], county = club(app.p.home)?.county ?? club(app.p.away)?.county ?? (teamsFor(code).some(t => t.id === app.p.home) ? app.p.home : 'dublin');
   const e = el(`<div class="pick"><div class="head"><h2>Choose a team</h2><button class="btn small" data-a="x">Cancel</button></div>${tabs.length > 1 ? `<div class="tools">${app.seg('tab', tabs, tab)}<input type="search" placeholder="Search" aria-label="Search for a team"></div>` : ''}<div data-body></div></div>`), body = e.querySelector<HTMLElement>('[data-body]')!, find = e.querySelector<HTMLInputElement>('input');
   const choose = (id: string) => { e.remove(); done(id); };
   const draw = () => {
@@ -32,8 +33,14 @@ export function pickTeam(app: App, done: (id: string) => void, o: { only?: Tab[]
   if (find) find.oninput = () => (tab === 'club' ? draw() : filter()); app.segs(e, (_, v) => { tab = v as Tab; draw(); }); app.on(e, { x: () => e.remove() }); draw(); app.ui.append(e);
 }
 
+/** Everyone on an AFL club's list: the side on the field, the bench, and the rest. */
+function showList(app: App, id: string) {
+  const t = team(id), P = clubList(id), tiles = (L: typeof P, job: (p: (typeof P)[number], i: number) => string) => `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">${L.map((p, i) => `<div class="tile" style="--a:${t.kit.a};--b:${t.kit.b}"><b>${p.num}. ${esc(p.name)}${p.cap ? ' (captain)' : ''}</b><small><span>${job(p, i)}</span><b>${p.ovr}</b></small></div>`).join('')}</div>`, h = (s: string) => `<h3 style="max-width:1120px;margin:18px auto 0">${s}</h3>`;
+  const e = el(`<div class="pick"><div class="head"><h2>${esc(t.name)} ${esc(t.irish)}</h2><button class="btn small" data-a="x">Close</button></div>${h('On the field')}${tiles(P.slice(0, 18), (_, i) => PLACE[i])}${h('Interchange')}${tiles(P.slice(18, AFL_SQUAD), p => ROLE_NAME[p.role ?? 'M'])}${h('The rest of the list')}${tiles(P.slice(AFL_SQUAD), p => ROLE_NAME[p.role ?? 'M'])}<p style="max-width:1120px;margin:14px auto 0;color:var(--dim)">The list for 2027 as it stood in late 2026. The side follows afl.com.au’s forecast, and the ratings are ours.</p></div>`); app.on(e, { x: () => e.remove() }); app.ui.append(e);
+}
 /** Everyone on a panel. */
 export function showPanel(app: App, id: string) {
+  if (app.p.code === 'afl') return showList(app, id);
   const code = app.p.code, t = team(id), P = makePanel(id, code), abroad = id === 'australia', land = abroad || id === 'ireland', county = !land && !id.includes(':') && id !== 'dream' && id !== 'friend', local = isClub(id), by = new Map(everyone(code).map(s => [s.name, s.county]));
   const e = el(`<div class="pick"><div class="head"><h2>${esc(t.name)} panel${county ? ', 2026' : ''}</h2><button class="btn small" data-a="x">Close</button></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">${P.map((p, i) => `<div class="tile" style="--a:${t.kit.a};--b:${t.kit.b}"><b>${i + 1}. ${esc(p.name)}</b><small><span>${i < 15 ? POSITIONS[i] : 'Substitute'}${local ? (p.county ? `, ${team(p.county).name} player` : '') : county || abroad ? '' : `, ${team(by.get(p.name) ?? 'dublin').name}`}</span><b>${p.ovr}</b></small></div>`).join('')}</div>${local ? '<p style="max-width:1120px;margin:0 auto;color:var(--dim)">County players are at their real clubs where we could confirm them. Everyone else at the club has a made-up name.</p>' : ''}${land ? `<p style="max-width:1120px;margin:0 auto;color:var(--dim)">${abroad ? 'Our pick from the squad for the 2026 All-Australian team. It is not a real International Rules squad, and the ratings are ours.' : 'Our pick from the 2026 county football panels, with three from a county at most. It is not a real International Rules squad.'}</p>` : ''}${county && partialPanel(id, code) ? '<p style="max-width:1120px;margin:0 auto;color:var(--dim)">We could only confirm the starting team and the substitutes used in 2026 match reports for this county.</p>' : ''}</div>`); app.on(e, { x: () => e.remove() }); app.ui.append(e);
 }

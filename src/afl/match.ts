@@ -45,6 +45,8 @@ export class AflMatch extends Match {
     this.centre(wait); this.runUp = null; let cx = x, cz = z; if (kind === 'boundary') { const L = Math.hypot(x, z) || 1, k = this.outside(x * .98, z * .98, 0) ? .98 : 1; x *= k; z *= k; cx = x - x / L * 13; cz = z - z / L * 13; } else [cx, cz] = [x, z] = this.within(x, z, 5);
     this.due = { kind, x, z, cx, cz }; this.stop = this.due; this.ev('whistle', 0); if (kind !== 'centre') this.ev(kind, 0, -1, 0);
   }
+  /** Training: a ball-up in the middle, with the umpire ready to throw it. */
+  ballUp() { this.due = null; this.toThrowIn(); this.pt = .6; }
   protected throwUp() {
     const T = this.stop, b = this.ball; this.contest = true; this.cleared = false; this.flight = 0; b.y = 2.1;
     if (T.kind === 'boundary') Object.assign(b, solveKick(b.x, b.y, b.z, T.cx, 2.9, T.cz, .98, this.kind, { x: 0, z: 0 })); else { b.vy = 9.4; b.vx = b.vz = 0; }
@@ -57,7 +59,7 @@ export class AflMatch extends Match {
   /** Two big men in the air, and a hand to it. */
   private tap() {
     const b = this.ball; if (b.vy >= 0 || b.y > 3.05) return; this.contest = false; const T = this.stop, R = [0, 1].map(s => this.pl[s * 18 + 15]).filter(p => p.off <= 0 && Math.hypot(p.x - b.x, p.z - b.z) < 1.9); this.lastTouch = this.lastKick = -1; if (!R.length) return;
-    const val = (p: Pl) => p.at.jmp * .55 + p.at.str * .4 + p.y * .5 + (this.isHuman(p.id) ? this.leap[p.side] * .5 - .1 : .16 * this.skill[p.side].tackle) + this.r.normal(.13), w = R.sort((a, c) => val(c) - val(a))[0], s = w.side; this.stats[s].taps++; this.sheet(w).taps++;
+    const val = (p: Pl) => p.at.jmp * .55 + p.at.str * .4 + p.y * .5 + (this.isHuman(p.id) ? this.leap[p.side] * .5 - .1 : .16 * this.skill[p.side].tackle) + this.r.normal(.13), w = this.drill && !this.drill.full ? R.find(p => (p.side === 0) === this.leap[0] > .5) ?? R[0] : R.sort((a, c) => val(c) - val(a))[0], s = w.side; this.stats[s].taps++; this.sheet(w).taps++;
     const i = this.inputs[s], hum = this.isHuman(w.id) && Math.hypot(i.x, i.z) > .3, mates = this.pl.filter(p => p.side === s && p !== w && p.off <= 0 && this.dist(p, w) < 9), open = (p: Pl) => (hum ? Math.cos(angDiff(Math.atan2(p.z - w.z, p.x - w.x), Math.atan2(i.z, i.x))) * 4 : 0) + Math.min(5, ...this.pl.filter(q => q.side !== s && q.off <= 0).map(q => this.dist(p, q))) + this.r.normal(1), to = mates.sort((a, c) => open(c) - open(a))[0];
     const good = to && this.r.chance(clamp(.36 + (w.at.hands - .75) * .8 + (this.isHuman(w.id) ? this.leap[s] * .45 : 0), .15, .9)), a = good ? Math.atan2(to.z - w.z, to.x - w.x) + this.r.normal(.12) : this.r.range(-3.14, 3.14), D = good ? this.dist(to, w) : this.r.range(2, 6);
     Object.assign(b, solveKick(b.x, b.y, b.z, b.x + Math.cos(a) * D, good ? 1.2 : .3, b.z + Math.sin(a) * D, .1, this.kind, { x: 0, z: 0 })); b.rest = false; for (const p of R) p.noTouch = .7; this.lastTouch = w.id; this.prevOwner = w.id; this.intended = good ? to.id : -1; this.flight = 0; this.flightKick = false; this.pathAge = 99; this.ev('tap', s, w.id, good ? 1 : 0, T.kind, good ? to.id : -1);
