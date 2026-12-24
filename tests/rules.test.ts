@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { enlistAll } from '../src/game/custom';
+import { carried, secondGround, seriesResult, standingOf } from '../src/game/tests';
+import { ground } from '../src/data/grounds';
+import { endgame } from '../src/sim/brain';
 import { capture, decode, encode, newFrame } from '../src/game/frame';
 import { canPlay, teamsFor } from '../src/data/teams';
 import { Match } from '../src/sim/match';
@@ -24,4 +27,11 @@ describe('compromise rules', () => {
   });
   it('sends the tackle and the overs to a friend', () => { const m = make(); while (m.phase !== 'play') m.step(); m.held = { c: 3, d: 20, t: .25, left: 1.35 }; m.score[1].o = 4; const f = newFrame(); capture(m, f, true); const g = decode(encode(f))!; expect(g.m.held).toEqual({ c: 3, d: 20, t: .25, left: 1.35 }); expect(scoreline(g.m.score[1])).toBe('0.4.0'); });
   it('never lets a hand pass over the bar count', () => { const m = make(); while (m.phase !== 'play') m.step(); const d = m.dir[0]; for (const q of m.pl) { q.x = -d * 60; q.z = 30; } m.owner = -1; m.lastTouch = 13; m.lastKick = 13; m.shot = null; m.hands = 1; m.flight = 1; Object.assign(m.ball, { x: d * (m.pitch.hl - .3), y: 5, z: 0, vx: d * 15, vy: 0, vz: 0, rest: false }); for (let i = 0; i < 12; i++) m.step(); expect(total(m.score[0])).toBe(0); });
+});
+
+describe('a series of two tests', () => {
+  const names = ['Ireland', 'Australia'] as const, sc = (g: number, o: number, p: number) => ({ g, two: 0, p, o });
+  it('is decided on the points of both matches, whoever wins the second', () => { const f = { home: 'ireland', away: 'australia', ground: 'croke', score: [sc(1, 10, 4), sc(0, 9, 3)] as [ReturnType<typeof sc>, ReturnType<typeof sc>] }; expect(carried(f)).toBe(10); expect(standingOf(f, ...names)).toBe('Ireland lead by 10 points'); expect(seriesResult(f, [sc(0, 8, 0), sc(1, 8, 0)], ...names).title).toBe('Ireland win the series'); expect(seriesResult(f, [sc(0, 8, 0), sc(1, 9, 2)], ...names).title).toBe('Australia win the series'); expect(seriesResult(f, [sc(0, 8, 0), sc(1, 9, 1)], ...names).title).toBe('The series is drawn'); });
+  it('moves to another ground for the second', () => { for (const g of ['croke', 'chaoimh', 'semple']) { expect(secondGround(g)).not.toBe(g); expect(ground(secondGround(g)).id).toBe(secondGround(g)); } });
+  it('has a side that is behind over the two tests chase the match', () => { const m = make({ ahead: -9 }); m.half = 4; m.clock = m.halfSecs; expect(endgame(m, 0).chase).toBeGreaterThan(.9); expect(endgame(m, 1).keep).toBeGreaterThan(.9); });
 });

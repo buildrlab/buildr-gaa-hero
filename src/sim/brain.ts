@@ -91,7 +91,7 @@ function pickTakerLite(m: Match, S: SetPiece) { if (S.taker >= 0) return S.taker
 
 /** The closing minutes of the match: how late it is, from 0 to 1, and how far in front this side is. */
 export function endgame(m: Match, s: Side) {
-  const late = m.hooter ? 1 : m.last ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, gap = total(m.score[s]) - total(m.score[(1 - s) as Side]), lead = m.ir ? Math.trunc(gap / 3 + Math.sign(gap) * .67) : gap; // in compromise rules, counted in overs
+  const late = m.hooter ? 1 : m.last ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, gap = total(m.score[s]) - total(m.score[(1 - s) as Side]) + (m.o.ahead ?? 0) * (s ? -1 : 1), lead = m.ir ? Math.trunc(gap / 3 + Math.sign(gap) * .67) : gap; // in compromise rules, counted in overs
   return { late, lead, chase: lead < 0 ? late : 0, keep: lead > 0 ? late : 0 };
 }
 
