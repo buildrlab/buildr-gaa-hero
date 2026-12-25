@@ -510,3 +510,5 @@ Each pass is one look at the running game, one problem found, and one change che
 506. A match that turned out too hard or too easy had to be left and started again. The level can now be changed from the pause screen, and it takes hold at once. A win counts for the lowest level the match was played on.
 507. At half-time, somebody who is well beaten is offered an easier second half, and somebody far ahead a harder one.
 508. Settings was one long list of about twenty choices. They are now under five headings: Controls, Picture, Sound, The match, and Your saved games.
+509. Going up for a high ball wins it about 70% of the time, against 55% for a man who stays on his feet, but with the simple controls nothing said so: the Shoot button went blank and dim while the ball was in the air. It now says Jump as the ball comes down near your man.
+510. The first few high balls come with a line of advice: get under it, and jump as it comes down. How to play says it too.
