@@ -118,7 +118,7 @@ export const LINES = {
   aflGoalSet: a(.85, 5, `{P}! He goes back, and he kicks it truly! Goal!`, `He made no mistake from there. That's a goal!`, `{P}! Straight as a die! That's a goal!`, `He took his time, and it's right through the middle!`, `{P}! Lovely routine, lovely kick, and it's a goal!`),
   aflGoalFar: a(1, 5, `{P}! From outside fifty! It's carried all the way!`, `What a kick! From way out, and it's a goal!`, `That's a mighty roost! And it's gone through!`),
   aflGoalLate: a(1, 6, `Goal! With the clock running down! Oh, listen to this place!`, `He's kicked it! Can you believe what you are seeing!`, `{P}! With the game on the line! It's a goal!`),
-  aflBehind: a(.4, 3, `{P}. That's only a behind.`, `He's pushed it across, and it's a behind.`, `Off to the left. Just the one point for that.`, `{P}. He's pulled it, and it's one point.`, `It's drifting, drifting. It's through for a behind.`, `He wanted six, and he gets one.`, `Not straight enough. That's a behind.`, `{P}. He should have kicked that.`),
+  aflBehind: a(.4, 3, `{P}. That's only a behind.`, `He's pushed it across, and it's a behind.`, `Off to the left. Just the one point for that.`, `{P}. He's pulled it, and it's one point.`, `It's drifting, drifting. It's through for a behind.`, `Not straight enough. That's a behind.`, `{P}. He should have kicked that.`),
   aflBehindLate: a(.75, 4, `It's a behind! Oh, how costly could that be!`, `He's missed! Heads in hands! It's only one point!`),
   aflRushed: a(.35, 2, `It's rushed over the line for a behind.`, `They'd nowhere to go, so they've put it through for a behind.`, `Rushed through. They'll take one point over six.`),
   aflPost: a(.75, 4, `It's hit the post! Only a behind!`, `Off the post! That's only worth one!`),

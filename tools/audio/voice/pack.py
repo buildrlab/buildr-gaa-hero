@@ -88,5 +88,5 @@ if __name__ == '__main__':
     print('names', len(who), 'files', sum(sum(v) for v in who.values()) // 1000, 'kB; without one:', len(lost), lost[:30])
     json.dump({'v': sums.hexdigest()[:6] + str(len(who)), 'say': idx, 'more': more, 'who': who, 'same': same}, open(f'{OUT}/voice.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); print('voice.json', os.path.getsize(f'{OUT}/voice.json') // 1000, 'kB')
     qs = J('qs.json'); sh = [(os.path.basename(f)[:-4], finish(span(read(f'{LAB}/{f}'), qs[f]), -18)) for f in sorted(qs) if qs[f][0] >= .25 and '/one-' not in f]
-    one = [finish(read(f), -18) for f in sorted(glob.glob(f'{LAB}/sh/one-ball-*.wav'))]; sh += [(f'ball{k}', roar(one, k + 1)) for k in range(3 if one else 0)]
+    one = [finish(span(read(f'{LAB}/{f}'), qs[f]), -18) for f in sorted(qs) if '/one-ball' in f and qs[f][0] >= .35]; sh += [(f'ball{k}', roar(one, k + 1)) for k in range(3 if one else 0)]
     if sh: blob, idx = bank(sh, 32); open(f'{OUT}/shout.bin', 'wb').write(blob); p = f'{OUT}/index.json'; I = json.load(open(p)); I['shout'] = idx; json.dump(I, open(p, 'w'), separators=(',', ':')); print('shouts', len(sh), len(blob) // 1000, 'kB')
