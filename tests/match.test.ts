@@ -62,6 +62,14 @@ describe('a substitution', () => {
     const m = start(); expect(until(m, () => m.phase === 'play' && m.owner >= 0)).toBe(true); const on = m.bench[0][3], slot = 10; expect(m.ask(0, slot, on)).toBe(true); expect(m.line[0][slot]).not.toBe(on); expect(m.asked).toHaveLength(1);
     expect(until(m, () => m.line[0][slot] === on)).toBe(true); expect(m.phase).not.toBe('play'); expect(m.asked).toHaveLength(0);
   });
+  it('leaves a sideline cut within range to the specialist, who goes for a point', () => {
+    const m = new Match({ code: 'hurling', home: 'cork', away: 'clare', seed: 5, halfSecs: 480, level: 'hard', human: [false, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false });
+    let k = 0; while (m.phase !== 'play' && k++ < 6000) m.step();
+    const cut = (back: number) => { m.award({ type: 'sideline', side: 0, x: m.dir[0] * (m.pitch.hl - back), z: m.pitch.hw + .3 }, 'Sideline ball', .7); k = 0; while (m.phase !== 'set' && k++ < 1200) m.step(); return m.set!; };
+    const near = cut(25), best = Math.max(...m.pl.filter(p => p.side === 0 && p.off <= 0 && p.slot > 3).map(p => p.at.free));
+    expect(near.shot).toBe(true); expect(m.pl[near.taker].at.free).toBeGreaterThan(best - .2);
+    expect(cut(100).shot).toBe(false);
+  });
   it('brings the new man on from the sideline, and never the man about to take the kick', () => {
     const m = start(); expect(until(m, () => m.phase === 'set' && m.set!.type !== 'penalty')).toBe(true); const taker = m.set!.taker, slot = [9, 10, 11].find(k => k !== taker)!; expect(m.sub(0, slot)).toBe(true); expect(m.pl[slot].z).toBeLessThan(-m.pitch.hw); for (let i = 0; i < 240; i++) m.step(); expect(m.pl[slot].z).toBeGreaterThan(-m.pitch.hw);
     const t = m.set?.taker ?? -1; if (t % 15 > 0 && m.phase === 'set') { const z = m.pl[t].z; m.sub(t < 15 ? 0 : 1, t % 15); expect(Math.abs(m.pl[t].z - z)).toBeLessThan(.5); }

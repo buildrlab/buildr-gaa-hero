@@ -257,7 +257,7 @@ export class Match {
     return this.start(p, this.hurl ? ACT.strike : ACT.kick, { x: tx, y: 1.5, z: tz, loft, err: (.045 + .06 * (1 - p.at.kick)) * (.45 + sk.err * .55), to: to?.id, kind: 'pass', pow: 1 });
   }
   /** Spread of a shot in radians: skill, distance, tiredness, the angle the body is moving. */
-  spread(p: Pl, d: number, set: boolean) { const sk = set ? p.at.free : p.at.sho, sp = Math.hypot(p.vx, p.vz); return (this.hurl ? .6 : this.ir ? 1.26 : 1) * (set ? .108 : this.hurl ? .15 : .132) * (1.36 - .82 * sk) * (1 + Math.max(0, d - (this.hurl ? 55 : 30)) * (this.hurl ? .012 : this.foot ? .003 : .013)) * (1 + (1 - p.stam) * .3) * (set ? 1 : 1 + sp * .018) * (1 + this.o.wet * .1); }
+  spread(p: Pl, d: number, set: boolean) { const sk = set ? p.at.free : p.at.sho, sp = Math.hypot(p.vx, p.vz); return (this.hurl ? .6 : this.ir ? 1.26 : 1) * (set ? this.hurl && this.set?.type === 'sideline' ? .165 : .108 : this.hurl ? .15 : .132) * (1.36 - .82 * sk) * (1 + Math.max(0, d - (this.hurl ? 55 : 30)) * (this.hurl ? .012 : this.foot ? .003 : .013)) * (1 + (1 - p.stam) * .3) * (set ? 1 : 1 + sp * .018) * (1 + this.o.wet * .1); }
   /** A shot over the bar. `pow` is 1 for perfectly judged; `mis` widens the spread. */
   shoot(p: Pl, o: { pow?: number; mis?: number; aim?: number } = {}) {
     if (this.busy(p) && p.act !== ACT.place) return false; const s = this.dir[p.side], L = this.pitch, set = this.set && this.set.taker === p.id ? this.set : null, sx = set ? set.x : p.x, sz = set ? set.z : p.z, d = this.gd(p.side, sx, sz), sk = this.skill[p.side].err;
