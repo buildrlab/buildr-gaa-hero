@@ -81,6 +81,8 @@ export const HARD_FOOTBALL: Partial<Skill> = { speed: 1.045, react: .18, err: .7
 export const HARD_HURLING: Partial<Skill> = { speed: 1.035, react: .2, err: .8, tackle: 1.25 };
 /** Hard in compromise rules: sharper, because marks give the person playing more time on the ball there. */
 export const HARD_RULES: Partial<Skill> = { speed: 1.05, react: .17, err: .6, think: .18, tackle: 1.4, vision: 1.2 };
+/** Medium in compromise rules: a touch sharper, now that one press of the button is enough to hold a man. */
+export const MID_RULES: Partial<Skill> = { speed: .935, react: .36, err: 1.32, think: .42, tackle: .86 };
 /** Medium in Aussie rules: a shade kinder in the tackle and with the boot, so that somebody new wins about half the time. */
 export const MID_AFL: Partial<Skill> = { react: .5, err: 1.95, tackle: .48, think: .52, vision: .6 };
 /** Hard and advanced in Aussie rules, where a man can be wrapped up at any time, so a sharp side has to tackle more. */
@@ -94,7 +96,7 @@ export const LEVELS: Record<Level, Skill> = {
   advanced: { speed: 1.055, react: .15, err: .68, tackle: 1.35, think: .18, vision: 1.22, foul: .85 },
 };
 const TUNED: Record<Level, Partial<Record<Code, Partial<Skill>>>> = {
-  easy: {}, medium: { football: MID_FOOTBALL, hurling: MID_HURLING, afl: MID_AFL }, hard: { football: HARD_FOOTBALL, hurling: HARD_HURLING, rules: HARD_RULES, afl: HARD_AFL }, advanced: { football: TOP_FOOTBALL, rules: TOP_FOOTBALL, afl: { ...TOP_FOOTBALL, ...TOP_AFL } },
+  easy: {}, medium: { football: MID_FOOTBALL, hurling: MID_HURLING, rules: MID_RULES, afl: MID_AFL }, hard: { football: HARD_FOOTBALL, hurling: HARD_HURLING, rules: HARD_RULES, afl: HARD_AFL }, advanced: { football: TOP_FOOTBALL, rules: TOP_FOOTBALL, afl: { ...TOP_FOOTBALL, ...TOP_AFL } },
 };
 const UP: Record<Level, Level> = { easy: 'medium', medium: 'hard', hard: 'advanced', advanced: 'advanced' };
 /** How much sharper the computer gets, as a share of the step to the next level, each time a match is twice as long. */
