@@ -80,7 +80,7 @@ export class Hud {
   private at = new Vector3();
   private where(m: Session['f']['m'], mine: number[], clear: boolean) {
     const E = this.root.querySelectorAll<HTMLElement>('.where'), W = innerWidth, H = innerHeight, v = this.at;
-    E.forEach((e, k) => { const id = k < mine.length ? m.hud[mine[k] as 0 | 1].active : -1; let show = id >= 0 && !clear && (m.phase === 'play' || m.phase === 'set'); if (show) { const cam = this.s.world.cam; v.set(this.s.f.p[id * PN], 1, this.s.f.p[id * PN + 1]).project(cam); if (v.z > 1) { v.x *= -1; v.y = -Math.abs(v.y) - 1; } show = Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02; }
+    E.forEach((e, k) => { const id = k < mine.length ? m.hud[mine[k] as 0 | 1].active : -1; let show = id >= 0 && !clear && m.phase !== 'break'; if (show) { const cam = this.s.world.cam; v.set(this.s.f.p[id * PN], 1, this.s.f.p[id * PN + 1]).project(cam); if (v.z > 1) { v.x *= -1; v.y = -Math.abs(v.y) - 1; } show = Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02; }
       e.classList.toggle('hide', !show); if (!show) return; const x = v.x * W / 2, y = -v.y * H / 2, f = Math.min((W / 2 - 26) / Math.max(1, Math.abs(x)), (H / 2 - 26) / Math.max(1, Math.abs(y))); e.style.transform = `translate(${(W / 2 + x * f).toFixed(1)}px,${(H / 2 + y * f).toFixed(1)}px)`; (e.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(y, x).toFixed(3)}rad)`; });
   }
   /** Training: which drill this is, the tries so far, and the coach's word on the last one. */

@@ -13,6 +13,7 @@ import { penGoals, type Level, type Person, type Sheet } from '../sim/types';
 import type { Weather } from '../render/field';
 import { kitPicture } from '../render/kit';
 import type { App } from './app';
+import { shelved } from '../game/backup';
 import { el, esc } from './hud';
 
 /** What the saved season keeps besides the competitions: the team sheet and the news. */
@@ -22,7 +23,13 @@ export const nameOf = (id: string) => esc(team(id).name);
 
 export class SeasonUI {
   s: Saved | null = null; /** The match on the field now belongs to the season. */ live = false;
-  constructor(public app: App, protected key = 'gaa-hero-season') { try { const x = JSON.parse(localStorage.getItem(key) ?? 'null'); if (validSeason(x) && Array.isArray((x as Saved).pick)) { this.s = x as Saved; this.panelNow(); } } catch { /* nothing saved */ } }
+  constructor(public app: App, readonly key = 'gaa-hero-season') { this.read(); }
+  valid(x: unknown): boolean { return validSeason(x) && Array.isArray((x as Saved).pick); }
+  /** Takes up whatever is saved as the one being played. */
+  read() { this.s = null; try { const x = JSON.parse(localStorage.getItem(this.key) ?? 'null') as unknown; if (this.valid(x)) { this.s = x as Saved; this.panelNow(); } } catch { this.s = null; } }
+  protected kind: 'season' | 'career' = 'season';
+  /** Starts another. */
+  fresh() { this.begin(); }
   /** The panel may have changed since this was saved: a dream team was edited, or the game has newer team sheets. */
   private panelNow() { const s = this.s; if (!s) return; if (s.takes) enlist(loadDream(), 'dream', s.takes); reunite(s.men, s.me, s.code, s.roll); s.roll = rollOf(s.me, s.code); }
   keep() { try { if (this.s) this.s.roll ??= rollOf(this.s.me, this.s.code); if (this.s) localStorage.setItem(this.key, JSON.stringify(this.s)); else localStorage.removeItem(this.key); } catch { /* private window */ } }
@@ -30,7 +37,7 @@ export class SeasonUI {
   protected folk() { const s = this.s!; return people(s.men, s.me, s.code, { train: s.train ?? 'rest', trained: s.trained }); }
   protected sheetNow() { const s = this.s!; s.pick = autoPick(s.men, this.folk(), s.pick); return s.pick; }
 
-  open() { const a = this.app; this.panelNow(); if (!a.s || a.s.s.mode !== 'demo') a.demo(); if (this.s) this.hub(); else this.begin(); }
+  open() { const a = this.app; this.panelNow(); if (!a.s || a.s.s.mode !== 'demo') a.demo(); if (this.s) this.hub(); else if (shelved(localStorage, this.key).some(q => this.valid(q.x))) a.saves.open(this.kind, () => a.home()); else this.begin(); }
 
   // ---------- a new county
   protected begin(withLeague = true, dream = false) {
@@ -54,10 +61,10 @@ export class SeasonUI {
       <div class="row jobs"><button class="btn" data-a="team">Pick the team</button><button class="btn" data-a="results">Results and tables</button><button class="btn" data-a="stats">Panel form</button>${clubSeason(s) ? '' : '<button class="btn" data-a="clubs">Club scene <small>Call up a player</small></button>'}<button class="btn" data-a="sim">Skip this match <small>The computer plays it</small></button></div>
       <div class="train"><label>Training before this match</label><div class="seg">${TRAINING.map(t => `<button class="${t.id === focus ? 'on' : ''}" data-train="${t.id}" aria-pressed="${t.id === focus}">${t.name}</button>`).join('')}</div><p>${TRAINING.find(t => t.id === focus)!.note}</p></div>
       <div class="desk">${T ? `<section><h3>${esc(T.name)}</h3>${tableHtml(T.rows, s.me, cut(s, T.comp, T.rows.length))}</section>` : ''}<section><h3>Who is missing</h3><ol class="who">${men || '<li>Nobody. A full panel to pick from.</li>'}</ol></section><section><h3>News</h3><ol class="who news">${s.last ? `<li>${esc(s.last)}</li>` : ''}${s.news.map(n => `<li class="${n.bad ? 'bad' : ''}">${esc(n.text)}</li>`).join('')}${hot.length ? `<li>In form: ${hot.map(esc).join(', ')}</li>` : ''}${!s.last && !s.news.length && !hot.length ? `<li>${esc(this.opening())}</li>` : ''}</ol></section></div>
-      <div class="row"><button class="btn small" data-a="afl">Aussie rules season</button><button class="btn small" data-a="drop">Give up this season</button></div></div></div>`);
+      <div class="row"><button class="btn small" data-a="all">All your seasons</button><button class="btn small" data-a="drop">Give up this season</button></div></div></div>`);
     const K = pickKits(home ? me : them, home ? them : me); e.querySelector('.kits')!.append(kitPicture(K.home, (home ? me : them).irish, 110), kitPicture(K.away, (home ? them : me).irish, 110));
     for (const b of e.querySelectorAll<HTMLElement>('[data-train]')) b.onclick = () => { const top = e.scrollTop; s.train = b.dataset.train; this.hub(); a.screen!.scrollTop = top; a.screen!.querySelector<HTMLElement>(`[data-train=${s.train}]`)?.focus(); };
-    let sure = false; a.on(e, { back: () => a.home(), play: () => this.play(f), team: () => this.teamSheet(), results: () => this.results(), stats: () => this.form(), clubs: () => this.clubScene(), sim: () => this.skip(f, e), afl: () => { a.p.code = 'afl'; a.save(); a.aflSeason.open(); }, drop: () => { if (!sure) { sure = true; e.querySelector('[data-a=drop]')!.textContent = 'Press again to give it up'; return; } this.s = null; this.keep(); this.begin(); } });
+    let sure = false; a.on(e, { back: () => a.home(), play: () => this.play(f), team: () => this.teamSheet(), results: () => this.results(), stats: () => this.form(), clubs: () => this.clubScene(), sim: () => this.skip(f, e), all: () => a.saves.open('season', () => this.open()), drop: () => { if (!sure) { sure = true; e.querySelector('[data-a=drop]')!.textContent = 'Press again to give it up'; return; } this.s = null; this.keep(); this.open(); } });
     for (const b of e.querySelectorAll<HTMLElement>('[data-appeal]')) b.onclick = () => { const k = +b.dataset.appeal!, ok = appeal(s.men[k], s.seed + s.past.length * 31 + k); s.news = [{ text: ok ? `${P[k].name}'s suspension is lifted on appeal. He can play.` : `${P[k].name}'s appeal fails. The suspension stands.`, bad: !ok }, ...s.news.filter(n => !n.text.startsWith(P[k].name))]; this.hub(); }; a.show(e);
   }
   private opening() { const s = this.s!; return clubSeason(s) ? `The road to Croke Park starts in ${team(club(s.me)!.county).name}.` : s.stage === 'league' ? 'The league decides who is promoted, who goes down, and who is in line for the summer.' : `The road to ${topCup(s.code) === 'Sam Maguire' ? 'Sam' : 'Liam'} starts here.`; }
@@ -124,7 +131,7 @@ export class SeasonUI {
     const s = this.s!, a = this.app, P = this.folk(), cup = topKey(s), mine = s.winners[cup] === s.me, year = s.honours.filter(h => h.year === s.year), avg = (m: Man) => (m.rated.length >= 3 ? m.rated.reduce((x, y) => x + y, 0) / m.rated.length : 0), best = s.men.map((m, k) => ({ m, k })).sort((x, y) => avg(y.m) - avg(x.m))[0], top = s.men.map((m, k) => ({ m, k })).sort((x, y) => y.m.goals * 3 + y.m.points - x.m.goals * 3 - x.m.points)[0], my = s.past.flatMap(w => w.fx).filter(f => f.a === s.me || f.b === s.me), w = my.filter(f => f.win === s.me).length, d = my.filter(f => f.win === 'draw').length;
     const other = Object.entries({ sam: 'Sam Maguire', tailteann: 'Tailteann Cup', liam: 'Liam MacCarthy', mcdonagh: 'Joe McDonagh Cup', county: 'County championship', Munster: 'Munster', Leinster: 'Leinster', Connacht: 'Connacht', Ulster: 'Ulster', club: 'All-Ireland club championship' }).filter(([k]) => s.winners[k]).map(([k, n]) => `<li>${n}<b>${nameOf(s.winners[k])}</b></li>`).join('');
     const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back">Menu</button><h2>${mine ? 'All-Ireland champions' : `${nameOf(s.me)} ${s.year}`}</h2><button class="btn go" data-a="next" data-first>On to ${s.year + 1}</button></header><p class="status" style="text-align:left">${esc(standing(s))}</p><div class="desk"><section><h3>Your year</h3><ol class="who"><li>Played ${my.length}, won ${w}${d ? `, drew ${d}` : ''}, lost ${my.length - w - d}</li>${year.map(h => `<li><i class="cd gold"></i>${esc(h.what)}</li>`).join('')}${avg(best.m) ? `<li>Your best player<b>${esc(P[best.k].name)}</b></li>` : ''}${top.m.goals || top.m.points ? `<li>Top scorer<b>${esc(P[top.k].name)}, ${tallyText([top.m.goals, top.m.points])}</b></li>` : ''}</ol></section><section><h3>Winners of ${s.year}</h3><ol class="who">${other}</ol></section>${this.honoursList()}${s.honours.length ? `<section><h3>Roll of honour</h3><ol class="who">${s.honours.slice().reverse().slice(0, 12).map(h => `<li>${esc(h.what)}<b>${h.year}</b></li>`).join('')}</ol></section>` : ''}</div><div class="row"><button class="btn" data-a="results">Results and tables</button><button class="btn" data-a="stats">Panel form</button><button class="btn" data-a="fresh">Take over another team</button></div></div></div>`);
-    a.on(e, { back: () => a.home(), next: () => { nextYear(s); s.news = []; s.last = ''; this.keep(); this.hub(); }, results: () => this.results(), stats: () => this.form(), fresh: () => { this.s = null; this.keep(); this.begin(); } }); a.show(e);
+    a.on(e, { back: () => a.home(), next: () => { nextYear(s); s.news = []; s.last = ''; this.keep(); this.hub(); }, results: () => this.results(), stats: () => this.form(), fresh: () => { this.s = null; this.keep(); this.open(); } }); a.show(e);
   }
 }
 export const LEVEL_NAMES: [Level, string][] = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['advanced', 'Advanced']];
