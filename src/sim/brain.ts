@@ -119,7 +119,14 @@ function attack(m: Match, s: Side, dt: number) {
   }
 }
 /** Football's structure rule: at least four (keeper included) in your own half and three outfield players in the other. */
-function keepShape(m: Match, p: Pl, s: Side, att: boolean, set: (x: number) => void, x: number) { const d = m.dir[s], u = x * d; if (p.slot >= 1 && p.slot <= 3 && u > -5) set(-5 * d); if (p.slot >= 12 && u < 5) set(5 * d); }
+function keepShape(m: Match, p: Pl, s: Side, _att: boolean, set: (x: number) => void, x: number) {
+  const d = m.dir[s], u = x * d; if ((p.slot >= 1 && p.slot <= 3 || holds(m, p, s, true)) && u > -5) set(-5 * d); if ((p.slot >= 12 || holds(m, p, s, false)) && u < 5) set(5 * d);
+}
+/** When a career man leaves his own line and crosses halfway, the nearest man from the next line stays in his place, or every run he made would cost a free. */
+function holds(m: Match, p: Pl, s: Side, back: boolean) {
+  const H = m.hero(s); if (H < 0 || p.id === H) return false; const h = m.pl[H], u = m.u(s, h.x); if (back ? h.slot < 1 || h.slot > 3 || u < -9 : h.slot < 12 || u > 9) return false;
+  let best = -1, v = 1e9; for (const k of back ? [4, 5, 6] : [9, 10, 11]) { const q = m.pl[s * m.n + k]; if (q.off > 0 || q.id === m.owner) continue; const D = m.u(s, q.x) * (back ? 1 : -1); if (D < v) { v = D; best = q.id; } } return best === p.id;
+}
 
 function carrier(m: Match, p: Pl, dt: number) {
   const s = p.side, dir = m.dir[s], sk = m.skill[s]; if (m.phase !== 'play') { p.mx = p.mz = 0; return; }
@@ -165,10 +172,12 @@ function defend(m: Match, s: Side, dt: number) {
   // who closes down the player on the ball: whoever is best placed, with a second man when the danger is near
   let first: Pl | null = null, second: Pl | null = null; if (own && m.phase === 'play') { let a = 1e9, b = 1e9; for (let i = s * m.n + 1; i < (s + 1) * m.n; i++) { const p = m.pl[i]; if (p.off > 0 || p.act === ACT.fall) continue; if (m.foot && p.slot >= 12 && m.u(s, own.x) < -2) continue; const gs = m.gd(o, p.x, p.z) < m.gd(o, own.x, own.z) ? 0 : 3.5, D = m.dist(p, own) + gs - (p.tx === own.id ? 1.2 : 0); if (D < a) { second = first; b = a; first = p; a = D; } else if (D < b) { second = p; b = D; } } }
   const danger = own ? m.gd(o, own.x, own.z) : 99, lag = Math.min(1, dt / (.12 + sk.react * .55)), hunt = planOf(m, s).defence, chase = Math.max(endgame(m, s).chase, hunt > 0 ? .4 : 0);
+  // a career man who has gone after the ball leaves somebody free: the team mate with the least to do takes that man over
+  const H = m.hero(s), left = H >= 0 && m.pl[H].slot ? m.pl[o * 15 + MARKS[m.pl[H].slot]] : null; let cover = -1; if (left && left !== own && left.off <= 0 && m.dist(m.pl[H], left) > 6 && m.gd(o, left.x, left.z) < 60) { let b = 1e9; for (let i = s * m.n + 1; i < (s + 1) * m.n; i++) { const p = m.pl[i]; if (i === H || p.off > 0 || p === first || p === second) continue; const q = m.pl[o * 15 + MARKS[p.slot]], v = m.dist(p, left) - Math.min(70, q.off > 0 ? 70 : m.gd(o, q.x, q.z)) * .8 - (m.covers[s] === i ? 6 : 0); if (v < b) { b = v; cover = i; } } } m.covers[s] = cover;
   for (let i = s * m.n + 1; i < (s + 1) * m.n; i++) {
     const p = m.pl[i]; if (p.off > 0) continue; const top = m.top(p); p.run = null;
     if (own && (p === first || (p === second && (m.dist(p, own) < 5 && danger < 45 || m.dist(p, own) < 16 * chase || (own.idle > 1.5 && m.dist(p, own) < 22))))) { p.tx = own.id; press(m, p, own, p === second, dt); continue; } p.tx = -1;
-    const man = m.pl[o * 15 + MARKS[p.slot]]; let mx = man.x, mz = man.z; p.lagX += (mx - p.lagX) * lag; p.lagZ += (mz - p.lagZ) * lag; if (man.off > 0 || (man === own)) { const [u, z] = shape(m, 6, -bu, 0); p.lagX = lerp(p.lagX, (bx + gx) / 2, .05); p.lagZ = lerp(p.lagZ, bz * .4, .05); void u; void z; }
+    const man = i === cover ? left! : m.pl[o * 15 + MARKS[p.slot]]; let mx = man.x, mz = man.z; p.lagX += (mx - p.lagX) * lag; p.lagZ += (mz - p.lagZ) * lag; if (man.off > 0 || (man === own)) { const [u, z] = shape(m, 6, -bu, 0); p.lagX = lerp(p.lagX, (bx + gx) / 2, .05); p.lagZ = lerp(p.lagZ, bz * .4, .05); void u; void z; }
     const Dg = Math.hypot(gx - p.lagX, p.lagZ) || 1, Db = Math.hypot(bx - p.lagX, bz - p.lagZ), goalSide = clamp(1 + Db * .085, 1, 4.2) * (m.hurl ? .8 : 1); let x = p.lagX + (gx - p.lagX) / Dg * goalSide, z = p.lagZ + (-p.lagZ / Dg) * goalSide; const lean = clamp(.9 / Math.max(3, Db), 0, .3); x += (bx - x) * lean * .6; z += (bz - z) * lean;
     // drop off men who are too far out to hurt you and crowd the scoring zone
     const off = hunt < 0 ? 41 : 46; if ((!m.hurl || hunt < 0) && Dg > off && Db > (hunt < 0 ? 13 : 16) && p.slot < 12 && chase < .3) { const k = clamp((Dg - off) / 25, 0, hunt < 0 ? .65 : .55); x = lerp(x, gx + dir * (m.hurl ? 48 : 37), k); }

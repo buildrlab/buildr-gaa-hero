@@ -30,4 +30,7 @@ describe('playing as one player', () => {
     for (const code of ['football', 'hurling'] as const) { const { m, name } = start(code, 13), b = new Bot('decent', 0, 3), seen = new Set<string>(); for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([b.read(m), noInput()]); const a = m.hs[0].active; if (a >= 0) seen.add(m.pl[a].who.name); if (m.phase === 'break') m.resume(); } expect(m.phase).toBe('full'); expect([...seen]).toEqual([name]); }
   });
   it('brings a substitute on for the second half', () => { const { m, name } = start('football', 20); expect(m.hero(0)).toBe(-1); for (let t = 0; t < 90000 && m.phase !== 'break'; t++) m.step(); m.resume(); for (let i = 0; i < 60; i++) m.step(); const h = m.hero(0); expect(h).toBeGreaterThan(-1); expect(m.pl[h].who.name).toBe(name); });
+  it('does not cost the team a free every time a full back or a corner forward follows the ball over halfway', () => {
+    for (const slot of [2, 13]) { let given = 0; for (let k = 0; k < 4; k++) { const m = new Match(opts({ seed: k * 7 + 1, halfSecs: 180, simple: [true, false], hero: { side: 0, name: makePanel('kerry', 'football')[slot].name, slot } })), b = new Bot('newcomer', 0, k + 3); let seen = 0; for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([b.read(m), noInput()]); if (m.phase === 'break') m.resume(); for (const e of m.evs) if (e.n > seen) { seen = e.n; if (e.type === 'foul' && e.side === 0 && /three up|four back/.test(e.s ?? '')) given++; } } } expect(given, `jersey ${slot + 1}`).toBeLessThan(8); }
+  });
 });
