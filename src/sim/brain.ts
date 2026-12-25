@@ -29,7 +29,7 @@ const MARKS = [0, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 export function throwInSpot(slot: number, hurl: boolean, ir = false): XZ { if (ir && slot === 8) return [-3.2, -4.5]; const T: XZ[] = [[-70, 0], [-50, 17], [-52, 0], [-50, -17], [-28, 26], [-30, 0], [-28, -26], [-1.1, hurl ? .5 : 1], hurl ? [-1.15, -1.1] : [-1, 43], [28.5, 26], [29, 0], [28.5, -26], [44, 17], [48, 0], [44, -17]]; return T[slot]; }
 
 export function shape(m: Match, slot: number, bu: number, bz: number): XZ {
-  const A = (m.hurl ? ATT_H : ATT)[slot], k = clamp((bu + 50) / 50, 0, 1), q = clamp(bu / 38, 0, 1); const a = bu < 0 ? lerp(A[0][0], A[1][0], k) : lerp(A[1][0], A[2][0], q), z = bu < 0 ? lerp(A[0][1], A[1][1], k) : lerp(A[1][1], A[2][1], q); return [a, clamp(z + bz * (slot === 0 ? .1 : .17), -41, 41)];
+  const A = (m.hurl ? ATT_H : ATT)[slot], k = clamp((bu + 50) / 50, 0, 1), q = clamp(bu / 38, 0, 1); const a = bu < 0 ? lerp(A[0][0], A[1][0], k) : lerp(A[1][0], A[2][0], q), z = bu < 0 ? lerp(A[0][1], A[1][1], k) : lerp(A[1][1], A[2][1], q); return [a, clamp(z * (m.ir ? 1 : bu < 25 ? WD : 1) + bz * (slot === 0 ? .1 : .17), -41, 41)];
 }
 /** Who fills which place in attack. The six forwards change over every so often, and now and then a half-back or a midfielder goes up while a forward covers for him. */
 const swap = (m: Match, slot: number, s: Side) => {
@@ -45,8 +45,10 @@ export function chance(m: Match, p: Pl, x: number, z: number, press: number, set
   const t = half / (sd * 1.414), erf = Math.tanh(1.2 * t), k = m.foot ? d > far * .95 ? .85 : .97 : d > far * .88 ? .8 : .97; if (!m.law.behinds) return erf * k; const w = Math.tanh(1.2 * (BEHIND.z * Math.cos(ang) - .15) / (sd * 1.414)); return (erf + Math.max(0, w - erf) / 3) * k; // a behind is a third of an over
 }
 /** Rough worth, in points, of having the ball here with this much room. */
+/** Far from goal, a team would sooner play it down the wing: how much sooner, and how wide the forwards stand while it does. */
+const PW = .11, WD = 1.2;
 function worth(m: Match, q: Pl, x: number, z: number, room: number) {
-  const u = m.u(q.side, x), press = clamp(1 - room / 4, 0, 1), d = m.gd(q.side, x, z), base = .3 + .42 * clamp((u + 60) / 110, 0, 1); let v = base; if (d < m.range(q)) { const c = chance(m, q, x, z, press * .8); v = Math.max(v, c * (outsideArc(m.pitch, x, z, m.dir[q.side]) && m.foot ? 1.85 : 1) * .94); } if (d < 17 && Math.abs(z) < 11) v += .64 * (1 - press) * (1 - d / 24); return v - Math.min(.42, m.fed[q.id] * .14);
+  const u = m.u(q.side, x), press = clamp(1 - room / 4, 0, 1), d = m.gd(q.side, x, z), base = .3 + .42 * clamp((u + 60) / 110, 0, 1); let v = base; if (d < m.range(q)) { const c = chance(m, q, x, z, press * .8); v = Math.max(v, c * (outsideArc(m.pitch, x, z, m.dir[q.side]) && m.foot ? 1.85 : 1) * .94); } if (d < 17 && Math.abs(z) < 11) v += .64 * (1 - press) * (1 - d / 24); if (d > 45 && !m.ir) v += PW * clamp((Math.abs(z) / m.pitch.hw - .35) * 2.5, 0, 1); return v - Math.min(.42, m.fed[q.id] * .14);
 }
 export function lane(m: Match, p: Pl, q: Pl, kick: boolean) { // how safely a pass gets there
   const dx = q.x - p.x, dz = q.z - p.z, D = Math.hypot(dx, dz) || 1, ux = dx / D, uz = dz / D; let risk = 0; for (const o of m.pl) { if (o.side === p.side || o.off > 0) continue; const ox = o.x - p.x, oz = o.z - p.z, a = ox * ux + oz * uz; if (a < .4 || a > D + 1.5) continue; const l = Math.abs(-ox * uz + oz * ux), f = a / D, high = kick && f < .82 && D > 16 ? .12 : 1, w = kick ? 1 + 2.6 * f : .9 + 1.5 * f; if (l < w) risk += (1 - l / w) * high * (a < 1.5 && !kick ? .4 : 1) * (m.foot && !kick ? 1 : .75); }

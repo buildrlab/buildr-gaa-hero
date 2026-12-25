@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { startMatch } from '../src/afl/match';
 import { enlistAll } from '../src/game/custom';
 import type { Match } from '../src/sim/match';
-import type { MatchOpts, Side } from '../src/sim/types';
+import { noInput, type MatchOpts, type Side } from '../src/sim/types';
 
 enlistAll();
 const game = (o: Partial<MatchOpts>) => startMatch({ code: 'afl', home: 'afl:geelong', away: 'afl:sydney', seed: 12, halfSecs: 150, level: 'hard', human: [false, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: true, hawkeye: true, ...o } as MatchOpts);
@@ -28,6 +28,10 @@ describe('a match never stops for good', () => {
     while (m.phase !== 'full' && n++ < 60000) { if (m.phase === 'break') m.resume(); m.step(); const S = m.set; if (S?.type !== 'kickout') { since = -1; continue; } if (since < 0 && S.to !== undefined) since = m.tick; else if (since > 0 && m.pl[S.taker].act) { T.push((m.tick - since) / 60); since = -1e9; } }
     expect(T.length).toBeGreaterThan(8); expect(T.sort((a, b) => a - b)[T.length >> 1]).toBeLessThan(1.8); // it was always 2.5, the most he is allowed
   }, 30000);
+  it('when a person keeps changing his mind over a free', () => {
+    const m = game({ code: 'football', home: 'kerry', away: 'mayo', human: [true, false], halfSecs: 600 }); wait(m, 10, () => m.phase === 'play'); free(m, 0, m.dir[0] * (m.pitch.hl - 45), 4); let n = 0;
+    while (m.phase === 'set' && n++ < 60 * 60) m.step([{ ...noInput(), shoot: n % 60 < 3, kick: n % 60 > 30 && n % 60 < 33 }, noInput()]); expect(n / 60).toBeLessThan(45);
+  });
   it('from first to last', () => { const m = game({}); let still = 0, n = 0; while (m.phase !== 'full' && n++ < 60000) { if (m.phase === 'break') m.resume(); m.step(); still = m.phase === 'play' ? 0 : still + 1; if (still > 2700) break; } expect(m.phase).toBe('full'); }, 30000);
 });
 describe('a sideline ball', () => {

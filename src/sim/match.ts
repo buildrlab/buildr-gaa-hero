@@ -20,6 +20,8 @@ export interface GoChance { p: number; side: Side; t: number; x: number; z: numb
 
 /** Actions that send the ball somewhere, and how far off square the body may be, in radians, when it goes. */
 const AIMED: Record<number, number> = { [ACT.hand]: .75, [ACT.fist]: .4, [ACT.kick]: .13, [ACT.shoot]: .13, [ACT.low]: .13, [ACT.place]: .13, [ACT.strike]: .13, [ACT.punt]: .13, [ACT.lift]: .13 };
+/** How hard a ball broken near the sideline is knocked towards it, in football and hurling. The GAA's 2026 figures give a sideline ball for about every ten kick-outs. */
+const SP = 1.5;
 
 /** How much of the gap between two sides is closed on the field: 0 for none of it, 1 for all. */
 const CLOSER = .65;
@@ -428,7 +430,7 @@ export class Match {
   setStep(dt: number) {
     const S = this.set!; S.t += dt; const t = this.pl[S.taker]; if (!t || t.off > 0) { S.taker = brain.pickTaker(this, S); return; } const [hx, hz] = this.setStance(S, t), D = Math.hypot(t.x - hx, t.z - hz);
     if (S.hands && D < 1.2 && this.owner !== t.id && !t.act) { this.owner = t.id; t.hold = 0; } if (!S.ready && (D < .7 || S.t > 10 /* no room behind the ball, as on the goal line */) && S.t > (S.type === 'kickout' ? 1.5 : S.shot ? 1.2 : .7)) { S.ready = true; S.think += S.t; }
-    if (S.t > 9 && !S.ready) { t.x = hx; t.z = hz; } if (S.t > 25 && !this.mine(S.taker)) brain.takeSet(this, S, t);
+    if (S.t > 9 && !S.ready) { t.x = hx; t.z = hz; } if (S.t > (this.mine(S.taker) ? this.drill || this.o.practice ? Infinity : 35 : 25)) brain.takeSet(this, S, t); /* the referee won't wait for ever */
   }
   /** Where the taker stands before starting the run-up. */
   setStance(S: SetPiece, t: Pl): [number, number] { const a = this.setHeading(S), back = S.hands ? .3 : this.hurl ? .9 : 3.1, off = S.hands ? 0 : this.hurl ? .3 : ((hash(t.who.name) & 7) === 0 ? 1 : -1) * 1.15; return [S.x - Math.cos(a) * back + Math.sin(a) * off, S.z - Math.sin(a) * back - Math.cos(a) * off]; }
@@ -485,7 +487,7 @@ export class Match {
     clean = this.cleanly(win, clean, high, contested); if (this.shortKick(b.x, b.z)) return true; if (this.r.chance(clean)) { const kick = this.flightKick, prev = this.lastKick, from = this.flightFrom, wasKO = this.koTarget > 0; if (prev >= 0 && this.pl[prev].side !== win.side && !wasKO) this.stats[this.pl[prev].side].turnovers++; b.vx = b.vy = b.vz = 0; this.give(win); if (this.phase !== 'play') return true; if (high && win.act === ACT.jump) { win.wonKick++; this.sheet(win).catches++; } this.ev('catch', win.side, win.id, high ? 1 : 0, contested ? 'contest' : ''); for (const q of near) if (q.act === ACT.jump) q.cool = .4; if (kick) this.markCheck(win, from, wasKO); return true; }
     // a man lunging at a hand pass meant for somebody else more often gets nothing on it than a hand
     if ((this.foot || this.ir) && !this.flightKick && !this.shot && this.intended >= 0 && this.pl[this.intended].side !== win.side && this.r.chance(.65)) { win.noTouch = .4; return false; }
-    this.lastTouch = win.id; if (this.shot) this.shot = this.shot.side === win.side ? { ...this.shot, two: false } : this.shot; const f = high ? .22 : .35; b.vx = b.vx * f + this.r.normal(2.2); b.vz = b.vz * f + this.r.normal(2.2); b.vy = this.r.range(-1, 2.4); this.flightKick = false; this.intended = -1; this.pathAge = 99; for (const q of [win, ...near]) q.noTouch = .22 + this.r.next() * .25; this.spilled(win, sp, high, contested); return false;
+    this.lastTouch = win.id; if (this.shot) this.shot = this.shot.side === win.side ? { ...this.shot, two: false } : this.shot; const f = high ? .22 : .35; b.vx = b.vx * f + this.r.normal(2.2); b.vz = b.vz * f + this.r.normal(2.2); const out = Math.abs(b.z) / this.pitch.hw - .55; if (out > 0 && !this.ir && !this.afl && !this.drill) b.vz += Math.sign(b.z) * this.r.range(1, 5) * SP * Math.min(1, out * 4); b.vy = this.r.range(-1, 2.4); this.flightKick = false; this.intended = -1; this.pathAge = 99; for (const q of [win, ...near]) q.noTouch = .22 + this.r.next() * .25; this.spilled(win, sp, high, contested); return false;
   }
   /** How likely he is to hold on to it. */
   protected cleanly(_p: Pl, clean: number, _high: boolean, _contested: boolean) { return clean; }
