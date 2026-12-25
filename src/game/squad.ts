@@ -3,6 +3,7 @@ import { clubPanel, clubsFor, countyMen } from '../data/clubs';
 import { rating, team, type Code } from '../data/teams';
 import { Rng, clamp, hash } from '../sim/rng';
 import { lineOf, makePanel, makePerson, overall, placeOf } from '../sim/people';
+import { OLD_BENCHES } from '../data/oldbenches';
 import type { Attr, Person, Sheet } from '../sim/types';
 
 export interface Man {
@@ -14,6 +15,21 @@ export interface Man {
 export const MATCHDAY = 26;
 const man = (i: number, slot: number): Man => ({ i, slot, out: 0, what: '', ban: 0, form: 0, tired: 0, apps: 0, goals: 0, points: 0, reds: 0, rated: [] });
 export const newMen = (id: string, code: Code): Man[] => makePanel(id, code).map((p, i) => man(i, placeOf(p, i)));
+/** The panel by name, kept with a saved season so that its men can be found again if the published panel changes. */
+export const rollOf = (id: string, code: Code) => makePanel(id, code).map(p => p.name);
+/** Find each saved man in the panel as it is now. `was` is the panel when the season was saved. Nobody changes place in the list, because the chosen team points to places in it. */
+export function reunite(men: Man[], id: string, code: Code, was?: string[]): void {
+  const P = makePanel(id, code), now = P.map(p => p.name), mine = men.filter(m => m.i >= 0), old = OLD_BENCHES[`${id} ${code}`];
+  const before = was ?? (old && mine.every(m => m.i < 24) ? [...now.slice(0, 15), ...old.split(', ')] : now), used = new Set<number>(), lost: Man[] = [];
+  for (const m of mine) {
+    const name = before[m.i], here = now.indexOf(name), respelled = here < 0 && now[m.i] !== undefined && !before.includes(now[m.i]) && m.i < 15 ? m.i : here;
+    if (respelled < 0 || used.has(respelled)) lost.push(m); else { m.i = respelled; m.slot = placeOf(P[m.i], m.i); used.add(m.i); }
+  }
+  const free = now.map((_, i) => i).filter(i => !used.has(i));
+  // a man who has left the panel gives his place to somebody new, who starts with a clean record
+  for (const m of lost) { const i = free.shift(); if (i === undefined) { const slot = m.slot, name = before[m.i] ?? now[0]; m.who = makePerson(name, id + name + code, slot, rating(team(id), code) / 100 - .035, 0); m.i = -1; } else { for (const k of ['who', 'club', 'appealed'] as const) delete m[k]; Object.assign(m, man(i, placeOf(P[i], i))); } }
+  for (const i of free) men.push(man(i, placeOf(P[i], i)));
+}
 export const calledUp = (who: Person, slot: number, club: string): Man => ({ ...man(-1, slot), who, club, form: .3 });
 /** A club man the county might call up. The clubs are real. The men and how they play are made up by the game. */
 export interface Prospect { p: Person; slot: number; club: string; name: string; /** His mark for his club last weekend. */ mark: number; note: string }

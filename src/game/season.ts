@@ -22,7 +22,7 @@ export interface Season {
   /** Who is still involved, kept between rounds. */ pool: Record<string, string[]>;
   /** The county that a dream team stands in for. */ takes?: string;
   /** This week's training, and how often each kind was done this year. */ train?: string; trained?: Record<string, number>;
-  winners: Record<string, string>; honours: Honour[]; men: Man[]; note: string; over: boolean;
+  winners: Record<string, string>; honours: Honour[]; men: Man[]; /** The panel's names when this was saved. */ roll?: string[]; note: string; over: boolean;
 }
 export interface Row { id: string; p: number; w: number; d: number; l: number; f: number; a: number; pts: number }
 

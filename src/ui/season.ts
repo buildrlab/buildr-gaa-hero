@@ -1,7 +1,7 @@
 // The season screens: starting a county, the week ahead, the team sheet, tables and results, and the news after each match.
 import { ground, homeOf } from '../data/grounds';
 import { POSITIONS, canPlay, pickKits, rating, team, type Code } from '../data/teams';
-import { MAX_CALLS, TRAINING, afterMatch, appeal, autoPick, available, bestPick, calledUp, people, scout, type Man } from '../game/squad';
+import { MAX_CALLS, TRAINING, afterMatch, appeal, autoPick, available, bestPick, calledUp, people, reunite, rollOf, scout, type Man } from '../game/squad';
 import { awards } from '../game/awards';
 import { enlist, loadDream } from '../game/custom';
 import { club, isClub } from '../data/clubs';
@@ -22,13 +22,15 @@ export const nameOf = (id: string) => esc(team(id).name);
 
 export class SeasonUI {
   s: Saved | null = null; /** The match on the field now belongs to the season. */ live = false;
-  constructor(public app: App, protected key = 'gaa-hero-season') { try { const x = JSON.parse(localStorage.getItem(key) ?? 'null'); if (validSeason(x) && Array.isArray((x as Saved).pick)) { this.s = x as Saved; if (this.s.takes) enlist(loadDream(), 'dream', this.s.takes); } } catch { /* nothing saved */ } }
-  keep() { try { if (this.s) localStorage.setItem(this.key, JSON.stringify(this.s)); else localStorage.removeItem(this.key); } catch { /* private window */ } }
+  constructor(public app: App, protected key = 'gaa-hero-season') { try { const x = JSON.parse(localStorage.getItem(key) ?? 'null'); if (validSeason(x) && Array.isArray((x as Saved).pick)) { this.s = x as Saved; this.panelNow(); } } catch { /* nothing saved */ } }
+  /** The panel may have changed since this was saved: a dream team was edited, or the game has newer team sheets. */
+  private panelNow() { const s = this.s; if (!s) return; if (s.takes) enlist(loadDream(), 'dream', s.takes); reunite(s.men, s.me, s.code, s.roll); s.roll = rollOf(s.me, s.code); }
+  keep() { try { if (this.s) this.s.roll ??= rollOf(this.s.me, this.s.code); if (this.s) localStorage.setItem(this.key, JSON.stringify(this.s)); else localStorage.removeItem(this.key); } catch { /* private window */ } }
   get line() { const s = this.s; return s ? `${nameOf(s.me)} ${s.year}` : 'County or club, all the way to Croke Park'; }
   protected folk() { const s = this.s!; return people(s.men, s.me, s.code, { train: s.train ?? 'rest', trained: s.trained }); }
   protected sheetNow() { const s = this.s!; s.pick = autoPick(s.men, this.folk(), s.pick); return s.pick; }
 
-  open() { const a = this.app; if (this.s?.takes) enlist(loadDream(), 'dream', this.s.takes); if (!a.s || a.s.s.mode !== 'demo') a.demo(); if (this.s) this.hub(); else this.begin(); }
+  open() { const a = this.app; this.panelNow(); if (!a.s || a.s.s.mode !== 'demo') a.demo(); if (this.s) this.hub(); else this.begin(); }
 
   // ---------- a new county
   protected begin(withLeague = true, dream = false) {

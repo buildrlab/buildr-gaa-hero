@@ -3,9 +3,10 @@ import { DIVISIONS, DRAW_2027, HURLING_GROUPS, type Tree } from '../src/data/for
 import { TEAMS, teamsFor, team } from '../src/data/teams';
 import { clubsFor } from '../src/data/clubs';
 import { counties, fixtureName, isFinal, knockout, leagueOrder, moveOn, myFixture, newSeason, nextYear, points, record, roundRobin, standing, table, validSeason, type Season, type Tally } from '../src/game/season';
-import { MATCHDAY, afterMatch, appeal, autoPick, available, newMen, people, rest, TRAINING } from '../src/game/squad';
+import { MATCHDAY, afterMatch, appeal, autoPick, available, calledUp, newMen, people, rest, reunite, rollOf, TRAINING } from '../src/game/squad';
 import { awards } from '../src/game/awards';
 import { newSheet } from '../src/sim/types';
+import { makePanel } from '../src/sim/people';
 
 const leaves = (t: Tree): string[] => (typeof t === 'string' ? [t] : [...leaves(t[0]), ...leaves(t[1])]);
 /** Play a season, winning when told to. Returns the names of my fixtures. */
@@ -56,4 +57,18 @@ describe('a club season', () => {
 });
 describe('training', () => {
   it('helps the next match most, keeps a little, and never passes the limit', () => { const men = newMen('kerry', 'football'), A = people(men, 'kerry', 'football'), B = people(men, 'kerry', 'football', { train: 'shooting' }), C = people(men, 'kerry', 'football', { trained: { shooting: 30 } }); expect(B[4].at.sho).toBeGreaterThan(A[4].at.sho); expect(C[4].at.sho).toBeGreaterThan(A[4].at.sho); expect(C[4].at.sho).toBeLessThanOrEqual(B[4].at.sho + 1e-9); for (const t of TRAINING) for (const p of people(men, 'kerry', 'football', { train: t.id, trained: { [t.id]: 99 } })) for (const v of Object.values(p.at)) expect(v).toBeLessThanOrEqual(1); men[5].tired = .8; expect(people(men, 'kerry', 'football', { train: 'rest' })[5].tired).toBeCloseTo(.4); });
+});
+it('finds the same men again in a season that was saved before the panels changed', () => {
+  const at = (name: string, id: string, code: 'football' | 'hurling') => makePanel(id, code).findIndex(p => p.name === name);
+  // Limerick as saved by the old game: fifteen starters and five substitutes, with a club man called up
+  const old = newMen('limerick', 'hurling').slice(0, 20); old.forEach((m, k) => { m.goals = k; }); old[16].out = 3; old.push(calledUp(makePanel('limerick', 'hurling')[3], 5, 'Na Piarsaigh'));
+  reunite(old, 'limerick', 'hurling'); const names = old.map(m => m.who?.name ?? makePanel('limerick', 'hurling')[m.i].name);
+  expect(names[15]).toBe('Tom Morrissey'); expect(old[15].goals).toBe(15); expect(names[16]).toBe('Dan Morrissey'); expect(old[16].out).toBe(3); expect(names[4]).toBe(makePanel('limerick', 'hurling')[4].name);
+  expect(old[20].club).toBe('Na Piarsaigh'); expect(new Set(old.filter(m => m.i >= 0).map(m => m.i)).size).toBe(26); expect(old.find(m => m.i === 15)!.slot).toBe(0); expect(old[15].slot).not.toBe(0);
+  // somebody who has left the panel gives way to a new man with a clean record
+  const london = newMen('london', 'football').slice(0, 20); london[16].goals = 9; london[17].goals = 4; reunite(london, 'london', 'football'); expect(london[16].goals).toBe(0); expect(london[17].i).toBe(at('Liam Murphy', 'london', 'football')); expect(london[17].goals).toBe(4);
+  // a season saved now is left exactly as it is
+  const kerry = newMen('kerry', 'football'), copy = JSON.stringify(kerry); reunite(kerry, 'kerry', 'football', rollOf('kerry', 'football')); expect(JSON.stringify(kerry)).toBe(copy);
+  // and a panel in a new order still gives every man his own record
+  const roll = rollOf('mayo', 'football'), turned = [...roll].reverse(), mayo = newMen('mayo', 'football'); mayo.forEach((m, k) => { m.points = at(turned[k], 'mayo', 'football'); }); reunite(mayo, 'mayo', 'football', turned); for (const m of mayo) expect(m.points).toBe(m.i);
 });
