@@ -73,6 +73,8 @@ export const MID_FOOTBALL: Partial<Skill> = { react: .42, err: 1.34, tackle: .7,
 export const MID_HURLING: Partial<Skill> = { err: 1.68, tackle: .64, think: .46 };
 /** Hard in compromise rules: sharper, because marks give the person playing more time on the ball there. */
 export const HARD_RULES: Partial<Skill> = { speed: 1.05, react: .17, err: .6, think: .18, tackle: 1.4, vision: 1.2 };
+/** Medium in Aussie rules: a shade kinder in the tackle and with the boot, so that somebody new wins about half the time. */
+export const MID_AFL: Partial<Skill> = { react: .5, err: 1.95, tackle: .48, think: .52, vision: .6 };
 /** Hard and advanced in Aussie rules, where a man can be wrapped up at any time, so a sharp side has to tackle more. */
 export const HARD_AFL: Partial<Skill> = { speed: 1.04, react: .19, err: .72, think: .2, vision: 1.15, tackle: 1.42 }, TOP_AFL: Partial<Skill> = { tackle: 2 };
 /** How well a real county player plays: used for a person's team mates, and when two computer teams meet. */
