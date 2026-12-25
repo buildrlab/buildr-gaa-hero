@@ -431,3 +431,8 @@ Each pass is one look at the running game, one problem found, and one change che
 427. Two or three men from the end of the bench step away each winter and clubmen take their places. The screen says that all of it is made up by the game.
 428. Rival counties and clubs rise and fall from year to year, on the field as well as in the results, and the hub shows what each side is worth now. Over ten scripted years a team stays within a few points of where it began, and different counties win Sam.
 429. The same for Aussie rules: the list changes a little each summer, and the other clubs have good years and bad ones when you play them, not only in results you never see.
+430. The level and the match length of a season or career were fixed on its first day, so a cup that proved too easy or too hard had to be given up. Both can now be changed between matches, in all four kinds.
+431. Titles were lost once a season was given up. A trophy room keeps every cup, league and medal from every season and career, the stars from the challenges and your best matches.
+432. Nobody told you when you set a record. Your biggest win, highest score and most by one of your players are now kept for each game, and full time says when one is beaten.
+433. More than two friends had nothing to play together. A friends' cup takes two to eight on one device, keeps you apart in the draw, fills the empty places with teams of about your strength and ends in Croke Park or at the MCG. With one set of controls, one friend plays and the computer stands in for the other. tools/friends.cjs plays it through.
+434. The menu had grown too long for a laptop, and its last row fell off the screen. On a computer it is now in two columns with a line about each choice, and everything fits.

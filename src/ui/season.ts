@@ -15,6 +15,7 @@ import type { Weather } from '../render/field';
 import { kitPicture } from '../render/kit';
 import type { App } from './app';
 import { shelved } from '../game/backup';
+import { collect } from '../game/trophies';
 import { el, esc } from './hud';
 
 /** What the saved season keeps besides the competitions: the team sheet and the news. */
@@ -33,7 +34,7 @@ export class SeasonUI {
   fresh() { this.begin(); }
   /** The panel may have changed since this was saved: a dream team was edited, or the game has newer team sheets. */
   private panelNow() { const s = this.s; if (!s) return; if (s.takes) enlist(loadDream(), 'dream', s.takes); reunite(s.men, s.me, s.code, s.roll, s.gone); s.roll = rollOf(s.me, s.code); }
-  keep() { try { if (this.s) this.s.roll ??= rollOf(this.s.me, this.s.code); if (this.s) localStorage.setItem(this.key, JSON.stringify(this.s)); else localStorage.removeItem(this.key); } catch { /* private window */ } }
+  keep() { try { if (this.s) { this.s.roll ??= rollOf(this.s.me, this.s.code); collect(localStorage, this.s); } if (this.s) localStorage.setItem(this.key, JSON.stringify(this.s)); else localStorage.removeItem(this.key); } catch { /* private window */ } }
   get line() { const s = this.s; return s ? `${nameOf(s.me)} ${s.year}` : 'County or club, all the way to Croke Park'; }
   protected folk() { const s = this.s!; return people(s.men, s.me, s.code, { train: s.train ?? 'rest', trained: s.trained }); }
   protected sheetNow() { const s = this.s!; s.pick = autoPick(s.men, this.folk(), s.pick); return s.pick; }
@@ -62,10 +63,10 @@ export class SeasonUI {
       <div class="row jobs"><button class="btn" data-a="team">Pick the team</button><button class="btn" data-a="results">Results and tables</button><button class="btn" data-a="stats">Panel form</button>${clubSeason(s) ? '' : '<button class="btn" data-a="clubs">Club scene <small>Call up a player</small></button>'}<button class="btn" data-a="sim">Skip this match <small>The computer plays it</small></button></div>
       <div class="train"><label>Training before this match</label><div class="seg">${TRAINING.map(t => `<button class="${t.id === focus ? 'on' : ''}" data-train="${t.id}" aria-pressed="${t.id === focus}">${t.name}</button>`).join('')}</div><p>${TRAINING.find(t => t.id === focus)!.note}</p></div>
       <div class="desk">${T ? `<section><h3>${esc(T.name)}</h3>${tableHtml(T.rows, s.me, cut(s, T.comp, T.rows.length))}</section>` : ''}<section><h3>Who is missing</h3><ol class="who">${men || '<li>Nobody. A full panel to pick from.</li>'}</ol></section><section><h3>News</h3><ol class="who news">${s.last ? `<li>${esc(s.last)}</li>` : ''}${s.news.map(n => `<li class="${n.bad ? 'bad' : ''}">${esc(n.text)}</li>`).join('')}${hot.length ? `<li>In form: ${hot.map(esc).join(', ')}</li>` : ''}${!s.last && !s.news.length && !hot.length ? `<li>${esc(this.opening())}</li>` : ''}</ol></section></div>
-      <div class="row"><button class="btn small" data-a="all">All your seasons</button><button class="btn small" data-a="drop">Give up this season</button></div></div></div>`);
+      <div class="row"><button class="btn small" data-a="level">Level and length</button><button class="btn small" data-a="all">All your seasons</button><button class="btn small" data-a="drop">Give up this season</button></div></div></div>`);
     const K = pickKits(home ? me : them, home ? them : me); e.querySelector('.kits')!.append(kitPicture(K.home, (home ? me : them).irish, 110), kitPicture(K.away, (home ? them : me).irish, 110));
     for (const b of e.querySelectorAll<HTMLElement>('[data-train]')) b.onclick = () => { const top = e.scrollTop; s.train = b.dataset.train; this.hub(); a.screen!.scrollTop = top; a.screen!.querySelector<HTMLElement>(`[data-train=${s.train}]`)?.focus(); };
-    let sure = false; a.on(e, { back: () => a.home(), play: () => this.play(f), team: () => this.teamSheet(), results: () => this.results(), stats: () => this.form(), clubs: () => this.clubScene(), sim: () => this.skip(f, e), all: () => a.saves.open('season', () => this.open()), drop: () => { if (!sure) { sure = true; e.querySelector('[data-a=drop]')!.textContent = 'Press again to give it up'; return; } this.s = null; this.keep(); this.open(); } });
+    let sure = false; a.on(e, { back: () => a.home(), play: () => this.play(f), team: () => this.teamSheet(), results: () => this.results(), stats: () => this.form(), clubs: () => this.clubScene(), sim: () => this.skip(f, e), level: () => changeLevel(a, s, LENGTHS, 'Minutes in each half', () => { this.keep(); this.hub(); }), all: () => a.saves.open('season', () => this.open()), drop: () => { if (!sure) { sure = true; e.querySelector('[data-a=drop]')!.textContent = 'Press again to give it up'; return; } this.s = null; this.keep(); this.open(); } });
     for (const b of e.querySelectorAll<HTMLElement>('[data-appeal]')) b.onclick = () => { const k = +b.dataset.appeal!, ok = appeal(s.men[k], s.seed + s.past.length * 31 + k); s.news = [{ text: ok ? `${P[k].name}'s suspension is lifted on appeal. He can play.` : `${P[k].name}'s appeal fails. The suspension stands.`, bad: !ok }, ...s.news.filter(n => !n.text.startsWith(P[k].name))]; this.hub(); }; a.show(e);
   }
   private opening() { const s = this.s!; return clubSeason(s) ? `The road to Croke Park starts in ${team(club(s.me)!.county).name}.` : s.stage === 'league' ? 'The league decides who is promoted, who goes down, and who is in line for the summer.' : `The road to ${topCup(s.code) === 'Sam Maguire' ? 'Sam' : 'Liam'} starts here.`; }
@@ -142,6 +143,12 @@ export interface Cut { up: number; down: number; mid?: number }
 /** How many go through or up from a table, and how many go down. */
 export function cut(s: Season, comp: string, n: number): Cut { if (comp === 'league') { const i = s.divisions.findIndex(d => d.includes(s.me)); return { up: i ? 2 : 0, down: i < s.divisions.length - 1 ? 2 : 0 }; } void n; if (comp === 'county') return { up: 2, down: 0 }; return comp === 'mcdonagh' ? { up: 3, down: 0 } : { up: 3, down: comp === 'leinster' ? 1 : 0 }; }
 export function tableHtml(R: Row[], me: string, c: Cut) { return `<table class="lg"><thead><tr><th></th><th title="Played">P</th><th title="Won">W</th><th title="Drawn">D</th><th title="Lost">L</th><th title="Scoring difference">+/-</th><th title="Points">Pts</th></tr></thead><tbody>${R.map((r, i) => `<tr class="${r.id === me ? 'me' : ''} ${i < c.up ? 'up' : i >= R.length - c.down ? 'dn' : ''}"><td>${nameOf(r.id)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.f - r.a > 0 ? '+' : ''}${r.f - r.a}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`; }
+const LENGTHS: [number, string][] = [[2, '2'], [4, '4'], [6, '6'], [10, '10'], [15, '15']];
+/** Change how hard a season or a career is, or how long its matches are, without giving it up. */
+export function changeLevel(a: App, s: { level: Level; half: number }, lengths: [number, string][], word: string, done: () => void) {
+  const p = a.p, L = lengths.some(x => x[0] === s.half) ? lengths : [...lengths, [s.half, String(s.half)] as [number, string]].sort((x, y) => x[0] - y[0]), e = el(`<div class="screen full"><div class="setup"><header><button class="btn go" data-a="back" data-first>Done</button><h2>Level and length</h2></header><p class="status" style="text-align:left">Changes count from the next match you start. One that is already under way keeps its level and length.</p><div class="opts"><div class="opt"><span>Difficulty</span>${a.seg('level', LEVEL_NAMES, s.level)}</div><div class="opt"><span>${word}</span>${a.seg('half', L, s.half)}</div><div class="opt"><span>Controls</span>${a.seg('simple', [[1, 'Simple, two buttons'], [0, 'Full']] as [number, string][], p.simple ? 1 : 0)}</div></div></div></div>`);
+  a.segs(e, (k, v) => { if (k === 'level') s.level = v as Level; else if (k === 'half') s.half = +v; else { p.simple = v === '1'; a.save(); } }); a.on(e, { back: done }); a.show(e);
+}
 /** What changed between one season and the next. */
 export function winterNews(a: App, W: Winter, year: number, season: string, then: () => void) {
   const row = (c: Change) => `<li>${esc(c.name)}<b class="${c.to > c.from ? 'gain' : 'loss'}">${c.from} to ${c.to}</b></li>`, list = (t: string, L: string[], none: string) => `<section><h3>${t}</h3><ol class="who">${L.join('') || `<li>${none}</li>`}</ol></section>`, and = (L: string[]) => L.map(esc).join(', ').replace(/, ([^,]*)$/, ' and $1');

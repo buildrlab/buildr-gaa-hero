@@ -11,9 +11,10 @@ import type { Weather } from '../render/field';
 import { kitPicture } from '../render/kit';
 import { lengthsOf, type App } from './app';
 import { shelved } from '../game/backup';
+import { collect } from '../game/trophies';
 import { el, esc } from './hud';
 import { lifted } from '../sim/people';
-import { LEVEL_NAMES, winterNews } from './season';
+import { LEVEL_NAMES, changeLevel, winterNews } from './season';
 
 export type Saved = AflSeason & { pick: number[]; news: { text: string; bad: boolean }[]; last: string };
 export const name = (id: string) => esc(team(id).name), plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -27,7 +28,7 @@ export class AflSeasonUI {
   protected kind: 'season' | 'career' = 'season';
   /** Starts another. */
   fresh() { this.begin(); }
-  keep() { try { if (this.s) localStorage.setItem(this.key, JSON.stringify(this.s)); else localStorage.removeItem(this.key); } catch { /* private window */ } }
+  keep() { try { if (this.s) collect(localStorage, this.s); if (this.s) localStorage.setItem(this.key, JSON.stringify(this.s)); else localStorage.removeItem(this.key); } catch { /* private window */ } }
   get line() { return this.s ? `${name(this.s.me)} ${this.s.year}` : 'One club, 23 matches and the finals'; }
   protected side() { const s = this.s!; s.pick = pickAfl(s.men, folkOf(s), s.pick); return s.pick; }
   open() { const a = this.app; if (!a.s || a.s.s.mode !== 'demo') a.demo(); if (this.s) this.hub(); else if (shelved(localStorage, this.key).some(q => this.valid(q.x))) a.saves.open(this.kind, () => a.home()); else this.begin(); }
@@ -50,10 +51,10 @@ export class AflSeasonUI {
       <div class="row jobs"><button class="btn" data-a="team">Pick the side</button><button class="btn" data-a="results">Ladder and results</button><button class="btn" data-a="stats">Player form</button><button class="btn" data-a="sim">Skip this match <small>The computer plays it</small></button></div>
       <div class="train"><label>Training before this match</label><div class="seg">${AFL_TRAINING.map(t => `<button class="${t.id === focus ? 'on' : ''}" data-train="${t.id}" aria-pressed="${t.id === focus}">${t.name}</button>`).join('')}</div><p>${AFL_TRAINING.find(t => t.id === focus)!.note}</p></div>
       <div class="desk"><section><h3>${isFinals(s) ? esc(s.week.name) : 'Ladder'}</h3>${isFinals(s) ? this.lines(s.week.fx) : this.table(T)}</section><section><h3>Who is missing</h3><ol class="who">${missing.map(({ m, p }) => `<li><i class="cd hurt"></i>${esc(p.name)}<span>${esc(m.what.toLowerCase())}, ${plural(m.out, 'week')}</span></li>`).join('') || '<li>Nobody. The whole list is fit.</li>'}</ol></section><section><h3>News</h3><ol class="who news">${s.last ? `<li>${esc(s.last)}</li>` : ''}${s.news.map(n => `<li class="${n.bad ? 'bad' : ''}">${esc(n.text)}</li>`).join('')}${hot.length ? `<li>In form: ${hot.map(esc).join(', ')}</li>` : ''}${!s.last && !s.news.length && !hot.length ? '<li>The road to the Grand Final starts here.</li>' : ''}</ol></section></div>
-      <div class="row"><button class="btn small" data-a="all">All your seasons</button><button class="btn small" data-a="drop">Give up this season</button></div></div></div>`);
+      <div class="row"><button class="btn small" data-a="level">Level and length</button><button class="btn small" data-a="all">All your seasons</button><button class="btn small" data-a="drop">Give up this season</button></div></div></div>`);
     const K = pickKits(team(f.a), team(f.b)); e.querySelector('.kits')!.append(kitPicture(K.home, team(f.a).irish, 110, true), kitPicture(K.away, team(f.b).irish, 110, true));
     for (const b of e.querySelectorAll<HTMLElement>('[data-train]')) b.onclick = () => { const top = e.scrollTop; s.train = b.dataset.train; this.hub(); a.screen!.scrollTop = top; a.screen!.querySelector<HTMLElement>(`[data-train=${s.train}]`)?.focus(); };
-    let sure = false; a.on(e, { back: () => a.home(), play: () => this.play(f), team: () => this.teamSheet(), results: () => this.results(), stats: () => this.form(), sim: () => this.skip(f, e), all: () => a.saves.open('season', () => this.open()), drop: () => { if (!sure) { sure = true; e.querySelector('[data-a=drop]')!.textContent = 'Press again to give it up'; return; } this.s = null; this.keep(); this.open(); } }); a.show(e);
+    let sure = false; a.on(e, { back: () => a.home(), play: () => this.play(f), team: () => this.teamSheet(), results: () => this.results(), stats: () => this.form(), sim: () => this.skip(f, e), level: () => changeLevel(a, s, lengthsOf('afl'), 'Minutes in each quarter', () => { this.keep(); this.hub(); }), all: () => a.saves.open('season', () => this.open()), drop: () => { if (!sure) { sure = true; e.querySelector('[data-a=drop]')!.textContent = 'Press again to give it up'; return; } this.s = null; this.keep(); this.open(); } }); a.show(e);
   }
   protected table(T: Place[]) { const s = this.s!; return `<table class="lg"><thead><tr><th></th><th title="Played">P</th><th title="Won">W</th><th title="Lost">L</th><th title="Drawn">D</th><th title="Points for as a percentage of points against">%</th><th title="Points">Pts</th></tr></thead><tbody>${T.map((r, i) => `<tr class="${r.id === s.me ? 'me' : ''} ${i < 6 ? 'up' : i < 10 ? 'mid' : ''}"><td>${i + 1}. ${name(r.id)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td>${r.d}</td><td>${r.p ? r.pc.toFixed(1) : ''}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table><p class="status" style="text-align:left">Green go straight to the finals. Gold play in the wildcard round.</p>`; }
   protected lines(F: Fix[]) { const s = this.s!; return F.map(q => `<div class="fx ${q.a === s.me || q.b === s.me ? 'me' : ''}"><span class="${q.win === q.a ? 'w' : ''}">${name(q.a)}</span><b>${q.score ? `${pointsOf(q.score[0])}  ${pointsOf(q.score[1])}` : 'v'}</b><span class="${q.win === q.b ? 'w' : ''}">${name(q.b)}</span></div>`).join(''); }
