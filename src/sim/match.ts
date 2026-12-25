@@ -427,7 +427,7 @@ export class Match {
   }
   setStep(dt: number) {
     const S = this.set!; S.t += dt; const t = this.pl[S.taker]; if (!t || t.off > 0) { S.taker = brain.pickTaker(this, S); return; } const [hx, hz] = this.setStance(S, t), D = Math.hypot(t.x - hx, t.z - hz);
-    if (S.hands && D < 1.2 && this.owner !== t.id && !t.act) { this.owner = t.id; t.hold = 0; } if (!S.ready && D < .7 && S.t > (S.type === 'kickout' ? 1.5 : S.shot ? 1.2 : .7)) { S.ready = true; S.think += S.t; }
+    if (S.hands && D < 1.2 && this.owner !== t.id && !t.act) { this.owner = t.id; t.hold = 0; } if (!S.ready && (D < .7 || S.t > 10 /* no room behind the ball, as on the goal line */) && S.t > (S.type === 'kickout' ? 1.5 : S.shot ? 1.2 : .7)) { S.ready = true; S.think += S.t; }
     if (S.t > 9 && !S.ready) { t.x = hx; t.z = hz; } if (S.t > 25 && !this.mine(S.taker)) brain.takeSet(this, S, t);
   }
   /** Where the taker stands before starting the run-up. */
@@ -493,14 +493,14 @@ export class Match {
   protected spilled(p: Pl, sp: number, _high: boolean, _contested: boolean) { if (sp > 6) this.ev('bounce', p.side, p.id, 2); }
   markCheck(p: Pl, from: { x: number; z: number }, ko: boolean) {
     if (this.hurl) return; if (this.law.mark) return this.cleanMark(p, from); const s = p.side, u = this.u(s, p.x), L = this.pitch.hl, fu = this.u(s, from.x), kicker = this.lastKick; const koMark = ko && Math.abs(p.x) < L - LINES.l45, adv = !ko && kicker >= 0 && this.prevOwner === kicker && this.pl[kicker].side === s && kicker !== p.id && u >= L - LINES.l20 && fu <= L - LINES.l45;
-    if (!koMark && !adv) return; this.ev('mark', s, p.id, adv ? 1 : 0); if (this.mine(p.id) ? adv : adv && brain.markFree(this, p)) { const x = p.x, z = p.z; this.award({ type: 'free', side: s, x: clamp(x, -(L - 13), L - 13), z }, 'Mark', .8); (this.next as SetPiece).taker = p.id; (this.next as SetPiece).pen = false; } else { this.immune = p.id; this.immuneT = 1.1; }
+    if (!koMark && !adv) return; this.ev('mark', s, p.id, adv ? 1 : 0); if (this.mine(p.id) ? adv : adv && brain.markFree(this, p)) { const x = p.x, z = p.z; this.award({ type: 'free', side: s, x: clamp(x, -(L - 13), L - 13), z }, 'Mark', .8); const S = this.next as SetPiece; if (S.side !== s) return; /* it went back for a free to the other side */ S.taker = p.id; S.pen = false; } else { this.immune = p.id; this.immuneT = 1.1; }
   }
 
   /** Compromise rules: a kick of fifteen metres or more, caught before it is touched or bounces. From a team mate it must have been kicked forward. He may stop and take his free, or play on at once. */
   protected cleanMark(p: Pl, from: { x: number; z: number }) {
     const s = p.side, k = this.lastKick >= 0 ? this.pl[this.lastKick] : null; if (!k || k === p || Math.hypot(p.x - from.x, p.z - from.z) < this.law.mark || (k.side === s && this.u(s, p.x) <= this.u(s, from.x))) return;
     this.ev('mark', s, p.id, 2); this.stats[s].marks++; if (this.drill) return; if (!this.mine(p.id) && !brain.takesMark(this, p)) { this.immune = p.id; this.immuneT = .8; return; }
-    const L = this.pitch, x = clamp(p.x, -(L.hl - 6), L.hl - 6), z = p.z; this.award({ type: 'free', side: s, x, z }, 'Mark', .7); (this.next as SetPiece).taker = p.id; this.go = { p: p.id, side: s, t: 0, x, z, mark: true }; this.owner = p.id;
+    const L = this.pitch, x = clamp(p.x, -(L.hl - 6), L.hl - 6), z = p.z; this.award({ type: 'free', side: s, x, z }, 'Mark', .7); if ((this.next as SetPiece).side !== s) return; /* it went back for a free to the other side */ (this.next as SetPiece).taker = p.id; this.go = { p: p.id, side: s, t: 0, x, z, mark: true }; this.owner = p.id;
   }
   /** Compromise rules: the kick-out has to reach the 45 metre line before it bounces or anybody takes it. */
   protected shortKick(x: number, z: number): boolean {

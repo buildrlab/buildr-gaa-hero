@@ -88,7 +88,7 @@ export class AflMatch extends Match {
   }
   private taker(S: { side: Side; type: SetType }, x: number, z: number) { const T = this.pl.filter(p => p.side === S.side && p.off <= 0); return T.sort((a, b) => Math.hypot(a.x - x, a.z - z) - (S.type === 'kickout' ? a.at.kick * 30 - (a.slot > 5 ? 200 : 0) * -1 : 0) - Math.hypot(b.x - x, b.z - z) + (S.type === 'kickout' ? b.at.kick * 30 - (b.slot > 5 ? 200 : 0) * -1 : 0))[0].id; }
   awardFree(side: Side, x: number, z: number, note: string, victim = -1) {
-    [x, z] = this.within(x, z, .6); const c = victim >= 0 && this.pl[victim].side === side ? this.pl[victim] : null; this.award({ type: 'free', side, x, z }, note, note === 'Out on the full' ? 1.2 : .8); const S = this.next as SetPiece; if (!S || typeof S !== 'object') return; if (c) S.taker = c.id;
+    [x, z] = this.within(x, z, .6); const c = victim >= 0 && this.pl[victim].side === side ? this.pl[victim] : null; this.award({ type: 'free', side, x, z }, note, note === 'Out on the full' ? 1.2 : .8); const S = this.next as SetPiece; if (!S || typeof S !== 'object' || S.side !== side) return; if (c) S.taker = c.id;
     if (c && c.act !== ACT.fall) { this.go = { p: c.id, side, t: 0, x: c.x, z: c.z, mark: true }; this.owner = c.id; }
   }
   beginSet() {
@@ -114,7 +114,7 @@ export class AflMatch extends Match {
   markCheck(p: Pl, from: { x: number; z: number }) {
     const k = this.lastKick >= 0 ? this.pl[this.lastKick] : null; if (!k || k === p || Math.hypot(p.x - from.x, p.z - from.z) < 14.5) return; const s = p.side, hard = this.pl.some(q => q.side !== s && q.off <= 0 && this.dist(p, q) < 1.5);
     this.stats[s].marks++; this.sheet(p).marks++; if (hard) this.stats[s].cm++; this.ev('mark', s, p.id, hard ? 1 : 2); if (this.drill && !this.drill.full) return; if (!this.mine(p.id) && !stops(this, p)) { this.immune = p.id; this.immuneT = .7; return; }
-    const [x, z] = this.within(p.x, p.z, .6); this.award({ type: 'free', side: s, x, z }, 'Mark', .55); const S = this.next as SetPiece; if (!S || typeof S !== 'object') return; S.taker = p.id; this.go = { p: p.id, side: s, t: 0, x, z, mark: true }; this.owner = p.id;
+    const [x, z] = this.within(p.x, p.z, .6); this.award({ type: 'free', side: s, x, z }, 'Mark', .55); const S = this.next as SetPiece; if (!S || typeof S !== 'object' || S.side !== s) return; S.taker = p.id; this.go = { p: p.id, side: s, t: 0, x, z, mark: true }; this.owner = p.id;
   }
   kickOut(side: Side, wait: number) { this.award({ type: 'kickout', side, x: -this.dir[side] * (this.pitch.hl - AFL.square), z: 0 }, 'Kick-in', wait); this.ev('kickout', side); }
   foul(d: Pl, c: Pl, how: 'tackle' | 'pull' | 'push' | 'charge' | 'steps' | 'high' | 'trip' | 'arms', hard = false) {
