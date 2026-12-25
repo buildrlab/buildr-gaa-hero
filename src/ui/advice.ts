@@ -4,7 +4,7 @@ import type { Stats } from '../sim/types';
 
 /** `B` names the buttons for the device in hand, and `swap` the one that changes player. Returns nothing when there is no fault worth a word. */
 export function tryThis(me: Stats, them: Stats, code: Code, margin: number, B: { pass: string; shoot: string } | null, swap = B?.pass ?? ''): string {
-  const n = (k: number, one: string) => `${k} ${one}${k === 1 ? '' : 's'}`, press = (k: 'pass' | 'shoot', t: string) => (B ? `press ${B[k]} ${t}` : t.replace(/^to /, '')), wrap = code === 'rules' || code === 'afl';
+  const n = (k: number, one: string) => `${k} ${one}${k === 1 ? '' : 's'}`, press = (k: 'pass' | 'shoot', t: string) => (B ? `press ${B[k]}${B[k].toLowerCase() === k ? '' : ` ${t}`}` : t.replace(/^to /, '')), wrap = code === 'rules' || code === 'afl';
   const L: [number, string][] = [
     [me.shots >= 4 ? .5 - me.scores / me.shots : 0, `You scored from ${me.scores} of your ${me.shots} shots. Carry it nearer before you shoot, and shoot when nobody is right beside you.`],
     [me.frees >= 4 && !wrap ? (me.frees - them.frees) / 10 : 0, `You gave away ${n(me.frees, 'free')}. Get right beside the man before you tackle, and tackle once instead of again and again.`],

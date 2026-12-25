@@ -7,7 +7,7 @@ import { AFL, PITCH, STAGE } from '../sim/pitch';
 import { LAWS } from '../sim/laws';
 import { el, esc } from './hud';
 
-const GAELIC = PITCH, pc = (a: number, b: number) => (b ? Math.round(a / b * 100) : 0);
+const GAELIC = PITCH, pc = (a: number, b: number) => (b ? Math.round(a / b * 100) : 0), /** Written out: nothing tried is not the same as nothing gone right. */ share = (a: number, b: number) => (b ? `${pc(a, b)}%` : '–');
 /** When it happened, as people say it: the 43rd minute, or the third quarter's 7th in the games played in quarters. */
 export const clockAt = (half: number, min: number, code: Code = 'football') => LAWS[code].parts === 4 ? half > 4 ? `extra time ${Math.min(6, (half % 2 ? 0 : 3) + Math.floor(min) + 1)}'` : `Q${half} ${Math.min(LAWS[code].mins, Math.floor(min) + 1)}'` : halfAt(half, min);
 /** Minutes past the end of a half are written 35+2, as on a team sheet. */
@@ -19,13 +19,13 @@ function numbers(S: [Stats, Stats], M: Meta, code: Code): Line[] {
   const cards = (['yellow', 'black', 'red'] as const).filter(k => C.some(c => c.kind === k)).map(k => [`${k[0].toUpperCase()}${k.slice(1)} cards`, n(0, k), n(1, k)] as Line);
   if (code === 'afl') return [
     ['Disposals', S[0].kicks + S[0].hands, S[1].kicks + S[1].hands], ['Kicks', S[0].kicks, S[1].kicks], ['Handballs', S[0].hands, S[1].hands], ['Marks', S[0].marks, S[1].marks], ['Contested marks', S[0].cm, S[1].cm], ['Tackles', S[0].tackles, S[1].tackles], ['Hit-outs', S[0].taps, S[1].taps], ['Clearances', S[0].clear, S[1].clear], ['Inside 50s', S[0].in50, S[1].in50],
-    ['Shots that were goals', pc(M.score[0].g, S[0].shots), pc(M.score[1].g, S[1].shots), `${pc(M.score[0].g, S[0].shots)}%`, `${pc(M.score[1].g, S[1].shots)}%`], ['Turnovers lost', S[0].turnovers, S[1].turnovers], ['Frees given away', S[0].frees, S[1].frees],
+    ['Shots that were goals', pc(M.score[0].g, S[0].shots), pc(M.score[1].g, S[1].shots), share(M.score[0].g, S[0].shots), share(M.score[1].g, S[1].shots)], ['Turnovers lost', S[0].turnovers, S[1].turnovers], ['Frees given away', S[0].frees, S[1].frees],
   ];
   return [
-    ['Possession', poss, 100 - poss, `${poss}%`, `${100 - poss}%`], ['Shots', S[0].shots, S[1].shots], [ir ? 'Shots that went over or in' : 'Shots that scored', pc(S[0].scores, S[0].shots), pc(S[1].scores, S[1].shots), `${pc(S[0].scores, S[0].shots)}%`, `${pc(S[1].scores, S[1].shots)}%`], ['Wides', S[0].wides, S[1].wides], ...(ir ? [['Behinds', S[0].behinds, S[1].behinds], ['Marks', S[0].marks, S[1].marks]] as Line[] : []),
+    ['Possession', poss, 100 - poss, `${poss}%`, `${100 - poss}%`], ['Shots', S[0].shots, S[1].shots], [ir ? 'Shots that went over or in' : 'Shots that scored', pc(S[0].scores, S[0].shots), pc(S[1].scores, S[1].shots), share(S[0].scores, S[0].shots), share(S[1].scores, S[1].shots)], ['Wides', S[0].wides, S[1].wides], ...(ir ? [['Behinds', S[0].behinds, S[1].behinds], ['Marks', S[0].marks, S[1].marks]] as Line[] : []),
     ...(h || ir ? [] : [['Two-pointers', S[0].twoHit, S[1].twoHit, `${S[0].twoHit} of ${S[0].twoTry}`, `${S[1].twoHit} of ${S[1].twoTry}`] as Line]),
     [h ? 'Own puck-outs won' : 'Own kick-outs won', pc(S[0].koWon, S[0].koAll), pc(S[1].koWon, S[1].koAll), `${S[0].koWon} of ${S[0].koAll}`, `${S[1].koWon} of ${S[1].koAll}`],
-    ['Passes completed', pc(S[0].passOk, S[0].passes), pc(S[1].passOk, S[1].passes), `${pc(S[0].passOk, S[0].passes)}%`, `${pc(S[1].passOk, S[1].passes)}%`], ...(ir ? [['Tackles that held', S[0].tackles, S[1].tackles]] as Line[] : []), ['Turnovers lost', S[0].turnovers, S[1].turnovers], ['Frees given away', S[0].frees, S[1].frees], ['Saves', S[0].saves, S[1].saves], ...cards,
+    ['Passes completed', pc(S[0].passOk, S[0].passes), pc(S[1].passOk, S[1].passes), share(S[0].passOk, S[0].passes), share(S[1].passOk, S[1].passes)], ...(ir ? [['Tackles that held', S[0].tackles, S[1].tackles]] as Line[] : []), ['Turnovers lost', S[0].turnovers, S[1].turnovers], ['Frees given away', S[0].frees, S[1].frees], ['Saves', S[0].saves, S[1].saves], ...cards,
   ];
 }
 /** The attacking half of the pitch, goal at the top, with every shot marked. */

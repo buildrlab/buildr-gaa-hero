@@ -506,3 +506,7 @@ Each pass is one look at the running game, one problem found, and one change che
 502. The tackling drill was the hardest in the course: in hurling, a scripted beginner failed it one time in three. The man with the ball now runs a little slower after each miss, and the beginner passes it 60 times in 60.
 503. Kick-outs in the compromise rules drill were just as hard, because every man was marked. A couple of men now stand free from the start, and more after each miss, in all three Irish games.
 504. The longer the match, the easier it was: on medium, a scripted beginner won about 6 football matches in 10 with short halves and 37 of 40 with 15-minute ones, because a small edge adds up. Each level is now a little sharper in a longer match. With 15-minute halves the same beginner wins a little over half.
+505. "Press Shoot to shoot" and "press Pass to pass" were in the half-time advice on a phone. It now says only which button. A team with no shots was also said to have scored from 0% of them, and now shows a dash.
+506. A match that turned out too hard or too easy had to be left and started again. The level can now be changed from the pause screen, and it takes hold at once. A win counts for the lowest level the match was played on.
+507. At half-time, somebody who is well beaten is offered an easier second half, and somebody far ahead a harder one.
+508. Settings was one long list of about twenty choices. They are now under five headings: Controls, Picture, Sound, The match, and Your saved games.

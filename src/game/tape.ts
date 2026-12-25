@@ -1,13 +1,13 @@
 // A match that can be carried on after the page was closed. The engine plays the same match from the same buttons, so only what was pressed is
 // kept: the match is rebuilt by playing it through again, as fast as the computer can.
 import type { Match } from '../sim/match';
-import type { Input, Plan, Side, Standing } from '../sim/types';
+import type { Input, Level, Plan, Side, Standing } from '../sim/types';
 import type { Setup } from './session';
 
 const KEY = 'gaa-hero-tape', STEP = 32, WIDE = STEP * 2 + 1, NONE = -1;
 /** So many ticks with the same buttons on both sides, a change asked for on the bench, the next half, or new settings and tactics. */
 type Entry = [number, number, number] | { ask: [Side, number, number] } | { on: 1 } | { set: Settings };
-interface Settings { human: [boolean, boolean]; plans?: [Plan, Plan]; simple?: [boolean, boolean]; manual: boolean }
+interface Settings { human: [boolean, boolean]; plans?: [Plan, Plan]; simple?: [boolean, boolean]; manual: boolean; level?: Level }
 export interface Saved { v: 1; /** Which season or career it belongs to, or '' for a match of its own. */ id: string; setup: Setup; log: Entry[]; /** How things stood, to be sure that the same match came back. */ mark: string; line: string; /** Where it stood, for when the game has been updated since and plays the same buttons differently. */ at?: Standing | null }
 
 const q = (v: number) => Math.round(Math.max(-1, Math.min(1, v || 0)) * STEP) + STEP;
@@ -15,7 +15,7 @@ const q = (v: number) => Math.round(Math.max(-1, Math.min(1, v || 0)) * STEP) + 
 export const pack = (i: Input) => (q(i.x) * WIDE + q(i.z)) * 64 + (+i.sprint | +i.hand << 1 | +i.kick << 2 | +i.shoot << 3 | +i.low << 4 | +i.act << 5);
 export const unpack = (n: number): Input => { const b = n % 64, s = (n - b) / 64, z = s % WIDE, x = (s - z) / WIDE; return { x: (x - STEP) / STEP, z: (z - STEP) / STEP, sprint: !!(b & 1), hand: !!(b & 2), kick: !!(b & 4), shoot: !!(b & 8), low: !!(b & 16), act: !!(b & 32) }; };
 export const markOf = (m: Match) => [m.tick, m.half, m.phase, m.owner, m.ball.x.toFixed(4), m.ball.z.toFixed(4), JSON.stringify(m.score)].join(' ');
-const settings = (m: Match): Settings => ({ human: [m.o.human[0], m.o.human[1]], plans: m.o.plans, simple: m.o.simple, manual: !!m.o.manualSolo });
+const settings = (m: Match): Settings => ({ human: [m.o.human[0], m.o.human[1]], plans: m.o.plans, simple: m.o.simple, manual: !!m.o.manualSolo, level: m.o.level });
 
 /** `setup` is how the match started: a copy that the match itself can't change. */
 export class Tape {
@@ -42,12 +42,16 @@ export function checkTape(x: unknown): Saved | null {
   const t = x as Saved | null; if (!t || t.v !== 1 || typeof t.id !== 'string' || typeof t.mark !== 'string' || typeof t.line !== 'string' || !Array.isArray(t.log) || !t.setup || !['cpu', 'local'].includes(t.setup.mode)) return null;
   return t.log.every(e => (Array.isArray(e) ? e.length === 3 && e.every(Number.isInteger) && e[0] > 0 : !!e && ('ask' in e || 'on' in e || 'set' in e))) ? t : null;
 }
+const LADDER: Level[] = ['easy', 'medium', 'hard', 'advanced'];
+/** The level a match was left on, and the lowest it was ever on, which is the one a win counts for. */
+export function levelsOf(t: Saved): { now: Level; least: Level } { const all = [t.setup.level, ...t.log.flatMap(e => (!Array.isArray(e) && 'set' in e && e.set.level ? [e.set.level] : []))]; return { now: all[all.length - 1], least: lower(...all) }; }
+export const lower = (...L: Level[]) => LADDER[Math.min(...L.map(l => LADDER.indexOf(l)))];
 export const ticksOf = (log: Entry[]) => log.reduce((n, e) => n + (Array.isArray(e) ? e[0] : 0), 0);
 /** Plays a saved match through again, a tick at a time. `each` sees every tick. It ends where the match was left. */
 export function* playTape(m: Match, log: Entry[], each: () => void = () => {}): Generator<void> {
   for (const e of log) {
     if (Array.isArray(e)) { for (let i = 0; i < e[0]; i++) { m.step(e[1] === NONE ? undefined : [unpack(e[1]), unpack(e[2])]); each(); yield; } continue; }
     if ('ask' in e) m.ask(...e.ask); else if ('on' in e) m.resume();
-    else { const S = e.set, o = m.o; o.human = [S.human[0], S.human[1]]; o.manualSolo = S.manual; if (S.simple) { if (o.simple) { o.simple[0] = S.simple[0]; o.simple[1] = S.simple[1]; } else o.simple = S.simple; } if (S.plans) { if (o.plans) { o.plans[0] = { ...S.plans[0] }; o.plans[1] = { ...S.plans[1] }; } else o.plans = S.plans; } }
+    else { const S = e.set, o = m.o; o.human = [S.human[0], S.human[1]]; o.manualSolo = S.manual; if (S.level) m.relevel(S.level); if (S.simple) { if (o.simple) { o.simple[0] = S.simple[0]; o.simple[1] = S.simple[1]; } else o.simple = S.simple; } if (S.plans) { if (o.plans) { o.plans[0] = { ...S.plans[0] }; o.plans[1] = { ...S.plans[1] }; } else o.plans = S.plans; } }
   }
 }

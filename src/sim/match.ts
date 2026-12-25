@@ -9,7 +9,7 @@ import { isClub } from '../data/clubs';
 import { BEHIND, GOAL, LINES, PITCH, RULES_PITCH, goalDist, inLarge, inSmall, outsideArc, type Pitch } from './pitch';
 import { LAWS, type Laws } from './laws';
 import { Rng, angDiff, clamp, hash, lerp } from './rng';
-import { type Attr, ACT, COUNTY, levelSkill, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type Scorer, type ShotMark, type Skill, type Standing, type Stats } from './types';
+import { type Attr, ACT, COUNTY, levelSkill, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type Level, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type Scorer, type ShotMark, type Skill, type Standing, type Stats } from './types';
 
 export const DT = 1 / 60;
 export interface Shot { by: number; side: Side; two: boolean; low: boolean; x: number; z: number; set: SetType | null; fist?: boolean; t: number; dist: number }
@@ -54,6 +54,8 @@ export class Match {
     const ai = levelSkill(o.level, o.code, o.halfSecs), anyHuman = o.human[0] || o.human[1]; return [0, 1].map(s => (anyHuman && (!o.human[s] || o.hero) ? ai : anyHuman || o.code !== 'football' ? COUNTY : { ...COUNTY, tackle: .8 /* two county teams turn each other over about as often as in the 2026 championship */ })) as [Skill, Skill]; }
   /** Until the ball is won, a person is pointed at one of the midfielders on their own side. */
   private newcomer(s: Side): HumanState { return { ...newHuman(), active: s * this.n + 7 }; }
+  /** Another level, from this moment on. */
+  relevel(l: Level) { if (l === this.o.level) return; this.o.level = l; this.skill = this.skills(); }
   /** The computer plays on for somebody who had to go. */
   takeOver(s: Side) { this.o.human = [this.o.human[0] && s !== 0, this.o.human[1] && s !== 1]; this.skill = this.skills(); this.hs[s] = this.newcomer(s); this.inputs[s] = noInput(); }
   constructor(o: MatchOpts) {
