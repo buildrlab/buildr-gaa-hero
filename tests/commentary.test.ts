@@ -12,6 +12,7 @@ import { startMatch } from '../src/afl/match';
 import { team } from '../src/data/teams';
 import { type Ev, leadOf } from '../src/sim/types';
 import { AUSTRALIANS } from '../src/game/custom';
+import { firstSteps } from '../src/sim/basics';
 import { type Drill, drillsFor } from '../src/sim/drills';
 const dir = new URL('../public/audio/', import.meta.url), V = JSON.parse(readFileSync(new URL('voice.json', dir), 'utf8')) as { say: Record<string, [number, number, number]>; more: Record<string, Record<string, [number, number, number]>>; who: Record<string, [number, number]>; same: Record<string, string> };
 const lines = Object.entries(LINES).flatMap(([k, L]) => (L as Say).t.map(t => ({ k, v: (L as Say).v, t })));
@@ -27,6 +28,7 @@ describe('the commentary', () => {
   it('has everything for Aussie rules, and a voice for the best players of every club', () => {
     const A = V.more.afl, lost: string[] = [], want = [...SIXES.slice(0, 31), ...COUNT, HUNDRED, BLANK, ...AFL_GROUNDS.map(g => welcomeTo(g.name))]; for (const s of want) if (!V.more.sixes[idOf(0, s)]) lost.push(s); for (const { k, v, t } of lines) if (packOf(k) === 'afl') { expect(t).not.toMatch(/point post|kick-out|referee|hurl|county/); for (const b of bits(t)) if ('say' in b && !A[idOf(v, b.say)]) lost.push(b.say); } expect(lost).toEqual([]); expect(count(168)).toEqual(['A hundred and', 'Sixty-eight']); expect(count(68)).toEqual(['Sixty-eight']);
     const has = (n: string) => !!V.who[V.same[n] ?? n], N = AFL_CLUBS.flatMap(c => c.best.split(',').map(e => slug(e.trim().replace(/ \d+ \d+( [A-Z])?$/, '').split(' ').slice(1).join(' ').replace(/ Jr\.$/, '')))); for (const c of AFL_CLUBS) expect(has(countySlug(c.name)), c.name).toBe(true); expect(N.filter(n => !has(n)).length).toBeLessThan(N.length * .03);
+    for (const c of ['football', 'hurling', 'rules', 'afl'] as const) for (const d of firstSteps(c)) { const other = c === 'rules' || c === 'afl', id = idOf(1, d.goal(c === 'hurling', other)); expect(!!(V.say[id] ?? (other && V.more.school[id])), id).toBe(true); }
     for (const c of ['rules', 'afl'] as const) for (const d of drillsFor(c)) { const id = idOf(1, d.goal(false, c === 'rules')); expect(!!(V.say[id] ?? V.more.school[id]), id).toBe(true); }
   });
   it('never talks Gaelic during a match of Aussie rules, and reads its scores in goals and behinds', () => {
