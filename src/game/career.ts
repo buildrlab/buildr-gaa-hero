@@ -11,7 +11,7 @@ export interface YearLog { year: number; team: string; apps: number; goals: numb
 export interface Hero {
   name: string; code: Code; slot: number; club: string; county: string; age: number; at: Attr;
   /** Points to spend on skills, and all ever earned. */ xp: number; earned: number; stage: 'club' | 'county';
-  log: YearLog[]; best: number; potm: number; /** What the manager asked for in the next match. */ goal: number; /** What was said after the last one. */ said: string[];
+  log: YearLog[]; best: number; potm: number; /** What the manager asked for in the next match. */ goal: number; /** What was said after the last one. */ said: string[]; /** How much the manager asks of him, from 0 to 3. It follows how he has been doing. */ ask?: number;
 }
 export const START_AGE = 18, LAST_AGE = 36;
 
@@ -66,24 +66,26 @@ export const heroAt = (men: Man[], h: Hero) => men.findIndex(m => m.i === -1 && 
 // ---------- what the manager wants
 export interface Task { text: string; done: (s: Sheet) => boolean; so: (s: Sheet) => string }
 const n = (k: number, one: string, many = one + 's') => `${k} ${k === 1 ? one : many}`;
-/** Once he has earned this many skill points, about a dozen matches, the manager asks for more. */
-const MADE = 45;
+/** How much the manager asks: a little of a new man, more each time he does it, and less when it is beyond him. */
+export const askOf = (h: Hero) => Math.floor(h.ask ?? (h.stage === 'county' ? 1 : 0));
 export function tasksFor(h: Hero): Task[] {
   const L = lineOf(h.slot), score = (k: number): Task => ({ text: `Score ${n(k, 'point')} or more. A goal counts as three.`, done: s => s.goals * 3 + s.points >= k, so: s => n(s.goals * 3 + s.points, 'point') }), tackles = (k: number): Task => ({ text: k === 1 ? 'Win the ball back at least once.' : `Win the ball back ${k} times.`, done: s => s.tackles >= k, so: s => n(s.tackles, 'tackle') + ' won' });
-  if (L === 'gk') { const saves = (k: number): Task => ({ text: `Make ${n(k, 'save')}.`, done: s => s.saves >= k, so: s => n(s.saves, 'save') }), shut: Task = { text: 'Let in no goal.', done: s => s.conceded === 0, so: s => n(s.conceded, 'goal') + ' let in' }; return [shut, saves(1), { ...shut, text: 'Let in no goal, and give away no frees.', done: s => s.conceded === 0 && s.fouls === 0, so: s => `${n(s.conceded, 'goal')} let in, ${n(s.fouls, 'free')} given away` }, saves(2)]; }
+  if (L === 'gk') { const saves = (k: number): Task => ({ text: `Make ${n(k, 'save')}${k > 1 ? ' or more' : ''}.`, done: s => s.saves >= k, so: s => n(s.saves, 'save') }), shut: Task = { text: 'Let in no goal.', done: s => s.conceded === 0, so: s => n(s.conceded, 'goal') + ' let in' }; const strict: Task = { text: 'Let in no goal, and give away no frees.', done: s => s.conceded === 0 && s.fouls === 0, so: s => `${n(s.conceded, 'goal')} let in, ${n(s.fouls, 'free')} given away` }; return [[shut, saves(1)], [shut, saves(1), strict], [strict, saves(2)], [saves(2), saves(3), strict]][askOf(h)]; }
   const clean: Task = { text: 'Give away no frees, and win at least one ball back.', done: s => s.fouls === 0 && s.tackles > 0, so: s => n(s.fouls, 'free') + ' given away' }, tidy: Task = { text: 'Score, and kick no wides.', done: s => s.wides === 0 && s.goals + s.points > 0, so: s => n(s.wides, 'wide') }, goal: Task = { text: 'Get a goal.', done: s => s.goals > 0, so: () => 'no goal' }, high: Task = { text: 'Win a ball in the air.', done: s => s.catches > 0, so: () => 'nothing won in the air' };
-  if (h.code === 'hurling' && L !== 'fb') tidy.text = 'Score, and strike no wides.'; if (h.stage === 'club' && h.earned < MADE) return L === 'ff' ? [score(1), tidy, score(2)] : L === 'hf' ? [score(1), tackles(1), tidy] : L === 'mf' ? [high, score(1), tackles(1)] : [tackles(1), clean, high];
-  return L === 'ff' ? [score(3), tidy, goal, score(4)] : L === 'hf' ? [score(2), tidy, score(3), tackles(2)] : L === 'mf' ? [high, score(1), tackles(2), score(2)] : [clean, tackles(2), high, tackles(3)];
+  if (h.code === 'hurling' && L !== 'fb') tidy.text = 'Score, and strike no wides.'; const R: Task[][] = L === 'ff' ? [[score(1), tidy], [score(2), tidy, high], [score(3), tidy, goal], [score(4), goal, score(5)]]
+    : L === 'hf' ? [[score(1), tackles(1)], [tidy, score(1), high], [score(2), tackles(2)], [score(3), tackles(3)]]
+    : L === 'mf' ? [[high, tackles(1)], [score(1), high], [score(2), tackles(2)], [score(3), tackles(3)]] : [[tackles(1), high], [clean, high], [tackles(2), clean], [tackles(3), tackles(4)]];
+  return R[askOf(h)];
 }
 export const taskNow = (h: Hero) => { const T = tasksFor(h); return T[h.goal % T.length]; };
 
 /** Settle his day: the mark, the points to spend, and what people said. Returns the mark. */
 export function afterDay(h: Hero, s: Sheet | undefined, margin: number, topOfTeam: boolean, seed: number): number {
   const r = new Rng(hash(`career${seed}${h.name}`)), T = taskNow(h); h.goal = Math.floor(r.next() * 997); h.said = []; if (!s || s.min < 1) { h.said.push('He did not play in this one.'); return 0; }
-  const v = mark(s, margin) || 6, met = T.done(s), last = h.name.split(' ').slice(1).join(' '); let got = clamp(Math.round((v - 4.6) * 1.5), 1, 9); if (met) got += 3; const star = topOfTeam && margin > 0; if (star) { got += 2; h.potm++; }
+  const v = mark(s, margin) || 6, met = T.done(s), extra = 2 + Math.max(1, askOf(h)), last = h.name.split(' ').slice(1).join(' '); let got = clamp(Math.round((v - 4.6) * 1.5), 1, 9); if (met) got += extra; h.ask = clamp((h.ask ?? askOf(h)) + (met ? .75 : -.5), 0, 3); const star = topOfTeam && margin > 0; if (star) { got += 2; h.potm++; }
   h.xp += got; h.earned += got; h.best = Math.max(h.best, v); const pts = s.goals * 3 + s.points, pick = (a: string[]) => a[Math.floor(r.next() * a.length)];
   h.said.push(star ? pick([`${last} was the best man on the field.`, `Nobody could live with ${last}.`]) : v >= 7.6 ? pick([`A big day for ${last}.`, `${last} will be hard to leave out after that.`]) : v >= 6.4 ? pick([`${last} did his job.`, `A steady hour from ${last}.`]) : pick([`${last} never got into it.`, `A day for ${last} to forget.`]));
-  h.said.push(met ? 'You did what the manager asked: 3 extra skill points.' : `The manager wanted more: ${T.so(s)}.`); if (pts > 0) h.said.push(`You scored ${s.goals}-${String(s.points).padStart(2, '0')}.`); h.said.push(`Your mark was ${v.toFixed(1)}. You have earned ${got} skill points.`); return v;
+  h.said.push(met ? `You did what the manager asked: ${extra} extra skill points.` : `The manager wanted more: ${T.so(s)}.`); if (pts > 0) h.said.push(`You scored ${s.goals}-${String(s.points).padStart(2, '0')}.`); h.said.push(`Your mark was ${v.toFixed(1)}. You have earned ${got} skill points.`); return v;
 }
 
 // ---------- year to year
@@ -96,7 +98,7 @@ export const wanted = (h: Hero, avg: number) => ovrOf(h) + (avg - 6.8) * 5 >= ba
 export function grow(h: Learner) {
   h.age++;
   if (h.age < 25) for (const k of Object.keys(h.at) as (keyof Attr)[]) if (k !== 'gk' || h.at.gk > .31) h.at[k] = Math.min(.97, h.at[k] + .008); // he is still filling out
-  if (h.age > 30) { const k = (h.age - 30) * .004; for (const a of ['spd', 'acc', 'sta'] as const) h.at[a] = Math.max(.4, h.at[a] - k); }
+  if (h.age > 30) { const k = (h.age - 30) * .012; for (const a of ['spd', 'acc', 'sta', 'jmp'] as const) h.at[a] = Math.max(.4, h.at[a] - k); }
 }
 /** Close the book on a year, and say where he plays next. */
 export function turnYear(h: Hero, m: Man | undefined, year: number, teamId: string): 'up' | 'down' | 'stay' | 'retire' {

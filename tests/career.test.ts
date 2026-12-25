@@ -21,6 +21,7 @@ describe('a career', () => {
   it('pays more for doing what the manager asked, and nothing for a day not played', () => {
     const a = man(), b = man(); a.goal = b.goal = 0; expect(taskNow(a).text).toContain('Score'); afterDay(a, day({ points: 3 }), 2, false, 5); afterDay(b, day(), 2, false, 5); expect(a.earned).toBeGreaterThan(b.earned + 2); const c = man(), e = c.earned; afterDay(c, undefined, 2, false, 5); expect(c.earned).toBe(e);
   });
+  it('slows a player down after thirty', () => { const h = man(); h.age = 30; const spd = h.at.spd; for (let y = 0; y < 6; y++) turnYear(h, undefined, 2039 + y, CLUB); expect(spd - h.at.spd).toBeGreaterThan(.1); });
   it('ends when the legs are gone', () => { const h = man(); h.xp = 0; let last = ''; for (let y = 0; y < 30 && last !== 'retire'; y++) last = turnYear(h, undefined, 2027 + y, CLUB); expect(last).toBe('retire'); expect(h.age).toBe(LAST_AGE + 1); });
   it('keeps the player in the panel from year to year, and through a save', () => { const h = man(), s = newSeason('football', CLUB, 'easy', 2, 4, true); s.men.push(heroMan(h)); nextYear(s); expect(heroAt(s.men, h)).toBeGreaterThan(14); expect(validHero(JSON.parse(JSON.stringify(h)))).toBe(true); expect(validHero({ ...h, slot: 15 })).toBe(false); expect(validHero(null)).toBe(false); });
   it('asks for a full name nobody on the team has', () => { expect(nameProblem('Fionn', CLUB, 'football')).not.toBe(''); expect(nameProblem(makePanel(CLUB, 'football')[4].name, CLUB, 'football')).not.toBe(''); expect(nameProblem('Fionn Mac Cumhaill', CLUB, 'football')).toBe(''); });
@@ -36,7 +37,8 @@ describe('playing as one player', () => {
     for (const slot of [2, 13]) { let given = 0; for (let k = 0; k < 4; k++) { const m = new Match(opts({ seed: k * 7 + 1, halfSecs: 180, simple: [true, false], hero: { side: 0, name: makePanel('kerry', 'football')[slot].name, slot } })), b = new Bot('newcomer', 0, k + 3); let seen = 0; for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([b.read(m), noInput()]); if (m.phase === 'break') m.resume(); for (const e of m.evs) if (e.n > seen) { seen = e.n; if (e.type === 'foul' && e.side === 0 && /three up|four back/.test(e.s ?? '')) given++; } } } expect(given, `jersey ${slot + 1}`).toBeLessThan(8); }
   });
   it('asks little of a new man, and more once he has made his name', () => {
-    const f = man(13); f.goal = 0; expect(taskNow(f).done(day({ points: 1 }))).toBe(true); f.earned = 60; expect(taskNow(f).done(day({ points: 1 }))).toBe(false); expect(taskNow(f).done(day({ points: 3 }))).toBe(true);
+    const f = man(13); f.goal = 0; expect(taskNow(f).done(day({ points: 1 }))).toBe(true); for (let i = 0; i < 4; i++) { f.goal = 0; afterDay(f, day({ points: 6 }), 3, false, i); } f.goal = 0; expect(taskNow(f).done(day({ points: 1 }))).toBe(false); expect(taskNow(f).done(day({ points: 4 }))).toBe(true);
+    for (let i = 0; i < 6; i++) { f.goal = 0; afterDay(f, day(), -3, false, i); } f.goal = 0; expect(taskNow(f).done(day({ points: 1 }))).toBe(true); // and less again when it has got beyond him
   });
   it('lets a goalkeeper mind his goal, dive for a low shot and work on saving', () => {
     const g = man(0), was = ovrOf(g); expect(validHero(g)).toBe(true); expect(taskNow(g).done(day({ conceded: 0, saves: 2, fouls: 0 }))).toBe(true); g.xp = 60; for (let i = 0; i < 20; i++) improve(g, 'save'); expect(ovrOf(g)).toBeGreaterThan(was + 6);
