@@ -328,7 +328,7 @@ export class Match {
   /** Hurling: from behind or beside a man who is swinging, reach in and hook his hurley instead of standing in front of the ball. */
   canHook(d: Pl) { const c = this.owner >= 0 ? this.pl[this.owner] : null; return this.hurl && !!c?.arg && c.side !== d.side && c.act === ACT.strike && !c.hit && this.dist(c, d) < 2.3 && Math.abs(angDiff(Math.atan2(d.z - c.z, d.x - c.x), Math.atan2(c.arg.z - c.z, c.arg.x - c.x))) > .75; }
   protected hooked(p: Pl): boolean {
-    for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.act !== ACT.tackle || d.arg?.kind !== 'hook' || d.t < .06 || this.dist(p, d) > 2.15) continue; if (!this.r.chance(clamp(.62 * (.55 + .7 * d.at.tac) * (this.isHuman(d.id) ? 1 : this.skill[d.side].tackle), .1, .85))) continue;
+    for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.act !== ACT.tackle || d.arg?.kind !== 'hook' || d.t < .06 || this.dist(p, d) > 2.15) continue; if (!this.r.chance(clamp(.62 * (.55 + .7 * d.at.tac) * (this.isHuman(d.id) ? this.o.simple?.[d.side] ? .45 /* the simple button reaches in by itself, so it needs no timing */ : 1 : this.skill[d.side].tackle), .1, .85))) continue;
       this.release(p, null); const b = this.ball, h = p.face + this.r.normal(.9), v = 1.5 + this.r.next() * 2; Object.assign(b, { y: .9, vx: Math.cos(h) * v, vz: Math.sin(h) * v, vy: .5 }); this.lastTouch = d.id; d.noTouch = .3; p.noTouch = .55; p.stun = .3; this.shot = null;
       if (p.arg?.kind === 'point' || p.arg?.kind === 'low') this.mark(p, p.x, p.z, 'blocked', false, p.arg.kind === 'low'); this.ev('block', d.side, d.id, 0, 'hook', p.id); this.stats[d.side].tackles++; d.tackles++; this.sheet(d).tackles++; return true; }
     return false;

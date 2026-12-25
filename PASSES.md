@@ -512,3 +512,4 @@ Each pass is one look at the running game, one problem found, and one change che
 508. Settings was one long list of about twenty choices. They are now under five headings: Controls, Picture, Sound, The match, and Your saved games.
 509. Going up for a high ball wins it about 70% of the time, against 55% for a man who stays on his feet, but with the simple controls nothing said so: the Shoot button went blank and dim while the ball was in the air. It now says Jump as the ball comes down near your man.
 510. The first few high balls come with a line of advice: get under it, and jump as it comes down. How to play says it too.
+511. With the simple controls, pressing Tackle beside a man who was shooting came to nothing: the block waited half a second, and by then the ball was gone. Your man now goes up for it at once. In football he gets to about 80% of the chances he has, up from half, and blocks are still as rare as they should be.
