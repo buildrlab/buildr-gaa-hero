@@ -550,3 +550,6 @@ Each pass is one look at the running game, one problem found, and one change che
 546. A phone saving its battery, such as an iPhone in Low Power Mode, shows every page at 30 frames a second. The game took that for a phone that was struggling, and blurred the picture for nothing. It now measures the screen's own pace while it loads, and judges by that.
 547. If the battery saving comes on in the middle of a match, the game notices that drawing less sharply made no difference, and goes back to the sharp picture.
 548. A phone that really is slow now draws shadows for every second frame before it gives up any sharpness. That saves about two fifths of the drawing on those frames.
+549. On a phone, the Back button, or a swipe in from the edge beside the thumb stick, left the game in the middle of a match. It now pauses the match, closes what is in front, or goes back one page. Only from the first page does it leave.
+550. A phone's screen could dim while you watched a match, a replay or your team from the sideline. It now stays lit until you pause or finish.
+551. On a computer, Escape did nothing in the menus. It now goes back one page there too.
