@@ -42,12 +42,15 @@ export class Session {
   num(i: number) { return this.s.code === 'afl' ? this.ovr(i)?.num ?? 0 : (this.b.m?.line?.[i < this.men ? 0 : 1]?.[i % this.men] ?? i % this.men) + 1; }
   ovr(i: number) { const s = i < this.men ? 0 : 1, l = this.b.m?.line?.[s]; return this.panels[s][l ? l[i % this.men] : i % this.men]; }
   get focus(): 0 | 1 { return this.s.mode === 'cpu' || this.s.mode === 'host' || this.s.mode === 'guest' ? this.s.mySide : this.f.m?.poss ?? 0; }
+  /** How far up the field the picture looks in the drills about kicking, so that what you aim at is in it. */
+  private static AHEAD: Record<string, number> = { kick: 12, mark: 12, point: 11, two: 11, goal: 11, running: 11, snap: 8 };
   setCam(m: CamMode) { this.world.mode = m; }
 
   /** Which way is "up" for this seat right now. */
   private input(seat: 0 | 1, side: 0 | 1): Input { const raw = this.ctl.read(seat, this.s.mode === 'local', !!this.s.simple?.[side]), m = this.f.m; const S = m?.set, shot = !!(S && S.shot && (S.side === side || S.type === 'penalty')), ko = this.world.koT > 0, behind = shot || ko || this.world.mode === 'behind'; const dir = ko ? this.world.koDir : shot ? m.dir[S!.side] : this.world.mode === 'behind' ? m?.dir[this.focus] ?? 1 : m?.dir[side] ?? 1; /* the camera stands behind whoever is taking it, also when you are the goalkeeper */ return toPitch(raw, behind, dir); }
 
   update(dt: number) {
+    this.world.ahead = Session.AHEAD[this.s.drill ?? ''] ?? 0;
     this.t += dt; this.com.tick(dt); if (this.stopped) return; const M = this.match; if (M?.drill) this.com.coach(M.drill);
     if (this.review) return; if (this.replay) { this.playReplay(dt); return; }
     if (this.intro > 0) { this.intro -= dt; if (this.intro <= 0) { this.world.override = null; this.world.snap(this.f, this.focus); } }

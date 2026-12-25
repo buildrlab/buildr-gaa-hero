@@ -541,3 +541,9 @@ Each pass is one look at the running game, one problem found, and one change che
 537. In the drill for saving a penalty the buttons on a phone were blank discs. They are named and dim, because only the stick counts there.
 538. In Aussie rules and compromise rules the dimmed buttons on a phone used Gaelic football's words. They now say Goal, Snap, Bounce and Over.
 539. The coach's word in a drill, such as "Wait for it", sat on top of your man and the buttons on an upright phone. It is now above the play.
+540. On a phone held sideways, the drills for kick passing and for shooting showed neither the men nor the posts you aim at. The picture now looks further up the field in those drills.
+541. In the drill for high catches held sideways, your man was off the left of the picture as the ball came. He and the landing ring are both in it now, and the same goes for long balls to him in a match.
+542. An Aussie rules set shot began with your man behind the camera, because he walks back from his mark. The camera now starts behind where he is walking to.
+543. On an upright phone, your goalkeeper stood under the buttons at a kick-out, with half the picture sky. The camera now looks down at him, with the men he can kick to above him.
+544. The same for frees and other shots at goal on an upright phone: the taker stands above the buttons, with the posts in view.
+545. At a hurling puck-out on an upright phone you looked through your own net. Most of it is now left out.
