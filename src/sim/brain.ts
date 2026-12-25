@@ -41,8 +41,8 @@ export const go = (p: Pl, x: number, z: number, speed: number, stop = .5) => { c
 
 /** Fraction of shots expected to go over from here, from the same error model the ball uses. */
 export function chance(m: Match, p: Pl, x: number, z: number, press: number, set = false) {
-  const d = m.gd(p.side, x, z), s = m.dir[p.side], ang = Math.abs(Math.atan2(z, m.pitch.hl - x * s)); if (d > m.range(p) * .98) return .02; const sk = m.skill[p.side].err, sd = m.spread(p, d, set) * (.35 + .65 * sk) * (1 + press * .8) * d, half = GOAL.half * Math.cos(ang) - .15; if (half < .2) return .02;
-  const t = half / (sd * 1.414), erf = Math.tanh(1.2 * t), k = d > m.range(p) * .88 ? .8 : .97; if (!m.law.behinds) return erf * k; const w = Math.tanh(1.2 * (BEHIND.z * Math.cos(ang) - .15) / (sd * 1.414)); return (erf + Math.max(0, w - erf) / 3) * k; // a behind is a third of an over
+  const d = m.gd(p.side, x, z), s = m.dir[p.side], ang = Math.abs(Math.atan2(z, m.pitch.hl - x * s)); const far = m.range(p, set); if (d > far * .98) return .02; const sk = m.skill[p.side].err, sd = m.spread(p, d, set) * (.35 + .65 * sk) * (1 + press * .8) * d, half = GOAL.half * Math.cos(ang) - .15; if (half < .2) return .02;
+  const t = half / (sd * 1.414), erf = Math.tanh(1.2 * t), k = d > far * .88 ? .8 : .97; if (!m.law.behinds) return erf * k; const w = Math.tanh(1.2 * (BEHIND.z * Math.cos(ang) - .15) / (sd * 1.414)); return (erf + Math.max(0, w - erf) / 3) * k; // a behind is a third of an over
 }
 /** Rough worth, in points, of having the ball here with this much room. */
 function worth(m: Match, q: Pl, x: number, z: number, room: number) {
@@ -215,7 +215,7 @@ export function pickTaker(m: Match, S: SetPiece): number {
   if (S.type === 'penalty' || S.type === '45' || (S.type === 'free' && d < (m.hurl ? 80 : 56))) { const far = d > 42 && !m.hurl; return T.filter(p => p.slot > 3 || (p.slot === 0 && (p.at.free > .8 || far) && p.at.kick > .85 && d > 40)).sort((a, b) => (b.at.free + (far ? b.at.kick * .7 : 0)) - D(b) * .0022 - (a.at.free + (far ? a.at.kick * .7 : 0)) + D(a) * .0022)[0].id; }
   return T.filter(p => p.slot > 0).sort((a, b) => D(a) - D(b))[0].id;
 }
-export function worthShot(m: Match, S: SetPiece, t: Pl) { if (S.type === 'sideline') return m.hurl && m.gd(S.side, S.x, S.z) < 48 && t.at.free > .7; const d = m.gd(S.side, S.x, S.z); if (S.type === '45') return d < m.range(t) * 1.02; return d < m.range(t) * .99 && chance(m, t, S.x, S.z, 0, true) * (outsideArc(m.pitch, S.x, S.z, m.dir[S.side]) && m.foot ? 2 : 1) > (m.ir ? .42 : .5); }
+export function worthShot(m: Match, S: SetPiece, t: Pl) { if (S.type === 'sideline') return m.hurl && m.gd(S.side, S.x, S.z) < 48 && t.at.free > .7; const d = m.gd(S.side, S.x, S.z); if (S.type === '45') return d < m.range(t, true) * 1.02; return d < m.range(t, true) * .99 && chance(m, t, S.x, S.z, 0, true) * (outsideArc(m.pitch, S.x, S.z, m.dir[S.side]) && m.foot ? 2 : 1) > (m.ir ? .42 : .5); }
 export const markFree = (m: Match, p: Pl) => chance(m, p, p.x, p.z, 0, true) > .7 && roomOf(m, p) < 2.6;
 /** Compromise rules: stop for the free kick, or keep going? A man who can score from here, or who is hemmed in, stops. */
 export const takesMark = (m: Match, p: Pl) => (m.gd(p.side, p.x, p.z) < m.range(p) * .95 && chance(m, p, p.x, p.z, 0, true) > .42 && m.gd(p.side, p.x, p.z) > 13) || (roomOf(m, p) < 4 ? m.r.chance(.6) : m.r.chance(.15));
@@ -262,7 +262,7 @@ export function takeSet(m: Match, S: SetPiece, t: Pl) {
 }
 /** Teammate choice for a kick-out, sideline or long free. */
 export function bestTarget(m: Match, S: SetPiece, t: Pl, dirX?: number, dirZ?: number): Pl | null {
-  let best: Pl | null = null, bv = -9; const R = m.range(t) * (S.type === 'kickout' ? 1.05 : .95); for (let i = S.side * m.n; i < (S.side + 1) * m.n; i++) { const q = m.pl[i]; if (q === t || q.off > 0 || m.gk(q)) continue; const D = Math.hypot(q.x - S.x, q.z - S.z); if (D > R + 4 || D < 5 || (m.ir && S.type === 'kickout' && m.pitch.hl - q.x * Math.sign(S.x) < LINES.l45 + 3)) continue; let v: number;
+  let best: Pl | null = null, bv = -9; const R = m.reach(t) * (S.type === 'kickout' ? 1.05 : .95); for (let i = S.side * m.n; i < (S.side + 1) * m.n; i++) { const q = m.pl[i]; if (q === t || q.off > 0 || m.gk(q)) continue; const D = Math.hypot(q.x - S.x, q.z - S.z); if (D > R + 4 || D < 5 || (m.ir && S.type === 'kickout' && m.pitch.hl - q.x * Math.sign(S.x) < LINES.l45 + 3)) continue; let v: number;
     if (dirX !== undefined) { const c = ((q.x - S.x) * dirX + (q.z - S.z) * dirZ!) / D; const ko = S.type === 'kickout'; v = c * 3 - Math.abs(D - (ko && m.hurl ? 55 : 32)) * .012 + Math.min(roomOf(m, q), 6) * (ko ? .1 : .06) + (ko && c > .3 ? lane(m, { ...t, x: S.x, z: S.z }, q, D > 17) * .5 : 0); } else { const rm = roomOf(m, q), c = lane(m, { ...t, x: S.x, z: S.z }, q, D > 17); v = c * (worth(m, q, q.x, q.z, rm) + .3) + Math.min(rm, 7) * .05 - (1 - c) * .5 + (D > 30 ? q.at.jmp * .12 : 0) + (S.type === 'kickout' ? Math.min(rm, 8) * .15 + planOf(m, S.side).kickouts * clamp((D - (m.hurl ? 50 : 36)) / 18, -1, 1) * .6 : 0) + m.r.normal(.09); } if (v > bv) { bv = v; best = q; } } return best;
 }
 export function setPass(m: Match, S: SetPiece, t: Pl, q: Pl) {

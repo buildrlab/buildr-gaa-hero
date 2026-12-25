@@ -58,7 +58,12 @@ export class Match {
   gd(side: Side, x: number, z: number) { return goalDist(this.pitch, x, z, this.dir[side]); }
   /** What counts as a good chance for this side, against the best: a junior team takes on shots that a top county would work on. */
   bar(side: Side) { let sum = 0, n = 0; for (const p of this.pl) if (p.side === side && p.off <= 0 && p.slot >= 10) { sum += p.at.sho; n++; } return n ? clamp(.72 + .28 * (sum / n - .5) / .36, .68, 1) : 1; }
-  range(p: Pl) { return this.hurl ? 60 + 34 * p.at.kick : 37 + 21 * p.at.kick; }
+  /** The hardest he can kick or strike, in metres a second. A placed ball in football gets a proper run-up. */
+  private topPace(p: Pl, set: boolean) { return this.hurl ? 24 + 25 * p.at.kick : 19.5 + 9.5 * p.at.kick + (this.foot && set ? 2.6 : 0); }
+  /** From how far out he can score. In football this is worked out from his pace, so that nobody takes on a kick that can't reach: 22.9 m/s just clears the bar from 35 metres, and each .42 more adds a metre. */
+  range(p: Pl, set = false) { return this.foot ? 35 + (this.topPace(p, set) - 22.9) / .42 : this.reach(p); }
+  /** How far he can send a pass or a kick-out, which only has to come down to a man. */
+  reach(p: Pl) { return this.hurl ? 60 + 34 * p.at.kick : 37 + 21 * p.at.kick; }
   active(p: Pl) { return p.off <= 0; }
   dist(a: { x: number; z: number }, b: { x: number; z: number }) { return Math.hypot(a.x - b.x, a.z - b.z); }
   /** Minutes in each part of the match as they are played for real. */
@@ -212,7 +217,7 @@ export class Match {
     if (a === ACT.hand) v = solveKick(b.x, b.y, b.z, g.x, g.y, g.z, g.loft ?? .2, this.kind, this.o.wind);
     else if (g.kind === 'low') { const D = Math.max(1, Math.hypot(g.x - b.x, g.z - b.z)), S = g.pow ?? 24, t = D / S * (1 + D * this.kind.k * .5); v = { vx: (g.x - b.x) / t, vz: (g.z - b.z) / t, vy: (g.y - b.y) / t + 4.9 * t }; }
     else { const L = this.hurl ? .52 : g.loft ?? .7; v = solveKick(b.x, b.y, b.z, g.x, g.y, g.z, L, this.kind, set || a === ACT.shoot || (this.law.windy && a === ACT.kick) ? this.o.wind : { x: 0, z: 0 }, g.curl ?? 0); b.curl = g.curl ?? 0; }
-    let sp = Math.hypot(v.vx, v.vy, v.vz); const maxV = this.hurl ? 24 + 25 * p.at.kick : 19.5 + 9.5 * p.at.kick + (g.kind === 'low' ? 6 : 0); let f = pw * (g.kind === 'point' || g.kind === 'pass' ? g.pow ?? 1 : 1); if (sp * f > maxV) f = maxV / sp;
+    let sp = Math.hypot(v.vx, v.vy, v.vz); const maxV = this.topPace(p, !!set && g.kind === 'point') + (!this.hurl && g.kind === 'low' ? 6 : 0); let f = pw * (g.kind === 'point' || g.kind === 'pass' ? g.pow ?? 1 : 1); if (sp * f > maxV) f = maxV / sp;
     const h = Math.atan2(v.vz, v.vx) + yaw, hs = Math.hypot(v.vx, v.vz) * f; b.vx = Math.cos(h) * hs; b.vz = Math.sin(h) * hs; b.vy = v.vy * f * (g.kind === 'low' ? 1 + this.r.normal(err) : 1); sp *= f;
     const isShot = g.kind === 'point' || g.kind === 'low', d = this.gd(p.side, b.x, b.z);
     if (a === ACT.hand || a === ACT.fist) this.hands++; else this.hands = 0; this.release(p, g.to ?? null); this.flightKick = a !== ACT.hand && a !== ACT.fist; this.flightFrom = { x: b.x, z: b.z };
@@ -235,7 +240,7 @@ export class Match {
   kickpass(p: Pl, to: Pl | null, x?: number, z?: number, over = 0) {
     if (this.busy(p)) return false; const sk = this.skill[p.side]; let tx = x ?? to!.x, tz = z ?? to!.z, D = Math.hypot(tx - p.x, tz - p.z); const loft = this.hurl ? .45 : clamp(.34 + D * .0055 + over, .3, .8);
     if (to) for (let i = 0; i < 2; i++) { const T = .32 + D / (this.hurl ? 24 : 16.5); tx = to.x + to.vx * T * .8; tz = to.z + to.vz * T * .8; D = Math.hypot(tx - p.x, tz - p.z); }
-    const R = this.range(p); if (D > R) { tx = p.x + (tx - p.x) * R / D; tz = p.z + (tz - p.z) * R / D; } [tx, tz] = this.within(tx, tz, 2, 1.5);
+    const R = this.reach(p); if (D > R) { tx = p.x + (tx - p.x) * R / D; tz = p.z + (tz - p.z) * R / D; } [tx, tz] = this.within(tx, tz, 2, 1.5);
     return this.start(p, this.hurl ? ACT.strike : ACT.kick, { x: tx, y: 1.5, z: tz, loft, err: (.045 + .06 * (1 - p.at.kick)) * (.45 + sk.err * .55), to: to?.id, kind: 'pass', pow: 1 });
   }
   /** Spread of a shot in radians: skill, distance, tiredness, the angle the body is moving. */

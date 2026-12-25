@@ -312,3 +312,6 @@ Each pass is one look at the running game, one problem found, and one change che
 308. The ball hardly ever went over the line in Aussie rules, about once in eight minutes. A defender who spoils a mark near the boundary now punches it over on purpose, as real ones do, and there are about twice as many throw-ins.
 309. An Aussie rules season: pick any of the 18 clubs and play the AFL's real 2027 fixture of 23 matches, with a ladder, injuries, form, training and picking the side.
 310. The Aussie rules finals: the wildcard round, the finals series and the Grand Final at the Melbourne Cricket Ground, with extra time when a final is level.
+311. Long frees and 45s in football nearly always dropped short: from 40 metres or more only one in nine went over, though the computer thought half would. A placed ball now gets the pace of a proper run-up, and about half go over.
+312. The computer took on kicks from play that could not reach, so there were twice as many two-point tries as in real matches and few went over. A player's range now comes from how hard he can really kick. Tries, scores and misses are close to the GAA's own championship figures.
+313. Aussie rules has recorded commentary, with its own calls and the players' names.
