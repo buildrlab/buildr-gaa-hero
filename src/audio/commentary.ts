@@ -157,6 +157,7 @@ export class Commentary {
       case 'adv': this.call('adv'); break;
       case 'advback': this.call('advback'); break;
       case 'hooter': if (!t.ir || t.half() === 4) this.call('hooter'); /* a quarter ends in words of its own */ break;
+      case 'added': this.added(e.v ?? 0, t); break;
       case 'kickout': if (this.now > this.busy + 1 && !this.next && Math.random() < .25) this.call(hurl ? 'puckout' : 'kickout'); break;
       case 'half': this.live = false; if (t.ir && t.half() !== 2) { this.read(t, t.half() === 1 ? 'irQ1' : 'irQ3'); break; } if (/[1-9]/.test(t.score())) { this.read(t, 'half'); this.then(Math.abs(t.lead()) >= (t.ir ? 13 : 7) ? 'mHalfBig' : 'mHalfTight', {}, .5); } else this.call('halfBlank'); break;
       case 'full': { this.over = true; const d = t.lead(); if (!d) this.read(t, 'fullDraw'); else if (e.s === 'pens') this.call('fullPens'); else this.read(t, t.cup ? 'fullCup' : 'fullWin', me); if (d) this.then(t.cup ? 'mCupWon' : Math.abs(d) <= (t.ir ? 6 : 2) ? 'mFullTight' : 'mFullBig', {}, 1.2); break; }
@@ -169,6 +170,11 @@ export class Commentary {
         if (this.now - this.lastPlay < 3.2 || e.p < 0 || this.now < this.busy + .25 || this.next) break; this.lastPlay = this.now;
         if (e.type === 'pickup' && this.now - this.loose > 20 && Math.random() < .3) { this.loose = this.now; this.call('scramble'); } else if (e.type === 'pickup') this.call('wins', me); else { const x = Math.random(); if (x < .38) this.call('has', me) || this.call('hasNobody'); else if (x < .85) this.call(WHERE[t.where(e.p)], me); else this.call('hasNobody'); } break;
     }
+  }
+  /** The board goes up near the end of a half in hurling. If it settles the match, the second voice says what is left to play for. */
+  private added(min: number, t: Talk) {
+    if (!LINES.added.t[min - 1]) return; if (!this.call('added', {}, min - 1)) { this.then('added', {}, .3, min - 1); return; } /* he is calling a score, so it waits */
+    const d = Math.abs(t.lead()); if (t.half() % 2 === 0 && (d <= 3 || d >= 10)) { this.late = this.now; this.then(d <= 3 ? 'mAddTight' : 'mAddWon', {}, .7); }
   }
   /** Aussie rules: no goalkeeper and no bar, but a mark to talk about every few seconds. */
   private footy(e: Ev, t: Talk, me: Whom, end: boolean) {

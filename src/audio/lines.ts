@@ -64,6 +64,8 @@ export const LINES = {
   adv: a(.4, 2, `The arm is out. Advantage.`, `Play on, says the referee.`),
   advback: a(.3, 2, `Nothing came of it, so back we go for the free.`, `No advantage, so it's a free.`),
   hooter: a(.6, 4, `There goes the hooter! Next time it goes dead, that's it!`, `That's the hooter!`, `The hooter sounds! They play on until the ball goes dead!`, `There's the hooter now! This could be the last play!`),
+  /** Hurling, where the referee keeps the time. One line for each number of minutes, from one to seven. */
+  added: a(.5, 4, `Just the one minute of added time.`, `Two minutes of added time still to be played.`, `Three minutes of added time to be played.`, `The board goes up, and it's four minutes of added time.`, `We'll have five minutes of added time.`, `Six minutes of added time to come.`, `Seven minutes of added time! That's a long time in hurling.`),
   half: a(.4, 5, `And that's half-time.`, `The whistle goes, and that's half-time.`, `The referee blows it up, and they'll head for the dressing rooms.`, `That's the end of the first half.`),
   halfBlank: a(.3, 5, `Half-time, and we're still waiting for a score, would you believe.`),
   fullWin: a(.9, 6, `It's all over! {K} have won it!`, `There's the whistle! It's all over!`, `That's it! It's finished!`),
@@ -190,6 +192,8 @@ export const LINES = {
   mRain: b(1, `It's fierce greasy out there. Get your body behind the ball.`, `On a day like this, you kick the ball in low and let it skid.`),
   mCup: b(1, `Nobody remembers who lost a final. You can see it in their faces.`, `The occasion gets to some players. It lifts others.`),
   mTight: b(1, `This is where the fitness work shows.`, `Cool heads now. No silly frees.`, `I can hardly watch.`, `The next mistake could decide it.`),
+  mAddTight: b(3, `One puck of the ball could settle this now.`, `There's time yet. There's always time in hurling.`, `This is where you find out who really wants it.`, `Whoever wins the next puck-out has a great chance.`),
+  mAddWon: b(3, `They could play for another half an hour, and it wouldn't change the winner.`, `It's only about the scoreline now. This was settled a while ago.`, `You'd have some sympathy for the losing side. These minutes will feel very long.`),
   mHalfTight: b(3, `There's nothing in it. It's all to play for in the second half.`, `It'll come down to who wants the dirty ball.`),
   mHalfBig: b(3, `They need something big from that dressing room.`, `If they don't get the first score after the break, it's over.`),
   mFullTight: b(3, `You couldn't take your eyes off that. What a match.`, `There was only a kick of the ball in it. Hard luck on the losers.`),
