@@ -63,11 +63,11 @@ export function diagnose(r: Rng): [string, number] { let x = r.next() * HURTS.re
 export function mark(l: Sheet, margin: number) { if (l.min < 10) return 0; if (l.kicks + l.hands + l.taps) return clamp(Math.round((5.4 + (l.kicks * 3 + l.hands * 2 + l.marks * 3 + l.tackles * 4 + l.taps + l.goals * 6 + l.behinds - l.fouls * 3) / Math.max(20, l.min) * 80 * .022 + clamp(margin, -40, 40) * .008) * 10) / 10, 3, 10); /* Aussie rules: the weights are those of the AFL's own fantasy points */ return clamp(Math.round((6.1 + l.goals * .9 + l.points * .28 + l.tackles * .22 + l.catches * .15 + l.saves * .45 - l.wides * .2 - l.fouls * .12 - l.yellow * .3 - l.red * 1.8 + clamp(margin, -8, 8) * .05) * 10) / 10, 3, 10); }
 export interface News { k: number; text: string; bad: boolean }
 /** Settle up after a match: serve bans, heal, tire, and hand out what the day brought. `sent` is the men in jersey order. */
-export function afterMatch(men: Man[], P: Person[], sent: number[], day: Sheet[], margin: number, seed: number): News[] {
+export function afterMatch(men: Man[], P: Person[], sent: number[], day: Sheet[], margin: number, seed: number, rate = mark): News[] {
   const r = new Rng(hash('after' + seed)), news: News[] = [];
   men.forEach((m, k) => { const served = m.ban > 0 && !sent.includes(k); if (served && --m.ban === 0) { m.appealed = false; news.push({ k, text: 'has served his suspension', bad: false }); } if (m.out > 0 && --m.out === 0) { m.what = ''; news.push({ k, text: 'is fit again', bad: false }); } m.tired *= .4; });
   sent.forEach((k, j) => {
-    const m = men[k], l = day[j]; if (!l || l.min <= 0) return; const v = mark(l, margin); m.apps++; m.goals += l.goals; m.points += l.points; if (v) { m.rated.push(v); m.form = clamp(m.form * .6 + (v - 6.6) * .22, -1, 1); } m.tired = clamp(m.tired + l.min / 70 * (.72 - .4 * P[k].at.sta), 0, 1);
+    const m = men[k], l = day[j]; if (!l || l.min <= 0) return; const v = rate(l, margin); m.apps++; m.goals += l.goals; m.points += l.points; if (v) { m.rated.push(v); m.form = clamp(m.form * .6 + (v - 6.6) * .22, -1, 1); } m.tired = clamp(m.tired + l.min / 70 * (.72 - .4 * P[k].at.sta), 0, 1);
     if (l.hurt) { const [what, weeks] = diagnose(r); m.out = weeks; m.what = what; news.push({ k, text: `${what.toLowerCase()}, out for ${weeks} week${weeks > 1 ? 's' : ''}`, bad: true }); }
     // A straight red brings a one-match ban, two if the force was more than minimal, and one more for a repeat in the same year. Two yellows bring none.
     if (l.red && l.straight) { m.reds++; m.ban = (r.chance(.2) ? 2 : 1) + (m.reds > 1 ? 1 : 0); news.push({ k, text: `sent off, suspended for ${m.ban} match${m.ban > 1 ? 'es' : ''}`, bad: true }); }

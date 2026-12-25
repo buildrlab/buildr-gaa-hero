@@ -18,6 +18,7 @@ Gaelic football, hurling and compromise rules (Ireland against Australia) in you
 - **A player career**: make a player, start at any club, work on nine skills, and try to make the county team. In matches you play as that one player.
 - **Aussie rules** with all 18 AFL clubs, their real players, 15 real ovals and its own training. [Where it comes from](docs/AFL.md).
 - **Seasons** in the race for the Sam Maguire or the Liam MacCarthy, with the league, the provinces, injuries, suspensions and club players to call up. [How a season works](docs/SEASON.md).
+- **An Aussie rules season** on the AFL's 2027 fixture: 23 matches, the ladder, the wildcard round and the finals to the Grand Final. [How it works](docs/AFL.md#the-season).
 - **Every club in the 32 counties** as a team, against each other or against a county.
 - **A dream team** picked from every county panel, in a jersey you design.
 - **Analysis** at half-time and full time: possession, shot maps, scorers, cards and marks.

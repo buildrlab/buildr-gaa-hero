@@ -2,7 +2,7 @@
 // Pure data in and out, like the county season. The format is the AFL's for 2027. Results, injuries and form are made up.
 import { team } from '../data/teams';
 import { ground } from '../data/grounds';
-import { afterMatch, available, people, rest, type Man, type News, type Work } from '../game/squad';
+import { afterMatch, available, diagnose, people, rest, type Man, type News, type Work } from '../game/squad';
 import { Rng, clamp, hash } from '../sim/rng';
 import type { Level, Person, Sheet } from '../sim/types';
 import { AFL_CLUBS } from './clubs';
@@ -108,8 +108,21 @@ export function pickAfl(men: Man[], P: Person[], last: number[] = []): number[] 
   const cover = side.filter(k => k >= 0 && P[k].role === 'R').length < 2; for (let i = 18; i < AFL_SQUAD; i++) if (side[i] < 0) { let b = -1, v = -1e9; for (const k of free) { const w = worth(P[k], men[k], P[k].role ?? 'M') + (cover && i === 18 && P[k].role === 'R' ? 12 : 0); if (w > v) { v = w; b = k; } } if (b >= 0) { side[i] = b; free.delete(b); } }
   return side;
 }
+/** What a man did for each minute he was on, weighed as the AFL's own fantasy points weigh it. */
+const deeds = (l: Sheet) => (l.kicks * 3 + l.hands * 2 + l.marks * 3 + l.tackles * 4 + l.taps + l.goals * 6 + l.behinds - l.fouls * 3) / Math.max(20, l.min);
+/** How much of that each job usually brings, measured over whole seasons of the game: a ruckman is at every stoppage and a full back may wait an hour for the ball. */
+const USUAL: Record<string, number> = { D: .5, K: .5, M: 1.35, F: .95, T: 1.1, R: 1.85 };
+/** Marks out of ten against the rest of his own side and the job he does, because a short match has far fewer kicks to go round than a real one. An ordinary day in a level match is 6.5. */
+export function marksOf(sheets: Sheet[], roles: string[]) {
+  const job = new Map(sheets.map((l, i) => [l, USUAL[roles[i]] ?? 1])), on = sheets.filter(l => l.min >= 10), usual = on.reduce((n, l) => n + deeds(l), 0) / (on.reduce((n, l) => n + job.get(l)!, 0) || 1);
+  return (l: Sheet, margin: number) => (l.min < 10 ? 0 : clamp(Math.round((6.5 + (usual > 0 ? (deeds(l) / usual / job.get(l)! - 1) * 1.3 : 0) + clamp(margin, -50, 50) * .012) * 10) / 10, 3, 10));
+}
 /** Everything that a match leaves behind. */
-export function dayAfter(s: AflSeason, pick: number[], sheets: Sheet[], margin: number): News[] { const did = s.train ?? 'rest'; s.trained = { ...s.trained, [did]: (s.trained?.[did] ?? 0) + 1 }; return afterMatch(s.men, folkOf(s), pick, sheets, margin, s.seed + s.year * 37 + s.past.length * 101); }
+export function dayAfter(s: AflSeason, pick: number[], sheets: Sheet[], margin: number): News[] { const did = s.train ?? 'rest'; s.trained = { ...s.trained, [did]: (s.trained?.[did] ?? 0) + 1 }; const P = folkOf(s), seed = s.seed + s.year * 37 + s.past.length * 101, news = afterMatch(s.men, P, pick, sheets, margin, seed, marksOf(sheets, pick.map(k => P[k].role ?? 'M')));
+  // a week of training costs a club somebody too, now and then, and tired men most of all
+  const r = new Rng(hash(`track${seed}`)); for (const k of pick) { const m = s.men[k]; if (available(m) && r.chance(.008 + m.tired * .02)) { const [what, weeks] = diagnose(r); m.out = weeks; m.what = what; news.push({ k, text: `${what.toLowerCase()} at training, out for ${weeks} week${weeks > 1 ? 's' : ''}`, bad: true }); } }
+  return news;
+}
 export const AFL_TRAINING: { id: string; name: string; note: string }[] = [
   { id: 'rest', name: 'Recovery', note: 'Tired legs come back twice as fresh.' }, { id: 'shooting', name: 'Goalkicking', note: 'Set shots and snaps are more accurate.' }, { id: 'passing', name: 'Ball use', note: 'Kicks go where they are aimed, and players pick better options.' },
   { id: 'defence', name: 'Pressure', note: 'Tackles stick, and players are stronger in the contest.' }, { id: 'highball', name: 'Marking', note: 'Better in the air, for marks and in the ruck.' }, { id: 'fitness', name: 'Fitness', note: 'More running late in the match, but heavier legs to start.' },
@@ -121,7 +134,7 @@ export interface Star { slot: number; name: string; team: string; mine: boolean;
 /** The best side of the year, made up by the game from how good each man is, how his club went and, for my own men, how they played. */
 export function teamOfYear(s: AflSeason): { team: Star[]; best: Star } {
   const r = new Rng(hash(`stars${s.seed}/${s.year}`)), W = new Map(ladder(s).map(q => [q.id, q.w])), all: { job: string; x: Omit<Star, 'slot'> }[] = [];
-  for (const c of AFL_CLUBS) { const id = aflId(c.id), lift = (W.get(id) ?? 0) * .16; if (id !== s.me) for (const p of clubList(id).slice(0, AFL_SQUAD)) all.push({ job: p.role ?? 'M', x: { name: p.name, team: id, mine: false, v: p.ovr * .5 + lift + r.normal(1.9) } }); else { const P = folkOf(s); s.men.forEach((m, k) => { if (m.rated.length < 8) return; all.push({ job: P[k].role ?? 'M', x: { name: P[k].name, team: id, mine: true, v: P[k].ovr * .5 + lift + (averageOf(m) - 6.7) * 4 } }); }); } }
+  for (const c of AFL_CLUBS) { const id = aflId(c.id), lift = (W.get(id) ?? 0) * .16; if (id !== s.me) for (const p of clubList(id).slice(0, AFL_SQUAD)) all.push({ job: p.role ?? 'M', x: { name: p.name, team: id, mine: false, v: p.ovr * .5 + lift + r.normal(1.9) } }); else { const P = folkOf(s); s.men.forEach((m, k) => { if (m.rated.length < 8) return; all.push({ job: P[k].role ?? 'M', x: { name: P[k].name, team: id, mine: true, v: P[k].ovr * .5 + lift + (averageOf(m) - 6.6) * 4 } }); }); } }
   all.sort((a, b) => b.x.v - a.x.v); const used = new Set<unknown>(), best18 = [...JOB].map((job, slot) => { const q = all.find(a => a.job === job && !used.has(a)) ?? all.find(a => !used.has(a))!; used.add(q); return { ...q.x, slot }; }); return { team: best18, best: best18.slice().sort((a, b) => b.v - a.v)[0] };
 }
 export const averageOf = (m: Man) => (m.rated.length ? m.rated.reduce((a, b) => a + b, 0) / m.rated.length : 0);

@@ -123,7 +123,7 @@ button, select, input { font: inherit; color: inherit; } button { cursor: pointe
 .opt input[type=text], .opt select { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: #10231a; padding: 6px 12px; }
 
 .reel { position: absolute; inset: auto 0 0; padding: 40px max(24px, env(safe-area-inset-left)) max(22px, env(safe-area-inset-bottom)); display: flex; gap: 14px 28px; flex-wrap: wrap; align-items: end; justify-content: space-between; background: linear-gradient(transparent, rgba(4, 14, 9, .82)); } .reel .what b { display: block; font: 700 34px/1.1 'Barlow Condensed', sans-serif; color: var(--gold); } .reel .what span { font-size: 17px; } .reel .row { margin: 0; }
-ol.who li.me { color: var(--gold, #ffc93c); font-weight: 600; } .xv ol.who li > span { width: 1.6em; }
+ol.who li.me { color: var(--gold, #ffc93c); font-weight: 600; } .xv ol.who li > span { width: 1.6em; } .xv.au ol.who li > span { width: 8.2em; flex: none; }
 
 /* Simple controls: one sentence for a newcomer, and two big buttons on a phone. */
 .coach { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); max-width: min(680px, 90vw); width: max-content; text-align: center; font: 700 25px/1.25 'Barlow Condensed', sans-serif; background: rgba(4, 14, 9, .78); border-radius: 10px; padding: 9px 18px; pointer-events: none !important; } .coach:empty { display: none; } .coach kbd { font-size: 21px; margin: 0 3px; background: var(--gold); color: #10180f; border-color: var(--gold); }

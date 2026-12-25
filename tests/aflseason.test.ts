@@ -3,7 +3,7 @@ import { AFL_CLUBS } from '../src/afl/clubs';
 import { FIXTURE_2027 } from '../src/afl/fixture';
 import { AFL_SQUAD, aflId, clubList } from '../src/afl/league';
 import { startMatch, type AflMatch } from '../src/afl/match';
-import { averageOf, dayAfter, fixtureOf, folkOf, isFinals, ladder, matchName, mine, moveOnAfl, newAfl, nextAfl, pickAfl, pointsOf, recordAfl, standingAfl, teamOfYear, validAfl, type AflSeason, type Score } from '../src/afl/season';
+import { averageOf, dayAfter, fixtureOf, folkOf, isFinals, ladder, marksOf, matchName, mine, moveOnAfl, newAfl, nextAfl, pickAfl, pointsOf, recordAfl, standingAfl, teamOfYear, validAfl, type AflSeason, type Score } from '../src/afl/season';
 import { ground } from '../src/data/grounds';
 import { enlistAll } from '../src/game/custom';
 import { newSheet, total } from '../src/sim/types';
@@ -37,6 +37,10 @@ describe('a year in the AFL', () => {
 describe('the list through a season', () => {
   it('sends out eighteen and five, in their own jobs, without the injured', () => { for (const id of ids) { const s = newAfl(id, 'easy', 3.5, 2); s.men[15].out = 3; s.men[0].out = 1; const P = folkOf(s), side = pickAfl(s.men, P); expect(side.length).toBe(AFL_SQUAD); expect(new Set(side).size).toBe(AFL_SQUAD); expect(side).not.toContain(15); expect(side).not.toContain(0); expect(side.every(k => k >= 0 && k < clubList(id).length)).toBe(true); expect(P[side[15]].role, `${id} ruck`).toBe('R'); } });
   it('keeps last week\'s side and fills only the gaps', () => { const s = newAfl('afl:geelong', 'easy', 3.5, 2), P = folkOf(s), a = pickAfl(s.men, P); s.men[a[7]].out = 2; const b = pickAfl(s.men, P, a); expect(b.filter((k, i) => k !== a[i]).length).toBe(1); });
+});
+
+describe('marks out of ten', () => {
+  it('judge a man against his own job, whatever the length of the match', () => { for (const k of [1, 6]) { const roles = [...Array(6).fill('D'), ...Array(6).fill('M')], day = roles.map((r, i) => ({ ...newSheet(), min: 80, kicks: (r === 'M' ? 5 : 2) * k + (i === 0 ? 3 * k : 0) })), rate = marksOf(day, roles), v = day.map(l => rate(l, 0)); expect(v[0]).toBeGreaterThan(v[1] + 1); expect(Math.abs(v[1] - v[7])).toBeLessThan(.6); expect(v[1]).toBeGreaterThan(5.5); expect(v[1]).toBeLessThan(7.2); expect(rate({ ...newSheet(), min: 4, kicks: 3 }, 0)).toBe(0); } });
 });
 
 describe('extra time in a final', () => {
