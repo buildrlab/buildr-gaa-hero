@@ -474,3 +474,8 @@ Each pass is one look at the running game, one problem found, and one change che
 470. The first screen of a season or a career is full of buttons. It now says at the top that all you need is Play, and that the rest can wait.
 471. In a career each skill now says what it does in a line you can read on a phone, "Engine" is called Stamina, and one button spends all your points on what matters most for your position.
 472. The five First steps are now spoken as well as written.
+473. The Substitutions screen now tells you that tired players are changed for you, or, if you are managing, that nobody comes off unless you say so.
+474. After a match in a season or a career, the result was at the very bottom of the page on a phone. It is now the first thing you read, with your place in the table.
+475. A club with an apostrophe in its name, such as Kerins O'Rahilly's, was printed with codes in it in the season's news. Fixed, and "is fit again" now reads as a sentence.
+476. On a phone with the two simple buttons, a third button marked "As planned" sat on the pitch and puzzled newcomers. It is now shown only with the full controls. Tactics are still in the pause menu.
+477. The Challenges page now starts by saying what a challenge is, and its yellow button says which one you are about to play.
