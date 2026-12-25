@@ -9,12 +9,12 @@ type Row = [picture: string, does: string];
 const cap = (t: string, c = '') => `<kbd class="${c}">${t.replace('<', '&lt;')}</kbd>`, round = (t: string, c = '') => `<i class="rb ${c}">${t}</i>`, STICK = '<i class="st"></i>';
 
 /** What to press, a line for each thing. Exported so that a test can read it. */
-export function moves(dev: Device, simple: boolean, code: Code): Row[] {
+export function moves(dev: Device, simple: boolean, code: Code, lefty = false): Row[] {
   const hurl = code === 'hurling', af = code === 'afl', ir = code === 'rules', K = dev === 'pad' ? KEYS.pad : KEYS.solo, tackle = af || ir ? 'wrap up the man who has it' : 'tackle the man who has it';
   const run = dev === 'keys' ? cap(K.move) : dev === 'pad' ? cap('Left stick') : STICK;
   if (simple) {
     const E = EASY[dev], P = dev === 'touch' ? round('Pass') : cap(E.pass), S = dev === 'touch' ? round('Shoot', 'gold') : cap(E.shoot, 'gold');
-    return [[run, dev === 'touch' ? 'Put your left thumb down and push to run. Push all the way to sprint.' : 'Run. He sprints by himself.'],
+    return [[run, dev === 'touch' ? `Put your ${lefty ? 'right' : 'left'} thumb down and push to run. Push all the way to sprint.` : 'Run. He sprints by himself.'],
       [P, '<b>You have the ball:</b> pass to the man in the ring. <b>They have it:</b> change to a player nearer the ball.'],
       [S, `<b>You have the ball:</b> shoot, once you are near enough. <b>They have it:</b> run close and ${tackle}.`]];
   }
@@ -36,11 +36,12 @@ export function howTo(app: App, then: () => void, go = 'Back', dev: Device = app
   const mid = !!app.s && app.s.s.mode !== 'demo', pair = mid && app.s!.s.mode === 'local', simple = app.p.simple, again = (d: Device, c: Code) => { howTo(app, then, go, d, c); };
   const e = el(`<div class="screen full"><div class="setup howto"><header><h2>How to play</h2><button class="btn go" data-a="go" data-first>${go}</button></header>
     <div class="which">${mid ? '' : app.seg('code', [['football', 'Football'], ['hurling', 'Hurling'], ['rules', 'Compromise'], ['afl', 'Aussie rules']] as [Code, string][], code)}${pair || app.coarse && !app.ctl.padSeen ? '' : app.seg('dev', (Object.keys(NAMES) as Device[]).map(k => [k, NAMES[k]] as [Device, string]), dev)}</div>
-    <div class="cols2"><section><h3>The buttons</h3>${pair ? `<p><b>${app.hands(0)}</b></p><p><b>${app.hands(1)}</b></p>` : `<div class="mv">${moves(dev, simple, code).map(([p, t]) => `<div>${p}</div><p>${t}</p>`).join('')}</div>`}${simple && !pair ? '<p class="status">The buttons always say what they do just now. You will never need more than these.</p>' : ''}</section>
+    <div class="cols2"><section><h3>The buttons</h3>${pair ? `<p><b>${app.hands(0)}</b></p><p><b>${app.hands(1)}</b></p>` : `<div class="mv">${moves(dev, simple, code, app.p.lefty).map(([p, t]) => `<div>${p}</div><p>${t}</p>`).join('')}</div>`}${simple && !pair ? '<p class="status">The buttons always say what they do just now. You will never need more than these.</p>' : ''}</section>
     <section><h3>The scores</h3>${posts(code)}<p>${worth(code)}</p><p>${code === 'afl' ? 'Catch a long kick and you may stop and take your kick in peace.' : code === 'rules' ? 'Catch a long kick and you get a free kick, called a mark.' : 'Win the ball, move it up the field to a man in space, and shoot when the button lights up.'}</p></section></div>
-    <div class="row jobs"><button class="btn" data-a="drill">${mid && app.s!.s.drill ? 'All drills' : 'Learn by doing'} <small>Short drills, one skill at a time</small></button><button class="btn" data-a="more">All controls, rules and credits</button><button class="btn" data-a="set">${simple ? 'Use the full controls' : 'Use the simple controls'}</button></div></div></div>`);
+    <div class="row jobs"><button class="btn" data-a="drill">${mid && app.s!.s.drill ? 'All drills' : 'Learn by doing'} <small>Short drills, one skill at a time</small></button>${dev === 'touch' ? `<button class="btn" data-a="swap">Put the buttons on the ${app.p.lefty ? 'right' : 'left'}</button>` : ''}<button class="btn" data-a="more">All controls, rules and credits</button><button class="btn" data-a="set">${simple ? 'Use the full controls' : 'Use the simple controls'}</button></div></div></div>`);
   app.segs(e, (k, v) => again(k === 'dev' ? v as Device : dev, k === 'code' ? v as Code : code));
   let sure = false; app.on(e, { go: then, more: () => app.help(() => again(dev, code)), set: () => { app.p.simple = !simple; app.save(); app.regrip(); again(dev, code); },
+    swap: () => { app.p.lefty = !app.p.lefty; app.save(); app.regrip(); again(dev, code); },
     drill: () => { if (mid && !sure && !app.s!.s.drill) { sure = true; e.querySelector('[data-a=drill]')!.innerHTML = 'Press again to leave the match <small>You can carry on later from the first page</small>'; return; } app.leave(); app.p.code = code; app.train(); } });
   app.show(e);
 }

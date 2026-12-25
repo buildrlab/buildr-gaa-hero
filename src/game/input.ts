@@ -29,7 +29,7 @@ export function rebind(b: Binds) {
 }
 
 export class Controls {
-  down = new Set<string>(); /** The next key pressed goes here instead, while keys are being chosen. */ capture: ((code: string) => void) | null = null; touch: Input = noInput(); touchOn = false; onKey: (code: string, e: KeyboardEvent) => boolean | void = () => {}; lastPad = [0, 0]; padSeen = 0; live = false;
+  down = new Set<string>(); /** The next key pressed goes here instead, while keys are being chosen. */ capture: ((code: string) => void) | null = null; touch: Input = noInput(); touchOn = false; /** For left-handed people: the stick under the right thumb and the buttons under the left. */ lefty = false; onKey: (code: string, e: KeyboardEvent) => boolean | void = () => {}; lastPad = [0, 0]; padSeen = 0; live = false;
   constructor() {
     addEventListener('keydown', e => { if (this.capture) { e.preventDefault(); if (!e.repeat) this.capture(e.code); return; } const t = e.target as HTMLElement; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (!e.repeat) { this.down.add(e.code); if (this.onKey(e.code, e)) e.preventDefault(); } if (this.live && t?.tagName !== 'BUTTON' && (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Quote' || e.code === 'Enter' || e.code === 'Backspace')) e.preventDefault(); });
     addEventListener('keyup', e => this.down.delete(e.code)); addEventListener('blur', () => this.down.clear()); document.addEventListener('visibilitychange', () => { this.down.clear(); Object.assign(this.touch, noInput()); });

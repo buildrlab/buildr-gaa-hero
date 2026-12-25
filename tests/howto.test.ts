@@ -24,4 +24,5 @@ describe('legs over a match', () => {
     const on = m.pl.find(p => p.side === 1 && p.subOn && p.slot)!; expect(m.fresher(on)).toBeGreaterThan(0); expect(on.at.sho).toBeGreaterThan(on.base.sho); expect(m.fresher(m.pl[0])).toBe(0);
   });
   it('are kept when a match is put away', () => { const m = new Match(o({ halfSecs: 240 })); for (let i = 0; i < 9000 && m.phase !== 'break'; i++) m.step(); const S = m.standing()!, n = startMatch(o({ halfSecs: 240, from: S })); expect(n.pl.map(p => Math.round(p.legs * 100))).toEqual(m.pl.map(p => Math.round(p.legs * 100))); });
+  it('names the right thumb for a left-handed player', () => { expect(moves('touch', true, 'football')[0][1]).toMatch(/left thumb/); expect(moves('touch', true, 'football', true)[0][1]).toMatch(/right thumb/); });
 });
