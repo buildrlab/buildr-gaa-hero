@@ -148,6 +148,7 @@ export class Commentary {
       case 'pen': if (!e.v) this.call('penMiss'); break;
       case 'penalty': this.call(e.s === 'Shoot-out' ? 'penStep' : 'penalty'); break;
       case '45': this.call(hurl ? 'sixty' : 'forty'); break;
+      case 'sideline': if (Math.random() < .5) this.call(hurl ? 'lineCut' : 'lineBall', { side: s }); break;
       case 'hawk': this.call('hawk'); break;
       case 'verdict': this.call(e.v ? 'ta' : 'nil', {}, -1, 5); break;
       case 'go': this.call('go', me); break;
