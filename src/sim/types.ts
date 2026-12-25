@@ -20,6 +20,7 @@ export const newSheet = (): Sheet => ({ min: 0, goals: 0, points: 0, behinds: 0,
 
 /** Every shot at the posts and what became of it. x is measured towards the goal being attacked, z across the pitch as that team sees it. */
 export interface ShotMark { side: Side; p: string; x: number; z: number; res: 'goal' | 'two' | 'point' | 'over' | 'behind' | 'wide' | 'saved' | 'short' | 'blocked'; free: boolean; low: boolean; min: number; half: number }
+export interface Scorer { side: Side; p: string; kind: 'goal' | 'two' | 'point' | 'over' | 'behind'; min: number; half: number }
 export interface CardMark { side: Side; p: string; kind: 'yellow' | 'black' | 'red'; min: number; half: number }
 
 export interface Pl {
@@ -57,7 +58,10 @@ export const leadOf = (m: { score: [Score, Score]; pens?: Pens | null }) => { co
 /** GAA scorelines are written goals-points, with two-pointers counted inside the points. Compromise rules are written goals.overs.behinds. */
 export const scoreline = (s: Score) => (s.six ? `${s.g}.${s.p} (${s.g * 6 + s.p})` : s.o === undefined ? `${s.g}-${String(s.p + s.two * 2).padStart(2, '0')}` : `${s.g}.${s.o}.${s.p}`);
 
+/** Where a match stands, for taking it up again with a throw-in when it can't be played through from its start. Plain data, so that it can be kept. */
+export interface Standing { half: number; clock: number; score: [Score, Score]; stats: [Stats, Stats]; sheets: [Sheet[], Sheet[]]; shots: ShotMark[]; cards: CardMark[]; scorers: Scorer[]; line: [number[], number[]]; bench: [number[], number[]]; subsUsed: number[]; /** Each man: minutes left off the field (-1 for good), yellow cards, hurt, and breath. */ men: [number, number, 0 | 1, number][] }
 export interface MatchOpts {
+  /** Takes up a match that had got this far. */ from?: Standing;
   code: Code; home: string; away: string; seed: number; halfSecs: number; level: Level; human: [boolean, boolean];
   wind: { x: number; z: number }; wet: number; extraTime: boolean; hawkeye: boolean; manualSolo?: boolean; /** Which people play with two buttons: one passes or switches, the other shoots or tackles. */ simple?: [boolean, boolean]; /** The football league's trial rules for 2027. */ trial2027?: boolean; /** Match-day squads from a season or a dream team, in jersey order. */ squads?: [Person[] | null, Person[] | null]; /** Players can be hurt. */ injuries?: boolean; neutral?: boolean; /** The second test of a series: how many points the home side brought from the first. */ ahead?: number; /** Each side's tactics, which can be changed during the match. */ plans?: [Plan, Plan]; /** The size of this ground, where grounds differ. */ pitch?: Pitch; /** No match, just one free after another. */ practice?: boolean; /** A career: the person plays as this one man, and the rest of his team think for themselves. */ hero?: { side: Side; name: string; /** His position. */ slot: number };
 }

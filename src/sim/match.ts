@@ -9,7 +9,7 @@ import { isClub } from '../data/clubs';
 import { BEHIND, GOAL, LINES, PITCH, RULES_PITCH, goalDist, inLarge, inSmall, outsideArc, type Pitch } from './pitch';
 import { LAWS, type Laws } from './laws';
 import { Rng, angDiff, clamp, hash, lerp } from './rng';
-import { type Attr, ACT, COUNTY, HARD_AFL, HARD_RULES, LEVELS, MID_AFL, MID_FOOTBALL, MID_HURLING, TOP_AFL, TOP_FOOTBALL, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type ShotMark, type Skill, type Stats } from './types';
+import { type Attr, ACT, COUNTY, HARD_AFL, HARD_RULES, LEVELS, MID_AFL, MID_FOOTBALL, MID_HURLING, TOP_AFL, TOP_FOOTBALL, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type Scorer, type ShotMark, type Skill, type Standing, type Stats } from './types';
 
 export const DT = 1 / 60;
 export interface Shot { by: number; side: Side; two: boolean; low: boolean; x: number; z: number; set: SetType | null; fist?: boolean; t: number; dist: number }
@@ -41,7 +41,7 @@ export class Match {
   shots: ShotMark[] = []; cards: CardMark[] = [];
   shot: Shot | null = null; set: SetPiece | null = null; next: SetPiece | 'throwin' | null = null; hawk: HawkCase | null = null; go: GoChance | null = null;
   poss: Side = 0; possT = 0; lastKickout: Side = 0; evs: Ev[] = []; evN = 0; path: { x: number; z: number; t: number; y: number }[] = []; pathAge = 99;
-  /** Who is minding the man that a career player left, on each side. */ covers = [-1, -1]; /** On the training ground. */ drill: Drill | null = null; /** Set once a match has gone to penalties. */ pens: Pens | null = null; immune = -1; immuneT = 0; skill: [Skill, Skill]; hs: [HumanState, HumanState] = [newHuman(), newHuman()]; inputs: [Input, Input] = [noInput(), noInput()]; breach = [0, 0]; momentum = 0; /** The referee's arm is out: play on, and the free is still there for five seconds if nothing comes of it. */ adv: null | { side: Side; x: number; z: number; t: number } = null; scorers: { side: Side; p: string; kind: 'goal' | 'two' | 'point' | 'over' | 'behind'; min: number; half: number }[] = []; netT = 0; extra = false; koTarget = -1; subT = 0; /** How much of the ball each man has had lately, so that it goes round the team. */ fed: Float32Array; gotAt = 0; /** Who is held in a tackle, and by whom. */ held: Hold | null = null; /** Hand passes in a row by the side on the ball. */ hands = 0; /** How far from the middle the ball was when it hit a post, if it has since it was last kicked. */ woodwork = 0;
+  /** Who is minding the man that a career player left, on each side. */ covers = [-1, -1]; /** On the training ground. */ drill: Drill | null = null; /** Set once a match has gone to penalties. */ pens: Pens | null = null; immune = -1; immuneT = 0; skill: [Skill, Skill]; hs: [HumanState, HumanState] = [newHuman(), newHuman()]; inputs: [Input, Input] = [noInput(), noInput()]; breach = [0, 0]; momentum = 0; /** The referee's arm is out: play on, and the free is still there for five seconds if nothing comes of it. */ adv: null | { side: Side; x: number; z: number; t: number } = null; scorers: Scorer[] = []; netT = 0; extra = false; koTarget = -1; subT = 0; /** How much of the ball each man has had lately, so that it goes round the team. */ fed: Float32Array; gotAt = 0; /** Who is held in a tackle, and by whom. */ held: Hold | null = null; /** Hand passes in a row by the side on the ball. */ hands = 0; /** How far from the middle the ball was when it hit a post, if it has since it was last kicked. */ woodwork = 0;
 
   /** Aussie rules: where the umpire starts play again, and whether the ball is still up. AflMatch fills these in. */ stop?: { kind: 'centre' | 'ballup' | 'boundary'; x: number; z: number; cx: number; cz: number }; contest = false;
 
@@ -100,6 +100,19 @@ export class Match {
   }
   /** A career man on the bench gets his chance at half-time, for whoever is doing least in his line. */
   protected heroOn() { const H = this.o.hero; if (!H || this.half !== 2) return; const on = this.bench[H.side].find(i => this.panels[H.side][i].name === H.name); if (on === undefined) return; const slot = H.slot, at = this.pl.filter(p => p.side === H.side && p.off <= 0 && (slot === 0 ? p.slot === 0 : lineOf(p.slot) === lineOf(slot))).sort((a, b) => a.who.ovr + a.stam * 10 - b.who.ovr - b.stam * 10)[0]; if (at) this.sub(H.side, at.slot, on); }
+  /** How things stand. Nothing during penalties or once it is over. */
+  standing(): Standing | null {
+    if (this.pens || this.phase === 'full' || this.o.practice || this.drill) return null; const { score, stats, sheets, shots, cards, scorers, line, bench, subsUsed } = this, over = this.phase === 'break';
+    return structuredClone({ half: this.half + (over ? 1 : 0), clock: over ? 0 : this.clock, score, stats, sheets, shots, cards, scorers, line, bench, subsUsed, men: this.pl.map((p): Standing['men'][number] => [p.off === Infinity ? -1 : p.off, p.yellow, p.hurt ? 1 : 0, Math.round(p.stam * 100) / 100]) });
+  }
+  /** Takes up a match where it stood, from a throw-in. */
+  takeUp(at: Standing) {
+    const S = structuredClone(at), turned = this.half % 2 !== S.half % 2; this.half = S.half; this.clock = S.clock; this.extra = S.half > this.law.parts; if (turned) this.dir = [-this.dir[0], -this.dir[1]];
+    for (const s of [0, 1] as Side[]) { Object.assign(this.score[s], S.score[s]); Object.assign(this.stats[s], S.stats[s]); this.sheets[s].forEach((l, i) => Object.assign(l, S.sheets[s][i])); }
+    this.shots = S.shots; this.cards = S.cards; this.scorers = S.scorers; this.line = S.line; this.bench = S.bench; this.subsUsed = S.subsUsed;
+    this.pl.forEach((p, i) => { const [off, yellow, hurt, stam] = S.men[i]; p.who = this.panels[p.side][this.line[p.side][p.slot]]; p.at = this.shaped(p.who, p.side); p.off = off < 0 ? Infinity : off; p.yellow = yellow; p.hurt = !!hurt; p.stam = stam; });
+    if (!S.clock) this.heroOn(); this.toThrowIn();
+  }
   /** Carry on after a break. */
   resume() {
     if (this.phase !== 'break') return; this.makeAsked(); this.half++; this.clock = 0; this.hooter = false; this.added = 0; this.stops = 0; if (this.half === (this.law.parts === 2 ? 3 : 5)) this.extra = true; this.dir = [-this.dir[0], -this.dir[1]]; for (const p of this.pl) p.stam = Math.min(1, p.stam + (this.law.parts === 4 ? this.half === 3 ? .3 : .18 : this.half === 2 ? .35 : .2)); this.heroOn(); this.autoSubs(true); this.toThrowIn();

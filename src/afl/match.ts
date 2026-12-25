@@ -201,4 +201,4 @@ export class AflMatch extends Match {
 }
 export type { Ev };
 /** The right engine for the game. */
-export const startMatch = (o: MatchOpts): Match => (o.code === 'afl' ? new AflMatch(o) : new Match(o));
+export const startMatch = (o: MatchOpts): Match => { const m = o.code === 'afl' ? new AflMatch(o) : new Match(o); if (o.from) m.takeUp(o.from); return m; };

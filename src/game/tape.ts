@@ -1,14 +1,14 @@
 // A match that can be carried on after the page was closed. The engine plays the same match from the same buttons, so only what was pressed is
 // kept: the match is rebuilt by playing it through again, as fast as the computer can.
 import type { Match } from '../sim/match';
-import type { Input, Plan, Side } from '../sim/types';
+import type { Input, Plan, Side, Standing } from '../sim/types';
 import type { Setup } from './session';
 
 const KEY = 'gaa-hero-tape', STEP = 32, WIDE = STEP * 2 + 1, NONE = -1;
 /** So many ticks with the same buttons on both sides, a change asked for on the bench, the next half, or new settings and tactics. */
 type Entry = [number, number, number] | { ask: [Side, number, number] } | { on: 1 } | { set: Settings };
 interface Settings { human: [boolean, boolean]; plans?: [Plan, Plan]; simple?: [boolean, boolean]; manual: boolean }
-export interface Saved { v: 1; /** Which season or career it belongs to, or '' for a match of its own. */ id: string; setup: Setup; log: Entry[]; /** How things stood, to be sure that the same match came back. */ mark: string; line: string }
+export interface Saved { v: 1; /** Which season or career it belongs to, or '' for a match of its own. */ id: string; setup: Setup; log: Entry[]; /** How things stood, to be sure that the same match came back. */ mark: string; line: string; /** Where it stood, for when the game has been updated since and plays the same buttons differently. */ at?: Standing | null }
 
 const q = (v: number) => Math.round(Math.max(-1, Math.min(1, v || 0)) * STEP) + STEP;
 /** The stick in steps of a thirty-second, and six buttons, in one number. */
@@ -33,7 +33,7 @@ export class Tape {
   /** Nothing is kept before the match starts, once it is over, or while a career man watches from the bench. */
   keep(line: string) {
     const m = this.m; if (m.tick < 60 || m.phase === 'full' || !(m.o.human[0] || m.o.human[1])) return; this.look();
-    try { localStorage.setItem(KEY, `{"v":1,"id":${JSON.stringify(this.id)},"line":${JSON.stringify(line)},"mark":${JSON.stringify(markOf(m))},"setup":${this.setup},"log":${JSON.stringify(this.log)}}`); } catch { /* private window, or no room */ }
+    try { localStorage.setItem(KEY, `{"v":1,"id":${JSON.stringify(this.id)},"line":${JSON.stringify(line)},"mark":${JSON.stringify(markOf(m))},"setup":${this.setup},"at":${JSON.stringify(m.standing())},"log":${JSON.stringify(this.log)}}`); } catch { /* private window, or no room */ }
   }
 }
 export function forgetTape() { try { localStorage.removeItem(KEY); } catch { /* private window */ } }
