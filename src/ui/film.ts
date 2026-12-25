@@ -21,6 +21,8 @@ export class Film {
     x.fillStyle = '#ffc93c'; x.font = `700 ${44 * u}px "Barlow Condensed", sans-serif`; x.fillText(this.title, 32 * u, h - 62 * u, w - 64 * u); x.fillStyle = '#f3f6f2'; x.font = `400 ${24 * u}px Barlow, sans-serif`; x.fillText(this.line, 32 * u, h - 28 * u, w - 64 * u);
     x.textAlign = 'right'; x.font = `800 ${32 * u}px "Barlow Condensed", sans-serif`; x.shadowColor = 'rgba(0, 0, 0, .6)'; x.shadowBlur = 8 * u; x.fillText('GAA Hero', w - 30 * u, 48 * u); x.shadowBlur = 0;
   }
+  /** One picture, with the same words on it. */
+  static picture(view: HTMLCanvasElement, title: string, line: string): Promise<Blob | null> { const p = Object.create(Film.prototype) as Film, c = document.createElement('canvas'), [w, h] = filmSize(view.width, view.height); c.width = w * 1.5; c.height = h * 1.5; Object.assign(p, { view, title, line, c, x: c.getContext('2d', { alpha: false }) }); p.shot(); return new Promise(ok => c.toBlob(ok, 'image/jpeg', .92)); }
   async stop(): Promise<Blob> { if (this.rec.state !== 'inactive') this.rec.stop(); const b = await this.done; for (const t of this.rec.stream.getVideoTracks()) t.stop(); return b; }
 }
-export const fileFor = (b: Blob, name: string) => new File([b], `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.${b.type.includes('mp4') ? 'mp4' : 'webm'}`, { type: b.type });
+export const fileFor = (b: Blob, name: string) => new File([b], `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.${b.type.includes('jpeg') ? 'jpg' : b.type.includes('mp4') ? 'mp4' : 'webm'}`, { type: b.type });

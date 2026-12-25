@@ -1,4 +1,5 @@
 // Runs a match for the screen: steps the engine (or listens to a friend's), keeps a short memory for replays, and feeds sound and commentary.
+import { Review } from './review';
 import * as THREE from 'three';
 import type { Match } from '../sim/match';
 import { startMatch } from '../afl/match';
@@ -46,7 +47,7 @@ export class Session {
 
   update(dt: number) {
     this.t += dt; this.com.tick(dt); if (this.stopped) return; const M = this.match; if (M?.drill) this.com.coach(M.drill);
-    if (this.replay) { this.playReplay(dt); return; }
+    if (this.review) return; if (this.replay) { this.playReplay(dt); return; }
     if (this.intro > 0) { this.intro -= dt; if (this.intro <= 0) { this.world.override = null; this.world.snap(this.f, this.focus); } }
     const holding = this.paused || this.waiting || this.awaited || this.intro > 0 || !this.world.ready /* the ground is still being got ready */; if (!holding) { this.mine = this.bot && M ? this.bot.read(M) : this.input(0, this.s.mode === 'local' ? 0 : this.s.mySide); }
     if (M) {
@@ -97,6 +98,11 @@ export class Session {
   hero() { const H = this.s.hero; if (!H) return -1; for (let i = H.side * this.men; i < (H.side + 1) * this.men; i++) if (this.who(i) === H.name && this.f.p[i * PN + 11] < .5) return i; return -1; }
   skip() { if (this.reel) { this.clip(this.reel.k + 1); return true; } if (this.replay) { this.replay = null; this.world.override = null; this.world.tp.length = 0; this.world.snap(this.f, this.focus); return true; } if (this.intro > 0) { this.intro = .01; return true; } return false; }
   private playReplay(dt: number) { const r = this.replay!; r.i += dt * 30 * r.pace[r.i < r.struck ? 0 : 1]; if (r.i >= r.to) { this.skip(); return; } const L = r.src.length, a = r.src[Math.floor(r.i) % L], b = r.src[(Math.floor(r.i) + 1) % L]; lerpFrame(a, b, r.i % 1, r.f); }
+  /** Watching the last seconds again from the pause menu. */
+  review: Review | null = null;
+  get canReview() { return !this.net && !this.replay && !this.hawk && this.ringN > 60; }
+  startReview() { const L = this.ring.length, from = Math.max(0, this.ringN - L + 2), l: Frame[] = []; for (let i = from; i < this.ringN; i++) { const f = newFrame(this.men); copyFrame(this.ring[i % L], f); l.push(f); } this.world.tp.length = 0; return this.review = new Review(l, this.men, Math.sign(this.f.ball[0]) || 1); }
+  endReview() { if (!this.review) return; this.review = null; this.world.override = null; this.world.tp.length = 0; this.world.snap(this.f, this.focus); }
   // ---------- highlights: the best moments are copied out of the rolling recording as they happen
   clips: Clip[] = []; private keeping: (Clip & { at: number })[] = []; reel: null | { list: Clip[]; k: number; done: () => void } = null;
   private keep(e: Ev) {
@@ -122,7 +128,7 @@ export class Session {
   }
 
   draw(R: THREE.WebGLRenderer, dt: number, aspect: number) {
-    if (this.hawk) { this.hawkT += dt; if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.hero = this.hero() >= 0; W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.s.drill) W.rings(this.match!.drill!.marks); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } if (this.b.m?.phase === 'full') this.finale(dt); W.render(R, this.f, this.paused ? 0 : dt, this.focus);
+    if (this.hawk) { this.hawkT += dt; if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.review) { const r = this.review, lived = r.step(dt); W.markers(r.f, [], false); W.override = () => r.look(W, dt); W.render(R, r.f, lived, this.focus); return; } if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.hero = this.hero() >= 0; W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.s.drill) W.rings(this.match!.drill!.marks); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } if (this.b.m?.phase === 'full') this.finale(dt); W.render(R, this.f, this.paused ? 0 : dt, this.focus);
   }
   fin = 0; counted = false; /** The season has this result. */ settled = false; /** The series of tests has this result. */ tested = false;
   /** The place on the field of the man who lifts the cup. */
