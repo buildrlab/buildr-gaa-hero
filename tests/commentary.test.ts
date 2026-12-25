@@ -41,6 +41,13 @@ describe('the commentary', () => {
     c.now = 60; c.event({ n: 1, type: 'point', side: 0, p: 9, v: 45, s: 'sideline' } as unknown as Ev, t); expect((LINES.cut.t as string[]).map(l => l.replace('{P}', 'Byrne'))).toContain(said[0]); for (let i = 0; i < 1200; i++) c.tick(1 / 60); if ((LINES.mCut.t as string[]).includes(said[1])) praised++; }
     expect(praised).toBeGreaterThan(8); // now and then something else is worth saying, such as the first score of the day
   });
+  it('calls the added time in hurling, and what is left to play for', () => {
+    const c = new Commentary(), said: string[] = [], zero = { g: 0, two: 0, p: 9 }; let up = 1, half = 2; c.caption = s => { said.push(s); }; const t = { name: () => 'A Byrne', last: () => 'Byrne', county: () => 'Cork', score: () => '', totals: () => [zero, zero], lead: () => up, min: () => 35, half: () => half, ground: 'x', hurl: true, num: () => 1, title: '', cup: false, rain: false, stats: () => null, scorers: () => [], where: () => 'mid' } as unknown as Talk; c.fresh(t);
+    const go = (v: number) => { said.length = 0; c.now += 60; c.event({ n: 1, type: 'added', side: 0, p: -1, v } as unknown as Ev, t); for (let i = 0; i < 900; i++) c.tick(1 / 60); return [...said]; }, words = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+    words.forEach((w, i) => { const s = go(i + 1); expect(s[0].toLowerCase()).toMatch(new RegExp(`\\b${w}\\b.*minute`)); expect(LINES.mAddTight.t).toContain(s[1]); });
+    up = -14; expect(LINES.mAddWon.t).toContain(go(3)[1]); up = 6; expect(go(3).length).toBe(1); up = 1; half = 1; expect(go(2).length).toBe(1); expect(go(0)).toEqual([]); expect(go(8)).toEqual([]);
+    half = 2; said.length = 0; c.now += 60; c.event({ n: 1, type: 'goal', side: 0, p: 9 } as unknown as Ev, t); c.event({ n: 2, type: 'added', side: 0, p: -1, v: 4 } as unknown as Ev, t); for (let i = 0; i < 900; i++) c.tick(1 / 60); expect(said).toContain(LINES.added.t[3]);
+  });
   it('says what happens when Aussie rules finishes level', () => {
     const c = new Commentary(), said: string[] = []; let half = 4, up = 0; c.caption = s => { said.push(s); }; const zero = { g: 5, two: 0, p: 5, six: true }, t = { name: () => 'A B', last: () => 'B', county: (s: number) => ['Carlton', 'Essendon'][s], score: () => '', totals: () => [zero, zero], afl: true, men: 18, lead: () => up, min: () => 20, half: () => half, ground: 'x', hurl: false, num: () => 1, title: 'Semi-final', cup: false, rain: false, stats: () => null, scorers: () => [], where: () => 'mid' } as unknown as Talk; c.fresh(t);
     const go = (type: string) => { said.length = 0; c.now += 60; c.event({ n: 1, type, side: 0, p: -1 } as unknown as Ev, t); return said[0]; }, from = (k: Key) => LINES[k].t as string[];
