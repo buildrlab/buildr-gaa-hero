@@ -96,7 +96,7 @@ export const LEVELS: Record<Level, Skill> = {
   advanced: { speed: 1.055, react: .15, err: .68, tackle: 1.35, think: .18, vision: 1.22, foul: .85 },
 };
 const TUNED: Record<Level, Partial<Record<Code, Partial<Skill>>>> = {
-  easy: {}, medium: { football: MID_FOOTBALL, hurling: MID_HURLING, rules: MID_RULES, afl: MID_AFL }, hard: { football: HARD_FOOTBALL, hurling: HARD_HURLING, rules: HARD_RULES, afl: HARD_AFL }, advanced: { football: TOP_FOOTBALL, rules: TOP_FOOTBALL, afl: { ...TOP_FOOTBALL, ...TOP_AFL } },
+  easy: { football: { err: 2.2 } }, medium: { football: MID_FOOTBALL, hurling: MID_HURLING, rules: MID_RULES, afl: MID_AFL }, hard: { football: HARD_FOOTBALL, hurling: HARD_HURLING, rules: HARD_RULES, afl: HARD_AFL }, advanced: { football: TOP_FOOTBALL, rules: TOP_FOOTBALL, afl: { ...TOP_FOOTBALL, ...TOP_AFL } },
 };
 const UP: Record<Level, Level> = { easy: 'medium', medium: 'hard', hard: 'advanced', advanced: 'advanced' };
 /** How much sharper the computer gets, as a share of the step to the next level, each time a match is twice as long. */
