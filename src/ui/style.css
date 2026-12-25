@@ -222,3 +222,6 @@ input[type=range] { height: 36px; }
 @keyframes stuck { from { background: rgb(6, 16, 11, 0); box-shadow: 0 0 0 100vmax rgb(6, 16, 11, 0); } to { background: rgb(6, 16, 11); box-shadow: 0 0 0 100vmax rgb(6, 16, 11); } }
 @media (max-width: 760px) { .screen.full > .setup > header { top: calc(max(0px, env(safe-area-inset-top) - 8px) - max(16px, env(safe-area-inset-top))); } }
 .pick:not(.workshop) > .head { position: sticky; top: -24px; z-index: 2; padding-block: 10px; background: rgb(5, 13, 8); }
+/* bigger words */
+.big .screen.full > *, .big .pick > *, .big .home { zoom: 1.2; } .big .panel { zoom: 1.2; width: min(820px, 78vw); max-height: 76vh; }
+.big .coach, .big .cap, .big .drill, .big .cue { zoom: 1.2; } .big .coach { max-width: min(680px, 75vw); } .big .tips { font-size: 120%; }

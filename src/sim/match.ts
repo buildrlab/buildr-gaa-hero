@@ -96,6 +96,8 @@ export class Match {
   get min() { const L = this.mins; return Math.min(L + this.added, this.clock / this.halfSecs * L); }
   /** Seconds in each part. Extra time never gets so short that nobody could score in it. */ get halfSecs() { const t = this.o.halfSecs * this.mins / 35; return this.extra ? Math.max(40, t) : t; }
   /** The one man a person is playing as, while he is on the field; -1 when they run the whole team. */
+  /** The career man on the field, and how long he has gone without the ball. His team-mates look for him more the longer it is. */
+  private star = -1; private starT = 0; keen(id: number) { return id === this.star && !this.o.human.every(Boolean) ? clamp((this.starT - 15) * .012, 0, .4) : 0; }
   hero(s: Side) { const H = this.o.hero; if (!H || H.side !== s || !this.o.human[s]) return -1; const p = this.pl.find(q => q.side === s && q.who.name === H.name); return p && p.off <= 0 ? p.id : -1; }
   /** Whether this man waits for a person's buttons. */
   mine(p: number) { const s = this.pl[p].side; if (!this.o.human[s]) return false; const h = this.hero(s); return h < 0 || h === p; }
@@ -143,7 +145,7 @@ export class Match {
     const dt = DT; this.tick++; this.pt += dt; if (inputs) this.inputs = inputs;
     if (this.phase === 'full' || this.phase === 'break') { this.idle(dt); return; }
     for (const p of this.pl) { p.cool -= dt; p.noTouch -= dt; p.stun -= dt; if (p.off > 0 && p.off < 1e6 && this.live) { p.off -= dt * this.mins * 60 / this.halfSecs; if (p.off <= 0) { p.off = 0; p.x = 0; p.z = -this.pitch.hw + .5; } } }
-    if (this.immuneT > 0 && (this.immuneT -= dt) <= 0) this.immune = -1; if (this.call && (this.call.t -= dt) <= 0) this.call = null;
+    if (this.immuneT > 0 && (this.immuneT -= dt) <= 0) this.immune = -1; if (this.call && (this.call.t -= dt) <= 0) this.call = null; if (this.o.hero && this.phase === 'play') { this.star = this.hero(this.o.hero.side); this.starT = this.star >= 0 && this.owner === this.star ? 0 : this.starT + dt; }
     this.live = this.phase === 'play' || (this.phase === 'throwin' && this.pt > 1.6);
     if (this.live || ((this.phase === 'dead' || this.phase === 'set') && this.pt < 4 && !this.hooter)) this.clock += this.o.practice ? 0 : dt; if (this.o.practice) this.practise(); if (this.pens) this.pensStep();
     let horn: Ev | null = null; if (this.clock >= this.halfSecs && !this.hooter && !this.pens) {
