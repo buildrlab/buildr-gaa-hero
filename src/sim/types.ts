@@ -69,6 +69,8 @@ export interface Skill { speed: number; react: number; err: number; tackle: numb
 export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.08, react: .12, err: .5, tackle: 1.65, think: .14, vision: 1.32 };
 /** Medium in football: a shade sharper, so that somebody new wins about half the time. */
 export const MID_FOOTBALL: Partial<Skill> = { react: .42, err: 1.34, tackle: .7, think: .41, vision: .76 };
+/** Medium in hurling: a shade kinder, for the same reason. */
+export const MID_HURLING: Partial<Skill> = { err: 1.85, tackle: .58, think: .5 };
 /** How well a real county player plays: used for a person's team mates, and when two computer teams meet. */
 export const COUNTY: Skill = { speed: .99, react: .28, err: 1.03, tackle: 1.02, think: .29, vision: 1, foul: 1 };
 export const LEVELS: Record<Level, Skill> = {
