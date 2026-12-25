@@ -35,3 +35,10 @@ export function enlistAfl() {
   }
 }
 export const nick = (id: string) => team(id).irish;
+
+/** Who can stand in for whom, the best fit first. */
+export const KIN: Record<string, string> = { D: 'DKM', K: 'KDT', M: 'MFD', F: 'FMT', T: 'TFR', R: 'RTK' };
+/** What a man loses by doing another man's job: more, the further it is from his own. Nobody but a ruckman should be sent into the ruck while there is one to send. */
+export const outOfJob = (p: Person, job: string) => { const k = KIN[job].indexOf(p.role ?? 'M'); return (k < 0 ? 15 : k * 5) + (job === 'R' && p.role !== 'R' ? 20 : 0); };
+/** What a man is worth in somebody else's place. */
+export const inPlaceOf = (p: Person, out: Person) => p.ovr - outOfJob(p, out.role ?? 'M');

@@ -12,5 +12,5 @@ export const LAWS: Record<Code, Laws> = {
   football: { men: 15, parts: 2, mins: 35, extra: 10, subs: 5, rolling: false, behinds: false, wrap: false, mark: 0, throwUp: false, handPasses: 99, handFar: 21, bounces: 99, sinBin: false, fist: true, windy: false, kickOut: 20, keeper: true },
   hurling: { men: 15, parts: 2, mins: 35, extra: 10, subs: 5, rolling: false, behinds: false, wrap: false, mark: 0, throwUp: false, handPasses: 99, handFar: 24, bounces: 0, sinBin: false, fist: true, windy: false, kickOut: 4.2, keeper: true },
   rules: { men: 15, parts: 4, mins: 18, extra: 0, subs: 40, rolling: true, behinds: true, wrap: true, mark: 15, throwUp: true, handPasses: 6, handFar: 21, bounces: 2, sinBin: true, fist: false, windy: true, kickOut: 11.5, keeper: true },
-  afl: { men: 18, parts: 4, mins: 20, extra: 0, subs: 300, rolling: true, behinds: true, wrap: true, mark: 15, throwUp: true, handPasses: 99, handFar: 14, bounces: 99, sinBin: false, fist: false, windy: true, kickOut: 9, keeper: false },
+  afl: { men: 18, parts: 4, mins: 20, extra: 3, subs: 300, rolling: true, behinds: true, wrap: true, mark: 15, throwUp: true, handPasses: 99, handFar: 14, bounces: 99, sinBin: false, fist: false, windy: true, kickOut: 9, keeper: false },
 };

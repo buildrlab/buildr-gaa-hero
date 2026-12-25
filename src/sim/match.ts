@@ -64,7 +64,7 @@ export class Match {
   /** Minutes in each part of the match as they are played for real. */
   get mins() { return this.extra ? this.law.extra : this.law.mins; }
   /** The part that decides it: the second half, or the last quarter. */
-  get last() { return this.law.parts === 4 ? this.half === 4 : this.half % 2 === 0; }
+  get last() { return this.law.parts === 4 ? this.half >= 4 && this.half % 2 === 0 : this.half % 2 === 0; }
   get min() { const L = this.mins; return Math.min(L, this.clock / this.halfSecs * L); }
   get halfSecs() { return this.o.halfSecs * this.mins / 35; }
   /** The one man a person is playing as, while he is on the field; -1 when they run the whole team. */
@@ -85,7 +85,7 @@ export class Match {
   protected heroOn() { const H = this.o.hero; if (!H || this.half !== 2) return; const on = this.bench[H.side].find(i => this.panels[H.side][i].name === H.name); if (on === undefined) return; const slot = H.slot, at = this.pl.filter(p => p.side === H.side && p.off <= 0 && (slot === 0 ? p.slot === 0 : lineOf(p.slot) === lineOf(slot))).sort((a, b) => a.who.ovr + a.stam * 10 - b.who.ovr - b.stam * 10)[0]; if (at) this.sub(H.side, at.slot, on); }
   /** Carry on after a break. */
   resume() {
-    if (this.phase !== 'break') return; this.makeAsked(); this.half++; this.clock = 0; this.hooter = false; if (this.half === 3 && this.law.parts === 2) this.extra = true; this.dir = [-this.dir[0], -this.dir[1]]; for (const p of this.pl) p.stam = Math.min(1, p.stam + (this.law.parts === 4 ? this.half === 3 ? .3 : .18 : this.half === 2 ? .35 : .2)); this.heroOn(); this.autoSubs(true); this.toThrowIn();
+    if (this.phase !== 'break') return; this.makeAsked(); this.half++; this.clock = 0; this.hooter = false; if (this.half === (this.law.parts === 2 ? 3 : 5)) this.extra = true; this.dir = [-this.dir[0], -this.dir[1]]; for (const p of this.pl) p.stam = Math.min(1, p.stam + (this.law.parts === 4 ? this.half === 3 ? .3 : .18 : this.half === 2 ? .35 : .2)); this.heroOn(); this.autoSubs(true); this.toThrowIn();
   }
 
   // ---------- one sixtieth of a second
@@ -294,7 +294,7 @@ export class Match {
     if (this.immune === c.id) { if (D < 1.3) this.advance(d, c); return; }
     const sk = this.skill[d.side], hum = this.isHuman(d.id), behind = Math.cos(angDiff(Math.atan2(d.z - c.z, d.x - c.x), c.face)), timing = hum ? Math.max(d.timed, this.exposed()) : 0, expo = c.carry || timing > 0 ? 1 + timing * .75 : c.idle > 1.5 ? .9 : .5, close = clamp(1.7 - D, 0, 1), rel = Math.hypot(d.vx - c.vx, d.vz - c.vz);
     this.tell(d, timing > .75 ? 4 : timing > 0 ? 3 : 2); this.stats[d.side].tackles++; const edge = d.at.tac - c.at.hands * .6 - c.at.str * .25;
-    const win = clamp((.27 + edge * .55) * expo * (.55 + .45 * close) * (behind > -.2 || c.idle > 1.5 ? 1 : .45) * (hum ? this.o.simple?.[d.side] ? this.hurl ? 1.3 : 1.7 : 1.15 : sk.tackle) * (c.stam < .4 ? 1.2 : 1) * (1 + Math.min(3, c.idle * .5)) * (c.step > 0 ? .45 : 1), .02, .72), foul = clamp((hum ? this.o.simple?.[d.side] ? .55 : 1 : lerp(2.1, 4.4, clamp((this.halfSecs - 240) / 660, 0, 1)) /* a match of full length has a full match's fouls */) * (.05 + (behind < -.3 ? .1 : 0) + Math.max(0, rel - 4) * .025 + (1 - d.at.tac) * .06) * (hum ? 1 : sk.foul) * (expo < .9 ? 1.25 : .8 - timing * .3), .02, .55), x = this.r.next();
+    const win = clamp((.27 + edge * .55) * expo * (.55 + .45 * close) * (behind > -.2 || c.idle > 1.5 ? 1 : .45) * (hum ? this.o.simple?.[d.side] ? this.hurl ? (this.o.level === 'medium' ? 1.7 : 1.3) : 1.7 : 1.15 : sk.tackle) * (c.stam < .4 ? 1.2 : 1) * (1 + Math.min(3, c.idle * .5)) * (c.step > 0 ? .45 : 1), .02, .72), foul = clamp((hum ? this.o.simple?.[d.side] ? .55 : 1 : lerp(2.1, 4.4, clamp((this.halfSecs - 240) / 660, 0, 1)) /* a match of full length has a full match's fouls */) * (.05 + (behind < -.3 ? .1 : 0) + Math.max(0, rel - 4) * .025 + (1 - d.at.tac) * .06) * (hum ? 1 : sk.foul) * (expo < .9 ? 1.25 : .8 - timing * .3), .02, .55), x = this.r.next();
     if (x < win) {
       d.tackles++; this.sheet(d).tackles++; c.noTouch = .5; c.stun = .35; this.stats[c.side].turnovers++; if (this.r.chance(.42)) { this.release(c, null); this.lastTouch = d.id; this.give(d); this.ev('steal', d.side, d.id, 0, '', c.id); }
       else { this.release(c, null); this.lastTouch = d.id; const h = this.r.range(-Math.PI, Math.PI); Object.assign(this.ball, { x: c.x + Math.cos(c.face) * .5, y: 1, z: c.z + Math.sin(c.face) * .5, vx: c.vx * .4 + Math.cos(h) * 3, vz: c.vz * .4 + Math.sin(h) * 3, vy: 1.5, rest: false }); d.noTouch = .15; this.ev('tackle', d.side, d.id, 0, '', c.id); }
@@ -538,9 +538,9 @@ export class Match {
   }
   maybeEnd() {
     const inFlight = this.phase === 'play' && this.owner < 0 && this.shot && this.shot.t < 5, waiting = (this.phase === 'dead' && this.next && this.next !== 'throwin' && (this.next.type === 'free' || this.next.type === 'penalty' || this.next.type === '45') && (this.pt < 0 || !!this.go)) || (this.phase === 'set' && this.set && this.set.type !== 'kickout' && this.set.type !== 'sideline'), busyShot = this.owner >= 0 && [ACT.shoot, ACT.low, ACT.strike, ACT.punt, ACT.place, ACT.lift, ACT.fist].includes(this.pl[this.owner].act as never) && !this.pl[this.owner].hit;
-    if (inFlight || waiting || busyShot || (this.phase === 'dead' && this.pt < 0)) return; this.ev('whistle', 0, -1, 2); this.shot = null; this.set = null; this.owner = -1; this.go = null; const [a, b] = this.score.map(total), lastHalf = this.law.parts === 4 ? this.half === 4 : this.half === 2 || this.half === 4;
+    if (inFlight || waiting || busyShot || (this.phase === 'dead' && this.pt < 0)) return; this.ev('whistle', 0, -1, 2); this.shot = null; this.set = null; this.owner = -1; this.go = null; const [a, b] = this.score.map(total), lastHalf = this.law.parts === 4 ? this.half >= 4 && this.half % 2 === 0 /* Aussie rules finals: two short periods at a time until somebody wins */ : this.half === 2 || this.half === 4;
     if (this.law.parts === 2 && this.half === 4 && a === b && this.o.extraTime) return this.startPens();
-    if (lastHalf && (this.law.parts === 4 || a !== b || !this.o.extraTime || this.half === 4)) { this.phase = 'full'; this.pt = 0; this.ev('full', a >= b ? 0 : 1); for (const p of this.pl) if (a !== b) this.start(p, (p.side === 0) === a > b ? ACT.joy : ACT.woe); } else { this.phase = 'break'; this.pt = 0; this.ev('half', 0, -1, this.half); }
+    if (lastHalf && (this.law.parts === 4 && !this.law.extra || a !== b || !this.o.extraTime || this.law.parts === 2 && this.half === 4)) { this.phase = 'full'; this.pt = 0; this.ev('full', a >= b ? 0 : 1); for (const p of this.pl) if (a !== b) this.start(p, (p.side === 0) === a > b ? ACT.joy : ACT.woe); } else { this.phase = 'break'; this.pt = 0; this.ev('half', 0, -1, this.half); }
   }
 }
 export const teamRating = (id: string, code: Code) => rating(team(id), code);

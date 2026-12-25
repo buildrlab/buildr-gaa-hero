@@ -298,3 +298,13 @@ Each pass is one look at the running game, one problem found, and one change che
 294. Playing a friend online: on a phone you can send the link straight from the game, and a friend who opens it is connected without pressing anything.
 295. The commentator now has recorded lines for compromise rules: Ireland and Australia, all 23 Australian names, overs, behinds, the wrap-around tackle, holding the ball and the quarters. They are fetched only when that game is played.
 296. The analyst could still give advice after the final whistle. He doesn't now.
+297. Making a substitution on a phone meant scrolling past fifteen names to find the bench. It is now two steps: who comes off, then who goes on for him.
+298. Substitutes are rated for the place they would take, best first, so you no longer have to know who plays where.
+299. Some club jerseys had "Cumann Lúthchleas Gael" squeezed across the chest. They now carry the club's own name.
+300. A fourth game: Aussie rules. All 18 AFL clubs with their real players, 18 a side on an oval with four posts, the bounce, handballs, contested marks, running bounces, holding the ball, and a set shot after a mark in front of goal.
+301. Fifteen real Australian grounds, from the Melbourne Cricket Ground to the Gabba, each with its own size of oval, and signs that suit where you are.
+302. An Aussie rules training mode of 18 drills, from the handball to the set shot.
+303. Aussie rules has its own scoreboard, analysis (disposals, hit-outs, clearances, inside 50s), oval radar, interchange, and a siren for each quarter. Visitors change guernsey when the two sides would look alike.
+304. When a kick or strike was cut short near its end, a foot could still jump 40 centimetres in one frame. It now carries on smoothly.
+305. Hurling on medium was a little harder for a newcomer than it should be: 17 wins in 48 for a scripted beginner, who was outscored in most matches. Tackling and running lines help a bit more now, and the scores come out level (22 wins in 48).
+306. In Aussie rules the big prompt ("Jump!") touched the coaching box under it at the bounce. It now sits clear above it.
