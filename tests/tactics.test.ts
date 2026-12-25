@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Match } from '../src/sim/match';
 import { EVEN, type Plan } from '../src/sim/types';
-import { cleanPlan, inWords, secondHalf, theirPlan } from '../src/ui/tactics';
+import { calling, wordOf, cleanPlan, inWords, secondHalf, theirPlan } from '../src/ui/tactics';
 
 /** Plays short matches with this plan for the home side, and measures what the plan is about. */
 function watch(code: 'football' | 'hurling', plan: Partial<Plan>) {
@@ -28,4 +28,13 @@ describe('a man standing on the ball', () => {
   for (const code of ['football', 'hurling'] as const) for (const level of ['easy', 'hard'] as const) it(`${code}, ${level}: is robbed or fouled before long`, () => {
     let longest = 0; for (let seed = 1; seed <= 3; seed++) { const m = new Match({ code, home: 'galway', away: 'cork', seed, halfSecs: 90, level, human: [true, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false }); let who = -1, n = 0, t = 0; while (m.phase !== 'full' && t++ < 40000) { m.step(); if (m.phase === 'break') m.resume(); if (m.phase === 'play' && m.owner >= 0 && m.owner < 15) { n = who === m.owner ? n + 1 : 0; who = m.owner; longest = Math.max(longest, n / 60); } else who = -1; } } expect(longest).toBeLessThan(level === 'easy' ? 22 : 14);
   });
+});
+
+describe('a word from the sideline', () => {
+  const base = { attack: 0, defence: -1, kickouts: 1 } as const;
+  it('pushes everybody up or back, leaves the kick-outs alone, and never changes the plan itself', () => {
+    expect(calling(base, 1)).toEqual({ attack: 1, defence: 1, kickouts: 1 }); expect(calling(base, -1)).toEqual({ attack: -1, defence: -1, kickouts: 1 });
+    const same = calling(base, 0); expect(same).toEqual(base); expect(same).not.toBe(base); expect(base).toEqual({ attack: 0, defence: -1, kickouts: 1 });
+  });
+  it('knows which word a match was left on', () => { for (const w of [-1, 0, 1] as const) expect(wordOf(base, calling(base, w))).toBe(w); expect(wordOf(base)).toBe(0); });
 });

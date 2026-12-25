@@ -128,7 +128,7 @@ ol.who li.me { color: var(--gold, #ffc93c); font-weight: 600; } .xv ol.who li > 
 
 /* Simple controls: one sentence for a newcomer, and two big buttons on a phone. */
 .coach { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); max-width: min(680px, 90vw); width: max-content; text-align: center; font: 700 25px/1.25 'Barlow Condensed', sans-serif; background: rgba(4, 14, 9, .78); border-radius: 10px; padding: 9px 18px; pointer-events: none !important; } .coach:empty { display: none; } .coach kbd { font-size: 21px; margin: 0 3px; background: var(--gold); color: #10180f; border-color: var(--gold); }
-.touch.two .tb { width: 92px; height: 92px; font-size: 21px; } .touch.two .tb[data-b=shoot] { background: rgba(150, 104, 8, .72); border-color: var(--gold); }
+.touch.two .tb { width: 92px; height: 92px; font-size: 21px; line-height: 1; padding: 0 12px; white-space: normal; } .touch.two .tb[data-b=shoot] { background: rgba(150, 104, 8, .72); border-color: var(--gold); }
 .opt small { color: var(--dim); font-size: 14px; line-height: 1.35; }
 @media (max-height: 520px), (max-width: 760px) { .coach { font-size: 19px; padding: 6px 13px; bottom: auto; top: calc(64px + env(safe-area-inset-top)); max-width: 56vw; } .coach kbd { font-size: 17px; } }
 @media (max-width: 760px) and (orientation: portrait) { .coach { top: auto; bottom: 276px; max-width: 92vw; } /* below the play, because the man it tells you to pass to is usually further up the field */ }
@@ -141,7 +141,7 @@ ol.who li.me { color: var(--gold, #ffc93c); font-weight: 600; } .xv ol.who li > 
 .pausebtn { background: rgba(4, 14, 9, .72); } .pausebtn:hover { background: rgba(4, 14, 9, .86); }
 input[type=range] { height: 36px; }
 .row.namer { margin-top: 8px; } .row.namer p { margin: 0; flex: 1 1 160px; font-size: 15px; } .row.namer .bad { color: #ffb3a7; }
-@media (max-width: 900px) { .opts .seg[data-seg=code] { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); } }
+@media (max-width: 900px) { .opts .seg[data-seg=code] { grid-template-columns: 1fr 1fr; } }
 /* A phone on its side: title and score share a line, so the analysis gets the room. */
 @media (max-height: 520px) and (min-width: 560px) { .panel > .row:last-child { bottom: -14px; margin: 0 -18px -14px; padding: 8px 18px; } .panel > .row:last-child .btn { min-height: 42px; padding-block: 6px; } .panel:has(> .final) { grid-template-columns: auto 1fr; align-items: center; } .panel:has(> .final) > :not(h2, .final) { grid-column: 1 / -1; } .panel > .final h3 { font-size: 20px; } .panel > .final .n { font-size: 30px; } .panel > .final small { display: none; } .panel > .final > div { display: flex; gap: 12px; align-items: baseline; justify-content: center; } }
 @media (max-width: 760px) and (min-height: 521px) { .panel > .row:last-child { bottom: -18px; margin: 0 -16px -18px; padding: 10px 16px 12px; gap: 8px; } .panel > .row:last-child .btn { min-height: 44px; padding: 8px 16px; } }
@@ -185,3 +185,8 @@ input[type=range] { height: 36px; }
 .back { position: absolute; inset: 0; touch-action: none; cursor: grab; pointer-events: auto; } .back:active { cursor: grabbing; } .back .reel { cursor: auto; display: block; touch-action: auto; padding-top: 30px; background: linear-gradient(transparent, rgba(4, 14, 9, .88) 34px); } .back .scrub { display: flex; gap: 14px; align-items: center; } .back .scrub .btn { min-width: 112px; } .back .scrub input { flex: 1; min-width: 60px; } .back .scrub b { min-width: 74px; text-align: right; font: 700 20px 'Barlow Condensed', sans-serif; } .back .opts { border: 0; background: none; padding: 8px 0 12px; grid-template-columns: 3fr 5fr; } .back .row { flex-wrap: wrap; align-items: center; } .back small { flex: 1; min-width: 240px; color: var(--dim); font-size: 15px; } .back.filming .reel { visibility: hidden; } .brief img { width: 100%; max-height: 46vh; object-fit: contain; border-radius: 8px; background: #000; display: block; }
 @media (max-width: 620px) { .back .opts { grid-template-columns: 1fr; gap: 8px; } }
 @media (max-height: 480px) { .back .reel { padding: 20px max(18px, env(safe-area-inset-left)) 8px; } .back small { display: none; } .back .opts { padding: 4px 0 6px; } }
+.bench-call { position: absolute; pointer-events: auto; right: max(16px, env(safe-area-inset-right)); top: 186px; border: 0; border-radius: 5px; padding: 3px 10px; font: 700 16px 'Barlow Condensed', sans-serif; color: var(--text); background: rgba(8, 17, 12, .7); } .bench-call[data-w="1"], .bench-call[data-w="-1"] { background: var(--gold); color: #17130a; } .playing-touch .bench-call { min-height: 40px; min-width: 88px; font-size: 17px; border: 1px solid rgba(255, 255, 255, .28); }
+@media (max-height: 520px), (max-width: 760px) { .bench-call { top: 140px; } }
+@media (max-width: 760px) and (orientation: portrait) { .bench-call { top: calc(176px + env(safe-area-inset-top)); } }
+.playing-touch .bench-call::after { content: " \21C5"; }
+.over .bench-call { visibility: hidden; }

@@ -41,6 +41,8 @@ export class Controls {
     if (this.padSeen) for (const p of navigator.getGamepads()) { const v = p?.vibrationActuator as { playEffect?: (t: string, o: object) => Promise<unknown> } | null | undefined; v?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * .6 })?.catch(() => {}); }
     else if (matchMedia('(pointer: coarse)').matches && strong > .5) navigator.vibrate?.(ms * .4);
   }
+  /** Somebody has chosen this key for something else. */
+  uses(code: string) { return Object.values(SOLO).some(l => l.includes(code)); }
   pressed(i: number, k: number) { const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(p => p && p.connected) : []; return !!pads[i]?.buttons[k]?.pressed; }
   /** Raw input for a seat. `two` means two people share this keyboard. */
   read(seat: 0 | 1, two: boolean): Raw { const k = this.keys(!two ? SOLO : seat ? P2 : P1), n = this.padSeen, p = this.pad(two ? (n > 1 ? seat : seat === 1 ? 0 : 9) : 0); const out = k; const mix = (q: Input) => { if (Math.hypot(q.x, q.z) > .1) { out.x = q.x; out.z = q.z; } for (const b of ['sprint', 'hand', 'kick', 'shoot', 'low', 'act'] as Btn[]) out[b] = out[b] || q[b]; }; if (p) mix(p); if (this.touchOn && seat === 0) mix(this.touch); return out; }

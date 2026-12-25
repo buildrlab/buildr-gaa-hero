@@ -15,6 +15,12 @@ export function cleanPlan(x: unknown): Plan { const o = (x && typeof x === 'obje
 export function theirPlan(seed: number, level: Level): Plan { if (level === 'easy') return { ...EVEN }; const r = new Rng(seed ^ 0x5eed), one = (): Step => { const v = r.next(); return v < .3 ? -1 : v < .6 ? 1 : 0; }; return { attack: one(), defence: one(), kickouts: one() }; }
 /** What the computer's manager changes at half-time, by how far in front his team is. */
 export function secondHalf(p: Plan, lead: number, level: Level): Plan { if (level === 'easy' || (lead > -4 && lead < 7)) return p; return lead < 0 ? { ...p, attack: 1, defence: 1 } : { ...p, attack: -1, defence: -1 }; }
+/** A word from the sideline while the ball is in play: sit back, keep to the plan, or push up. The kick-outs stay as they were. */
+export type Word = -1 | 0 | 1;
+export const WORDS: Record<Word, string> = { [-1]: 'Sit back', 0: 'As planned', 1: 'Push up' };
+export const calling = (base: Plan, w: Word): Plan => (w ? { ...base, attack: w, defence: w } : { ...base });
+/** Which word the team is playing to, when a match is taken up again. */
+export const wordOf = (base: Plan, now?: Plan): Word => (!now || (now.attack === base.attack && now.defence === base.defence) || now.attack !== now.defence ? 0 : now.attack as Word);
 /** A plan in a sentence, for the panel. */
 export function inWords(name: string, p: Plan, code: Code): string {
   const h = code === 'hurling', k = code === 'afl' ? 'kick-ins' : 'kick-outs', L = [['patient on the ball', 'getting the ball forward early'], ['sitting back', 'pressing high'], h ? ['going short with puck-outs', 'going long with puck-outs'] : [`going short with ${k}`, `going long with ${k}`]], out = [p.attack, p.defence, p.kickouts].flatMap((v, i) => (v ? [L[i][v > 0 ? 1 : 0]] : []));

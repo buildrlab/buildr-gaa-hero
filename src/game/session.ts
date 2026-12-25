@@ -99,7 +99,7 @@ export class Session {
   skip() { if (this.reel) { this.clip(this.reel.k + 1); return true; } if (this.replay) { this.replay = null; this.world.override = null; this.world.tp.length = 0; this.world.snap(this.f, this.focus); return true; } if (this.intro > 0) { this.intro = .01; return true; } return false; }
   private playReplay(dt: number) { const r = this.replay!; r.i += dt * 30 * r.pace[r.i < r.struck ? 0 : 1]; if (r.i >= r.to) { this.skip(); return; } const L = r.src.length, a = r.src[Math.floor(r.i) % L], b = r.src[(Math.floor(r.i) + 1) % L]; lerpFrame(a, b, r.i % 1, r.f); }
   /** Watching the last seconds again from the pause menu. */
-  review: Review | null = null;
+  review: Review | null = null; /** What the person last called in from the sideline: -1 sit back, 0 the plan, 1 push up. */ word: -1 | 0 | 1 = 0;
   get canReview() { return !this.net && !this.replay && !this.hawk && this.ringN > 60; }
   startReview() { const L = this.ring.length, from = Math.max(0, this.ringN - L + 2), l: Frame[] = []; for (let i = from; i < this.ringN; i++) { const f = newFrame(this.men); copyFrame(this.ring[i % L], f); l.push(f); } this.world.tp.length = 0; return this.review = new Review(l, this.men, Math.sign(this.f.ball[0]) || 1); }
   endReview() { if (!this.review) return; this.review = null; this.world.override = null; this.world.tp.length = 0; this.world.snap(this.f, this.focus); }
