@@ -527,3 +527,9 @@ Each pass is one look at the running game, one problem found, and one change che
 523. On an upright phone the camera also stopped short near the sidelines, so play there was pushed to the edge of a picture only eleven metres wide. It now goes all the way over.
 524. The advice on an upright phone sat across the middle of the pitch and often covered your man. It now sits just above the buttons.
 525. Under a high ball the advice could say "press Jump" while the button still read Tackle or was blank. The button now says Jump as soon as the advice does.
+526. A career on a phone held upright was close to unplayable: the camera turned towards the ball, and your own man was off the screen 53% of the time in football and 44% in hurling. It now always holds him, pulls back to fit the ball in when it can, and loses him 1 to 8% of the time.
+527. When the ball is too far away to fit in the picture in a career, a white arrow at the edge now points to it.
+528. Near his own goal that camera would have been up in the stand. It stops behind the end line and looks down more steeply instead.
+529. A career on a phone held sideways: the picture leaned to the ball so far that your man was off it 10% of the time in football. Now it is 2%.
+530. In a career, the game said "Press Pass" at your team's kick-outs and frees, though somebody else was taking them and the press did nothing. It now tells you to get free of your marker, and the button stays dim.
+531. A replay started by gliding from the match camera, which on an upright phone could go through the crowd. It now cuts straight to its own angle.
