@@ -217,7 +217,8 @@ input[type=range] { height: 36px; }
 @media (max-width: 760px) and (min-height: 521px) { .home .menu .btn.wide { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; line-height: 1.15; } .home .menu .btn.wide small { display: block; margin-left: 0; font-size: 14px; } }
 .nudge .btn { color: #fff; margin: 4px 0 0 4px; }
 /* the way back and the way on stay in reach however far down a page goes */
-.screen.full > .setup > header { position: sticky; top: calc(max(0px, env(safe-area-inset-top) - 8px) - max(24px, env(safe-area-inset-top))); z-index: 6; padding: 8px 0; margin: -8px 0; background: rgb(6, 16, 11); box-shadow: 0 0 0 100vmax rgb(6, 16, 11); clip-path: inset(0 -100vmax); }
+.screen.full > .setup > header { position: sticky; top: calc(max(0px, env(safe-area-inset-top) - 8px) - max(24px, env(safe-area-inset-top))); z-index: 3; padding: 8px 0; margin: -8px 0; background: rgb(6, 16, 11); box-shadow: 0 0 0 100vmax rgb(6, 16, 11); clip-path: inset(0 -100vmax); }
 @supports (animation-timeline: scroll()) { .screen.full > .setup > header { animation: stuck linear both; animation-timeline: scroll(nearest); animation-range: 0 48px; } }
 @keyframes stuck { from { background: rgb(6, 16, 11, 0); box-shadow: 0 0 0 100vmax rgb(6, 16, 11, 0); } to { background: rgb(6, 16, 11); box-shadow: 0 0 0 100vmax rgb(6, 16, 11); } }
 @media (max-width: 760px) { .screen.full > .setup > header { top: calc(max(0px, env(safe-area-inset-top) - 8px) - max(16px, env(safe-area-inset-top))); } }
+.pick:not(.workshop) > .head { position: sticky; top: -24px; z-index: 2; padding-block: 10px; background: rgb(5, 13, 8); }

@@ -484,3 +484,4 @@ Each pass is one look at the running game, one problem found, and one change che
 480. On long pages the Back and Play buttons scrolled away, worst on a phone held sideways. They now stay at the top, and pages keep clear of the notch on phones that have one.
 481. Against the computer, the pass button now says Faster while there is nothing to do, such as the other side's free or an Aussie rules throw-in, and pressing it hurries the wait along. The longest of those took 7 to 9 seconds.
 482. The faded button said Long ball while nobody had the ball. It no longer does.
+483. Pass 480 put a page's title and buttons on top of the team picker. Fixed within minutes, with a test, and the picker's own Cancel button now stays in reach too.
