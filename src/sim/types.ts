@@ -71,6 +71,8 @@ export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.08, react: .12, err: .5, 
 export const MID_FOOTBALL: Partial<Skill> = { react: .42, err: 1.34, tackle: .7, think: .41, vision: .76 };
 /** Medium in hurling: a shade kinder, for the same reason. */
 export const MID_HURLING: Partial<Skill> = { err: 1.68, tackle: .64, think: .46 };
+/** Hard in compromise rules: sharper, because marks give the person playing more time on the ball there. */
+export const HARD_RULES: Partial<Skill> = { speed: 1.05, react: .17, err: .6, think: .18, tackle: 1.4, vision: 1.2 };
 /** How well a real county player plays: used for a person's team mates, and when two computer teams meet. */
 export const COUNTY: Skill = { speed: .99, react: .28, err: 1.03, tackle: 1.02, think: .29, vision: 1, foul: 1 };
 export const LEVELS: Record<Level, Skill> = {
