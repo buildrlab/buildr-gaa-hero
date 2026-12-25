@@ -405,3 +405,4 @@ Each pass is one look at the running game, one problem found, and one change che
 401. Online, one dropped connection ended the match for both. Now the match stops, the two browsers look for each other for a minute and a half, and it goes on from the same moment.
 402. A friend who loads the page again in the middle of an online match walks straight back into it.
 403. When a friend leaves an online match, whoever started it can finish it against the computer instead of being sent back to the menu.
+404. An online match could start while a friend's slower device was still loading the ground, so they missed the throw-in. It now waits for both, for up to 20 seconds.
