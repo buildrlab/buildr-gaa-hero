@@ -246,3 +246,4 @@ table.lg caption { caption-side: bottom; text-align: left; padding-top: 7px; fon
 .note { width: max-content; max-width: 92vw; }
 /* a tablet held upright, or a small window: the score needs the room up to 412 px once both teams have scored a lot */
 @media (min-width: 761px) and (max-width: 940px) and (min-height: 521px) { .pausebtn { left: 418px; transform: none; } .askbtn { left: 496px; transform: none; margin-left: 0; } }
+.coach { text-wrap: balance; }

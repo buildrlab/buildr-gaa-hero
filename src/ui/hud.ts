@@ -140,7 +140,7 @@ export class Hud {
   /** In a career, what a man does while the ball is far from him. Chasing it all over the field only tires him. */
   private post(slot: number, af: boolean): [string, string] {
     const zone = af ? slot < 6 ? 0 : slot > 14 || slot < 9 ? 1 : 2 : slot < 7 ? 0 : slot < 9 ? 1 : 2;
-    return [['back', 'mid', 'front'][zone], ['The ball is far away. Stay between your man and your own goal', 'The ball is far away. Stay near the middle, and be ready when it comes', 'The ball is far away. Stay up near their goal, and be ready for a quick pass'][zone]];
+    return [['back', 'mid', 'front'][zone], ['The ball is far away. Stay between your man and your own goal', 'The ball is far away. Stay near the middle, ready for it', 'The ball is far away. Stay near their goal, ready for a pass'][zone]];
   }
   /** A kick coming down near his man: 1 while he gets under it, 2 when it is time to jump. */
   private highBall(m: Session['f']['m'], side: 0 | 1): 0 | 1 | 2 {
