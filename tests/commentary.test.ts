@@ -41,6 +41,11 @@ describe('the commentary', () => {
     c.now = 60; c.event({ n: 1, type: 'point', side: 0, p: 9, v: 45, s: 'sideline' } as unknown as Ev, t); expect((LINES.cut.t as string[]).map(l => l.replace('{P}', 'Byrne'))).toContain(said[0]); for (let i = 0; i < 1200; i++) c.tick(1 / 60); if ((LINES.mCut.t as string[]).includes(said[1])) praised++; }
     expect(praised).toBeGreaterThan(8); // now and then something else is worth saying, such as the first score of the day
   });
+  it('breaks off for a score, whatever he was saying, but not from his own Hawk-Eye call', () => {
+    const zero = { g: 0, two: 0, p: 9 }, talk = { name: () => 'A Byrne', last: () => 'Byrne', county: () => 'Cork', score: () => '', totals: () => [zero, zero], lead: () => 4, min: () => 20, half: () => 2, ground: 'x', hurl: true, num: () => 1, title: '', cup: false, rain: false, stats: () => null, scorers: () => [], where: () => 'mid' } as unknown as Talk;
+    const during = (e: object) => { const c = new Commentary(), said: string[] = []; c.fresh(talk); c.now = 60; c.caption = s => { said.push(s); }; c.event({ n: 1, side: 0, p: 9, ...e } as unknown as Ev, talk); expect(said.length).toBe(1); c.now += .3; c.event({ n: 2, type: 'point', side: 0, p: 9, v: 30 } as unknown as Ev, talk); return said.length; };
+    expect(during({ type: 'added', p: -1, v: 3 })).toBe(2); expect(during({ type: 'goal' })).toBe(1);
+  });
   it('calls the added time in hurling, and what is left to play for', () => {
     const c = new Commentary(), said: string[] = [], zero = { g: 0, two: 0, p: 9 }; let up = 1, half = 2; c.caption = s => { said.push(s); }; const t = { name: () => 'A Byrne', last: () => 'Byrne', county: () => 'Cork', score: () => '', totals: () => [zero, zero], lead: () => up, min: () => 35, half: () => half, ground: 'x', hurl: true, num: () => 1, title: '', cup: false, rain: false, stats: () => null, scorers: () => [], where: () => 'mid' } as unknown as Talk; c.fresh(t);
     const go = (v: number) => { said.length = 0; c.now += 60; c.event({ n: 1, type: 'added', side: 0, p: -1, v } as unknown as Ev, t); for (let i = 0; i < 900; i++) c.tick(1 / 60); return [...said]; }, words = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
