@@ -1,0 +1,27 @@
+// Plays a match on phone-sized touch screens with real touches, and lists what covers what: controls on each other, words under thumbs, your man under a thumb.
+// Usage: node tools/thumbs.cjs <url> <football|hurling|rules|afl> [simple|full] [WxH ...]
+const { chromium } = require('module').createRequire('/')('playwright');
+const [url, code = 'football', hands = 'simple', ...sizes] = process.argv.slice(2);
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  for (const z of sizes.length ? sizes : ['360x740', '390x844', '740x360', '844x390']) {
+    const [w, h] = z.split('x').map(Number), c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', e => console.log('ERROR', e.message));
+    await p.goto(url); await p.waitForFunction('window.__ready');
+    await p.evaluate(async ([code, simple]) => { app.hold = true; app.p.vol = 0; app.p.talk = false; app.p.q = 0; app.pickQuality(); app.p.code = code; app.p.simple = simple; if (code === 'rules') { app.p.home = 'ireland'; app.p.away = 'australia'; } if (code === 'afl') { app.p.home = 'afl:geelong'; app.p.away = 'afl:sydney'; } app.kick(app.setup('cpu')); for (let i = 0; i < 400 && !app.s.world.ready; i++) { app.frame(1 / 60); await new Promise(r => setTimeout(r, 20)); } app.s.intro = 0; app.s.world.override = null; app.close?.(); app.R.render = () => {}; for (let i = 0; i < 90; i++) app.frame(1 / 60); }, [code, hands === 'simple']);
+    const cdp = await c.newCDPSession(p), touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
+    // does a thumb that lands a little off the stick still steer?
+    const st = await p.evaluate(() => { const r = document.querySelector('.stick').getBoundingClientRect(); return [r.left, r.top, r.width]; });
+    const off = []; for (const [dx, dy] of [[66, 66], [66, -30], [170, 66], [66, -80]]) { await touch('touchStart', [[st[0] + dx, st[1] + dy, 1]]); await touch('touchMove', [[st[0] + dx + 45, st[1] + dy, 1]]); off.push(await p.evaluate(() => +app.ctl.touch.x.toFixed(2))); await touch('touchEnd', []); }
+    if (!off[0]) console.log('  under the thumb:', await p.evaluate(([l, t]) => { const x = document.elementFromPoint(l + 66, t + 66); return x?.outerHTML.slice(0, 120) + ' | screen ' + !!app.screen; }, st));
+    const got = await p.evaluate(async () => { const tally = {}, add = k => tally[k] = (tally[k] ?? 0) + 1; let shots = 0;
+      const box = x => { const s = getComputedStyle(x), r = x.getBoundingClientRect(); return s.display === 'none' || s.visibility === 'hidden' || +s.opacity < .3 || !r.width || !r.height ? null : r; };
+      const T = app.ctl.touch; for (let n = 0; n < 1500; n++) { const m = app.s.match; if (!m || app.s.ended) break; const t = n * .4; T.x = Math.cos(t * .3); T.z = Math.sin(t * .23); T.hand = n % 23 < 2; T.shoot = n % 41 < 6; for (let i = 0; i < 6; i++) app.frame(1 / 60); if (app.screen && m.phase === 'break') { app.close(); m.resume(); continue; } if (app.screen || app.s.replay || app.s.hawk) continue; shots++;
+        const root = app.hud.root, ctl = [...root.querySelectorAll('.stick,.tb,.pausebtn')].map(x => [x.dataset.b ?? x.className.replace('btn small ', '').split(' ')[0], box(x)]).filter(x => x[1]), words = ['.bug', '.radar', '.wind', '.coach', '.cap', '.note', '.power', '.plate.l', '.plate.r', '.tips', '.does'].map(s => [s, [...root.querySelectorAll(s)].map(box).find(Boolean)]).filter(x => x[1] && x[1].width > 4 && root.querySelector(x[0]).textContent !== '' || x[1] && ['.radar', '.power'].includes(x[0]));
+        const hit = (a, b, g = 3) => a.left < b.right - g && b.left < a.right - g && a.top < b.bottom - g && b.top < a.bottom - g; const all = [...ctl, ...words];
+        for (let i = 0; i < all.length; i++) { const r = all[i][1]; if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) add(`off the screen: ${all[i][0]}`); for (let j = i + 1; j < all.length; j++) if (hit(r, all[j][1])) add(`${all[i][0]} on ${all[j][0]}`); }
+        const f = app.s.f, me = f.m.hud[0].active, N = 0; void N; const cam = app.s.world.cam ?? app.s.world.camera; cam?.updateMatrixWorld(); const at = (x, y, z) => { const v = cam.position.clone().set(x, y, z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+        if (me >= 0 && cam) { const P = app.s.PN ?? (f.p.length / (app.s.men * 2)), [x, y] = at(f.p[me * P], 1, f.p[me * P + 1]); if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) add(document.querySelector('.where:not(.hide)') ? 'your man is off the screen, with an arrow' : 'your man is off the screen: ' + m.phase); for (const [k, r] of all) if (x > r.left && x < r.right && y > r.top && y < r.bottom) add(`your man under ${k}`); const [bx, by] = at(f.ball[0], f.ball[1], f.ball[2]); if (bx < 0 || by < 0 || bx > innerWidth || by > innerHeight) add('ball off the screen'); }
+      } return { tally, shots }; });
+    console.log(`== ${code} ${hands} ${z}: ${got.shots} looks. Thumb on the stick ${off[0]}, just above ${off[1]}, just right ${off[2]}, well above ${off[3]}`); for (const [k, v] of Object.entries(got.tally).sort((a, b) => b[1] - a[1])) if (v / got.shots > .004) console.log(`  ${(100 * v / got.shots).toFixed(1)}%  ${k}`); await c.close();
+  } await b.close();
+})().catch(e => { console.log('STOPPED', e.message.slice(0, 500)); process.exit(1); });

@@ -421,3 +421,6 @@ Each pass is one look at the running game, one problem found, and one change che
 417. The buttons on the season and career pages were ragged on a phone. They now sit in an even grid.
 418. In a player career the manager could complain about "0 wides" when what he had missed was a score. He now names the part that was missing.
 419. Long club names such as Milltown/Castlemaine ran out of their tiles, and the shot map said "0 behind". Both fixed. tools/phone.cjs now walks whole seasons and careers at phone size and lists what doesn't fit.
+420. On a phone the thumb had to land exactly on the stick or nothing happened. Now the whole lower left steers, the stick comes to the thumb, and it trails after a thumb that wanders off.
+421. With full controls on an upright phone the solo button sat on top of the stick, and Pause sat on the clock. They now have their own places, and captions keep clear of the buttons.
+422. When your player ran out of the picture you couldn't tell which way he was. An arrow at the edge of the screen now points to him, on every device. tools/thumbs.cjs plays matches with real touches and lists what covers what.
