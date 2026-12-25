@@ -460,3 +460,6 @@ Each pass is one look at the running game, one problem found, and one change che
 456. Somebody new met ten equal choices. The first page now starts with Play now: an easy match with your buttons shown first. The first match on each kind of device opens on the instructions.
 457. The tips on the pitch stopped for good after three showings. They come back whenever you have done nothing for six seconds.
 458. On a smaller phone held sideways, the Pass button covered the commentary line nearly a third of the time. The line now stays between your thumbs.
+459. Training only taught the full controls, six buttons, while the game starts everybody on two. A beginner who went there to learn was taught a different game. It now opens with First steps: run, pass, shoot, win it back and get a score, with the same two buttons, in all four games. What to press stays on the screen, and only the button it is about lights up. A scripted beginner passed 99 or more in every 100 of them, and doing nothing passes none.
+460. Two players on a phone offered a match that nobody could play. It now says so in one line and leads straight to playing online, or to taking turns in a cup.
+461. The season and dream team pages didn't say what they were for until the bottom of the page. Both now open with one plain sentence. On a phone, the timer in a drill ran outside its box.

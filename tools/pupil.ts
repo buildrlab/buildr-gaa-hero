@@ -7,7 +7,7 @@ enlistAll();
 export const drillMatch = (code: Code, seed: number, home = code === 'rules' ? 'ireland' : code === 'afl' ? 'afl:geelong' : 'cork', away = code === 'rules' ? 'australia' : code === 'afl' ? 'afl:sydney' : 'clare') => startMatch({ code, home, away, seed, halfSecs: 600, level: 'medium', human: [true, false], wind: { x: .5, z: .4 }, wet: 0, extraTime: false, hawkeye: false, practice: true });
 /** `slip` is how far off the ideal this person lets go of the button; 0 never errs. */
 export function attempt(s: Spec, code: Code, seed: number, slip = .06, kind: 'pupil' | 'still' | 'masher' = 'pupil') {
-  const m = drillMatch(code, seed), d = m.drill = new Drill(m, s), r = new Rng(seed + 77), bot = new Bot(kind === 'pupil' ? 'decent' : kind, 0, seed); let mis = 0, t = 0, key = -1; const notes: string[] = [];
+  const m = drillMatch(code, seed); if (s.easy) { m.o.simple = [true, false]; m.o.level = 'easy'; } const d = m.drill = new Drill(m, s), r = new Rng(seed + 77), bot = new Bot(kind === 'pupil' ? 'decent' : kind, 0, seed); let mis = 0, t = 0, key = -1; const notes: string[] = [];
   while (d.state !== 'done' && t++ < 60 * 400) { if (d.i !== key) { key = d.i; mis = r.normal(slip); } const was = d.log.length; m.step([kind === 'pupil' ? press(d, mis, r, bot) : bot.read(m), noInput()]); if (d.log.length > was) notes.push((d.ok ? '+ ' : '- ') + d.msg); }
   return { passed: d.passed, hits: d.hits, tries: d.log.length, secs: t / 60, notes, stuck: d.state !== 'done' };
 }
@@ -15,6 +15,10 @@ export function press(d: Drill, mis: number, r: Rng, bot: Bot): Input {
   const m = d.m, i = noInput(), h = m.hs[0], p = d.me, to = (x: number, z: number) => { const D = Math.hypot(x - p.x, z - p.z) || 1; i.x = (x - p.x) / D; i.z = (z - p.z) / D; return D; }, tap = (n = 12) => m.tick % n < 4; if (d.state !== 'live') return i; const T = d.want >= 0 ? m.pl[d.want] : null, f = d.foe >= 0 ? m.pl[d.foe] : null;
   const shoot = (k: 'shoot' | 'low') => { i[k] = h.kind ? h.charge < (k === 'low' ? .6 : h.ideal + mis) : m.tick % 10 > 5; };
   switch (d.s.id) {
+    case 'e-run': { const M = d.marks[d.n]; if (M) to(M.x, M.z); break; }
+    case 'e-pass': to(T!.x, T!.z); i.hand = d.t > .5 && tap(); break;
+    case 'e-shoot': i.shoot = d.t > .5 && tap(); break;
+    case 'e-tackle': i.shoot = to(f!.x, f!.z) < 1.6 && tap(20); break;
     case 'run': { const M = d.marks[d.n]; if (M) to(M.x, M.z); i.sprint = true; break; }
     case 'solo': to(d.marks[0].x, d.marks[0].z); i.act = p.hold > 1.2; break;
     case 'bounce': to(d.marks[0].x, d.marks[0].z); i.sprint = true; i.act = p.hold > 10; break;

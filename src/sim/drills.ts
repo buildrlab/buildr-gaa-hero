@@ -12,7 +12,7 @@ import type { Ev, Pl, SetType, Side } from './types';
 export type Button = 'move' | 'sprint' | 'hand' | 'kick' | 'shoot' | 'low' | 'act';
 export interface Mark { x: number; z: number; r: number; hot: boolean }
 export interface Spec {
-  id: string; name: string; /** Only in this code. */ only?: Code; /** In every code but this one. */ not?: Code; need: number; of: number; /** Seconds allowed for each try. */ secs: number;
+  id: string; name: string; /** Played with the two simple buttons, on easy. */ easy?: true; /** Only in this code. */ only?: Code; /** In every code but this one. */ not?: Code; need: number; of: number; /** Seconds allowed for each try. */ secs: number;
   /** What to do, in a sentence or two, then the buttons for it. */ goal(h: boolean, ir: boolean): string; how(h: boolean, ir: boolean): [Button, string][]; tip?(h: boolean, ir: boolean): string;
   setup(d: Drill, i: number): void; tick?(d: Drill, dt: number): void; on?(d: Drill, e: Ev): void;
   /** The whistle went: return the coach's words if that ends the try badly. */ whistle?(d: Drill, type: SetType, note: string): void;
@@ -76,7 +76,7 @@ const scoreOn = (d: Drill, e: Ev, want: 'any' | 'goal' | 'two' = 'any') => {
   if (e.side !== 0) return; if (want === 'goal') { if (e.type === 'goal') d.hit('Goal!'); else if (e.type === 'behind') d.miss('Outside the post. This drill is for goals.'); else if (e.type === 'point' || e.type === 'two' || e.type === 'over') d.miss('Over the bar. This drill is for goals, so use the button for a low shot.'); return; }
   if (e.type === 'over') d.hit('Over, for three!'); else if (e.type === 'behind') d.miss('A behind, worth one. Between the tall posts it is worth three.'); else if (e.type === 'two') d.hit('Two points!'); else if (e.type === 'goal') { if (want === 'any') d.hit('A goal. Better still!'); } else if (e.type === 'point') { if (want === 'two') d.miss('One point only. Kick it from outside the arc.'); else d.hit('Over the bar!'); }
 };
-const shotEnd = (d: Drill, type: SetType) => { if (type === 'kickout' || type === '45') d.miss(d.shotGone ? d.shotNote() : 'Out over the end line.'); };
+export const shotEnd = (d: Drill, type: SetType) => { if (type === 'kickout' || type === '45') d.miss(d.shotGone ? d.shotNote() : 'Out over the end line.'); };
 /** A shot that never got there: held by somebody, or rolling about. */
 export function shotDead(d: Drill) { const m = d.m; if (d.shotGone && !m.shot && m.phase === 'play' && (m.owner >= 0 || m.ball.y < .3)) d.miss(d.shotNote()); }
 
@@ -172,9 +172,9 @@ export const padName = (id: string, b: Button) => (({ dive: { shoot: 'Dive' }, t
 
 export function passTick(d: Drill) { const m = d.m; if (m.phase === 'play' && m.owner < 0 && m.ball.y < .5 && m.flight > 4) d.miss('That one got away from everybody.'); }
 export function passOn(d: Drill, e: Ev) { if ((e.type === 'catch' || e.type === 'pickup') && e.p !== d.me.id) { if (e.p === d.want) d.hit(e.type === 'catch' ? 'Straight to him.' : 'He gathered it.'); else d.miss('That went to the wrong man. Hold the direction of the bright ring as you press.'); } }
-function wonBack(d: Drill, e: Ev) { if (e.side === 0 && (e.type === 'steal' || e.type === 'tackle')) d.hit(e.type === 'steal' ? 'Cleaned out. Your ball!' : 'Knocked loose. Good tackle.'); else if (e.side === 0 && e.type === 'hit' && d.m.owner !== d.foe) d.hit('You put him off the ball.'); }
+export function wonBack(d: Drill, e: Ev) { if (e.side === 0 && (e.type === 'steal' || e.type === 'tackle')) d.hit(e.type === 'steal' ? 'Cleaned out. Your ball!' : 'Knocked loose. Good tackle.'); else if (e.side === 0 && e.type === 'hit' && d.m.owner !== d.foe) d.hit('You put him off the ball.'); }
 /** The other man runs for the line, drifting away from whoever is in front of him. */
-function runAt(d: Drill, pace: number, straight = false) {
+export function runAt(d: Drill, pace: number, straight = false) {
   const m = d.m, c = m.pl[d.foe]; if (m.owner !== c.id) return; const D = m.dist(c, d.me), ahead = d.me.x < c.x; let a = Math.PI + (straight ? 0 : clamp(angDiff(Math.atan2(-c.z, -24 - c.x), Math.PI), -.5, .5)); if (!straight && ahead && D < 6) a += Math.sign(d.me.z - c.z || 1) * (1 - D / 6) * .8; // round him
   c.mx = Math.cos(a); c.mz = Math.sin(a); c.spd = m.top(c) * pace; c.look = null;
 }

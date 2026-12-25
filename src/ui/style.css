@@ -83,7 +83,7 @@ button, select, input { font: inherit; color: inherit; } button { cursor: pointe
 .dares .dr { grid-template-columns: 38px 1fr auto; } .dares b { font: inherit; } .dares .dr span { grid-column: 2 / -1; font: 400 16px/1.35 Barlow, sans-serif; color: var(--dim); } .dr .stars, .stars.big { color: var(--gold); letter-spacing: 1px; white-space: nowrap; } .stars.big { font-size: 34px; }
 .brief { width: min(620px, 94vw); } .brief .how { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; font-size: 18px; } .brief .how kbd { justify-self: start; } .brief p { margin: 0; font-size: 19px; line-height: 1.4; } .brief .mark { color: var(--gold); font-weight: 600; } .brief .tip { color: var(--dim); font-size: 16px; }
 .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-height: 520px), (max-width: 760px) { .drill { padding: 7px 11px; gap: 3px 10px; } .drill b { font-size: 19px; } .drill i { width: 17px; height: 17px; font-size: 10px; line-height: 13px; } .drill small { font-size: 14px; } .brief p { font-size: 16px; } .brief .how { font-size: 15px; gap: 6px 12px; } }
+@media (max-height: 520px), (max-width: 760px) { .drill { max-width: min(400px, calc(100vw - 100px)); padding: 7px 11px; gap: 3px 10px; } .drill b { font-size: 19px; } .drill i { width: 17px; height: 17px; font-size: 10px; line-height: 13px; } .drill small { font-size: 14px; } .brief p { font-size: 16px; } .brief .how { font-size: 15px; gap: 6px 12px; } }
 .cue { position: absolute; left: 50%; bottom: 186px; transform: translateX(-50%); font: 800 34px/1 'Barlow Condensed', sans-serif; color: var(--gold); text-shadow: 0 2px 8px #000, 0 0 2px #000; white-space: nowrap; pointer-events: none !important; }
 @media (max-height: 480px) { .cue { bottom: 112px; font-size: 24px; } }
 
@@ -206,3 +206,7 @@ input[type=range] { height: 36px; }
 .howto .which { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
 /* the caption stays between the thumbs on a phone held sideways */
 @media (max-height: 520px) and (orientation: landscape) { .playing-touch:has(.touch.two) .cap { left: calc(162px + env(safe-area-inset-left)); right: calc(216px + env(safe-area-inset-right)); width: fit-content; max-width: none; margin-inline: auto; transform: none; } }
+.course { margin: 18px 0 26px; } .course h3 { margin: 0 0 4px; font-size: 26px; } .course > p { margin: 0 0 12px; color: var(--dim); }
+.need { margin: 6px 0 18px; padding: 16px 18px; border: 1px solid var(--gold); border-radius: 10px; background: rgba(255, 201, 60, .08); } .need p { margin: 0 0 12px; } .need .status { margin: 12px 0 0; text-align: left; }
+@media (max-height: 520px) { .drilling .coach { top: calc(76px + env(safe-area-inset-top)); } }
+.lead { margin: 0 0 16px; color: var(--dim); max-width: 70ch; }
