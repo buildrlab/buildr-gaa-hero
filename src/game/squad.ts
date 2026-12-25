@@ -2,7 +2,7 @@
 import { clubPanel, clubsFor, countyMen } from '../data/clubs';
 import { rating, team, type Code } from '../data/teams';
 import { Rng, clamp, hash } from '../sim/rng';
-import { lineOf, makePanel, makePerson, overall, slotOf } from '../sim/people';
+import { lineOf, makePanel, makePerson, overall, placeOf } from '../sim/people';
 import type { Attr, Person, Sheet } from '../sim/types';
 
 export interface Man {
@@ -13,7 +13,7 @@ export interface Man {
 }
 export const MATCHDAY = 26;
 const man = (i: number, slot: number): Man => ({ i, slot, out: 0, what: '', ban: 0, form: 0, tired: 0, apps: 0, goals: 0, points: 0, reds: 0, rated: [] });
-export const newMen = (id: string, code: Code): Man[] => makePanel(id, code).map((_, i) => man(i, slotOf(i)));
+export const newMen = (id: string, code: Code): Man[] => makePanel(id, code).map((p, i) => man(i, placeOf(p, i)));
 export const calledUp = (who: Person, slot: number, club: string): Man => ({ ...man(-1, slot), who, club, form: .3 });
 /** A club man the county might call up. The clubs are real. The men and how they play are made up by the game. */
 export interface Prospect { p: Person; slot: number; club: string; name: string; /** His mark for his club last weekend. */ mark: number; note: string }

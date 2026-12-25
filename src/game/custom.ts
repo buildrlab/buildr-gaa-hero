@@ -1,7 +1,7 @@
 // Teams the game puts together: the four provinces, and the dream team you pick yourself.
 import { makeKit, parent, plainWhite, register, team, teamsFor, TEAMS, type Code, type Kit, type Pattern, type Team } from '../data/teams';
 import { clubOf } from '../data/clubs';
-import { makePanel, makePerson, overall, setSquad, slotOf } from '../sim/people';
+import { makePanel, makePerson, overall, placeOf, setSquad, slotOf } from '../sim/people';
 import type { Person } from '../sim/types';
 import { enlistAfl } from '../afl/league';
 import { enlistGrounds } from '../afl/grounds';
@@ -16,7 +16,7 @@ const KEY = 'gaa-hero-dream', DEFAULT: Dream = { name: 'Dream Team', a: '#14264f
 
 const POOL: Partial<Record<Code, Star[]>> = {};
 /** Every player on every county panel, best first. */
-export function everyone(game: Code): Star[] { const code = parent(game); return (POOL[code] ??= teamsFor(code).filter(t => !(code === 'football' && t.id === 'kilkenny')).flatMap(t => makePanel(t.id, code).map((p, i) => ({ county: t.id, name: p.name, slot: slotOf(i), p }))).sort((a, b) => b.p.ovr - a.p.ovr)); }
+export function everyone(game: Code): Star[] { const code = parent(game); return (POOL[code] ??= teamsFor(code).filter(t => !(code === 'football' && t.id === 'kilkenny')).flatMap(t => makePanel(t.id, code).map((p, i) => ({ county: t.id, name: p.name, slot: placeOf(p, i), p }))).sort((a, b) => b.p.ovr - a.p.ovr)); }
 const key = (x: Pick) => x.county + '|' + x.name;
 const groupOf = (slot: number) => (slot === 0 ? 0 : slot < 4 ? 1 : slot < 7 ? 2 : slot < 9 ? 3 : slot < 12 ? 4 : 5);
 /** How well he would do in this jersey: his own line first, then anywhere outfield. */
