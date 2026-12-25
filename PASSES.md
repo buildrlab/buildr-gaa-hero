@@ -309,3 +309,4 @@ Each pass is one look at the running game, one problem found, and one change che
 305. Hurling on medium was a little harder for a newcomer than it should be: 17 wins in 48 for a scripted beginner, who was outscored in most matches. Tackling and running lines help a bit more now, and the scores come out level (22 wins in 48).
 306. In Aussie rules the big prompt ("Jump!") touched the coaching box under it at the bounce. It now sits clear above it.
 307. Aussie rules had too few free kicks, about a third of the real rate, and none in the air. A defender going for a mark can now chop the arms, push in the back or hold his man, which often means a set shot. Over three test matches the rate is now about two thirds of the real one.
+308. The ball hardly ever went over the line in Aussie rules, about once in eight minutes. A defender who spoils a mark near the boundary now punches it over on purpose, as real ones do, and there are about twice as many throw-ins.
