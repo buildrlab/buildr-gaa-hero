@@ -128,7 +128,7 @@ function defend(m: AflMatch, s: Side, dt: number) {
   const lag = Math.min(1, dt / (.3 + sk.react * .7)), stand = S && S.type !== 'kickout' ? onMark(m, S) : null;
   for (let i = s * 18; i < s * 18 + 18; i++) {
     const p = m.pl[i]; if (p.off > 0) continue; const top = m.top(p); p.run = null; if (p === stand) { go(p, S!.x + Math.cos(m.setHeading(S!)) * .4, S!.z + Math.sin(m.setHeading(S!)) * .4, top * .7, .2); p.look = Math.atan2(m.pl[S!.taker].z - p.z, m.pl[S!.taker].x - p.x); continue; }
-    if (own && (p === first || p === second && (m.dist(p, own) < 5 + hunt * 5 || own.idle > 1.2 && m.dist(p, own) < 22))) { p.tx = own.id; press(m, p, own, p === second, dt); continue; } p.tx = -1;
+    if (own && (p === first || p === second && (m.dist(p, own) < 5 + hunt * 5 + clamp(sk.tackle - 1.02, 0, 1) * 14 || own.idle > 1.2 && m.dist(p, own) < 22))) { p.tx = own.id; press(m, p, own, p === second, dt); continue; } p.tx = -1;
     const man = m.pl[o * 18 + AGAINST[p.slot]]; p.lagX += (man.x - p.lagX) * lag; p.lagZ += (man.z - p.lagZ) * lag; if (man === own || man.off > 0) { p.lagX = lerp(p.lagX, (bx + gx) / 2, .05); p.lagZ = lerp(p.lagZ, bz * .5, .05); }
     const Dg = Math.hypot(gx - p.lagX, p.lagZ) || 1, Db = Math.hypot(bx - p.lagX, bz - p.lagZ), side_ = clamp(.5 + Db * .1, .8, 7) * clamp(Math.abs(gx - p.lagX) / 60, .35, 1); let x = p.lagX + (gx - p.lagX) / Dg * side_, z = p.lagZ - p.lagZ / Dg * side_;
     // far from the ball a defender leaves his man and stands where the long kick will come down
