@@ -1,5 +1,5 @@
 // One moment of a match, as the screen, the sound and an online friend see it. Nothing here points back into the engine.
-import { canShoot } from '../sim/human';
+import { canShoot, setShot } from '../sim/human';
 import type { Match } from '../sim/match';
 import type { Ev, Pens, Score, SetType, Side, Stats } from '../sim/types';
 import type { Attr } from '../sim/types';
@@ -25,7 +25,7 @@ const r3 = (x: number) => Math.round(x * 1000) / 1000;
 export function capture(m: Match, f: Frame, full = false): Frame {
   for (let i = 0; i < m.pl.length; i++) { const p = m.pl[i], o = i * PN, a = f.p; a[o] = p.x; a[o + 1] = p.z; a[o + 2] = p.y; a[o + 3] = p.vx; a[o + 4] = p.vz; a[o + 5] = p.face; a[o + 6] = p.act; a[o + 7] = p.t; a[o + 8] = p.carry; a[o + 9] = p.ct; a[o + 10] = p.arg?.dir ?? 0; a[o + 11] = p.off > 0 ? 1 : 0; a[o + 12] = p.stam; a[o + 13] = p.arg?.x ?? 0; a[o + 14] = p.arg?.z ?? 0; a[o + 15] = Math.max(0, p.step); }
   const b = m.ball; f.ball.set([b.x, b.y, b.z, b.vx, b.vy, b.vz]); f.time = m.tick / 60;
-  const hud = (s: 0 | 1): HudSide => { const h = m.hs[s], due = m.o.human[s] && m.phase === 'play' && m.owner < 0 && !m.shot && h.active === m.intended ? m.flightKick ? 2 : 1 : 0; return { active: m.o.human[s] ? h.active : -1, charge: h.kind || h.charge > 0 ? r3(h.charge) : 0, ideal: r3(h.ideal), kind: h.hint ? 'kick' : h.kind, judged: h.judgedT > 0 ? h.judged : 0, two: h.two, target: h.target, aim: r3(h.aim), tackle: h.tackleT > 0 ? h.tackle : 0, can: !!m.o.simple?.[s] && (h.active === m.owner || due > 0) && canShoot(m, m.pl[h.active]), due }; };
+  const hud = (s: 0 | 1): HudSide => { const h = m.hs[s], due = m.o.human[s] && m.phase === 'play' && m.owner < 0 && !m.shot && h.active === m.intended ? m.flightKick ? 2 : 1 : 0; return { active: m.o.human[s] ? h.active : -1, charge: h.kind || h.charge > 0 ? r3(h.charge) : 0, ideal: r3(h.ideal), kind: h.hint ? 'kick' : h.kind, judged: h.judgedT > 0 ? h.judged : 0, two: h.two, target: h.target, aim: r3(h.aim), tackle: h.tackleT > 0 ? h.tackle : 0, can: !!m.o.simple?.[s] && (h.active === m.owner || due > 0) && canShoot(m, m.pl[h.active]) || !!m.o.simple?.[s] && m.set?.side === s && m.set.taker === h.active && setShot(m, m.set, m.pl[h.active]), due }; };
   const S = m.set, n = m.next; let land: Meta['land'] = null; if (m.owner < 0 && m.phase === 'play' && m.path.length && m.ball.y > 2.4) { const q = m.path.find(q => q.y < 2.2 && q.t > .1); if (q) land = [r3(q.x), r3(q.z), r3(q.t)]; }
   f.m = { tick: m.tick, phase: m.phase, pt: r3(m.pt), half: m.half, min: r3(m.min), hooter: m.hooter, added: m.added, score: m.score.map(s => ({ ...s })) as [Score, Score], dir: [m.dir[0], m.dir[1]], owner: m.owner, intended: m.intended, poss: m.poss, shot: m.shot ? { by: m.shot.by, side: m.shot.side, two: m.shot.two, low: m.shot.low } : null, land,
     set: S && m.phase === 'set' ? { type: S.type, side: S.side, x: r3(S.x), z: r3(S.z), taker: S.taker, ready: S.ready, hands: S.hands, shot: S.shot, aim: r3(S.aim), note: S.note ?? '', dist: r3(m.gd(S.side, S.x, S.z)) } : null, next: n && n !== 'throwin' ? { type: n.type, side: n.side, note: n.note ?? '' } : null,
