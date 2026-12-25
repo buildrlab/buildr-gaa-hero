@@ -556,3 +556,7 @@ Each pass is one look at the running game, one problem found, and one change che
 552. When you turned a phone in the middle of a match, the camera swung round for about a second at an odd slant. It now cuts straight across, and the same goes for changing the camera.
 553. Online, a pause used to leave you standing while the match went on. A pause by either friend now stops the match for both, and says so. The one who is waiting can choose to play on.
 554. If a phone call or another app takes you away from an online match, it pauses by itself for both of you.
+555. The game called out "45", "Mark", "Advantage" or "Fewer than three players up", and never said what they meant. The first two times each call comes up, a short line under it now does, in all four games. "Show them again" in Settings brings them back.
+556. Nobody told a newcomer that 1-09 beats 0-11. On a phone, once there is a goal, the total now stands beside each score, as it already did on a computer.
+557. How to play has a new part, Words you will hear: the score, solo, kick-out, free, 45, black card, and their like in hurling, compromise rules and Aussie rules.
+558. On an upright phone, "Advantage" and news of substitutions came up under the ? button. They are now clear of it.
