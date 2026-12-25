@@ -43,4 +43,19 @@ The rules follow the 2026 Laws of Australian Football: six points for a goal and
 
 ## Balance
 
-Matches are measured against the AFL's averages for each team in 2026 (from AFL Tables): 212.6 kicks, 154.9 handballs, 91.7 marks, 57.4 tackles, 35.8 hit-outs, 12.9 goals and 9.5 behinds. Ten-minute quarters give scores of about the real size. The computer still gives away fewer free kicks than real players do. `npx tsx tools/afl.ts` prints the figures, and `npx tsx tools/newcomer.ts afl easy` shows how a beginner gets on.
+Matches are measured against the AFL's averages for each team in 2026 (from AFL Tables): 212.6 kicks, 154.9 handballs, 91.7 marks, 57.4 tackles, 35.8 hit-outs, 12.9 goals and 9.5 behinds. Ten-minute quarters give scores of about the real size. Free kicks come at about two thirds of the real rate, many of them in marking contests. `npx tsx tools/afl.ts` prints the figures, and `npx tsx tools/newcomer.ts afl easy` shows how a beginner gets on.
+
+## The season
+
+`src/afl/fixture.ts` holds the fixture, `src/afl/season.ts` the year (ladder, finals, the list of men), `src/ui/aflseason.ts` the screens. It is saved in the browser under its own key, so a Gaelic season and an Aussie rules season can both be on the go.
+
+- **Fixture.** The AFL's own for 2027: 24 rounds, 207 matches, 23 for every club. It was typed in from [SEN's list](https://www.sen.com.au/news/2026/10/28/afl-releases-full-fixture-for-2027-season) and checked against a second published grid. They differ only on who is named first in Collingwood and Sydney's Round 4 match, where SEN's order is used.
+- **Stand-in grounds.** The game has no drawing of Barossa Park, Norwood Oval or Hands Oval. Matches there are played at the Adelaide Oval (the first two) and Perth Stadium.
+- **Later years are made up.** From 2028 the same matches are used with home and away turned around and the rounds in a new order.
+- **Ladder.** Four points for a win, two for a draw, then percentage. Top ten make the finals.
+- **Finals** ([format](https://www.afl.com.au/news/1409464)). Wildcard round: 7th v 10th and 8th v 9th. Week one: 1st v 4th, 2nd v 3rd, and 5th and 6th against the wildcard winners, 5th taking the lower. Then semi-finals, preliminary finals and the Grand Final at the Melbourne Cricket Ground. Finals hosted by a Victorian club are all at the Melbourne Cricket Ground, which is simpler than real life.
+- **Extra time.** Finals only: two periods of three minutes with a change of ends, and another pair if it is still level. `law.extra` in `src/sim/laws.ts`; the quarter number runs on to 5, 6, 7.
+- **Made up by the game.** Injuries, form, every result, the premiers and the team of the year. The first screen says so.
+- **Marks out of ten** are against the rest of the side and the man's own job (`marksOf`), since a two-minute quarter has few kicks to go round. `USUAL` was measured over whole seasons played by the match engine.
+- **The ruck.** Nobody but a ruckman is sent into the ruck while the club has a fit one (`outOfJob`).
+- No trades, draft or contracts, and no player career.

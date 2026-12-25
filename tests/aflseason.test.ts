@@ -3,7 +3,7 @@ import { AFL_CLUBS } from '../src/afl/clubs';
 import { FIXTURE_2027 } from '../src/afl/fixture';
 import { AFL_SQUAD, aflId, clubList } from '../src/afl/league';
 import { startMatch, type AflMatch } from '../src/afl/match';
-import { averageOf, dayAfter, fixtureOf, folkOf, isFinals, ladder, matchName, mine, moveOnAfl, newAfl, nextAfl, pickAfl, pointsOf, recordAfl, standingAfl, teamOfYear, validAfl, type AflSeason, type Score } from '../src/afl/season';
+import { averageOf, dayAfter, fixtureOf, folkOf, isFinals, ladder, marksOf, matchName, mine, moveOnAfl, newAfl, nextAfl, pickAfl, pointsOf, recordAfl, standingAfl, teamOfYear, validAfl, type AflSeason, type Score } from '../src/afl/season';
 import { ground } from '../src/data/grounds';
 import { enlistAll } from '../src/game/custom';
 import { newSheet, total } from '../src/sim/types';
@@ -24,7 +24,7 @@ describe('a year in the AFL', () => {
   it('can be won by every club, through the finals to the Melbourne Cricket Ground', () => { for (const id of ids) { const s = newAfl(id, 'easy', 3.5, 7), seen = play(s, () => true); expect(seen.length).toBe(26); expect(seen.slice(-3)).toEqual(['Qualifying final', 'Preliminary final', 'Grand Final']); expect(s.premier).toBe(id); expect(s.minor).toBe(id); expect(standingAfl(s)).toContain('are the premiers'); expect(s.past.at(-1)!.fx[0].ground).toBe('afl:mcg'); expect(s.honours.map(h => h.what)).toEqual(['Minor premiers', 'Premiers']); } });
   it('goes on without you if you miss out', () => { const s = newAfl('afl:essendon', 'easy', 3.5, 9), seen = play(s, () => false); expect(seen.length).toBe(23); expect(s.stage).toBe('done'); expect(s.premier).not.toBe(s.me); expect(standingAfl(s)).toContain('18th on the ladder and missed the finals'); });
   it('gives four points for a win and two for a draw, and splits level sides on percentage', () => { const s = newAfl('afl:geelong', 'easy', 3.5, 3); recordAfl(s, [[10, 10], [10, 10]]); moveOnAfl(s); const T = ladder(s); expect(T.find(q => q.id === s.me)).toMatchObject({ p: 1, d: 1, pts: 2, pc: 100 }); expect(T.reduce((n, q) => n + q.pts, 0)).toBe(36); for (let i = 1; i < 18; i++) expect(T[i - 1].pts > T[i].pts || (T[i - 1].pts === T[i].pts && T[i - 1].pc >= T[i].pc)).toBe(true); });
-  it('runs the finals as the AFL does', () => { for (let seed = 1; seed < 25; seed++) { const s = newAfl('afl:richmond', 'easy', 3.5, seed); play(s, () => false); const T = s.ten, W = s.past.slice(24).map(w => w.fx), pair = (f: { a: string; b: string }) => [f.a, f.b].map(x => T.indexOf(x) + 1).sort((a, b) => a - b), lost = (f: { a: string; b: string; win?: string }) => (f.win === f.a ? f.b : f.a);
+  it('runs the finals as the AFL does', () => { for (let seed = 1; seed < 25; seed++) { const s = newAfl('afl:richmond', 'easy', 3.5, seed); play(s, () => false); const T = s.ten; expect(T).toEqual(ladder(s).slice(0, 10).map(q => q.id)); expect(ladder(s).every(q => q.p === 23)).toBe(true); const W = s.past.slice(24).map(w => w.fx), pair = (f: { a: string; b: string }) => [f.a, f.b].map(x => T.indexOf(x) + 1).sort((a, b) => a - b), lost = (f: { a: string; b: string; win?: string }) => (f.win === f.a ? f.b : f.a);
     expect(W.map(w => w.length)).toEqual([2, 4, 2, 2, 1]); expect(W[0].map(pair)).toEqual([[7, 10], [8, 9]]); expect(W[1].slice(0, 2).map(pair)).toEqual([[1, 4], [2, 3]]); const up = W[0].map(f => T.indexOf(f.win!) + 1).sort((a, b) => a - b); expect(pair(W[1][2])).toEqual([5, up[1]]); expect(pair(W[1][3])).toEqual([6, up[0]]);
     expect([W[2][0].a, W[2][0].b]).toEqual([lost(W[1][0]), W[1][2].win]); expect([W[2][1].a, W[2][1].b]).toEqual([lost(W[1][1]), W[1][3].win]); expect([W[3][0].a, W[3][0].b]).toEqual([W[1][0].win, W[2][1].win]); expect([W[3][1].a, W[3][1].b]).toEqual([W[1][1].win, W[2][0].win]); expect(W.flat().every(f => f.win && f.win !== 'draw')).toBe(true); } });
   it('looks like the real thing: scores, margins, and a ladder that the strong clubs lead but do not own', () => {
@@ -37,6 +37,10 @@ describe('a year in the AFL', () => {
 describe('the list through a season', () => {
   it('sends out eighteen and five, in their own jobs, without the injured', () => { for (const id of ids) { const s = newAfl(id, 'easy', 3.5, 2); s.men[15].out = 3; s.men[0].out = 1; const P = folkOf(s), side = pickAfl(s.men, P); expect(side.length).toBe(AFL_SQUAD); expect(new Set(side).size).toBe(AFL_SQUAD); expect(side).not.toContain(15); expect(side).not.toContain(0); expect(side.every(k => k >= 0 && k < clubList(id).length)).toBe(true); expect(P[side[15]].role, `${id} ruck`).toBe('R'); } });
   it('keeps last week\'s side and fills only the gaps', () => { const s = newAfl('afl:geelong', 'easy', 3.5, 2), P = folkOf(s), a = pickAfl(s.men, P); s.men[a[7]].out = 2; const b = pickAfl(s.men, P, a); expect(b.filter((k, i) => k !== a[i]).length).toBe(1); });
+});
+
+describe('marks out of ten', () => {
+  it('judge a man against his own job, whatever the length of the match', () => { for (const k of [1, 6]) { const roles = [...Array(6).fill('D'), ...Array(6).fill('M')], day = roles.map((r, i) => ({ ...newSheet(), min: 80, kicks: (r === 'M' ? 5 : 2) * k + (i === 0 ? 3 * k : 0) })), rate = marksOf(day, roles), v = day.map(l => rate(l, 0)); expect(v[0]).toBeGreaterThan(v[1] + 1); expect(Math.abs(v[1] - v[7])).toBeLessThan(.6); expect(v[1]).toBeGreaterThan(5.5); expect(v[1]).toBeLessThan(7.2); expect(rate({ ...newSheet(), min: 4, kicks: 3 }, 0)).toBe(0); } });
 });
 
 describe('extra time in a final', () => {
