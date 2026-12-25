@@ -27,7 +27,7 @@ export const CHALLENGES: Challenge[] = [
   C('hurling', 'men', 'Fourteen men', 'All square, and your centre back has been sent off.', 'waterford', 'clare', 'chaoimh', 9, [2, 14], [1, 17], { off: [5] }),
   C('hurling', 'climb', 'The mountain', 'Six down. Start with the next puck-out.', 'cork', 'tipperary', 'croke', 18, [0, 14], [1, 17], { weather: 'evening' }),
   C('rules', 'over', 'An over would do it', 'Two points down in the last quarter.', 'ireland', 'australia', 'croke', 5, [1, 12, 8], [2, 11, 7]),
-  C('rules', 'hold', 'Hold the lead', 'You lead by four, and Australia have the run of it.', 'ireland', 'australia', 'croke', 5, [2, 11, 9], [1, 12, 8]),
+  C('rules', 'hold', 'Hold the lead', 'You lead by a point, and Australia have the run of it.', 'ireland', 'australia', 'croke', 10, [2, 11, 6], [1, 12, 8]),
   C('rules', 'climb', 'The mountain', 'Ten down, with most of a quarter to play.', 'ireland', 'australia', 'croke', 14, [1, 11, 8], [2, 12, 9], { weather: 'night' }),
   C('afl', 'goal', 'A straight kick', 'Five points down. A goal wins it, and a behind is no use.', 'afl:collingwood', 'afl:carlton', 'afl:mcg', 6, [11, 8], [12, 7]),
   C('afl', 'hold', 'Hold the lead', 'You lead by four. Keep it away from them.', 'afl:geelong', 'afl:hawthorn', 'afl:mcg', 6, [12, 10], [12, 6]),
