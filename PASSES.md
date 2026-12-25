@@ -469,3 +469,8 @@ Each pass is one look at the running game, one problem found, and one change che
 465. The shoot button did not always do what it said. In hurling it read "Long ball" from 58 metres out and then took a hopeless shot from as far as 85, and football had the same gap in a smaller way. The button now asks the game itself whether the man can score from there, so "Shoot" is a shot and "Long ball" is a long ball, in all four games.
 466. A first visit met twelve buttons at once. It now shows Play now, your team, how to play, training and settings, and everything else opens with "More ways to play". On a phone the main buttons say what they do. Once you have played, the full list is back.
 467. Left-handed players can put the buttons on the left of a phone and run with the right thumb, from Settings or from How to play, even in the middle of a match. The instructions name the right thumb too.
+468. With the two simple buttons, the game offered a shot from places where few went over. In hurling two tries in three missed. The Shoot button now lights only where the shot is a fair one, and on Easy about half to three quarters of them score.
+469. Aussie rules has so many goals that one match showed 19 replays, a sixth of the time played. It now shows one only now and then.
+470. The first screen of a season or a career is full of buttons. It now says at the top that all you need is Play, and that the rest can wait.
+471. In a career each skill now says what it does in a line you can read on a phone, "Engine" is called Stamina, and one button spends all your points on what matters most for your position.
+472. The five First steps are now spoken as well as written.

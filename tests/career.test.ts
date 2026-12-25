@@ -64,6 +64,6 @@ describe('why the manager was not happy', () => {
 
 describe('points spent for you', () => {
   it('spends every one, on more than one skill, and makes him better where he plays', () => {
-    for (const slot of [0, 2, 7, 13]) { const h = newHero('Tomas Test', 'football', slot, CLUB.id); h.xp = 20; const was = ovrOf(h), got = spendAll(h, skillsFor(h), ovrOf); expect(h.xp).toBe(0); expect(got.length).toBeGreaterThan(1); expect(ovrOf(h)).toBeGreaterThan(was); if (slot === 2) expect(got).toContain('tackle'); if (slot === 0) expect(got).toContain('save'); }
+    for (const slot of [0, 2, 7, 13]) { const h = newHero('Tomas Test', 'football', slot, CLUB); h.xp = 20; const was = ovrOf(h), got = spendAll(h, skillsFor(h), ovrOf); expect(h.xp).toBe(0); expect(got.length).toBeGreaterThan(1); expect(ovrOf(h)).toBeGreaterThan(was); if (slot === 2) expect(got).toContain('tackle'); if (slot === 0) expect(got).toContain('save'); }
   });
 });
