@@ -117,7 +117,7 @@ export class AflMatch extends Match {
     const [x, z] = this.within(p.x, p.z, .6); this.award({ type: 'free', side: s, x, z }, 'Mark', .55); const S = this.next as SetPiece; if (!S || typeof S !== 'object') return; S.taker = p.id; this.go = { p: p.id, side: s, t: 0, x, z, mark: true }; this.owner = p.id;
   }
   kickOut(side: Side, wait: number) { this.award({ type: 'kickout', side, x: -this.dir[side] * (this.pitch.hl - AFL.square), z: 0 }, 'Kick-in', wait); this.ev('kickout', side); }
-  foul(d: Pl, c: Pl, how: 'tackle' | 'pull' | 'push' | 'charge' | 'steps' | 'high' | 'trip', hard = false) {
+  foul(d: Pl, c: Pl, how: 'tackle' | 'pull' | 'push' | 'charge' | 'steps' | 'high' | 'trip' | 'arms', hard = false) {
     this.ev('foul', d.side, d.id, 0, how, c.id); this.stats[d.side].frees++; this.sheet(d).fouls++; this.knock(c, hard ? .05 : .012); if (this.r.chance(hard ? .6 : .25)) this.start(c, ACT.fall); let x = c.x, z = c.z;
     if (hard && this.r.chance(.16)) { const u = Math.min(this.u(c.side, x) + 50, this.pitch.hl - 9); z *= u > this.pitch.hl - 40 ? .4 : 1; x = u * this.dir[c.side]; this.ev('fifty', c.side, d.id); }
     this.awardFree(c.side, x, z, 'Free kick', c.id);
@@ -148,7 +148,9 @@ export class AflMatch extends Match {
   }
   /** In a pack somebody gets a fist to it. */
   protected spilled(p: Pl, sp: number, high: boolean, contested: boolean) {
-    if (!high || !this.pl.some(q => q.side !== p.side && q.off <= 0 && this.dist(p, q) < 1.6)) return super.spilled(p, sp, high, contested); const b = this.ball, q = this.pl.filter(o => o.side !== p.side && o.off <= 0).sort((x, y) => this.dist(x, p) - this.dist(y, p))[0], a = Math.atan2(b.z || 1, b.x + this.dir[q.side] * 12) + this.r.normal(.7), v = this.r.range(5, 12); /* towards the boundary, and away from his own goal */ b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; b.vy = this.r.range(0, 3); this.lastTouch = q.id; this.lastKick = -1; this.ev('spoil', q.side, q.id, 0, '', p.id);
+    if (!high || !this.pl.some(q => q.side !== p.side && q.off <= 0 && this.dist(p, q) < 1.6)) return super.spilled(p, sp, high, contested); const b = this.ball, q = this.pl.filter(o => o.side !== p.side && o.off <= 0).sort((x, y) => this.dist(x, p) - this.dist(y, p))[0];
+    // going for a mark, most free kicks are for a chopped arm or a push from behind. Whoever plays the man himself is let off more often, because he can't choose how he spoils
+    if (this.r.chance((this.isHuman(q.id) ? .035 : .075) * (1.5 - q.at.tac * .6))) return this.foul(q, p, this.r.chance(.45) ? 'arms' : this.r.chance(.7) ? 'push' : 'pull'); const L = this.pitch, edge = Math.hypot(b.x / L.hl, b.z / L.hw) > .72, a = Math.atan2(b.z || 1, b.x + this.dir[q.side] * 12) + this.r.normal(edge ? .35 : .7), v = edge ? this.r.range(9, 16) : this.r.range(5, 12); /* towards the boundary, and away from his own goal. Close to the line he punches it over on purpose */ b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; b.vy = this.r.range(0, 3); this.lastTouch = q.id; this.lastKick = -1; this.ev('spoil', q.side, q.id, 0, '', p.id);
   }
   freeBall(dt: number) {
     const w = this.woodwork; super.freeBall(dt); if (this.phase !== 'play' || this.woodwork === w || this.owner >= 0) return; const b = this.ball, s = Math.sign(b.x); // it is dead the moment it hits a post

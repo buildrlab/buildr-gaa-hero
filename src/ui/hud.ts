@@ -50,7 +50,7 @@ export class Hud {
       case 'fifty': this.note('50 metre penalty', `To ${C}`, 'two', 2); return true;
       case 'wide': if (e.s === 'full' || e.s === 'shot') this.note('Out on the full', `Free to ${O}`, 'bad', 1.5); return true;
       case 'free': if (e.s === 'Last disposal out of bounds') this.note('Out of bounds', `Last to kick it were ${O}. Free to ${C}`, '', 1.7); return e.s !== 'Practice';
-      case 'foul': { const why: Record<string, string> = { steps: 'Too far without a bounce', holding: 'Holding the ball', rushed: 'Deliberate rushed behind', push: 'In the back', pull: 'Holding the man', charge: 'Charging', high: 'Too high', trip: 'Trip' }; this.note(why[e.s ?? ''] ?? 'Free kick', `${who}. Free to ${O}`, '', 1.7); return true; }
+      case 'foul': { const why: Record<string, string> = { steps: 'Too far without a bounce', holding: 'Holding the ball', rushed: 'Deliberate rushed behind', push: 'In the back', arms: 'Chopped the arms', pull: 'Holding the man', charge: 'Charging', high: 'Too high', trip: 'Trip' }; this.note(why[e.s ?? ''] ?? 'Free kick', `${who}. Free to ${O}`, '', 1.7); return true; }
       case 'sub': case 'go': case 'advance': case 'penalty': case '45': return true; // men come and go all day, and playing on needs no caption
       default: return false;
     }
