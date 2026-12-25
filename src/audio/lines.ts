@@ -13,6 +13,7 @@ export const LINES = {
   throwinHurl: a(.7, 3, `In it goes along the ground, and they pull!`, `The ball is in! Listen to that ash!`, `The sliotar is in, and we're away!`),
   second: a(.6, 3, `The second half is under way!`, `And we go again!`, `They're back at it. Thirty-five minutes to settle this.`, `Everybody back in their places, and the second half begins!`),
   extra: a(.6, 3, `Extra time is under way. Tired legs out there now.`, `Into extra time. Somebody has to find something.`),
+  extra2: a(.6, 3, `The second half of extra time is under way!`, `Back they go for the second half of extra time. Their legs must feel like lead.`),
   goal: a(1, 5, `{P}! Goal! He's buried it!`, `{P}! It's in the net! What a goal!`, `Goal! Goal! The net is dancing!`, `{P}! Oh, he's done it! He's rattled the net!`, `He goes for it! Goal! Oh, what a finish!`, `It's a goal! The green flag is up!`, `{P}! Low, hard, and into the corner! Goal!`, `It's a goal for {K}!`, `Would you believe it! He's put it in the net!`, `He's beaten the goalkeeper! It's in! It's a goal!`, `{P}! Take a bow! What a goal that is!`, `Oh, that's a rocket! Goal!`),
   goalLate: a(1, 6, `Goal! At the very death! Oh, listen to this place!`, `It's in the net! It's in the net! Can you believe what you are seeing!`, `{P}! With time nearly up! Goal!`),
   goalHurl: a(1, 5, `{P}! He's bulged the net! Goal!`, `He bats it! Goal! Oh, what a strike!`, `The sliotar is in the back of the net!`),
@@ -63,11 +64,16 @@ export const LINES = {
   backpass: a(.45, 3, `Back to the goalkeeper, and you can't do that. Free in.`),
   adv: a(.4, 2, `The arm is out. Advantage.`, `Play on, says the referee.`),
   advback: a(.3, 2, `Nothing came of it, so back we go for the free.`, `No advantage, so it's a free.`),
-  hooter: a(.6, 4, `That's the hooter!`, `There's the hooter now! This could be the last play!`),
+  hooter: a(.6, 4, `That's the hooter!`),
+  /** The hooter has gone in football, with a free or a mark still to be kicked. */
+  hooterKick: a(.75, 4, `The hooter goes, but there's still one kick to come!`, `That's the hooter, and this will be the last kick!`),
   /** Hurling, where the referee keeps the time. One line for each number of minutes, from one to seven. */
   added: a(.5, 4, `Just the one minute of added time.`, `Two minutes of added time still to be played.`, `Three minutes of added time to be played.`, `The board goes up, and it's four minutes of added time.`, `We'll have five minutes of added time.`, `Six minutes of added time to come.`, `Seven minutes of added time! That's a long time in hurling.`),
   half: a(.4, 5, `And that's half-time.`, `The whistle goes, and that's half-time.`, `The referee blows it up, and they'll head for the dressing rooms.`, `That's the end of the first half.`),
   halfBlank: a(.3, 5, `Half-time, and we're still waiting for a score, would you believe.`),
+  /** Level at the end of normal time, and half-time in extra time. */
+  toExtra: a(.8, 5, `They can't be separated! We're going to extra time!`, `Normal time is over, and the sides are level! We'll have extra time!`, `There's nothing between them after all of that! Extra time it is!`),
+  halfExtra: a(.4, 5, `And that's the end of the first half of extra time.`, `The whistle goes. We're halfway through extra time, and there's more to come.`),
   fullWin: a(.9, 6, `It's all over! {K} have won it!`, `There's the whistle! It's all over!`, `That's it! It's finished!`),
   fullCup: a(1, 7, `It's all over! They've done it! The cup is theirs!`, `There's the whistle! Champions! Listen to that!`),
   fullDraw: a(.7, 6, `It's all over, and there's nothing between them!`, `They finish level! We'll have to do it all again!`),
@@ -196,6 +202,7 @@ export const LINES = {
   mAddWon: b(3, `They could play for another half an hour, and it wouldn't change the winner.`, `It's only about the scoreline now. This was settled a while ago.`, `You'd have some sympathy for the losing side. These minutes will feel very long.`),
   mHalfTight: b(3, `There's nothing in it. It's all to play for in the second half.`, `It'll come down to who wants the dirty ball.`),
   mHalfBig: b(3, `They need something big from that dressing room.`, `If they don't get the first score after the break, it's over.`),
+  mExtra: b(3, `It's about the legs now, and who has something left to give.`, `Somebody has to stay calm now. That's what wins extra time.`),
   mFullTight: b(3, `You couldn't take your eyes off that. What a match.`, `There was only a kick of the ball in it. Hard luck on the losers.`),
   mFullBig: b(3, `They were well worth it in the end.`, `They were better all over the field. No complaints.`),
   mCupWon: b(4, `The cup is going home with them, and there won't be a cow milked for a week.`),

@@ -54,7 +54,7 @@ export class Commentary {
 
   /** A new match: everything said so far is forgotten, and the names of the players are fetched. */
   fresh(t: Talk) {
-    this.talk = t; this.told.clear(); this.tally.clear(); this.missed.clear(); this.won = { p: -1, at: -99 }; this.gave = { p: -1, at: -99 }; this.run = { side: -1, n: 0 }; this.next = null; this.free = this.asked = 0; this.named = -1; this.late = -99; this.reading = this.changed = this.margin = null; this.live = this.over = false; this.begin = true; const g = this.snd?.gantry; if (!g) return;
+    this.talk = t; this.told.clear(); this.tally.clear(); this.missed.clear(); this.won = { p: -1, at: -99 }; this.gave = { p: -1, at: -99 }; this.run = { side: -1, n: 0 }; this.next = null; this.shotAt = -99; this.free = this.asked = 0; this.named = -1; this.late = -99; this.reading = this.changed = this.margin = null; this.live = this.over = false; this.begin = true; const g = this.snd?.gantry; if (!g) return;
     g.clear(); g.extra(...(t.ir ? ['rules', 'totals'] : t.afl ? ['afl', 'sixes', 'totals'] : [])); const w = new Set([countySlug(t.county(0)), countySlug(t.county(1))]); for (let i = 0; i < (t.men ?? 15) * 2; i++) w.add(slug(surname(t.name(i)))); void g.meet([...w]);
   }
   /** As the teams come out. */
@@ -123,8 +123,9 @@ export class Commentary {
     const s = e.side, hurl = t.hurl, me: Whom = { p: e.p, side: s }, end = late(t, 8), close = Math.abs(t.lead()) <= (t.ir ? 6 : 3), scored = e.type === 'goal' || e.type === 'two' || e.type === 'point' || e.type === 'over'; if (!['bounce', 'solo', 'hop'].includes(e.type)) this.idle = 0;
     if (e.type === 'throwin' && t.half() === 1) this.run = { side: -1, n: 0 }; if (['tackle', 'steal', 'block'].includes(e.type)) this.won = { p: e.p, at: this.now }; if (e.type === 'hand' || (e.type === 'kick' || e.type === 'strike') && t.where(e.p) !== 'close') this.gave = { p: e.p, at: this.now }; if (scored || ['shot', 'behind', 'held', 'wide', 'save', 'card', 'penalty', 'half', 'full', 'hawk', 'throwin'].includes(e.type)) this.next = this.margin = null;
     if (t.afl) { this.footy(e, t, me, end); return; }
+    if (e.type === 'shot') this.shotAt = this.now;
     switch (e.type) {
-      case 'throwin': if (t.ir && this.live) { this.live = false; this.call('irUp'); break; } /* after a goal */ if (t.ir && t.half() > 1) { this.call((['irS2', 'irS3', 'irS4'] as const)[t.half() - 2] ?? 'irS4'); this.changed = null; break; } this.call(t.half() === 1 ? hurl ? 'throwinHurl' : 'throwin' : t.half() > 2 ? 'extra' : 'second'); if (t.half() > 1 && this.changed) { this.next = this.changed; this.changed = null; } break;
+      case 'throwin': if (t.ir && this.live) { this.live = false; this.call('irUp'); break; } /* after a goal */ if (t.ir && t.half() > 1) { this.call((['irS2', 'irS3', 'irS4'] as const)[t.half() - 2] ?? 'irS4'); this.changed = null; break; } this.call(t.half() === 1 ? hurl ? 'throwinHurl' : 'throwin' : t.half() > 3 ? 'extra2' : t.half() > 2 ? 'extra' : 'second'); if (t.half() > 1 && this.changed) { this.next = this.changed; this.changed = null; } break;
       case 'goal': this.live = !!t.ir; this.call(end && close && Math.random() < .7 ? 'goalLate' : t.ir && Math.random() < .6 ? 'irGoal' : hurl && Math.random() < .4 ? 'goalHurl' : 'goal', me); if (e.s !== 'pens') this.score(e, t); break;
       case 'over': { const own = e.s === 'free' || e.s === '45' ? 'irFree' : (e.v ?? 0) > 38 ? 'irFar' : 'irOver'; if (Math.random() < (own === 'irFree' ? .5 : .7) && this.call(own, me)) { this.score(e, t); break; } const L = OVERS[e.s === 'free' || e.s === '45' ? 'free' : (e.v ?? 0) > 38 ? 'far' : 'point'], [k, n] = L[Math.floor(Math.random() * L.length)]; this.call(k, me, n); this.score(e, t); break; }
       case 'behind': if (e.p >= 0) this.call('irBehind', me); else this.call('irRushed'); break;
@@ -156,10 +157,10 @@ export class Commentary {
       case 'back': this.call('backpass'); break;
       case 'adv': this.call('adv'); break;
       case 'advback': this.call('advback'); break;
-      case 'hooter': if (!t.ir || t.half() === 4) this.call('hooter', {}, e.v ? 1 : 0); /* a quarter ends in words of its own */ break;
+      case 'hooter': if (!t.ir || t.half() === 4) this.call(e.v ? 'hooterKick' : 'hooter', {}, e.v && this.now - this.shotAt < 5 ? 1 : -1); /* a quarter ends in words of its own */ break;
       case 'added': this.added(e.v ?? 0, t); break;
       case 'kickout': if (this.now > this.busy + 1 && !this.next && Math.random() < .25) this.call(hurl ? 'puckout' : 'kickout'); break;
-      case 'half': this.live = false; if (t.ir && t.half() !== 2) { this.read(t, t.half() === 1 ? 'irQ1' : 'irQ3'); break; } if (!t.ir && t.half() === 2) { this.read(t, 'level'); break; } /* extra time to come */ if (!t.ir && t.half() > 2) { this.call('half', {}, 0); break; } if (/[1-9]/.test(t.score())) { this.read(t, 'half'); this.then(Math.abs(t.lead()) >= (t.ir ? 13 : 7) ? 'mHalfBig' : 'mHalfTight', {}, .5); } else this.call('halfBlank'); break;
+      case 'half': this.live = false; if (t.ir && t.half() !== 2) { this.read(t, t.half() === 1 ? 'irQ1' : 'irQ3'); break; } if (!t.ir && t.half() === 2) { this.read(t, 'toExtra'); this.then('mExtra', {}, .5); break; } if (!t.ir && t.half() > 2) { this.call('halfExtra'); break; } if (/[1-9]/.test(t.score())) { this.read(t, 'half'); this.then(Math.abs(t.lead()) >= (t.ir ? 13 : 7) ? 'mHalfBig' : 'mHalfTight', {}, .5); } else this.call('halfBlank'); break;
       case 'full': { this.over = true; const d = t.lead(); if (!d) this.read(t, 'fullDraw'); else if (e.s === 'pens') this.call('fullPens'); else this.read(t, t.cup ? 'fullCup' : 'fullWin', me); if (d) this.then(t.cup ? 'mCupWon' : Math.abs(d) <= (t.ir ? 6 : 2) ? 'mFullTight' : 'mFullBig', {}, 1.2); break; }
       case 'shot': if (e.s === 'low') this.call('shot', me); else if (e.s === 'two' && Math.random() < .5) this.call('shotTwo'); break;
       case 'hand': { this.hands = [...this.hands.slice(-2), { p: e.p, at: this.now }]; const [a, b, c] = this.hands; if (c && a.p === c.p && b.p !== a.p && c.at - a.at < 6 && this.now - this.oneTwo > 25 && this.now > this.busy) { this.oneTwo = this.lastPlay = this.now; this.call('oneTwo'); break; } }
@@ -212,5 +213,5 @@ export class Commentary {
       }
     }
   }
-  /** When the post was last hit. */ private struck = -99; /** A man is standing over a mark or a free. */ private still = false; /** The next bounce opens a quarter. */ private begin = true;
+  /** When a shot was last taken: it may still be in the air at the hooter. */ private shotAt = -99; /** When the post was last hit. */ private struck = -99; /** A man is standing over a mark or a free. */ private still = false; /** The next bounce opens a quarter. */ private begin = true;
 }
