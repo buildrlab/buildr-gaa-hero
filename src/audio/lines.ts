@@ -22,6 +22,7 @@ export const LINES = {
   free: a(.35, 3, `{P}. Over from the free.`, `He makes no mistake from the placed ball.`, `{P}. He won't miss many of those.`, `Straight over. Tidy free.`, `The free is good.`, `{P}. Cool as you like.`, `{P}. He strikes it well, and it's over.`, `That was never going anywhere else.`),
   fortyfive: a(.5, 3, `{P}. Over from the forty-five!`, `The forty-five is over the bar. Lovely technique.`),
   sixtyfive: a(.5, 3, `{P}. Over from the sixty-five!`, `The sixty-five is good. Clean as a whistle.`),
+  cut: a(.85, 4, `{P}! Straight over from the sideline cut!`, `{P}! He's cut it over the bar! What a strike!`, `A sideline cut, and it's sailed over the bar!`, `Straight off the grass, from the sideline, and over the bar it goes!`, `Would you look at that! Over the bar from a sideline cut!`, `{P}! You won't see a better sideline cut than that!`),
   level: a(.7, 3, `All square!`, `We're level!`, `There's nothing between them now!`, `And the sides are level again!`),
   front: a(.65, 3, `{K} are in front!`, `They're in front!`, `And they've taken the lead!`, `The lead has changed hands!`, `They have their noses in front!`),
   back: a(.65, 3, `They're right back in this now!`, `Now we have a match on our hands!`),
@@ -166,6 +167,7 @@ export const LINES = {
   // ---- the analyst, who names nobody
   mWon: b(3, `That all came from the turnover. Somebody worked awful hard to win that ball back.`, `Look at who won the ball back. He'll get no credit, but he should.`, `He won that ball himself, and he finished it himself.`),
   mPass: b(3, `The pass made it. He put it on a plate for him.`, `Watch the delivery in. That's what did the damage.`, `Lovely hands. He drew his man, and gave it at the right time.`, `That's good, patient play. They waited for the gap.`, `Two men went to him, and he found the one who was free.`),
+  mCut: b(3, `That's the hardest strike in hurling. The ball is flat on the grass, and he has to get right in under it.`, `People have no idea how hard that is. There are years of practice behind that one cut.`),
   mGoal: b(3, `The goalkeeper had no chance with that.`, `You give a man that much room, and he'll punish you.`, `That's a finish you'd be proud of.`, `The full back will have nightmares about that one.`, `They were asleep at the back, and they paid for it.`, `That could be the score that wins the match.`),
   mRun3: b(3, `That's three in a row. The other crowd badly need a score.`, `Three without reply. Somebody has to stop the bleeding.`),
   mRun5: b(3, `That's five on the trot. They're running away with it.`, `They can't lay a hand on them at the minute.`),
