@@ -8,7 +8,7 @@ import { lineOf, makePanel, strengthOf } from './people';
 import { BEHIND, GOAL, LINES, PITCH, RULES_PITCH, goalDist, inLarge, inSmall, outsideArc, type Pitch } from './pitch';
 import { LAWS, type Laws } from './laws';
 import { Rng, angDiff, clamp, hash, lerp } from './rng';
-import { type Attr, ACT, COUNTY, LEVELS, TOP_FOOTBALL, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type ShotMark, type Skill, type Stats } from './types';
+import { type Attr, ACT, COUNTY, LEVELS, MID_FOOTBALL, TOP_FOOTBALL, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type ShotMark, type Skill, type Stats } from './types';
 
 export const DT = 1 / 60;
 export interface Shot { by: number; side: Side; two: boolean; low: boolean; x: number; z: number; set: SetType | null; fist?: boolean; t: number; dist: number }
@@ -45,7 +45,7 @@ export class Match {
   constructor(o: MatchOpts) {
     this.o = o; this.code = o.code; this.law = LAWS[o.code]; this.afl = o.code === 'afl'; this.n = this.law.men; this.fed = new Float32Array(this.n * 2); if (o.pitch) this.pitch = o.pitch; this.hurl = o.code === 'hurling'; this.foot = o.code === 'football'; this.ir = o.code === 'rules'; if (this.afl) for (const s of this.score) s.six = true; if (this.ir) { this.pitch = RULES_PITCH; for (const s of this.score) s.o = 0; } this.kind = this.hurl ? SLIOTAR : FOOTBALL; this.r = new Rng(o.seed);
     this.panels = [o.squads?.[0] ?? makePanel(o.home, o.code), o.squads?.[1] ?? makePanel(o.away, o.code)]; this.sheets = this.panels.map(P => P.map(newSheet)) as [Sheet[], Sheet[]]; const xi = [...Array(this.n).keys()]; this.line = [xi.slice(), xi.slice()]; this.bench = [0, 1].map(s => this.panels[s].map((_, i) => i).slice(this.n)) as [number[], number[]];
-    const ai = { ...LEVELS[o.level], ...(o.level === 'advanced' && !this.hurl ? TOP_FOOTBALL : {}) }, anyHuman = o.human[0] || o.human[1]; this.skill = [0, 1].map(s => (anyHuman && (!o.human[s] || o.hero) ? ai : COUNTY)) as [Skill, Skill];
+    const ai = { ...LEVELS[o.level], ...(o.level === 'advanced' && !this.hurl ? TOP_FOOTBALL : {}), ...(o.level === 'medium' && o.code === 'football' ? MID_FOOTBALL : {}) }, anyHuman = o.human[0] || o.human[1]; this.skill = [0, 1].map(s => (anyHuman && (!o.human[s] || o.hero) ? ai : COUNTY)) as [Skill, Skill];
     // a small edge in every skill at once adds up to a rout, so on the field the two sides meet part of the way. The better side is still the better side
     if ((this.foot || this.hurl)) { const [a, b] = this.panels.map(strengthOf), by = (a - b) / 200 * CLOSER; this.even = [-by, by]; }
     for (let i = 0; i < this.n * 2; i++) this.pl.push(this.fresh(i)); this.toThrowIn();
@@ -161,6 +161,8 @@ export class Match {
     // reaching in for a hook: go with the man, half a yard off his back
     if (a === ACT.tackle && p.arg?.kind === 'hook' && this.owner >= 0) { const c = this.pl[this.owner], ux = c.x - p.x, uz = c.z - p.z, D = Math.hypot(ux, uz) || 1, v = clamp((D - .95) * 5, 0, 3); dx = c.vx + ux / D * v; dz = c.vz + uz / D * v; const h = Math.hypot(dx, dz), t = this.top(p); if (h > t) { dx *= t / h; dz *= t / h; } }
     // stepping into the kick: the run bends towards the target rather than carrying on across it
+    // going for two, he plants his foot before the arc and never steps over it: from .9 m out he is pulling up, and he stops a boot's length short
+    const toArc = this.foot && a === ACT.shoot && !p.hit && !this.set && outsideArc(this.pitch, p.x, p.z, this.dir[p.side]) ? Math.max(0, this.gd(p.side, p.x, p.z) - LINES.arc - .55) : -1, planting = toArc >= 0;
     if (!p.hit && p.arg && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike) && sp > .5) { const h = Math.atan2(dz, dx), n = h + angDiff(this.aimOf(p)!, h) * .6; dx = Math.cos(n) * sp; dz = Math.sin(n) * sp; }
     // he waits until he has read the shot, then goes for where the ball will pass, and no further
     if (a === ACT.dive && p.arg) {
@@ -170,7 +172,8 @@ export class Match {
     p.step -= dt; p.stepT -= dt; if (has && p.stepT <= 0 && this.phase === 'play' && !this.busy(p) && p.stun <= 0) this.sidestep(p, dx, dz);
     const ex = dx - p.vx, ez = dz - p.vz, e = Math.hypot(ex, ez), cur = Math.hypot(p.vx, p.vz), faster = dx * p.vx + dz * p.vz > 0 && Math.hypot(dx, dz) > cur;
     const acc = (faster ? (5.2 + 3.4 * p.at.acc) * (1 - .5 * clamp(cur / 9, 0, 1)) + 1 : 8 + 3 * p.at.acc) * (1 - this.o.wet * .12) * (a === ACT.tackle && p.arg?.kind === 'hook' ? 2 : 1), k = e > acc * dt ? acc * dt / e : 1;
-    p.vx += ex * k; p.vz += ez * k; p.x += p.vx * dt; p.z += p.vz * dt;
+    p.vx += ex * k; p.vz += ez * k; if (planting) { const gx = this.pitch.hl * this.dir[p.side] - p.x, gz = -p.z, D = Math.hypot(gx, gz) || 1, inward = (p.vx * gx + p.vz * gz) / D, most = Math.min(toArc * 5, toArc / dt); if (inward > most) { p.vx -= gx / D * (inward - most); p.vz -= gz / D * (inward - most); } }
+    p.x += p.vx * dt; p.z += p.vz * dt;
     const s = Math.hypot(p.vx, p.vz); p.ran += s * dt;
     // tiredness: sprinting costs, jogging and standing recover
     const drain = 95 / (this.halfSecs * 2 + 200); if (this.live || s > 5) p.stam = clamp(p.stam + (s > 6 ? -(s - 5) * .011 * (1.5 - p.at.sta) * (this.o.plans?.[p.side].defence === 1 && this.poss !== p.side ? 1.6 : 1) : s < 4 ? .011 : .002) * dt * drain * 2.2, .05, 1);
@@ -230,7 +233,7 @@ export class Match {
     const h = Math.atan2(v.vz, v.vx) + yaw, hs = Math.hypot(v.vx, v.vz) * f; b.vx = Math.cos(h) * hs; b.vz = Math.sin(h) * hs; b.vy = v.vy * f * (g.kind === 'low' ? 1 + this.r.normal(err) : 1); sp *= f;
     const isShot = g.kind === 'point' || g.kind === 'low', d = this.gd(p.side, b.x, b.z);
     if (a === ACT.hand || a === ACT.fist) this.hands++; else this.hands = 0; this.release(p, g.to ?? null); this.flightKick = a !== ACT.hand && a !== ACT.fist; this.flightFrom = { x: b.x, z: b.z };
-    const two = this.foot && isShot && a !== ACT.fist && set?.type !== '45' && set?.type !== 'penalty' && set?.type !== 'sideline' && outsideArc(this.pitch, set ? set.x : b.x, set ? set.z : b.z, this.dir[p.side]);
+    const two = this.foot && isShot && a !== ACT.fist && set?.type !== '45' && set?.type !== 'penalty' && set?.type !== 'sideline' && outsideArc(this.pitch, set ? set.x : p.x, set ? set.z : p.z, this.dir[p.side]); /* judged by where his foot is */
     this.shot = isShot ? { by: p.id, side: p.side, two, low: g.kind === 'low', x: b.x, z: b.z, set: set?.type ?? null, fist: a === ACT.fist, t: 0, dist: d } : null;
     if (isShot) { const st = this.stats[p.side]; st.shots++; this.sheet(p).shots++; this.mark(p, set ? set.x : b.x, set ? set.z : b.z, 'short', !!set, g.kind === 'low'); if (two) st.twoTry++; if (g.kind === 'low') st.goalTry++; this.ev('shot', p.side, p.id, d, g.kind === 'low' ? 'low' : two ? 'two' : 'point'); brain.keeperReact(this); } else this.stats[p.side].passes++;
     this.ev(a === ACT.hand || a === ACT.fist ? 'hand' : this.hurl ? 'strike' : 'kick', p.side, p.id, sp, set?.type);

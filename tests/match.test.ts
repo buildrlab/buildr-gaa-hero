@@ -90,3 +90,11 @@ describe('a hand pass', () => {
     expect(all).toBeGreaterThan(200); expect(lost / all).toBeLessThan(.085);
   }, 30000);
 });
+it('lets a kicker who starts outside the arc strike the ball from outside it', () => {
+  let two = 0, n = 0; for (let k = 0; k < 40; k++) {
+    const m = new Match(opts({ seed: k + 1 })); while (m.phase !== 'play' || m.owner < 0) m.step();
+    for (const q of m.pl) { q.x = -30 * m.dir[0]; q.z = 30; q.vx = q.vz = 0; q.act = 0; }
+    const p = m.pl[13], s = m.dir[0], d = 40.1 + (k % 8) * .2; p.x = (m.pitch.hl - d) * s; p.z = 0; p.vx = 5 * s; p.face = s > 0 ? 0 : Math.PI; p.stun = 0; m.owner = p.id; m.shoot(p); let t = 0; while (!m.shot && t++ < 120) m.step(); if (m.shot) { n++; if (m.shot.two) two++; }
+  }
+  expect(n).toBeGreaterThan(30); expect(two).toBe(n);
+});
