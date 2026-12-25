@@ -547,3 +547,6 @@ Each pass is one look at the running game, one problem found, and one change che
 543. On an upright phone, your goalkeeper stood under the buttons at a kick-out, with half the picture sky. The camera now looks down at him, with the men he can kick to above him.
 544. The same for frees and other shots at goal on an upright phone: the taker stands above the buttons, with the posts in view.
 545. At a hurling puck-out on an upright phone you looked through your own net. Most of it is now left out.
+546. A phone saving its battery, such as an iPhone in Low Power Mode, shows every page at 30 frames a second. The game took that for a phone that was struggling, and blurred the picture for nothing. It now measures the screen's own pace while it loads, and judges by that.
+547. If the battery saving comes on in the middle of a match, the game notices that drawing less sharply made no difference, and goes back to the sharp picture.
+548. A phone that really is slow now draws shadows for every second frame before it gives up any sharpness. That saves about two fifths of the drawing on those frames.
