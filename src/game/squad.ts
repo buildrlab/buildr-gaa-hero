@@ -28,8 +28,8 @@ export function scout(county: string, code: Code, year: number, week: number, se
 export const available = (m: Man) => m.out <= 0 && m.ban <= 0;
 
 /** Everyone on the panel as players, in the same order as the men. */
-export function people(men: Man[], id: string, code: Code, w: Work = {}): Person[] {
-  const P = makePanel(id, code), lift: Partial<Attr> = {}; for (const t of TRAINING) { const v = (w.train === t.id ? .045 : 0) + Math.min(.04, (w.trained?.[t.id] ?? 0) * .005); for (const a of t.skills) lift[a] = (lift[a] ?? 0) + v; } const tire = w.train === 'rest' ? .5 : w.train === 'fitness' ? 1.25 : 1;
+export function people(men: Man[], id: string, code: Code, w: Work = {}, P = makePanel(id, code)): Person[] {
+  const lift: Partial<Attr> = {}; for (const t of TRAINING) { const v = (w.train === t.id ? .045 : 0) + Math.min(.04, (w.trained?.[t.id] ?? 0) * .005); for (const a of t.skills) lift[a] = (lift[a] ?? 0) + v; } const tire = w.train === 'rest' ? .5 : w.train === 'fitness' ? 1.25 : 1;
   return men.map(m => m.who ?? P[m.i]).map((p, k) => { const at = { ...p.at }; for (const a in lift) at[a as keyof Attr] = Math.min(.99, at[a as keyof Attr] + lift[a as keyof Attr]!); return { ...p, at, form: men[k].form, tired: Math.min(1, men[k].tired * tire) }; });
 }
 /** What the panel works on between matches. It helps most in the next match, and a little of it stays for the year. */

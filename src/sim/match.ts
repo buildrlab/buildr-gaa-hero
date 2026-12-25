@@ -64,7 +64,7 @@ export class Match {
   /** Minutes in each part of the match as they are played for real. */
   get mins() { return this.extra ? this.law.extra : this.law.mins; }
   /** The part that decides it: the second half, or the last quarter. */
-  get last() { return this.law.parts === 4 ? this.half === 4 : this.half % 2 === 0; }
+  get last() { return this.law.parts === 4 ? this.half >= 4 && this.half % 2 === 0 : this.half % 2 === 0; }
   get min() { const L = this.mins; return Math.min(L, this.clock / this.halfSecs * L); }
   get halfSecs() { return this.o.halfSecs * this.mins / 35; }
   /** The one man a person is playing as, while he is on the field; -1 when they run the whole team. */
@@ -85,7 +85,7 @@ export class Match {
   protected heroOn() { const H = this.o.hero; if (!H || this.half !== 2) return; const on = this.bench[H.side].find(i => this.panels[H.side][i].name === H.name); if (on === undefined) return; const slot = H.slot, at = this.pl.filter(p => p.side === H.side && p.off <= 0 && (slot === 0 ? p.slot === 0 : lineOf(p.slot) === lineOf(slot))).sort((a, b) => a.who.ovr + a.stam * 10 - b.who.ovr - b.stam * 10)[0]; if (at) this.sub(H.side, at.slot, on); }
   /** Carry on after a break. */
   resume() {
-    if (this.phase !== 'break') return; this.makeAsked(); this.half++; this.clock = 0; this.hooter = false; if (this.half === 3 && this.law.parts === 2) this.extra = true; this.dir = [-this.dir[0], -this.dir[1]]; for (const p of this.pl) p.stam = Math.min(1, p.stam + (this.law.parts === 4 ? this.half === 3 ? .3 : .18 : this.half === 2 ? .35 : .2)); this.heroOn(); this.autoSubs(true); this.toThrowIn();
+    if (this.phase !== 'break') return; this.makeAsked(); this.half++; this.clock = 0; this.hooter = false; if (this.half === (this.law.parts === 2 ? 3 : 5)) this.extra = true; this.dir = [-this.dir[0], -this.dir[1]]; for (const p of this.pl) p.stam = Math.min(1, p.stam + (this.law.parts === 4 ? this.half === 3 ? .3 : .18 : this.half === 2 ? .35 : .2)); this.heroOn(); this.autoSubs(true); this.toThrowIn();
   }
 
   // ---------- one sixtieth of a second
@@ -538,9 +538,9 @@ export class Match {
   }
   maybeEnd() {
     const inFlight = this.phase === 'play' && this.owner < 0 && this.shot && this.shot.t < 5, waiting = (this.phase === 'dead' && this.next && this.next !== 'throwin' && (this.next.type === 'free' || this.next.type === 'penalty' || this.next.type === '45') && (this.pt < 0 || !!this.go)) || (this.phase === 'set' && this.set && this.set.type !== 'kickout' && this.set.type !== 'sideline'), busyShot = this.owner >= 0 && [ACT.shoot, ACT.low, ACT.strike, ACT.punt, ACT.place, ACT.lift, ACT.fist].includes(this.pl[this.owner].act as never) && !this.pl[this.owner].hit;
-    if (inFlight || waiting || busyShot || (this.phase === 'dead' && this.pt < 0)) return; this.ev('whistle', 0, -1, 2); this.shot = null; this.set = null; this.owner = -1; this.go = null; const [a, b] = this.score.map(total), lastHalf = this.law.parts === 4 ? this.half === 4 : this.half === 2 || this.half === 4;
+    if (inFlight || waiting || busyShot || (this.phase === 'dead' && this.pt < 0)) return; this.ev('whistle', 0, -1, 2); this.shot = null; this.set = null; this.owner = -1; this.go = null; const [a, b] = this.score.map(total), lastHalf = this.law.parts === 4 ? this.half >= 4 && this.half % 2 === 0 /* Aussie rules finals: two short periods at a time until somebody wins */ : this.half === 2 || this.half === 4;
     if (this.law.parts === 2 && this.half === 4 && a === b && this.o.extraTime) return this.startPens();
-    if (lastHalf && (this.law.parts === 4 || a !== b || !this.o.extraTime || this.half === 4)) { this.phase = 'full'; this.pt = 0; this.ev('full', a >= b ? 0 : 1); for (const p of this.pl) if (a !== b) this.start(p, (p.side === 0) === a > b ? ACT.joy : ACT.woe); } else { this.phase = 'break'; this.pt = 0; this.ev('half', 0, -1, this.half); }
+    if (lastHalf && (this.law.parts === 4 && !this.law.extra || a !== b || !this.o.extraTime || this.law.parts === 2 && this.half === 4)) { this.phase = 'full'; this.pt = 0; this.ev('full', a >= b ? 0 : 1); for (const p of this.pl) if (a !== b) this.start(p, (p.side === 0) === a > b ? ACT.joy : ACT.woe); } else { this.phase = 'break'; this.pt = 0; this.ev('half', 0, -1, this.half); }
   }
 }
 export const teamRating = (id: string, code: Code) => rating(team(id), code);
