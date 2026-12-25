@@ -315,3 +315,4 @@ Each pass is one look at the running game, one problem found, and one change che
 311. Long frees and 45s in football nearly always dropped short: from 40 metres or more only one in nine went over, though the computer thought half would. A placed ball now gets the pace of a proper run-up, and about half go over.
 312. The computer took on kicks from play that could not reach, so there were twice as many two-point tries as in real matches and few went over. A player's range now comes from how hard he can really kick. Tries, scores and misses are close to the GAA's own championship figures.
 313. Aussie rules has recorded commentary, with its own calls and the players' names.
+314. Compromise rules had the same fault as football: three in four placed kicks from 48 metres or more fell short. Now fewer than one in three do, and players leave the ones they cannot reach.

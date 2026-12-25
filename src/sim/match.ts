@@ -58,10 +58,10 @@ export class Match {
   gd(side: Side, x: number, z: number) { return goalDist(this.pitch, x, z, this.dir[side]); }
   /** What counts as a good chance for this side, against the best: a junior team takes on shots that a top county would work on. */
   bar(side: Side) { let sum = 0, n = 0; for (const p of this.pl) if (p.side === side && p.off <= 0 && p.slot >= 10) { sum += p.at.sho; n++; } return n ? clamp(.72 + .28 * (sum / n - .5) / .36, .68, 1) : 1; }
-  /** The hardest he can kick or strike, in metres a second. A placed ball in football gets a proper run-up. */
-  private topPace(p: Pl, set: boolean) { return this.hurl ? 24 + 25 * p.at.kick : 19.5 + 9.5 * p.at.kick + (this.foot && set ? 2.6 : 0); }
-  /** From how far out he can score. In football this is worked out from his pace, so that nobody takes on a kick that can't reach: 22.9 m/s just clears the bar from 35 metres, and each .42 more adds a metre. */
-  range(p: Pl, set = false) { return this.foot ? 35 + (this.topPace(p, set) - 22.9) / .42 : this.reach(p); }
+  /** The hardest he can kick or strike, in metres a second. With a round ball, a placed kick gets a proper run-up. */
+  private topPace(p: Pl, set: boolean) { return this.hurl ? 24 + 25 * p.at.kick : 19.5 + 9.5 * p.at.kick + (!this.afl && set ? 2.6 : 0); }
+  /** From how far out he can score. With a round ball this is worked out from his pace, so that nobody takes on a kick that can't reach: 22.9 m/s just clears the bar from 35 metres, and each .42 more adds a metre. */
+  range(p: Pl, set = false) { return !this.hurl && !this.afl ? 35 + (this.topPace(p, set) - 22.9) / .42 : this.reach(p); }
   /** How far he can send a pass or a kick-out, which only has to come down to a man. */
   reach(p: Pl) { return this.hurl ? 60 + 34 * p.at.kick : 37 + 21 * p.at.kick; }
   active(p: Pl) { return p.off <= 0; }
