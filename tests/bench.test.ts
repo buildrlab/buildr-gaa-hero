@@ -3,6 +3,7 @@ import { makePanel, placeOf } from '../src/sim/people';
 import { Match } from '../src/sim/match';
 import { teamsFor } from '../src/data/teams';
 import { FOOTBALL_CLUBMEN, HURLING_CLUBMEN } from '../src/data/clubmen';
+import { placed, startsAt } from '../src/data/places';
 import { enlistAll } from '../src/game/custom';
 enlistAll();
 const CODES = ['football', 'hurling'] as const;
@@ -25,4 +26,8 @@ it('lists 26 different men for every county, by their full names, and finds each
     const clubs = code === 'football' ? FOOTBALL_CLUBMEN : HURLING_CLUBMEN;
     for (const id in clubs) { const names = makePanel(id, code).map(p => p.name); for (const part of clubs[id].split(';')) for (const n of part.split('=')[1].split(',')) expect(names, `${id} ${code}`).toContain(n.trim()); }
   }
+});
+it('gives substitutes the position they start in, and only names men who are on a bench', () => {
+  for (const k of placed()) { const [, id, code, name] = /^(\S+) (\S+) (.+)$/.exec(k)!, P = makePanel(id, code as 'football'), i = P.findIndex(p => p.name === name); expect(i, k).toBeGreaterThan(15); expect(placeOf(P[i], i), k).toBe(startsAt(id, code, name)); expect(placeOf(P[i], i), k).toBeGreaterThan(0); }
+  const L = makePanel('limerick', 'hurling'), at = (n: string) => { const i = L.findIndex(p => p.name === n); return placeOf(L[i], i); }; expect(at('David Reidy')).toBe(9); expect(at('Dan Morrissey')).toBe(2);
 });

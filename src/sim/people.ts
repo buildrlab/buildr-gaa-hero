@@ -1,6 +1,7 @@
 import { panel, rating, team, type Code } from '../data/teams';
 import { countyMen, countyOf, isClub } from '../data/clubs';
 import { STARS } from '../data/panels';
+import { startsAt } from '../data/places';
 import { clamp, hash, Rng } from './rng';
 import type { Attr, Person } from './types';
 
@@ -12,7 +13,7 @@ export const slotOf = (i: number) => (i < 15 ? i : i === 15 ? 0 : [8, 5, 11, 13,
 /** Sixteen is the reserve goalkeeper in a full match-day list. A short one only names men who came on in matches, and they play out the field. */
 const FULL = 24, UTILITY = 10;
 /** The place this man covers, going by whether he can keep goal. */
-export const placeOf = (p: Person, i: number) => (i === 15 && p.at.gk <= .4 ? UTILITY : slotOf(i));
+export const placeOf = (p: Person, i: number) => (i < 15 ? i : p.place ?? (i === 15 && p.at.gk <= .4 ? UTILITY : slotOf(i)));
 
 /** One player, always the same for the same name and team. `base` is how good the side is, from 0 to 1. */
 export function makePerson(name: string, key: string, slot: number, base: number, num: number, starter = false): Person {
@@ -32,10 +33,10 @@ export function makePanel(id: string, code: Code): Person[] {
   const own = SQUADS.get(id + code); if (own) return own.map(p => ({ ...p }));
   const { starters, subs } = panel(id, code), base = rating(team(id), code) / 100;
   const men = new Set(isClub(id) ? countyMen(id, code) : []); const all = [...starters, ...subs]; return all.map((name, i) => {
-    const slot = i === 15 && all.length < FULL ? UTILITY : slotOf(i);
+    const place = i > 15 ? startsAt(id, code, name) : undefined, slot = place ?? (i === 15 && all.length < FULL ? UTILITY : slotOf(i));
     // a county man is as good at home with his club as he is in his county's colours
     if (men.has(name)) { const from = countyOf(id, name, code), p = from && makePanel(from, code).find(q => q.name === name); if (p) return { ...p, num: i + 1, starter: i < 15, ovr: overall(p.at, slot), county: from }; }
-    return makePerson(name, id + name + code, slot, base - (i < 15 ? 0 : .035), i + 1, i < 15);
+    const p = makePerson(name, id + name + code, slot, base - (i < 15 ? 0 : .035), i + 1, i < 15); return place === undefined ? p : { ...p, place };
   });
 }
 /** The same players, each this much better, for a match between a small club and a great county. */
