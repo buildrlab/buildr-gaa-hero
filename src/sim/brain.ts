@@ -93,6 +93,8 @@ function pickTakerLite(m: Match, S: SetPiece) { if (S.taker >= 0) return S.taker
 
 /** The closing minutes of the match: how late it is, from 0 to 1, and how far in front this side is. */
 /** How far football teams play like county sides without the ball and near goal: hardly at all on easy and medium against a person, for either team, and fully on the harder levels and between counties. */
+/** A poor side backs itself all the same: it takes shots on that it will often miss, where weighing them up fairly would have it pass for ever. */
+const bold = (m: Match, err: number) => 1 - (m.hurl ? .25 : m.ir ? .6 : .62) * clamp((err - 1.7) / 1.5, 0, 1);
 const savvy = (m: Match) => m.foot ? clamp((Math.min(m.skill[0].vision, m.skill[1].vision) - .75) / .25, 0, 1) : 0;
 export function endgame(m: Match, s: Side) {
   const late = m.hooter ? 1 : m.last ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, gap = total(m.score[s]) - total(m.score[(1 - s) as Side]) + (m.o.ahead ?? 0) * (s ? -1 : 1), lead = m.ir ? Math.trunc(gap / 3 + Math.sign(gap) * .67) : gap; // in compromise rules, counted in overs
@@ -158,7 +160,7 @@ function carrier(m: Match, p: Pl, dt: number) {
   const { attack: way } = planOf(m, s); let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (m.foot && outsideArc(m.pitch, p.x, p.z, dir) ? 1.38 + late * .3 : 1); if (d < 6 && ang > 1.1) shot *= .3; if (m.hurl && d > 34) shot *= 1 - .35 * press * clamp((d - 34) / 12, 0, 1); /* a hurried shot from far out is better given to a free man */
     // two down, a man looks for the two-pointer; three or more down at the death, a point is no good
     if (lead === -2 && m.foot && outsideArc(m.pitch, p.x, p.z, dir)) shot *= 1 + .25 * chase; if (needGoal) shot *= m.hooter ? .5 : .7; }
-  const patience = m.hurl ? .52 : lerp(.76, .48, clamp((T - 4) / 24, 0, 1)) - (keep ? 0 : late * .12) - chase * (lead > -3 ? .14 : .08) + keep * (m.hurl ? .04 : .2) - way * .03; if (shot + kindOut > patience * m.bar(s) && p.hold + p.ct > .15) { const over = m.r.normal(.05 * sk.err); if (m.foot && d < 14 && ang < .8 && press > .5 && m.r.chance(.5)) { m.fist(p); return; } m.shoot(p, { pow: 1 + over * .5 }); return; }
+  const patience = m.hurl ? .52 : lerp(.76, .48, clamp((T - 4) / 24, 0, 1)) - (keep ? 0 : late * .12) - chase * (lead > -3 ? .14 : .08) + keep * (m.hurl ? .04 : .2) - way * .03; if (shot + kindOut > patience * m.bar(s) * bold(m, sk.err) && p.hold + p.ct > .15) { const over = m.r.normal(.05 * sk.err); if (m.foot && d < 14 && ang < .8 && press > .5 && m.r.chance(.5)) { m.fist(p); return; } m.shoot(p, { pow: 1 + over * .5 }); return; }
   // look for a pass
   let best: Pl | null = null, bv = 0, bk = false; const here = Math.max(shot, worth(m, p, p.x, p.z, 4 * (1 - press)) - .02), lossCost = u < -30 ? .85 : m.foot ? lerp(.45, 1.6, savvy(m)) /* near goal a county team keeps the ball until a shot is on */ : .45;
   for (let i = s * m.n; i < (s + 1) * m.n; i++) { const q = m.pl[i]; if (q === p || q.off > 0 || q.act === ACT.fall) continue; const D = m.dist(p, q); if (D < 3) continue; if (q.slot === 0 && m.foot && m.u(s, q.x) < 1) { const g = -dir; if (!(inLarge(m.pitch, p.x, p.z, g) && inLarge(m.pitch, q.x, q.z, g))) continue; }

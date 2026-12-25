@@ -566,3 +566,6 @@ Each pass is one look at the running game, one problem found, and one change che
 562. The league tables were headed P, W, D and L with the meanings only on a mouse's hover, which a phone can't show. A line under each table now explains them, and says what the green and red edges mean.
 563. "+1 for 1" beside a career skill now reads "+1, 1 point", and a match says what a win is worth as well as a draw.
 564. The season page talked of "Sam" and "Liam" as if everybody knew them. It now says that they are the All-Ireland trophies, that the Tailteann Cup and the Joe McDonagh Cup are the second ones, and what the league decides.
+565. A first match of Aussie rules or compromise rules never said how you score. The opening line of all four games now does, beside which way to attack.
+566. At a ball-up on a phone the Jump button lit up, but the advice on when to press it was held back by the big caption until the contest was over. It now shows while the men are getting ready.
+567. On easy the computer had the ball for more than half the play and took 2 shots in eight minutes of football, because it weighed its chances with its own bad aim and passed for ever. It now backs itself and misses: about 7 to 9 shots in football, hurling and compromise rules, with fewer long quiet spells. A beginner still won 74 of 80.
