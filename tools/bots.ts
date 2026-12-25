@@ -1,5 +1,6 @@
 // Stand-ins for a person at the controls, used by the tests and the balance report. They only press buttons; they never touch the engine.
 import type { Match } from '../src/sim/match';
+import { outsideArc } from '../src/sim/pitch';
 import { Rng } from '../src/sim/rng';
 import { noInput, type Input, type Side } from '../src/sim/types';
 export type BotKind = 'still' | 'random' | 'decent' | 'masher' | 'newcomer';
@@ -19,7 +20,7 @@ export class Bot {
     if (m.go?.p === p.id) { i.x = dir; i.sprint = m.go.t > .25; return i; } const own = m.owner >= 0 ? m.pl[m.owner] : null;
     if (own === p) { const d = m.gd(s, p.x, p.z), press = m.pressure(p); if (h.kind) { i.shoot = h.kind === 'shoot' && h.charge < h.ideal + this.miss; i.kick = h.kind === 'kick' && h.charge < this.miss; i.low = h.kind === 'low' && h.charge < .5; i.x = dir * .8; if (h.kind === 'kick') i.z = this.swing; return i; }
       const gz = -p.z / 30; let bx: number = dir, bz = gz; for (const o of m.pl) if (o.side !== s) { const D = m.dist(o, p); if (D < 6 && (o.x - p.x) * dir > -1) bz += (p.z >= o.z ? 1 : -1) * (6 - D) * .25; } i.x = bx; i.z = Math.max(-1, Math.min(1, bz)); i.sprint = press < .75; const range = m.range(p) * .82;
-      if (this.wait > 0) this.wait--; else if (d < 13 && r.chance(.04)) { i.low = true; this.wait = 20; } else if (d < range && (d < 32 || Math.abs(p.z) < 18) && r.chance(press < .5 ? .05 : .02)) { this.miss = r.normal(.07); i.shoot = true; this.wait = 25; } else if (press > .55 && r.chance(.12)) { const q = this.free(m, p.id); if (q) { const D = m.dist(p, q); i.x = (q.x - p.x) / D; i.z = (q.z - p.z) / D; if (D < 21) i.hand = true; else { i.kick = true; this.miss = Math.min(1, (D - 14) / 38); this.swing = i.z; } } this.wait = 25; } void bx; return i; }
+      if (this.wait > 0) this.wait--; else if (d < 13 && r.chance(.04)) { i.low = true; this.wait = 20; } else if (d < range && (d < 32 || Math.abs(p.z) < 18) && r.chance(press < .5 ? .05 : .02)) { this.miss = r.normal(.07); i.shoot = true; this.wait = 25; } else if (m.foot && press < .35 && d < m.range(p) && outsideArc(m.pitch, p.x, p.z, dir) && Math.abs(p.z) < 22 && r.chance(.08)) { this.miss = r.normal(.07); i.shoot = true; this.wait = 25; } /* a free man outside the arc goes for two, as any footballer would */ else if (press > .55 && r.chance(.12)) { const q = this.free(m, p.id); if (q) { const D = m.dist(p, q); i.x = (q.x - p.x) / D; i.z = (q.z - p.z) / D; if (D < 21) i.hand = true; else { i.kick = true; this.miss = Math.min(1, (D - 14) / 38); this.swing = i.z; } } this.wait = 25; } void bx; return i; }
     const b = own ?? m.ball, t = own ? .35 : .25, land = !own && m.ball.y > 2.4 ? m.path.find(q => q.y < 2.2 && q.t > .1) : undefined, tx = land ? land.x : b.x + b.vx * t, tz = land ? land.z : b.z + b.vz * t, D = Math.hypot(tx - p.x, tz - p.z); const gx = own ? -dir * .8 : 0; i.x = (tx + gx - p.x) / (D || 1); i.z = (tz - p.z) / (D || 1); i.sprint = D > 2; if (own && own.side !== s && D < 1.4 && own.carry && r.chance(.12)) i.shoot = true; if (!own && m.ball.y > 2.2 && m.ball.y < 3.6 && D < 1.6 && m.ball.vy < 0) i.act = m.tick % 6 < 2; return i;
   }
   miss = 0; hx = 0; hz = 0;
