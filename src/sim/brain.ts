@@ -42,7 +42,7 @@ export const go = (p: Pl, x: number, z: number, speed: number, stop = .5) => { c
 /** Fraction of shots expected to go over from here, from the same error model the ball uses. */
 export function chance(m: Match, p: Pl, x: number, z: number, press: number, set = false) {
   const d = m.gd(p.side, x, z), s = m.dir[p.side], ang = Math.abs(Math.atan2(z, m.pitch.hl - x * s)); const far = m.range(p, set); if (d > far * .98) return .02; const sk = m.skill[p.side].err, sd = m.spread(p, d, set) * (.35 + .65 * sk) * (1 + press * .8) * d, half = GOAL.half * Math.cos(ang) - .15; if (half < .2) return .02;
-  const t = half / (sd * 1.414), erf = Math.tanh(1.2 * t), k = d > far * .88 ? .8 : .97; if (!m.law.behinds) return erf * k; const w = Math.tanh(1.2 * (BEHIND.z * Math.cos(ang) - .15) / (sd * 1.414)); return (erf + Math.max(0, w - erf) / 3) * k; // a behind is a third of an over
+  const t = half / (sd * 1.414), erf = Math.tanh(1.2 * t), k = m.foot ? d > far * .95 ? .85 : .97 : d > far * .88 ? .8 : .97; if (!m.law.behinds) return erf * k; const w = Math.tanh(1.2 * (BEHIND.z * Math.cos(ang) - .15) / (sd * 1.414)); return (erf + Math.max(0, w - erf) / 3) * k; // a behind is a third of an over
 }
 /** Rough worth, in points, of having the ball here with this much room. */
 function worth(m: Match, q: Pl, x: number, z: number, room: number) {
@@ -135,11 +135,11 @@ function carrier(m: Match, p: Pl, dt: number) {
   // goal chance: close, reasonably central, with nobody but the goalkeeper in front
   const ahead = m.pl.filter(o => o.side !== s && o.off <= 0 && o.slot !== 0 && m.gd(s, o.x, o.z) < d - .5 && Math.abs(angDiff(Math.atan2(o.z - p.z, o.x - p.x), Math.atan2(-p.z, m.pitch.hl * dir - p.x))) < .42 && m.dist(o, p) < 9).length;
   const facing = Math.cos(angDiff(Math.atan2(-p.z, m.pitch.hl * dir - p.x), p.face)); const ang = Math.abs(Math.atan2(p.z, m.pitch.hl - u));
-  if (d < (m.hurl ? 21 : 15.5) && ang < .95 && ahead <= (needGoal ? 1 : 0) && facing > .1) { const want = (lead <= -3 || late < .5 ? lead <= -3 && late > .5 ? 1.1 : .85 : .55) * lerp(1, .5, clamp((m.o.halfSecs - 240) / 660, 0, 1)) * m.bar(s); /* a goal chance is rarer in a match of full length */ if (d < 11 || m.r.chance(.6 * want)) { if (m.r.chance(want * (.55 + .45 * sk.vision))) { const k = m.pl[(1 - s) * m.n], a = k.z > p.z * .25 ? -1 : 1; m.shootLow(p, a * m.r.range(.55, .98), m.r.next()); return; } } }
+  if (d < (m.hurl ? 21 : 15.5) && ang < .95 && ahead <= (needGoal ? 1 : 0) && facing > .1) { const want = (lead <= -3 || late < .5 ? lead <= -3 && late > .5 ? 1.1 : .85 : .55) * lerp(1, .66, clamp((m.o.halfSecs - 240) / 660, 0, 1)) * m.bar(s); /* a goal chance is rarer in a match of full length */ if (d < 11 || m.r.chance(.6 * want)) { if (m.r.chance(want * (.55 + .45 * sk.vision))) { const k = m.pl[(1 - s) * m.n], a = k.z > p.z * .25 ? -1 : 1; m.shootLow(p, a * m.r.range(.55, .98), m.r.next()); return; } } }
   // the way is open: some men take their point, others put the head down and go for goal
   if (d >= (m.hurl ? 17 : 13) && d < (m.hurl ? 34 : 27) && ang < .75 && ahead === 0 && press < .75 && facing > .3 && (needGoal || late < .5 && (m.gotAt * 7 + p.id * 13) % 100 < (m.hurl ? 62 : 48) * lerp(1, .45, clamp((m.o.halfSecs - 240) / 660, 0, 1)) * Math.min(1, sk.vision ** 3))) { p.think = Math.min(p.think, .2); return; }
   // a point, or two
-  const { attack: way } = planOf(m, s); let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (m.foot && outsideArc(m.pitch, p.x, p.z, dir) ? 1.62 + late * .4 : 1); if (d < 6 && ang > 1.1) shot *= .3;
+  const { attack: way } = planOf(m, s); let shot = 0; if (inZone && facing > -.2) { const c = chance(m, p, p.x, p.z, press); shot = c * (m.foot && outsideArc(m.pitch, p.x, p.z, dir) ? 1.72 + late * .3 : 1); if (d < 6 && ang > 1.1) shot *= .3;
     // two down, a man looks for the two-pointer; three or more down at the death, a point is no good
     if (lead === -2 && m.foot && outsideArc(m.pitch, p.x, p.z, dir)) shot *= 1 + .25 * chase; if (needGoal) shot *= m.hooter ? .5 : .7; }
   const patience = m.hurl ? .52 : lerp(.76, .5, clamp((T - 4) / 24, 0, 1)) - (keep ? 0 : late * .12) - chase * (lead > -3 ? .14 : .08) + keep * (m.hurl ? .04 : .2) - way * .03; if (shot + kindOut > patience * m.bar(s) && p.hold + p.ct > .15) { const over = m.r.normal(.05 * sk.err); if (m.foot && d < 14 && ang < .8 && press > .5 && m.r.chance(.5)) { m.fist(p); return; } m.shoot(p, { pow: 1 + over * .5 }); return; }

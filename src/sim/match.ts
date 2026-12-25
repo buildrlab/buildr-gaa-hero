@@ -68,7 +68,7 @@ export class Match {
   /** What counts as a good chance for this side, against the best: a junior team takes on shots that a top county would work on. */
   bar(side: Side) { let sum = 0, n = 0; for (const p of this.pl) if (p.side === side && p.off <= 0 && p.slot >= 10) { sum += p.at.sho; n++; } return n ? clamp(.72 + .28 * (sum / n - .5) / .36, .68, 1) : 1; }
   /** The hardest he can kick or strike, in metres a second. With a round ball, a placed kick gets a proper run-up. */
-  private topPace(p: Pl, set: boolean) { return this.hurl ? 24 + 25 * p.at.kick : 19.5 + 9.5 * p.at.kick + (!this.afl && set ? 2.6 : 0); }
+  private topPace(p: Pl, set: boolean) { return this.hurl ? 24 + 25 * p.at.kick : (this.foot ? 22 + 6.6 * p.at.kick : 19.5 + 9.5 * p.at.kick) + (!this.afl && set ? 2.6 : 0); }
   /** From how far out he can score. With a round ball this is worked out from his pace, so that nobody takes on a kick that can't reach: 22.9 m/s just clears the bar from 35 metres, and each .42 more adds a metre. */
   range(p: Pl, set = false) { return !this.hurl && !this.afl ? 35 + (this.topPace(p, set) - 22.9) / .42 : this.reach(p); }
   /** How far he can send a pass or a kick-out, which only has to come down to a man. */
@@ -222,7 +222,7 @@ export class Match {
     if (!set && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike)) for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.stun > 0) continue; const dx = d.x - p.x, dz = d.z - p.z, D = Math.hypot(dx, dz), ang = Math.abs(angDiff(Math.atan2(dz, dx), Math.atan2(g.z - p.z, g.x - p.x))); if (D < 1.55 && ang < .5) { const ch = (d.act === ACT.block && d.t < .55 ? .3 : .04) * (.6 + .6 * d.at.tac) * (a === ACT.low ? .7 : 1) * this.skill[d.side].tackle * (this.drill ? 3.2 : 1); if (this.r.chance(ch)) { this.release(p, null); b.y = 1.1; const on = this.gd(p.side, p.x, p.z) < 32 && this.r.chance(.45) ? -3.6 : 1; /* some blocks only take the pace off it */ b.vx = -Math.cos(p.face) * 3 * on + this.r.normal(2.5); b.vz = -Math.sin(p.face) * 3 * on + this.r.normal(2.5) * (on < 0 ? 2 : 1); b.vy = 2 + this.r.next() * 3; this.lastTouch = d.id; d.noTouch = .35; p.noTouch = .5; if (g.kind === 'point' || g.kind === 'low') this.mark(p, p.x, p.z, 'blocked', false, g.kind === 'low'); this.shot = null; this.ev('block', d.side, d.id, 0, '', p.id); this.stats[d.side].tackles++; d.tackles++; return; } } }
     // passes are aimed at where the receiver will be, judged at the moment of contact
     this.lead(p, b);
-    const err = (g.err ?? 0) * (1 + press * .8) * (this.held?.c === p.id ? 1.7 : 1), yaw = this.r.normal(err), pw = 1 + this.r.normal(err * .42); let v: { vx: number; vy: number; vz: number };
+    const err = (g.err ?? 0) * (1 + press * .8) * (this.held?.c === p.id ? 1.7 : 1), yaw = this.r.normal(err), pw = 1 + this.r.normal(err * (this.foot && g.kind === 'point' ? .3 : .42)); let v: { vx: number; vy: number; vz: number };
     if (a === ACT.hand) v = solveKick(b.x, b.y, b.z, g.x, g.y, g.z, g.loft ?? .2, this.kind, this.o.wind);
     else if (g.kind === 'low') { const D = Math.max(1, Math.hypot(g.x - b.x, g.z - b.z)), S = g.pow ?? 24, t = D / S * (1 + D * this.kind.k * .5); v = { vx: (g.x - b.x) / t, vz: (g.z - b.z) / t, vy: (g.y - b.y) / t + 4.9 * t }; }
     else { const L = this.hurl ? .52 : g.loft ?? .7; v = solveKick(b.x, b.y, b.z, g.x, g.y, g.z, L, this.kind, set || a === ACT.shoot || (this.law.windy && a === ACT.kick) ? this.o.wind : { x: 0, z: 0 }, g.curl ?? 0); b.curl = g.curl ?? 0; }
@@ -253,13 +253,13 @@ export class Match {
     return this.start(p, this.hurl ? ACT.strike : ACT.kick, { x: tx, y: 1.5, z: tz, loft, err: (.045 + .06 * (1 - p.at.kick)) * (.45 + sk.err * .55), to: to?.id, kind: 'pass', pow: 1 });
   }
   /** Spread of a shot in radians: skill, distance, tiredness, the angle the body is moving. */
-  spread(p: Pl, d: number, set: boolean) { const sk = set ? p.at.free : p.at.sho, sp = Math.hypot(p.vx, p.vz); return (this.hurl ? .6 : this.ir ? 1.26 : 1) * (set ? .108 : this.hurl ? .15 : .132) * (1.36 - .82 * sk) * (1 + Math.max(0, d - (this.hurl ? 55 : 30)) * (this.hurl ? .012 : .013)) * (1 + (1 - p.stam) * .3) * (set ? 1 : 1 + sp * .018) * (1 + this.o.wet * .1); }
+  spread(p: Pl, d: number, set: boolean) { const sk = set ? p.at.free : p.at.sho, sp = Math.hypot(p.vx, p.vz); return (this.hurl ? .6 : this.ir ? 1.26 : 1) * (set ? .108 : this.hurl ? .15 : .132) * (1.36 - .82 * sk) * (1 + Math.max(0, d - (this.hurl ? 55 : 30)) * (this.hurl ? .012 : this.foot ? .003 : .013)) * (1 + (1 - p.stam) * .3) * (set ? 1 : 1 + sp * .018) * (1 + this.o.wet * .1); }
   /** A shot over the bar. `pow` is 1 for perfectly judged; `mis` widens the spread. */
   shoot(p: Pl, o: { pow?: number; mis?: number; aim?: number } = {}) {
     if (this.busy(p) && p.act !== ACT.place) return false; const s = this.dir[p.side], L = this.pitch, set = this.set && this.set.taker === p.id ? this.set : null, sx = set ? set.x : p.x, sz = set ? set.z : p.z, d = this.gd(p.side, sx, sz), sk = this.skill[p.side].err;
     const err = this.spread(p, d, !!set) * (o.mis ?? 1) * (this.isHuman(p.id) ? 1 : .35 + .65 * sk), foot = (hash(p.who.name) & 7) === 0 ? -1 : 1, curl = this.hurl ? 0 : foot * s * (.02 + .03 * (hash(p.who.name + 'c') % 10) / 10);
     const act = set ? (set.hands ? this.hurl ? ACT.strike : ACT.punt : this.liftsIt(set) ? ACT.lift : ACT.place) : this.hurl ? ACT.strike : ACT.shoot; const far = clamp((d - 20) / 30, 0, 1);
-    return this.start(p, act, { x: L.hl * s, y: lerp(5.6, 4.4, far), z: (o.aim ?? 0) * 3, loft: this.hurl ? .5 : lerp(.86, .7, far), err, curl, kind: 'point', pow: o.pow ?? 1 });
+    return this.start(p, act, { x: L.hl * s, y: lerp(5.6, this.foot ? 6.4 : 4.4, far), z: (o.aim ?? 0) * 3, loft: this.hurl ? .5 : lerp(.86, .7, far), err, curl, kind: 'point', pow: o.pow ?? 1 });
   }
   /** In hurling a free, a 65 and a penalty are lifted and struck. A sideline ball is cut off the grass, and a puck-out goes from the hand. */
   liftsIt(S: SetPiece) { return this.hurl && (S.type === 'free' || S.type === '45' || S.type === 'penalty'); }
