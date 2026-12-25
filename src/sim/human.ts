@@ -34,6 +34,8 @@ function simpleBall(m: Match, s: Side, h: HumanState, p: Pl, pass: boolean, shoo
   if (pass) { h.early = ''; if (q) { if (m.dist(p, q) < (m.hurl ? 21 : m.law.handFar + .5)) m.handpass(p, q); else m.kickpass(p, q); } return; }
   if (!shoot) return; h.early = ''; const d = m.gd(s, p.x, p.z), u = Math.abs(Math.atan2(p.z, m.pitch.hl - p.x * m.dir[s]));
   if (!canShoot(m, p)) { const g = m.dir[s] * m.pitch.hl, R = Math.min(m.reach(p) * .9, d - 15), x = p.x + (g - p.x) / d * R, z = p.z - p.z / d * R; let to: Pl | null = null, near = 13; // too far out to score: a long ball in, dropping in front of the goal and not over the end line
+    let most = 4.5; for (let k = s * m.n; k < (s + 1) * m.n; k++) { const f = m.pl[k], D = m.dist(p, f), up = d - m.gd(s, f.x, f.z), room = roomOf(m, f); if (f === p || f.off > 0 || m.gk(f) || f.act === ACT.fall || D < 16 || D > R + 4 || up < 10 || room < 2) continue; const v = Math.min(room, 8) * 1.2 + up * .035 + lane(m, p, f, true) * 5; if (v > most) { most = v; to = f; } } // the free man furthest up the field
+    if (to) { m.kickpass(p, to); return; } // nobody free: in on top of the goal with it
     for (let k = s * m.n; k < (s + 1) * m.n; k++) { const f = m.pl[k]; if (f === p || f.off > 0 || m.gk(f) || f.act === ACT.fall) continue; const D = Math.hypot(f.x - x, f.z - z) - Math.min(5, roomOf(m, f)); if (D < near && m.dist(p, f) > 18) { near = D; to = f; } } // and towards one of his own, if anybody is there
     m.kickpass(p, to, x, z); return; }
   const k = m.pl[(1 - s) * m.n]; if (!m.afl && d < (m.hurl ? 19 : 14) && u < 1) { m.shootLow(p, Math.abs(iz) > .5 ? Math.sign(iz) * .8 : k.z > p.z * .2 ? -.8 : .8, .7); return; }
