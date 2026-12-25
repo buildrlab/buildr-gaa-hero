@@ -464,7 +464,7 @@ export class Match {
   /** Has the ball gone over a line in this step? */
   protected crossed(ox: number, oy: number, oz: number) {
     const b = this.ball, L = this.pitch; if (Math.abs(b.x) > L.hl && Math.abs(ox) <= L.hl + .3) { const s = Math.sign(b.x), k = Math.abs(ox) >= L.hl ? 0 : clamp((L.hl - Math.abs(ox)) / (Math.abs(b.x) - Math.abs(ox) || 1), 0, 1), y = lerp(oy, b.y, k), z = lerp(oz, b.z, k); if (Math.abs(z) < GOAL.half && y < GOAL.bar && Math.abs(b.x) < L.hl + this.kind.r) return; this.outOfPlay(true, s, y, z); }
-    else if (Math.abs(b.z) > L.hw + this.kind.r) this.outOfPlay(false, b.x, b.y, b.z);
+    else if (Math.abs(b.z) > L.hw + this.kind.r && (b.vz * b.z >= 0 || Math.abs(b.z) > L.hw + 2) /* one struck in from the line is not out */) this.outOfPlay(false, b.x, b.y, b.z);
   }
   touches(): boolean {
     const b = this.ball, sp = Math.hypot(b.vx, b.vy, b.vz); let best: Pl | null = null, bd = 9;
@@ -510,7 +510,7 @@ export class Match {
   // ---------- over the line
   outOfPlay(end: boolean, x: number, y: number, z: number) {
     const L = this.pitch, b = this.ball, lt = this.lastTouch >= 0 ? this.pl[this.lastTouch] : null;
-    if (!end) { const side = (lt ? 1 - lt.side : 0) as Side; this.shot = null; this.award({ type: 'sideline', side, x: clamp(x, -L.hl + 1, L.hl - 1), z: Math.sign(z) * (L.hw + .3) }, 'Sideline ball', .7); return; }
+    if (!end) { const side = (lt ? 1 - lt.side : 0) as Side; this.shot = null; this.award({ type: 'sideline', side, x: clamp(x, -L.hl + 1, L.hl - 1), z: Math.sign(z) * (L.hw - .04) /* on the line, not over it */ }, 'Sideline ball', .7); return; }
     const s = Math.sign(x), att = (this.dir[0] === s ? 0 : 1) as Side, def = (1 - att) as Side, sh = this.shot, inPosts = Math.abs(z) < GOAL.half, over = y > GOAL.bar, by = sh && sh.side === att ? sh.by : lt?.side === att ? lt.id : -1;
     if (this.ir) return this.overIr(att, by, s, y, z, lt, sh); const margin = Math.abs(Math.abs(z) - GOAL.half); if (over && sh && sh.side === att && margin < (this.hurl ? .26 : .42) && !sh.fist) { const truth = inPosts, call = this.r.chance(clamp(.62 + margin * 1.1, 0, .95)) ? truth : !truth; if (this.o.hawkeye) { this.hawk = { side: att, by, two: sh.two && !this.twoLost(sh), y, z, end: s, truth, call, t: 0 }; this.phase = 'hawk'; this.pt = -1.4; this.owner = -1; this.ev('hawk', att, by, margin); return; } if (call) return this.scoreIt(att, by, sh.two, false); return this.wide(att, by, s, z); }
     if (inPosts && over) return this.scoreIt(att, by, !!sh && sh.two && !this.twoLost(sh), false);

@@ -148,7 +148,7 @@ function places(m: AflMatch, S: SetPiece, speed: number) {
 }
 function setMoves(m: AflMatch, dt: number) {
   const S = m.set!, t = m.pl[S.taker]; if (S.type === 'kickout' && !m.drill) places(m, S, 6); if (m.runUp) { const h = m.setHeading(S); t.mx = Math.cos(h); t.mz = Math.sin(h); t.spd = 4.6; t.look = null; if (Math.hypot(t.x - S.x, t.z - S.z) < 3.4 || m.runUp.t > 3) m.strike(); else m.runUp.t += dt; return; }
-  if (t.act === ACT.hand) { t.mx = t.mz = t.spd = 0; return; } takerMoves(m, S, t, 0);
+  if (t.act === ACT.hand) { t.mx = t.mz = t.spd = 0; return; } takerMoves(m, S, t, dt);
   if (S.to !== undefined || t.act || m.mine(t.id) || !S.ready || S.t < S.think) return; if (S.shot) return takeSet(m, S, t);
   if (S.type === 'kickout' && !m.drill && S.t < S.think + 2 && m.r.chance(.004)) return m.playOn(t);
   const b = bestPass(m, t, S.x, S.z, 0, true); if (b.q && (b.v > .12 || S.t > S.think + 1.6)) { m.fed[b.q.id]++; S.to = b.q.id; S.since = 0; } else if (S.t > S.think + 3) takeSet(m, S, t);
