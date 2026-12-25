@@ -60,11 +60,14 @@ export const heroAt = (men: Man[], h: Hero) => men.findIndex(m => m.i === -1 && 
 // ---------- what the manager wants
 export interface Task { text: string; done: (s: Sheet) => boolean; so: (s: Sheet) => string }
 const n = (k: number, one: string, many = one + 's') => `${k} ${k === 1 ? one : many}`;
+/** Once he has earned this many skill points, about a dozen matches, the manager asks for more. */
+const MADE = 45;
 export function tasksFor(h: Hero): Task[] {
-  const L = lineOf(h.slot), score = (k: number): Task => ({ text: `Score ${n(k, 'point')} or more. A goal counts as three.`, done: s => s.goals * 3 + s.points >= k, so: s => n(s.goals * 3 + s.points, 'point') }), tackles = (k: number): Task => ({ text: `Win the ball back ${k} times.`, done: s => s.tackles >= k, so: s => n(s.tackles, 'tackle') + ' won' });
+  const L = lineOf(h.slot), score = (k: number): Task => ({ text: `Score ${n(k, 'point')} or more. A goal counts as three.`, done: s => s.goals * 3 + s.points >= k, so: s => n(s.goals * 3 + s.points, 'point') }), tackles = (k: number): Task => ({ text: k === 1 ? 'Win the ball back at least once.' : `Win the ball back ${k} times.`, done: s => s.tackles >= k, so: s => n(s.tackles, 'tackle') + ' won' });
   if (L === 'gk') { const saves = (k: number): Task => ({ text: `Make ${n(k, 'save')}.`, done: s => s.saves >= k, so: s => n(s.saves, 'save') }), shut: Task = { text: 'Let in no goal.', done: s => s.conceded === 0, so: s => n(s.conceded, 'goal') + ' let in' }; return [shut, saves(1), { ...shut, text: 'Let in no goal, and give away no frees.', done: s => s.conceded === 0 && s.fouls === 0, so: s => `${n(s.conceded, 'goal')} let in, ${n(s.fouls, 'free')} given away` }, saves(2)]; }
   const clean: Task = { text: 'Give away no frees, and win at least one ball back.', done: s => s.fouls === 0 && s.tackles > 0, so: s => n(s.fouls, 'free') + ' given away' }, tidy: Task = { text: 'Score, and kick no wides.', done: s => s.wides === 0 && s.goals + s.points > 0, so: s => n(s.wides, 'wide') }, goal: Task = { text: 'Get a goal.', done: s => s.goals > 0, so: () => 'no goal' }, high: Task = { text: 'Win a ball in the air.', done: s => s.catches > 0, so: () => 'nothing won in the air' };
-  if (h.code === 'hurling' && L !== 'fb') tidy.text = 'Score, and strike no wides.'; return L === 'ff' ? [score(3), tidy, goal, score(4)] : L === 'hf' ? [score(2), tidy, score(3), tackles(2)] : L === 'mf' ? [high, score(1), tackles(2), score(2)] : [clean, tackles(2), high, tackles(3)];
+  if (h.code === 'hurling' && L !== 'fb') tidy.text = 'Score, and strike no wides.'; if (h.stage === 'club' && h.earned < MADE) return L === 'ff' ? [score(1), tidy, score(2)] : L === 'hf' ? [score(1), tackles(1), tidy] : L === 'mf' ? [high, score(1), tackles(1)] : [tackles(1), clean, high];
+  return L === 'ff' ? [score(3), tidy, goal, score(4)] : L === 'hf' ? [score(2), tidy, score(3), tackles(2)] : L === 'mf' ? [high, score(1), tackles(2), score(2)] : [clean, tackles(2), high, tackles(3)];
 }
 export const taskNow = (h: Hero) => { const T = tasksFor(h); return T[h.goal % T.length]; };
 

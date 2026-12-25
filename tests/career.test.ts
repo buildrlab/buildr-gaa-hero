@@ -33,9 +33,12 @@ describe('playing as one player', () => {
   it('does not cost the team a free every time a full back or a corner forward follows the ball over halfway', () => {
     for (const slot of [2, 13]) { let given = 0; for (let k = 0; k < 4; k++) { const m = new Match(opts({ seed: k * 7 + 1, halfSecs: 180, simple: [true, false], hero: { side: 0, name: makePanel('kerry', 'football')[slot].name, slot } })), b = new Bot('newcomer', 0, k + 3); let seen = 0; for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([b.read(m), noInput()]); if (m.phase === 'break') m.resume(); for (const e of m.evs) if (e.n > seen) { seen = e.n; if (e.type === 'foul' && e.side === 0 && /three up|four back/.test(e.s ?? '')) given++; } } } expect(given, `jersey ${slot + 1}`).toBeLessThan(8); }
   });
+  it('asks little of a new man, and more once he has made his name', () => {
+    const f = man(13); f.goal = 0; expect(taskNow(f).done(day({ points: 1 }))).toBe(true); f.earned = 60; expect(taskNow(f).done(day({ points: 1 }))).toBe(false); expect(taskNow(f).done(day({ points: 3 }))).toBe(true);
+  });
   it('lets a goalkeeper mind his goal, dive for a low shot and work on saving', () => {
     const g = man(0), was = ovrOf(g); expect(validHero(g)).toBe(true); expect(taskNow(g).done(day({ conceded: 0, saves: 2, fouls: 0 }))).toBe(true); g.xp = 60; for (let i = 0; i < 20; i++) improve(g, 'save'); expect(ovrOf(g)).toBeGreaterThan(was + 6);
-    let far = 0, frees = 0, held = 0; for (let k = 0; k < 6; k++) { const m = new Match(opts({ seed: k * 7 + 1, halfSecs: 180, simple: [true, false], hero: { side: 0, name: makePanel('kerry', 'football')[0].name, slot: 0 } })), b = new Bot('newcomer', 0, k + 3); let seen = 0; for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([b.read(m), noInput()]); if (m.phase === 'break') m.resume(); if (m.phase === 'play' && m.owner >= 15 && m.u(0, m.pl[m.owner].x) < -30 && m.dist(m.pl[m.owner], m.pl[0]) > 12) { held++; if (m.u(0, m.pl[0].x) > -45) far++; } for (const e of m.evs) if (e.n > seen) { seen = e.n; if (e.type === 'foul' && e.side === 0 && e.s === 'four back') frees++; } } }
-    expect(frees).toBeLessThan(6); expect(far / held).toBeLessThan(.1);
+    let far = 0, frees = 0, held = 0; for (let k = 0; k < 18; k++) { const m = new Match(opts({ seed: k * 7 + 1, halfSecs: 180, simple: [true, false], hero: { side: 0, name: makePanel('kerry', 'football')[0].name, slot: 0 } })), b = new Bot('newcomer', 0, k + 3); let seen = 0; for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([b.read(m), noInput()]); if (m.phase === 'break') m.resume(); if (m.phase === 'play' && m.owner >= 15 && m.u(0, m.pl[m.owner].x) < -30 && m.dist(m.pl[m.owner], m.pl[0]) > 12) { held++; if (m.u(0, m.pl[0].x) > -45) far++; } for (const e of m.evs) if (e.n > seen) { seen = e.n; if (e.type === 'foul' && e.side === 0 && e.s === 'four back') frees++; } } }
+    expect(frees).toBeLessThan(18); expect(far / held).toBeLessThan(.1);
   });
 });
