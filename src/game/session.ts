@@ -67,6 +67,12 @@ export class Session {
     const M = this.match!, was = M.o.human, t = performance.now(); this.intro = 0; this.world.override = null; M.o.human = [false, false]; while (M.half === 1 && M.phase !== 'break' && performance.now() - t < ms) M.step(); M.o.human = was;
     capture(M, this.b, true); copyFrame(this.b, this.a); copyFrame(this.b, this.f); this.statsF = this.b; this.seen = M.evN; this.acc = 0; return M.phase === 'break';
   }
+  /** Back to where a match was left, by playing it through again. Call until it returns true. The last seconds are kept for replays. */
+  rebuild(run: Generator<void>, left: () => number, ms = 30) {
+    const M = this.match!, t = performance.now(); this.intro = 0; this.world.override = null; this.acc = 0;
+    for (;;) { if (run.next().done) break; for (const e of M.evs) if (e.n > this.seen) { this.seen = e.n; this.com.recall(e); } if (M.tick % 2 === 0 && left() < 660) { capture(M, this.b, false); this.remember(this.b); } if (M.tick % 60 === 0 && performance.now() - t > ms) return false; }
+    capture(M, this.b, true); copyFrame(this.b, this.a); copyFrame(this.b, this.f); this.statsF = { ...this.b }; this.seen = M.evN; const L = this.b.m.line; this.world.setLine([0, 1].map(s => L[s].map(i => this.panels[s][i].name)) as [string[], string[]], L.map((l, s) => l.map(i => (this.s.code === 'afl' ? this.panels[s][i].num : i + 1))) as [number[], number[]]); this.lineKey = JSON.stringify(L); this.world.snap(this.f, this.focus); return true;
+  }
   private friendIn() { return this.t - this.friendAt < 1.2 ? this.friend : noInput(); }
   /** Listening to the host: play their frames a fraction late so the motion stays smooth. */
   private guest(dt: number, holding: boolean) {

@@ -78,6 +78,8 @@ export class Commentary {
     this.now += dt; this.idle += dt; if (this.now < this.busy) { this.free = 0; return; } this.free += dt; const r = this.reading; if (r) { if (this.free >= .3) { this.reading = null; this.speak(r.P, r.text, 6, .3, false); } return; } const M = this.margin; if (M) { if (this.free >= M.wait) { this.margin = null; if (this.talk) this.lead(this.talk, M.side, M.by); } return; } const q = this.next; if (q) { if (this.free >= q.wait) { this.next = null; this.call(q.key, q.who, q.n); } return; } this.colour();
   }
 
+  /** A score from before the page was closed, so that he knows who has scored and doesn't call the next one the first. */
+  recall(e: Ev) { if (e.type === 'throwin') this.begin = false; if (e.type === 'half') this.begin = true; if (!['goal', 'point', 'two', 'over'].includes(e.type) || e.s === 'pens') return; if (this.run.side === e.side) this.run.n++; else this.run = { side: e.side, n: 1 }; this.tally.set(e.p, (this.tally.get(e.p) ?? 0) + 1); }
   /** What the score means: a run, a lead taken, a level match, a man on fire. Said once the score itself has been called. */
   private score(e: Ev, t: Talk) {
     if (this.run.side === e.side) this.run.n++; else this.run = { side: e.side, n: 1 }; const n = (this.tally.get(e.p) ?? 0) + 1; this.tally.set(e.p, n); const d = t.lead() * (e.side ? -1 : 1), was = d - (e.type === 'goal' ? t.ir || t.afl ? 6 : 3 : e.type === 'over' ? 3 : e.type === 'two' ? 2 : 1), R = this.run.n, w = { side: e.side }, first = [...this.tally.values()].reduce((a, b) => a + b, 0) === 1, wait = e.type === 'goal' ? 2.4 : e.type === 'two' ? 1 : .45, end = late(t, 10);

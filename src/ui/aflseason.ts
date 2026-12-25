@@ -57,7 +57,10 @@ export class AflSeasonUI {
     let wx: Weather = grand ? 'sunny' : isFinals(s) ? 'night' : (winter ? ['cloudy', 'night', 'rain', 'evening', 'sunny', 'night'] : ['sunny', 'evening', 'cloudy', 'night', 'sunny', 'rain'])[(s.seed + n * 5) % 6] as Weather; if (roof && wx === 'rain') wx = 'night';
     return Object.assign(a.setup('cpu'), { trophy: grand, title: `${matchName(s, f)}, ${s.year}`, code: 'afl', home: f.a, away: f.b, mySide: home ? 0 : 1, ground: f.ground, level: s.level, halfSecs: s.half * 60, extraTime: isFinals(s), weather: wx, wet: wx === 'rain' ? 1 : 0, injuries: true, squads: home ? [squad, null] : [null, squad] } as Partial<Setup>);
   }
-  protected play(f: Fix) { const o = this.setupFor(f); this.keep(); this.app.kick(o); this.live = true; }
+  /** The fixture that is next, in this season and no other. */
+  get fixtureId() { const s = this.s; return s ? `${this.key}|${s.seed}|${s.year}|${s.past.length}` : ''; }
+  /** Returns true if the match had been started before, and goes on from there. */
+  protected play(f: Fix): boolean { if (this.app.carryOn(this.fixtureId)) return true; const o = this.setupFor(f); this.keep(); this.app.kick(o, this.fixtureId); this.live = true; return false; }
   /** The real match engine plays it out, both sides thinking for themselves. */
   protected skip(f: Fix, e: HTMLElement) {
     const b = e.querySelector<HTMLButtonElement>('[data-a=sim]')!; b.disabled = true; b.textContent = 'Playing it'; const o = this.setupFor(f), m = startMatch({ ...o, halfSecs: Math.min(o.halfSecs, 210), human: [false, false], hawkeye: false }); let n = 0;

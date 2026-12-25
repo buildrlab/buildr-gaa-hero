@@ -53,10 +53,10 @@ export class AflCareerUI extends AflSeasonUI {
   protected side() { const s = this.s!, k = aflAt(s.men, this.h); s.men[k].who = aflPerson(this.h); const P = folkOf(s); s.pick = withHero(pickAfl(s.men, P), k, available(s.men[k]), P); return s.pick; }
   protected setupFor(f: Fix): Setup { const o = super.setupFor(f), s = this.s!, at = s.pick.indexOf(aflAt(s.men, this.h)); if (at >= 0) o.hero = { side: o.mySide, name: this.h.name, slot: at }; return o; }
   /** From the bench: the first quarter goes by with only the score to look at. */
-  protected play(f: Fix) {
-    const s = this.s!; super.play(f); if (s.pick.indexOf(aflAt(s.men, this.h)) < 18) return; const a = this.app, q = a.s!;
+  protected play(f: Fix): boolean {
+    const s = this.s!; if (super.play(f)) return true; if (s.pick.indexOf(aflAt(s.men, this.h)) < 18) return false; const a = this.app, q = a.s!;
     const e = el(`<div class="panel"><h2>On the bench</h2><p class="status" style="text-align:left">You watch the first quarter from the sideline. Be ready.</p><div class="final"><div><h3>${name(f.a)}</h3><div class="n" data-n="0">0.0 (0)</div></div><span class="cond" data-n="t">0 min</span><div><h3>${name(f.b)}</h3><div class="n" data-n="1">0.0 (0)</div></div></div></div>`); a.show(e);
-    const go = () => { if (a.s !== q || a.screen !== e) return; const done = q.watchHalf(), m = q.b.m; for (const k of [0, 1]) e.querySelector(`[data-n="${k}"]`)!.textContent = scoreOf([m.score[k].g, m.score[k].p]); e.querySelector('[data-n=t]')!.textContent = `${Math.min(20, Math.floor(m.min))} min`; if (done) a.close(); else setTimeout(go, 30); }; setTimeout(go, 400);
+    const go = () => { if (a.s !== q || a.screen !== e) return; const done = q.watchHalf(), m = q.b.m; for (const k of [0, 1]) e.querySelector(`[data-n="${k}"]`)!.textContent = scoreOf([m.score[k].g, m.score[k].p]); e.querySelector('[data-n=t]')!.textContent = `${Math.min(20, Math.floor(m.min))} min`; if (done) a.close(); else setTimeout(go, 30); }; setTimeout(go, 400); return false;
   }
   /** Set while a match that a person played, not the computer, goes into the books. */ private person = false;
   finished(q: Session) { this.person = true; try { return super.finished(q); } finally { this.person = false; } }

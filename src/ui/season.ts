@@ -67,7 +67,10 @@ export class SeasonUI {
     const s = this.s!, a = this.app, P = this.folk(), pick = this.sheetNow(), squad: Person[] = pick.map((k, i) => ({ ...P[k], num: i + 1, starter: i < 15 })), home = f.a === s.me, last = isFinal(s, f) && f.comp !== 'province' && f.comp !== 'leagueFinal' && f.comp !== 'county', winter = s.stage === 'league' || s.stage === 'leagueFinals', n = s.past.length;
     const wx: Weather = last ? 'sunny' : (winter ? ['cloudy', 'rain', 'evening', 'cloudy', 'night', 'rain'] : ['sunny', 'cloudy', 'rain', 'evening', 'sunny'])[(s.seed + n) % (winter ? 6 : 5)] as Weather, o = a.setup('cpu'); return Object.assign(o, { trophy: isFinal(s, f), title: `${fixtureName(s, f)}, ${s.year}`, code: s.code, home: f.a, away: f.b, mySide: home ? 0 : 1, ground: f.ground, level: s.level, halfSecs: s.half * 60, extraTime: knockout(f), weather: wx, wet: wx === 'rain' ? 1 : 0, injuries: true, trial2027: f.comp === 'league', squads: home ? [squad, null] : [null, squad] } as Partial<Setup>);
   }
-  protected play(f: Fixture) { const o = this.setupFor(f); this.keep(); this.app.kick(o); this.live = true; }
+  /** The fixture that is next, in this season and no other. */
+  get fixtureId() { const s = this.s; return s ? `${this.key}|${s.seed}|${s.year}|${s.past.length}` : ''; }
+  /** Returns true if the match had been started before, and goes on from there. */
+  protected play(f: Fixture): boolean { if (this.app.carryOn(this.fixtureId)) return true; const o = this.setupFor(f); this.keep(); this.app.kick(o, this.fixtureId); this.live = true; return false; }
   /** The real match engine plays it out, both sides thinking for themselves. */
   protected skip(f: Fixture, e: HTMLElement) {
     const b = e.querySelector<HTMLButtonElement>('[data-a=sim]')!; b.disabled = true; b.textContent = 'Playing it'; const m = new Match({ ...this.setupFor(f), human: [false, false], hawkeye: false }); let n = 0;

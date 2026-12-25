@@ -46,10 +46,10 @@ export class CareerUI extends SeasonUI {
   }
   protected setupFor(f: Fixture): Setup { const o = super.setupFor(f), s = this.s!, k = heroAt(s.men, this.h); if (s.pick.includes(k)) o.hero = { side: o.mySide, name: this.h.name, slot: this.h.slot }; return o; }
   /** From the bench: the first half goes by with only the score to look at. */
-  protected play(f: Fixture) {
-    const s = this.s!; super.play(f); if (s.pick.indexOf(heroAt(s.men, this.h)) < 15) return; const a = this.app, q = a.s!, H = team(f.a), A = team(f.b);
+  protected play(f: Fixture): boolean {
+    const s = this.s!; if (super.play(f)) return true; if (s.pick.indexOf(heroAt(s.men, this.h)) < 15) return false; const a = this.app, q = a.s!, H = team(f.a), A = team(f.b);
     const e = el(`<div class="panel"><h2>On the bench</h2><p class="status" style="text-align:left">You watch the first half from the sideline. Be ready.</p><div class="final"><div><h3>${esc(H.name)}</h3><div class="n" data-n="0">0-00</div></div><span class="cond" data-n="t">0 min</span><div><h3>${esc(A.name)}</h3><div class="n" data-n="1">0-00</div></div></div></div>`); a.show(e);
-    const go = () => { if (a.s !== q || a.screen !== e) return; const done = q.watchHalf(), m = q.b.m; for (const k of [0, 1]) e.querySelector(`[data-n="${k}"]`)!.textContent = scoreline(m.score[k]); e.querySelector('[data-n=t]')!.textContent = `${Math.min(35, Math.floor(m.min))} min`; if (done) a.close(); else setTimeout(go, 30); }; setTimeout(go, 400);
+    const go = () => { if (a.s !== q || a.screen !== e) return; const done = q.watchHalf(), m = q.b.m; for (const k of [0, 1]) e.querySelector(`[data-n="${k}"]`)!.textContent = scoreline(m.score[k]); e.querySelector('[data-n=t]')!.textContent = `${Math.min(35, Math.floor(m.min))} min`; if (done) a.close(); else setTimeout(go, 30); }; setTimeout(go, 400); return false;
   }
   protected settle(f: Fixture, score: [Tally, Tally], pens: string, sheets: [Sheet[], Sheet[]]) {
     const s = this.s!, h = this.h, k = heroAt(s.men, h), home = f.a === s.me, S = sheets[home ? 0 : 1], at = s.pick.indexOf(k), margin = (points(score[0]) - points(score[1])) * (home ? 1 : -1), marks = S.map(x => mark(x, margin)), seed = s.seed + s.past.length * 13; s.train = 'rest';
