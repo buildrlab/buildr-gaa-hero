@@ -10,6 +10,8 @@ import { ACT, type Ev, type EvType, type Input, type MatchOpts, type Person, typ
 import { aflShape, centreSpot, stops, think, wantShot } from './brain';
 
 export const AFL_PITCH: Pitch = { hl: 80, hw: 66, oval: true };
+/** This near the boundary, a man in a marking contest punches the ball out over it. */
+const EDGE = .56;
 /** Where play starts again: at the umpire's feet, or for a boundary throw-in, where it will come down (`cx`, `cz`). */
 export interface Stop { kind: 'centre' | 'ballup' | 'boundary'; x: number; z: number; cx: number; cz: number }
 const CENTRE: Stop = { kind: 'centre', x: 0, z: 0, cx: 0, cz: 0 };
@@ -134,8 +136,11 @@ export class AflMatch extends Match {
     const was = this.held, n = this.stats[d.side].tackles; super.grab(d); this.stats[d.side].tackles = (this.held || this.owner < 0) && !was ? n + 1 : n; const H = this.held as Hold | null; if (!H || was) return; H.prior = (this.tick - this.gotAt) / 60 > 1.7; const c = this.pl[H.c], hum = this.isHuman(c.id); H.left = H.prior ? .95 : 1.35;
     H.pin = this.r.chance(clamp((hum ? .22 : .85) + (d.at.str + d.at.tac - c.at.str - c.at.hands) * .5, .08, .92)); if (this.drill) H.pin = false;
   }
+  /** How near the boundary this is: 0 in the middle, 1 on the line. */
+  private edge(x: number, z: number) { return Math.hypot(x / this.pitch.hl, z / this.pitch.hw); }
   protected holdStep(dt: number) {
     const H = this.held!, c = this.pl[H.c], d = this.pl[H.d]; if (H.t + dt < H.left || this.busy(c)) return super.holdStep(dt); this.held = null; this.start(c, ACT.fall);
+    const out = this.edge(c.x, c.z); if (out > .84 && !this.drill && this.r.chance(.75)) { this.lastTouch = -1; return this.restart('boundary', c.x / out, c.z / out, 1.1); } // ridden over the line
     if (!H.prior) return this.restart('ballup', c.x, c.z, 1); // he never had a chance to get rid of it, so nobody is to blame
     this.stats[c.side].turnovers++; this.stats[c.side].frees++; this.ev('foul', c.side, c.id, 0, 'holding', d.id); this.awardFree(d.side, c.x, c.z, 'Holding the ball', d.id);
   }
@@ -150,7 +155,7 @@ export class AflMatch extends Match {
   protected spilled(p: Pl, sp: number, high: boolean, contested: boolean) {
     if (!high || !this.pl.some(q => q.side !== p.side && q.off <= 0 && this.dist(p, q) < 1.6)) return super.spilled(p, sp, high, contested); const b = this.ball, q = this.pl.filter(o => o.side !== p.side && o.off <= 0).sort((x, y) => this.dist(x, p) - this.dist(y, p))[0];
     // going for a mark, most free kicks are for a chopped arm or a push from behind. Whoever plays the man himself is let off more often, because he can't choose how he spoils
-    if (this.r.chance((this.isHuman(q.id) ? .035 : .075) * (1.5 - q.at.tac * .6))) return this.foul(q, p, this.r.chance(.45) ? 'arms' : this.r.chance(.7) ? 'push' : 'pull'); const L = this.pitch, edge = Math.hypot(b.x / L.hl, b.z / L.hw) > .72, a = Math.atan2(b.z || 1, b.x + this.dir[q.side] * 12) + this.r.normal(edge ? .35 : .7), v = edge ? this.r.range(9, 16) : this.r.range(5, 12); /* towards the boundary, and away from his own goal. Close to the line he punches it over on purpose */ b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; b.vy = this.r.range(0, 3); this.lastTouch = q.id; this.lastKick = -1; this.ev('spoil', q.side, q.id, 0, '', p.id);
+    if (this.r.chance((this.isHuman(q.id) ? .035 : .075) * (1.5 - q.at.tac * .6))) return this.foul(q, p, this.r.chance(.45) ? 'arms' : this.r.chance(.7) ? 'push' : 'pull'); const L = this.pitch, edge = this.edge(b.x, b.z) > EDGE, a = Math.atan2(b.z || 1, b.x + this.dir[q.side] * 12) + this.r.normal(edge ? .35 : .7), v = edge ? this.r.range(11, 18) : this.r.range(5, 12); /* towards the boundary, and away from his own goal. Close to the line he punches it over on purpose */ b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; b.vy = this.r.range(0, 3); this.lastTouch = q.id; this.lastKick = -1; this.ev('spoil', q.side, q.id, 0, '', p.id);
   }
   freeBall(dt: number) {
     const w = this.woodwork; super.freeBall(dt); if (this.phase !== 'play' || this.woodwork === w || this.owner >= 0) return; const b = this.ball, s = Math.sign(b.x); // it is dead the moment it hits a post

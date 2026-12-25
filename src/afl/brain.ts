@@ -72,6 +72,8 @@ function crumb(m: AflMatch) {
 /** What having the ball here is worth, as the chance that a goal comes of it. */
 export function spotWorth(m: AflMatch, s: Side, x: number, z: number) { const k = clamp((m.u(s, x) + m.pitch.hl) / (2 * m.pitch.hl), 0, 1); return .1 + .24 * k * k - .05 * Math.min(1, Math.abs(z) / m.pitch.hw) * (k < .5 ? 0 : 1); }
 /** Who to give it to from here, and what it is worth. */
+/** The boundary is a friend when you are far from goal: a ball spilled there goes out, not straight back over your head. */
+const WIDE = .07;
 export function bestPass(m: AflMatch, p: Pl, x: number, z: number, press_: number, set: boolean): { q: Pl | null; v: number; kick: boolean } {
   const s = p.side, dir = m.dir[s], sk = m.skill[s], way = planOf(m, s).attack, from = { ...p, x, z } as Pl, R = m.range(p) * .94, { chase: hurry, keep } = endgame(m, s); let q: Pl | null = null, bv = -9, bk = false;
   for (let i = s * 18; i < s * 18 + 18; i++) {
@@ -79,7 +81,7 @@ export function bestPass(m: AflMatch, p: Pl, x: number, z: number, press_: numbe
     const T = kick ? .4 + D / 17 : .2 + D / 14, qx = o.x + o.vx * T * .8, qz = o.z + o.vz * T * .8; if (m.outside(qx, qz, -.5)) continue; const rm = roomOf(m, o), back = Math.cos(angDiff(Math.atan2(o.z - z, o.x - x), p.face)), lead = o.run?.kind === 'show' ? .1 : 0;
     let c = lane(m, from, o, kick) * (back < -.4 && !set ? .85 : 1); if (kick) c *= clamp(.02 + (rm - Math.max(0, D - 22) * .16) * .17 + lead, .08, 1) * (1 - Math.max(0, D - 25) * .013) * (press_ > .5 ? .85 : 1); const d = m.gd(s, qx, qz), shot = d < 52 ? chance(m, o, qx, qz, kick ? 0 : .5, kick) : 0, here = Math.max(spotWorth(m, s, qx, qz), shot * .92);
     // a ball that is not marked is not lost: it comes to ground, and it is anybody's
-    const loss = spotWorth(m, (1 - s) as Side, qx, qz), spill = kick ? here * .26 - loss : -loss, v = c * here + (1 - c) * spill + (kick ? -.03 + .02 * way : .075 - m.hands * .014) + (m.call?.p === o.id ? .6 : 0) + (qx - x) * dir * (.0004 + .0006 * way + .0015 * hurry) - keep * (1 - c) * .2 + (kick && rm > 4 ? .07 : 0) - Math.min(.12, m.fed[o.id] * .035) + (Math.abs(qz) > m.pitch.hw * .45 && d > 55 ? .012 : 0) + m.r.normal(.03 / sk.vision);
+    const loss = spotWorth(m, (1 - s) as Side, qx, qz), spill = kick ? here * .26 - loss : -loss, v = c * here + (1 - c) * spill + (kick ? -.03 + .02 * way : .075 - m.hands * .014) + (m.call?.p === o.id ? .6 : 0) + (qx - x) * dir * (.0004 + .0006 * way + .0015 * hurry) - keep * (1 - c) * .2 + (kick && rm > 4 ? .07 : 0) - Math.min(.12, m.fed[o.id] * .035) + (d > 50 ? WIDE * clamp((Math.abs(qz) / m.pitch.hw - .35) * 2.5, 0, 1) : 0) + m.r.normal(.03 / sk.vision);
     if (v > bv) { q = o; bv = v; bk = kick; }
   } return { q, v: bv, kick: bk };
 }
