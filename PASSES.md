@@ -316,3 +316,4 @@ Each pass is one look at the running game, one problem found, and one change che
 312. The computer took on kicks from play that could not reach, so there were twice as many two-point tries as in real matches and few went over. A player's range now comes from how hard he can really kick. Tries, scores and misses are close to the GAA's own championship figures.
 313. Aussie rules has recorded commentary, with its own calls and the players' names.
 314. Compromise rules had the same fault as football: three in four placed kicks from 48 metres or more fell short. Now fewer than one in three do, and players leave the ones they cannot reach.
+315. Football had about one sending-off a match. The whole 2025 championship had four in 99 games. Booked players now tackle with more care, referees think twice before a second yellow, and black cards are about half as common. Football now has about one red card in ten matches, and hurling about three in ten.
