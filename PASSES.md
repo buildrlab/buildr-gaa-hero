@@ -361,3 +361,4 @@ Each pass is one look at the running game, one problem found, and one change che
 357. In the Aussie rules season, the results you don't play were a little too even. They now match the real 2026 season: an average margin of 31 points, one match in seven won by ten goals, and a top side that wins about 18.
 358. Hurling training has a new drill for sideline cuts. A good learner lands about half of them, so two over the bar from six passes it. The hint on screen also called your sideline cut a free, and no longer does.
 359. The match analysis said things that weren't true: that three goals "made the difference" in a 45-point win, and that wides "cost" the team that won. Each line now checks the score first.
+360. With margins like the real ones, the four strongest Aussie rules clubs won nearly every flag. Clubs now have good and bad years, as real ones do: in 58 simulated seasons 11 different clubs were premiers, up from 8.

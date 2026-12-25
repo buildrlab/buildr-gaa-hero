@@ -24,6 +24,8 @@ export interface Place { id: string; p: number; w: number; l: number; d: number;
 export const FIRST = 2027, ROUNDS = 24;
 const rng = (s: AflSeason) => new Rng(s.seed * 131 + s.year * 977 + s.draws++ * 7919 + 29);
 const strength = (id: string) => team(id).au ?? 75;
+/** Clubs have good years and bad ones that nobody saw coming. The same season always gives the same year. */
+const yearOf = (s: AflSeason, id: string) => strength(id) + new Rng(hash(`form${s.seed}/${s.year}/${id}`)).normal(4.5);
 const home = (id: string) => team(id).ground;
 const victorian = (id: string) => ground(home(id)).town === 'Melbourne' || ground(home(id)).town === 'Geelong';
 
@@ -68,7 +70,7 @@ export function moveOnAfl(s: AflSeason) { if (mine(s)) return; const n = s.past.
 function settle(s: AflSeason) { for (let guard = 0; guard < 60 && s.stage !== 'done'; guard++) { if (mine(s)) return; for (const f of s.week.fx) if (!f.win) quick(s, f); s.past.push(s.week); advance(s); } }
 /** Somebody else's match. The spread of scores and margins is about that of the AFL's 2026 season. */
 function quick(s: AflSeason, f: Fix) {
-  const r = rng(s), host = f.ground === home(f.a) && home(f.b) !== f.ground ? 9 : 0; let d = Math.round((strength(f.a) - strength(f.b)) * 2.75 + host + r.normal(30)); if (!d && isFinals(s)) d = 1; const sum = clamp(178 + r.normal(25), Math.abs(d) + 40, 290);
+  const r = rng(s), host = f.ground === home(f.a) && home(f.b) !== f.ground ? 9 : 0; let d = Math.round((yearOf(s, f.a) - yearOf(s, f.b)) * 2.2 + host + r.normal(30)); if (!d && isFinals(s)) d = 1; const sum = clamp(178 + r.normal(25), Math.abs(d) + 40, 290);
   const split = (t: number): Score => { const n = Math.max(1, Math.round(t)), g = clamp(Math.round(n / 6.74 + r.normal(1)), Math.max(0, Math.ceil((n - 22) / 6)), Math.floor(n / 6)); return [g, n - g * 6]; }, hi = Math.round((sum + Math.abs(d)) / 2), lo = hi - Math.abs(d);
   f.score = d >= 0 ? [split(hi), split(lo)] : [split(lo), split(hi)]; f.win = d > 0 ? f.a : d < 0 ? f.b : 'draw';
 }
