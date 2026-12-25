@@ -9,7 +9,7 @@ import { isClub } from '../data/clubs';
 import { BEHIND, GOAL, LINES, PITCH, RULES_PITCH, goalDist, inLarge, inSmall, outsideArc, type Pitch } from './pitch';
 import { LAWS, type Laws } from './laws';
 import { Rng, angDiff, clamp, hash, lerp } from './rng';
-import { type Attr, ACT, COUNTY, HARD_AFL, HARD_RULES, LEVELS, MID_AFL, MID_FOOTBALL, MID_HURLING, TOP_AFL, TOP_FOOTBALL, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type Scorer, type ShotMark, type Skill, type Standing, type Stats } from './types';
+import { type Attr, ACT, COUNTY, HARD_AFL, HARD_FOOTBALL, HARD_HURLING, HARD_RULES, LEVELS, MID_AFL, MID_FOOTBALL, MID_HURLING, TOP_AFL, TOP_FOOTBALL, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type Scorer, type ShotMark, type Skill, type Standing, type Stats } from './types';
 
 export const DT = 1 / 60;
 export interface Shot { by: number; side: Side; two: boolean; low: boolean; x: number; z: number; set: SetType | null; fist?: boolean; t: number; dist: number }
@@ -51,7 +51,7 @@ export class Match {
 
   /** How well each side plays: a person's team as itself, and the computer's by the level. */
   private skills(): [Skill, Skill] { const o = this.o;
-    const ai = { ...LEVELS[o.level], ...(o.level === 'advanced' && !this.hurl ? TOP_FOOTBALL : {}), ...(o.level === 'hard' && o.code === 'rules' ? HARD_RULES : {}), ...(this.afl ? o.level === 'hard' ? HARD_AFL : o.level === 'advanced' ? TOP_AFL : {} : {}), ...(o.level === 'medium' ? o.code === 'football' ? MID_FOOTBALL : this.hurl ? MID_HURLING : this.afl ? MID_AFL : {} : {}) }, anyHuman = o.human[0] || o.human[1]; return [0, 1].map(s => (anyHuman && (!o.human[s] || o.hero) ? ai : anyHuman || o.code !== 'football' ? COUNTY : { ...COUNTY, tackle: .8 /* two county teams turn each other over about as often as in the 2026 championship */ })) as [Skill, Skill]; }
+    const ai = { ...LEVELS[o.level], ...(o.level === 'advanced' && !this.hurl ? TOP_FOOTBALL : {}), ...(o.level === 'hard' ? o.code === 'rules' ? HARD_RULES : o.code === 'football' ? HARD_FOOTBALL : this.hurl ? HARD_HURLING : {} : {}), ...(this.afl ? o.level === 'hard' ? HARD_AFL : o.level === 'advanced' ? TOP_AFL : {} : {}), ...(o.level === 'medium' ? o.code === 'football' ? MID_FOOTBALL : this.hurl ? MID_HURLING : this.afl ? MID_AFL : {} : {}) }, anyHuman = o.human[0] || o.human[1]; return [0, 1].map(s => (anyHuman && (!o.human[s] || o.hero) ? ai : anyHuman || o.code !== 'football' ? COUNTY : { ...COUNTY, tackle: .8 /* two county teams turn each other over about as often as in the 2026 championship */ })) as [Skill, Skill]; }
   /** Until the ball is won, a person is pointed at one of the midfielders on their own side. */
   private newcomer(s: Side): HumanState { return { ...newHuman(), active: s * this.n + 7 }; }
   /** The computer plays on for somebody who had to go. */
