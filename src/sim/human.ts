@@ -5,7 +5,7 @@ import { outsideArc } from './pitch';
 import { angDiff, clamp } from './rng';
 import { ACT, noInput, type Input, type Pl, type Side } from './types';
 
-export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number; picked: boolean; since: number; /** The direction still held from the pass that is on its way. */ held: number | null; /** A button pressed just before the ball arrives, kept until it is in the hands. */ early: '' | 'hand' | 'shoot' | 'low' | 'kick'; earlyT: number; /** Where the stick pointed when he pressed it while landing. */ way: number | null; /** What the last tackle was like: 1 too far away, 2 the ball was safe in his hands, 3 good timing, 4 perfect. */ tackle: number; tackleT: number; /** Simple controls: the man a pass would go to is marked before the button is pressed. */ hint: boolean; /** Simple controls: a tackle asked for, waiting for the ball to leave his hands. */ wantT: number }
+export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number; picked: boolean; since: number; /** The direction still held from the pass that is on its way. */ held: number | null; /** A button pressed just before the ball arrives, kept until it is in the hands. */ early: '' | 'hand' | 'shoot' | 'low' | 'kick'; earlyT: number; /** Where the stick pointed when he pressed it while landing. */ way: number | null; /** What the last tackle was like: 1 too far away, 2 the ball was safe in his hands, 3 good timing, 4 perfect, 5 he was sidestepped, 6 well timed but the man held on. */ tackle: number; tackleT: number; /** Simple controls: the man a pass would go to is marked before the button is pressed. */ hint: boolean; /** Simple controls: a tackle asked for, waiting for the ball to leave his hands. */ wantT: number }
 export const newHuman = (): HumanState => ({ active: 7, prev: noInput(), charge: 0, kind: '', ideal: 0, aim: 0, fresh: true, lock: 0, press: 0, judged: 0, judgedT: 0, two: false, target: -1, picked: false, since: 0, held: null, early: '', earlyT: 0, way: null, tackle: 0, tackleT: 0, hint: false, wantT: 0 });
 const CHARGE = 1.05; // seconds from nothing to a full swing
 
@@ -26,12 +26,16 @@ export function easyPass(m: Match, p: Pl, x: number, z: number, push: number): P
 const plain = (m: Match) => ({ easy: .55, medium: .75, hard: .95, advanced: 1.1 })[m.o.level] + (m.hurl ? { easy: .5, medium: .2, hard: .5, advanced: .5 }[m.o.level] : 0);
 /** How much of the better line he is given off the ball. Hurling needs less help than football, because the ball does the running. */
 const guide = (m: Match) => (m.hurl ? { easy: .8, medium: .74, hard: .62, advanced: .5 }[m.o.level] : 1);
+/** Simple controls: near enough for the button to be a shot. Any further out it is a long ball, and the button says which. */
+export const canShoot = (m: Match, p: Pl) => m.gd(p.side, p.x, p.z) <= (m.hurl ? Math.min(64, scoringRange(m, p) * .85) : scoringRange(m, p) * (m.afl ? .95 : 1));
 /** On the ball with simple controls. Press once to pass or shoot; there is no power to judge. */
 function simpleBall(m: Match, s: Side, h: HumanState, p: Pl, pass: boolean, shoot: boolean, ix: number, iz: number, push: number) {
   const q = easyPass(m, p, ix, iz, push); h.kind = ''; h.charge = 0; h.target = q ? q.id : -1; h.hint = !!q; if (m.busy(p)) return;
   if (pass) { h.early = ''; if (q) { if (m.dist(p, q) < (m.hurl ? 21 : m.law.handFar + .5)) m.handpass(p, q); else m.kickpass(p, q); } return; }
   if (!shoot) return; h.early = ''; const d = m.gd(s, p.x, p.z), u = Math.abs(Math.atan2(p.z, m.pitch.hl - p.x * m.dir[s]));
-  if (d > scoringRange(m, p) * 1.05) { const g = m.dir[s] * m.pitch.hl, R = m.reach(p) * .9; m.kickpass(p, null, p.x + (g - p.x) / d * R, p.z - p.z / d * R); return; } // too far out to score: a long ball in
+  if (!canShoot(m, p)) { const g = m.dir[s] * m.pitch.hl, R = Math.min(m.reach(p) * .9, d - 15), x = p.x + (g - p.x) / d * R, z = p.z - p.z / d * R; let to: Pl | null = null, near = 13; // too far out to score: a long ball in, dropping in front of the goal and not over the end line
+    for (let k = s * m.n; k < (s + 1) * m.n; k++) { const f = m.pl[k]; if (f === p || f.off > 0 || m.gk(f) || f.act === ACT.fall) continue; const D = Math.hypot(f.x - x, f.z - z) - Math.min(5, roomOf(m, f)); if (D < near && m.dist(p, f) > 18) { near = D; to = f; } } // and towards one of his own, if anybody is there
+    m.kickpass(p, to, x, z); return; }
   const k = m.pl[(1 - s) * m.n]; if (!m.afl && d < (m.hurl ? 19 : 14) && u < 1) { m.shootLow(p, Math.abs(iz) > .5 ? Math.sign(iz) * .8 : k.z > p.z * .2 ? -.8 : .8, .7); return; }
   if (m.afl && (u > .85 || m.pressure(p) > .6)) { m.shootLow(p, 0, 1, plain(m)); return; } // a man on him, or a tight angle: round the body
   m.shoot(p, { mis: plain(m), pow: 1, aim: 0 });

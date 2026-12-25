@@ -24,3 +24,9 @@ describe('the body follows the ball', () => {
   });
   it('sends a goalkeeper facing a penalty the way you see on the screen', () => { for (const dir of [1, -1]) { const right = toPitch({ ...noInput(), x: 1, any: true }, true, dir); expect(right.z).toBe(dir); expect(Math.abs(right.x)).toBe(0); } });
 });
+
+describe('the two simple buttons', () => {
+  for (const code of ['football', 'hurling'] as const) it(`drops a long ball in front of the goal in ${code}, never over the end line`, () => {
+    let n = 0; for (let k = 0; k < 8; k++) { const m = drillMatch(code, 60 + k); m.o.simple = [true, false]; const d = m.drill = new Drill(m, drillsFor(code).find(s => s.id === 'attack')!), p = d.me; d.put(p, m.pitch.hl - (code === 'hurling' ? 84 : 56), (k - 4) * 6); d.give(p); for (let t = 0; t < 40 && !n; t++) { const i = noInput(); i.shoot = t > 2 && t < 6; m.step([i, noInput()]); } const a = m.pl.find(q => q.arg && q.side === 0 && q.act)?.arg; if (a) { n++; expect(a.x).toBeLessThan(m.pitch.hl - 4); } n = 0; }
+  });
+});
