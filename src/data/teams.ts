@@ -52,7 +52,12 @@ const ROWS: Row[] = [
 
 const GK = ['#d7e021', '#e2532c', '#7d3fb0', '#19a7a0', '#2a2d36'];
 const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-export const colourGap = (a: string, b: string) => { const p = rgb(a), q = rgb(b); return Math.sqrt(2 * (p[0] - q[0]) ** 2 + 4 * (p[1] - q[1]) ** 2 + 3 * (p[2] - q[2]) ** 2) / 765; };
+/** For people who see red and green alike: jerseys are then told apart the way their eyes would. */
+export const sight = { redGreen: false };
+const apart = (p: number[], q: number[]) => Math.sqrt(2 * (p[0] - q[0]) ** 2 + 4 * (p[1] - q[1]) ** 2 + 3 * (p[2] - q[2]) ** 2) / 765;
+/** The two common kinds of red-green colour blindness, after Viénot, Brettel and Mollon (1999). */
+const SEEN = [[.11238, .88762, .11238, .88762, .00401, -.00401], [.29275, .70725, .29275, .70725, -.02234, .02234]].map(m => (c: number[]) => { const [r, g, b] = c.map(v => (v / 255) ** 2.2); return [m[0] * r + m[1] * g, m[2] * r + m[3] * g, m[4] * r + m[5] * g + b].map(v => 255 * Math.max(0, Math.min(1, v)) ** (1 / 2.2)); });
+export const colourGap = (a: string, b: string) => { const p = rgb(a), q = rgb(b), d = apart(p, q); return sight.redGreen ? Math.min(d, ...SEEN.map(f => apart(f(p), f(q)))) : d; };
 
 export const TEAMS: Team[] = ROWS.map(([id, name, irish, short, province, ground, fb, hu, kit, alt]) => ({
   id, name, irish, short, province, ground, fb, hu, kit, alt: alt ?? white(kit.a === W ? kit.b : kit.a), gk: k(GK[0], '#1a1a1a', 'plain', '#1f232b', '#1f232b', '#15161a'),

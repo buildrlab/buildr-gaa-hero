@@ -4,6 +4,7 @@ import { startMatch } from '../afl/match';
 import { leadOf, type Level, type Standing } from '../sim/types';
 import type { Match } from '../sim/match';
 import type { Setup } from './session';
+import { matchOf } from './today';
 
 /** A score as it is written: goals and points, or goals, overs and behinds in compromise rules. */
 type Tally = [number, number] | [number, number, number];
@@ -35,7 +36,7 @@ export const CHALLENGES: Challenge[] = [
   C('afl', 'climb', 'The mountain', 'Two goals down, with most of a quarter to play.', 'afl:richmond', 'afl:essendon', 'afl:mcg', 15, [9, 9], [11, 9]),
 ];
 export const challengesFor = (code: Code) => CHALLENGES.filter(c => c.code === code);
-export const challenge = (id = '') => CHALLENGES.find(c => c.id === id);
+export const challenge = (id = '') => (id.startsWith('day-') ? matchOf(id.slice(4)) : CHALLENGES.find(c => c.id === id));
 
 /** The match as it stood when it was handed over. `base` brings the controls and the settings of the person playing. */
 export function takeOver(c: Challenge, base: Setup, level: Level, seed: number): Setup {
