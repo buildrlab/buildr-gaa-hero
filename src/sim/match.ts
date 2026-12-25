@@ -5,6 +5,7 @@ import * as brain from './brain';
 import type { Drill } from './drills';
 import { humanControl, type HumanState, newHuman } from './human';
 import { lineOf, makePanel, strengthOf } from './people';
+import { isClub } from '../data/clubs';
 import { BEHIND, GOAL, LINES, PITCH, RULES_PITCH, goalDist, inLarge, inSmall, outsideArc, type Pitch } from './pitch';
 import { LAWS, type Laws } from './laws';
 import { Rng, angDiff, clamp, hash, lerp } from './rng';
@@ -351,16 +352,18 @@ export class Match {
   }
   foul(d: Pl, c: Pl, how: 'tackle' | 'pull' | 'push' | 'charge' | 'steps' | 'high' | 'trip', hard = false) {
     const goalside = this.pl.filter(q => q.side === d.side && q.off <= 0 && q.id !== d.id && this.gd(c.side, q.x, q.z) < this.gd(c.side, c.x, c.z)).length, u = this.u(c.side, c.x), spd = Math.hypot(c.vx, c.vz), s = this.dir[c.side];
+    // rule 5.45, county hurling only: pulling down, tripping or a careless hurley on a man with a goal chance, inside the 20 metre line or the arc on it
+    const near = this.pitch.hl - u <= LINES.l20 || Math.hypot(this.pitch.hl - LINES.l20 - u, c.z) <= LINES.dee, denied = this.hurl && !isClub(this.o.home) && !isClub(this.o.away) && near && Math.abs(c.z) < 16 && goalside <= 1 && (how === 'pull' || how === 'trip' || (how === 'tackle' && this.r.chance(.13)));
     const cyn = this.foot && how === 'pull' && u > 0 && spd > 4 && goalside <= 5, x = this.r.next(); let card = '';
     // A sending-off is rare: four in 99 matches in the 2025 football championship, and rather more in hurling. A referee also thinks twice before a second yellow
-    const again = d.yellow > 0 ? .35 : 1, wild = this.hurl ? 2 : 1; if (x < .0006 * wild || (hard && x < .005 * wild)) card = 'red'; else if (cyn && x < .2 * again) card = 'black'; else if (x < (hard ? .4 : how === 'pull' ? .22 : .1) * again) card = 'yellow';
+    const again = d.yellow > 0 ? .35 : 1, wild = this.hurl ? 2 : 1; if (x < .0006 * wild || (hard && x < .005 * wild)) card = 'red'; else if (denied || (cyn && x < .2 * again)) card = 'black'; else if (x < (hard ? .4 : how === 'pull' ? .22 : .1) * again) card = 'yellow';
     const straight = card === 'red', L = this.sheet(d); if (card === 'yellow') L.yellow++; if (card === 'black') L.black++; if (card === 'yellow' && ++d.yellow > 1) card = 'red'; if (card === 'black' && d.yellow > 0) card = 'red'; if (card === 'red') { L.red = 1; L.straight = straight; }
     if (!card && !hard && how !== 'steps' && !this.adv && u > 5 && this.owner === c.id && this.pressure(c, d.id) < .5 && !inLarge(this.pitch, c.x, c.z, s) && this.r.chance(.6)) { this.adv = { side: c.side, x: c.x, z: c.z, t: 5 }; d.stun = .7; d.cool = Math.max(d.cool, 1); this.ev('adv', c.side, c.id); this.stats[d.side].frees++; return; }
     this.ev('foul', d.side, d.id, 0, how, c.id); this.stats[d.side].frees++; L.fouls++; if (how !== 'steps') this.knock(c, hard || card === 'red' ? .08 : .018);
     if (card) { this.cards.push({ side: d.side, p: d.who.name, kind: card as CardMark['kind'], min: this.min, half: this.half }); this.ev('card', d.side, d.id, card === 'red' && !straight ? 1 : 0, card); if (card === 'red') d.off = Infinity; if (card === 'yellow' && this.law.sinBin) { d.off = 600; this.ev('sin', d.side, d.id); } if (card === 'black') { d.off = 600; d.black = true; this.ev('sin', d.side, d.id); } if (d.off > 0 && d.slot === 0) this.coverKeeper(d); }
     if (this.r.chance(.45) || hard) this.start(c, ACT.fall);
-    const rect = inLarge(this.pitch, c.x, c.z, s), strong = how !== 'tackle' || this.r.chance(.15);
-    if ((rect && strong) || inSmall(this.pitch, c.x, c.z, s) || (cyn && card && goalside <= 1 && u > this.pitch.hl - 20)) return this.award({ type: 'penalty', side: c.side, x: (this.pitch.hl - (this.hurl ? LINES.penHurl : LINES.pen)) * s, z: 0 }, 'Penalty');
+    const rect = inLarge(this.pitch, c.x, c.z, s), strong = how !== 'tackle' || this.r.chance(this.hurl ? .35 : .15);
+    if ((rect && strong) || denied || inSmall(this.pitch, c.x, c.z, s) || (cyn && card && goalside <= 1 && u > this.pitch.hl - 20)) return this.award({ type: 'penalty', side: c.side, x: (this.pitch.hl - (this.hurl ? LINES.penHurl : LINES.pen)) * s, z: 0 }, 'Penalty');
     this.awardFree(c.side, c.x, c.z, how === 'steps' ? 'Overcarrying' : 'Foul', c.id);
   }
   coverKeeper(d: Pl) { const s = d.side, o = this.pl[s * this.n + 2]; if (o.off <= 0) { const l = this.line[s]; [l[0], l[2]] = [l[2], l[0]]; [d.who, o.who] = [o.who, d.who]; [d.at, o.at] = [o.at, d.at]; [d.stam, o.stam] = [o.stam, d.stam]; [d.hurt, o.hurt] = [o.hurt, d.hurt]; o.off = d.off; d.off = 0; o.yellow = d.yellow; } }

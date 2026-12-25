@@ -1,3 +1,4 @@
+import { clubsFor } from '../src/data/clubs';
 import { describe, expect, it } from 'vitest';
 import { Match } from '../src/sim/match';
 import { ACT, total, noInput, type MatchOpts, type Side } from '../src/sim/types';
@@ -97,4 +98,15 @@ it('lets a kicker who starts outside the arc strike the ball from outside it', (
     const p = m.pl[13], s = m.dir[0], d = 40.1 + (k % 8) * .2; p.x = (m.pitch.hl - d) * s; p.z = 0; p.vx = 5 * s; p.face = s > 0 ? 0 : Math.PI; p.stun = 0; m.owner = p.id; m.shoot(p); let t = 0; while (!m.shot && t++ < 120) m.step(); if (m.shot) { n++; if (m.shot.two) two++; }
   }
   expect(n).toBeGreaterThan(30); expect(two).toBe(n);
+});
+
+describe('hurling rule 5.45: stopping a goal chance with a foul', () => {
+  /** A man with the ball and only the goalkeeper in front of him, dragged down from behind. */
+  const drag = (o: { code?: 'football' | 'hurling'; home?: string; away?: string; out?: number; cover?: number }) => {
+    const m = new Match({ code: o.code ?? 'hurling', home: o.home ?? 'cork', away: o.away ?? 'clare', seed: 3, halfSecs: 300, level: 'medium', human: [false, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false }); while (m.phase !== 'play') m.step();
+    const s = m.dir[0], c = m.pl[13], d = m.pl[18]; for (const p of m.pl) if (p.side === 1 && p.slot) p.x = -s * 20; c.x = s * (m.pitch.hl - (o.out ?? 16)); c.z = 2; d.x = c.x - s; d.z = 2; for (let i = 0; i < (o.cover ?? 0); i++) { m.pl[21 + i].x = s * (m.pitch.hl - 8); m.pl[21 + i].z = i; } m.foul(d, c, 'pull'); return { m, d, set: m.next as { type: string } };
+  };
+  it('is a penalty, a black card and ten minutes off between counties', () => { const { m, d, set } = drag({}); expect(set.type).toBe('penalty'); expect(m.cards.at(-1)!.kind).toBe('black'); expect(d.off).toBeGreaterThan(0); expect(d.off).toBeLessThan(Infinity); });
+  it('sends off a man who already had a yellow', () => { const { d } = drag({}); expect(d.off).not.toBe(Infinity); const m = drag({}).m; const c = m.pl[13], e = m.pl[19]; e.yellow = 1; e.x = c.x - m.dir[0]; e.z = c.z; m.foul(e, c, 'pull'); expect(e.off).toBe(Infinity); });
+  it('is only a free further out, or with men back, or in a club match', () => { expect(drag({ out: 45 }).set.type).toBe('free'); expect(drag({ cover: 3 }).set.type).toBe('free'); const C = clubsFor('hurling', 'cork'); expect(drag({ home: C[0].id, away: C[1].id }).set.type).toBe('free'); });
 });
