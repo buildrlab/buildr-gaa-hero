@@ -29,6 +29,7 @@ import { SeasonUI } from './season';
 import { Saves } from './saves';
 import { trophyRoom } from './trophies';
 import { FriendsUI } from './friends';
+import { Film, canFilm, fileFor } from './film';
 import { dayKey, days, jot, matchOf, seedOf, streak } from '../game/today';
 import { measure } from '../game/trophies';
 import { open as openFile, pack as packFile, restore } from '../game/backup';
@@ -88,7 +89,7 @@ export class App {
   }
   loop(t: number) { requestAnimationFrame(q => this.loop(q)); if (this.hold) return; const dt = Math.min(.1, (t - this.last) / 1000 || .016); this.last = t; this.frame(dt); }
   frame(dt: number) {
-    this.time += dt; this.snd.tickMusic(); const s = this.s; if (!s) return; if (this.tape && this.time - this.keptAt > 8) { this.keptAt = this.time; this.keepTape(); } s.paused = this.paused || (s.s.mode !== 'demo' && !!this.screen); s.update(dt); if (s.match?.drill?.state === 'done' && !this.screen) this.drillDone(s); if (s.f.m) { if (s.s.mode === 'demo') this.demoCam(s, dt); if (!this.dark) s.draw(this.R, dt, innerWidth / innerHeight); this.hud?.update(dt); } this.gov(dt); if (this.screen) this.padMenu(); else this.navBtn = 3; const start = this.ctl.pressed(0, 9); if (start && !this.padPrev && s.s.mode !== 'demo') this.togglePause(); this.padPrev = start; const go = [0, 1].some(i => this.ctl.pressed(i, 0) || this.ctl.pressed(i, 1)); if (go && !this.padGo && !this.screen && !this.paused && s.s.mode !== 'demo') s.skip(); this.padGo = go; if (this.hud && this.hud.device !== 'touch' && this.ctl.padSeen) { if (this.ctl.pressed(0, 0) || this.ctl.pressed(0, 1) || this.ctl.pressed(0, 2)) this.hud.device = 'pad'; else if (this.ctl.down.size) this.hud.device = 'keys'; }
+    this.time += dt; this.snd.tickMusic(); const s = this.s; if (!s) return; if (this.tape && this.time - this.keptAt > 8) { this.keptAt = this.time; this.keepTape(); } s.paused = this.paused || (s.s.mode !== 'demo' && !!this.screen); s.update(dt); if (s.match?.drill?.state === 'done' && !this.screen) this.drillDone(s); if (s.f.m) { if (s.s.mode === 'demo') this.demoCam(s, dt); if (!this.dark) s.draw(this.R, dt, innerWidth / innerHeight); this.film?.shot(); this.hud?.update(dt); } this.gov(dt); if (this.screen) this.padMenu(); else this.navBtn = 3; const start = this.ctl.pressed(0, 9); if (start && !this.padPrev && s.s.mode !== 'demo') this.togglePause(); this.padPrev = start; const go = [0, 1].some(i => this.ctl.pressed(i, 0) || this.ctl.pressed(i, 1)); if (go && !this.padGo && !this.screen && !this.paused && s.s.mode !== 'demo') s.skip(); this.padGo = go; if (this.hud && this.hud.device !== 'touch' && this.ctl.padSeen) { if (this.ctl.pressed(0, 0) || this.ctl.pressed(0, 1) || this.ctl.pressed(0, 2)) this.hud.device = 'pad'; else if (this.ctl.down.size) this.hud.device = 'keys'; }
   }
   /** Menus without a mouse: arrow keys, or a gamepad's stick, cross and buttons. */
   private navAt = 0; private navBtn = 0; private padGo = false;
@@ -309,9 +310,19 @@ export class App {
     this.on(e, { next: () => this.dare(nx), again: () => this.dare(c), up: () => { this.p.level = up[0]; this.save(); this.dare(c); }, watch: () => this.watch(true), all: () => this.dares() }); this.show(e);
   }
   /** The best moments so far, one after another, and then back to the numbers. */
-  private watch(final: boolean) {
-    const s = this.s!, H = team(s.s.home), A = team(s.s.away), e = el('<div class="reel"><div class="what"><b></b><span></span></div><div class="row"><button class="btn" data-a="next" data-first>Next</button><button class="btn" data-a="back">Back to the analysis</button></div></div>'); let k = -1; const back = () => { s.reel = null; s.skip(); this.results(final); };
-    this.on(e, { next: () => s.skip(), back }); this.show(e); s.highlights(() => { if (this.screen === e) this.results(final); }); const show = () => { if (this.screen !== e || !s.reel) return; if (s.reel.k !== k) { k = s.reel.k; const c = s.reel.list[k]; e.querySelector('b')!.textContent = c.title; e.querySelector('span')!.textContent = `${clockAt(c.half, c.min, s.s.code)}. ${H.name} ${scoreline(c.score[0])}, ${A.name} ${scoreline(c.score[1])}`; e.querySelector('[data-a=next]')!.textContent = k + 1 < s.reel.list.length ? `Next (${k + 1} of ${s.reel.list.length})` : 'Finish'; } requestAnimationFrame(show); }; show();
+  private film: Film | null = null;
+  private watch(final: boolean, filming = false) {
+    const s = this.s!, H = team(s.s.home), A = team(s.s.away), film = filming ? this.film = new Film(this.R.domElement, this.snd.tap()) : null, N = s.clips.length; let k = -1, over = false;
+    const e = el(`<div class="reel"><div class="what"><b></b><span></span></div><div class="row">${film ? '<span class="rec"></span><button class="btn" data-a="back" data-first>Stop</button>' : `<button class="btn" data-a="next" data-first>Next</button>${canFilm() ? '<button class="btn" data-a="film">Save as a video</button>' : ''}<button class="btn" data-a="back">Back to the analysis</button>`}</div></div>`);
+    const end = async () => { if (over) return; over = true; if (!film) return this.results(final); this.film = null; const b = await film.stop(); if (this.s === s) this.filmed(b, `GAA Hero ${H.name} v ${A.name}`, final); };
+    const back = () => { s.reel = null; s.skip(); void end(); }; this.on(e, { next: () => s.skip(), back, film: () => { s.reel = null; s.skip(); this.watch(final, true); } }); this.show(e); s.highlights(() => { if (this.screen === e) void end(); });
+    const show = () => { if (this.screen !== e) { if (film && !over) { over = true; this.film = null; void film.stop(); } return; } if (!s.reel) return; if (s.reel.k !== k) { k = s.reel.k; const c = s.reel.list[k], line = `${clockAt(c.half, c.min, s.s.code)}. ${H.name} ${scoreline(c.score[0])}, ${A.name} ${scoreline(c.score[1])}`; e.querySelector('b')!.textContent = c.title; e.querySelector('.what span')!.textContent = line; if (film) { film.title = c.title; film.line = line; e.querySelector('.rec')!.textContent = `Filming ${k + 1} of ${N}`; } else e.querySelector('[data-a=next]')!.textContent = k + 1 < N ? `Next (${k + 1} of ${N})` : 'Finish'; } requestAnimationFrame(show); }; show();
+  }
+  /** The film is ready. It is only sent if the person sends it. */
+  private filmed(b: Blob, name: string, final: boolean) {
+    const f = fileFor(b, name), url = URL.createObjectURL(b), sends = !!navigator.canShare?.({ files: [f] }), leave = () => { URL.revokeObjectURL(url); this.results(final); };
+    const e = el(`<div class="panel brief"><h2>Your video is ready</h2><video src="${url}" controls playsinline></video><p>${Math.max(.1, b.size / 1e6).toFixed(1)} MB, ${f.name.endsWith('mp4') ? 'an MP4' : 'a WebM'} file. It stays on this device until you send it.</p><div class="row"><button class="btn go" data-a="save" data-first>Save it</button>${sends ? '<button class="btn" data-a="send">Send it</button>' : ''}<button class="btn" data-a="back">Back to the analysis</button></div></div>`);
+    this.on(e, { save: () => { const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); }, send: () => { void navigator.share({ files: [f] }).catch(() => { /* they changed their mind */ }); }, back: leave }); this.show(e);
   }
 
   /** A level that would make a better match of it: up after three wins in a row or one big win, down after three defeats in a row. */
