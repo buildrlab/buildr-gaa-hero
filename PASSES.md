@@ -502,3 +502,7 @@ Each pass is one look at the running game, one problem found, and one change che
 498. With fewer cheap frees and truer shooting, Hard had become too easy for a good player. The computer is now quicker to the ball and tackles better on Hard and Advanced in football, and on Hard in hurling. Easy and Medium are as they were.
 499. The page with your match code now has a square code beside it. A friend in the same room points their phone's camera at it and joins, with nothing to type.
 500. Half-time and full time told you what happened but not what to do about it. A line at the top now picks your biggest fault from your own figures, such as shots from too far out or frees given away, and says what to press.
+501. The advice at half-time could say "You had only 0 shots". It now says you had none.
+502. The tackling drill was the hardest in the course: in hurling, a scripted beginner failed it one time in three. The man with the ball now runs a little slower after each miss, and the beginner passes it 60 times in 60.
+503. Kick-outs in the compromise rules drill were just as hard, because every man was marked. A couple of men now stand free from the start, and more after each miss, in all three Irish games.
+504. The longer the match, the easier it was: on medium, a scripted beginner won about 6 football matches in 10 with short halves and 37 of 40 with 15-minute ones, because a small edge adds up. Each level is now a little sharper in a longer match. With 15-minute halves the same beginner wins a little over half.

@@ -93,3 +93,16 @@ export const LEVELS: Record<Level, Skill> = {
   hard: { speed: 1.015, react: .24, err: .9, tackle: 1.12, think: .25, vision: 1.07, foul: .95 },
   advanced: { speed: 1.055, react: .15, err: .68, tackle: 1.35, think: .18, vision: 1.22, foul: .85 },
 };
+const TUNED: Record<Level, Partial<Record<Code, Partial<Skill>>>> = {
+  easy: {}, medium: { football: MID_FOOTBALL, hurling: MID_HURLING, afl: MID_AFL }, hard: { football: HARD_FOOTBALL, hurling: HARD_HURLING, rules: HARD_RULES, afl: HARD_AFL }, advanced: { football: TOP_FOOTBALL, rules: TOP_FOOTBALL, afl: { ...TOP_FOOTBALL, ...TOP_AFL } },
+};
+const UP: Record<Level, Level> = { easy: 'medium', medium: 'hard', hard: 'advanced', advanced: 'advanced' };
+/** How much sharper the computer gets, as a share of the step to the next level, each time a match is twice as long. */
+const LONGER: Record<Level, Record<Code, number>> = {
+  easy: { football: 0, hurling: 0, rules: 0, afl: 0 }, medium: { football: .2, hurling: .15, rules: .33, afl: .15 }, hard: { football: .95, hurling: 1.2, rules: .25, afl: 0 }, advanced: { football: .3, hurling: 1.3, rules: 0, afl: 0 },
+};
+/** How well the computer plays. A small edge decides few short matches and nearly every long one, so the same level is a little sharper in a longer match, and as hard to beat. */
+export function levelSkill(level: Level, code: Code, halfSecs: number): Skill {
+  const at = (l: Level): Skill => ({ ...LEVELS[l], ...TUNED[l][code] }), a = at(level), top = level === 'advanced', b = at(top ? 'hard' : UP[level]), k = LONGER[level][code] * Math.max(0, Math.log2(halfSecs / 180)) * (top ? -1 : 1), out = { ...a };
+  for (const q of Object.keys(a) as (keyof Skill)[]) out[q] = q === 'speed' ? Math.min(Math.max(a[q], 1.1), a[q] + (b[q] - a[q]) * k) : Math.max(.05, a[q] + (b[q] - a[q]) * k); return out;
+}

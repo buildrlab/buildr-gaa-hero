@@ -9,8 +9,8 @@ export function tryThis(me: Stats, them: Stats, code: Code, margin: number, B: {
     [me.shots >= 4 ? .5 - me.scores / me.shots : 0, `You scored from ${me.scores} of your ${me.shots} shots. Carry it nearer before you shoot, and shoot when nobody is right beside you.`],
     [me.frees >= 4 && !wrap ? (me.frees - them.frees) / 10 : 0, `You gave away ${n(me.frees, 'free')}. Get right beside the man before you tackle, and tackle once instead of again and again.`],
     [me.turnovers >= 5 ? (me.turnovers - them.turnovers) / 14 : 0, `You lost the ball ${me.turnovers} times. When a man closes in, ${press('pass', 'to pass')} before he gets to you.`],
-    [me.shots < them.shots ? (them.shots - me.shots) / 9 : 0, `They had ${n(them.shots, 'shot')} and you had ${me.shots}. When they have the ball, ${B ? `press ${swap} to change` : 'change'} to a player who is nearer to it, then get between them and the goal.`],
-    [me.shots <= 2 && margin <= 0 ? .3 : 0, `You had only ${n(me.shots, 'shot')}. Run straight for the goal and ${press('shoot', 'to shoot')} as soon as you are in range.`],
+    [me.shots < them.shots ? (them.shots - me.shots) / 9 : 0, `They had ${n(them.shots, 'shot')} and you had ${me.shots || 'none'}. When they have the ball, ${B ? `press ${swap} to change` : 'change'} to a player who is nearer to it, then get between them and the goal.`],
+    [me.shots <= 2 && margin <= 0 ? .3 : 0, `You had ${me.shots ? `only ${n(me.shots, 'shot')}` : 'no shots'}. Run straight for the goal and ${press('shoot', 'to shoot')} as soon as you are in range.`],
   ];
   const [v, t] = L.sort((a, b) => b[0] - a[0])[0]; return v >= .12 ? t : margin > 0 ? '' : 'There’s nothing between the teams. Keep the ball moving, and take your shots when they come.';
 }
