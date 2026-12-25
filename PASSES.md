@@ -344,3 +344,4 @@ Each pass is one look at the running game, one problem found, and one change che
 340. A team no longer gives away a free for too few men back because its goalkeeper went up the field in a career: a half back stays behind for him.
 341. A dive called as the forward drew back his foot came too soon: the goalkeeper was down before a long shot reached him. He now sets himself and springs as the ball arrives, so an early press is rewarded and only a late one is punished.
 342. Training has a new drill, in football, hurling and compromise rules: stand in goal and dive for low shots, three saves out of six to pass. Standing still never passes it, because the shots are only counted if you dived.
+343. The commentator had no recording for about 30 surnames, such as O'Grady, Nelson, McGuire and Cotter, so those players were never named. Now they are.
