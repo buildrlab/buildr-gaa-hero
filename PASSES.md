@@ -560,3 +560,9 @@ Each pass is one look at the running game, one problem found, and one change che
 556. Nobody told a newcomer that 1-09 beats 0-11. On a phone, once there is a goal, the total now stands beside each score, as it already did on a computer.
 557. How to play has a new part, Words you will hear: the score, solo, kick-out, free, 45, black card, and their like in hurling, compromise rules and Aussie rules.
 558. On an upright phone, "Advantage" and news of substitutions came up under the ? button. They are now clear of it.
+559. "Foul" on its own didn't say what was wrong with a tackle. The first times it comes up the game now says that only the ball may be played, with an open hand, or in hurling that he hit the man and not the ball.
+560. A career or a season opened on a list of up to 64 clubs a county, with nothing for somebody who knows none of them. "Choose for me" now picks one of the stronger teams, never one that is already playing.
+561. The number beside each team was never explained, and on a phone the page's heading was squeezed into three lines by its buttons. The page now says what the number is, and the heading has its own line.
+562. The league tables were headed P, W, D and L with the meanings only on a mouse's hover, which a phone can't show. A line under each table now explains them, and says what the green and red edges mean.
+563. "+1 for 1" beside a career skill now reads "+1, 1 point", and a match says what a win is worth as well as a draw.
+564. The season page talked of "Sam" and "Liam" as if everybody knew them. It now says that they are the All-Ireland trophies, that the Tailteann Cup and the Joe McDonagh Cup are the second ones, and what the league decides.

@@ -14,10 +14,14 @@ const TABS: [Tab, string][] = [['county', 'Counties'], ['club', 'Clubs'], ['prov
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const tile = (t: Team, code: Code, line = t.irish) => `<button class="tile" data-id="${t.id}" data-find="${esc(plain(t.name + ' ' + t.irish))}" style="--a:${t.kit.a};--b:${t.kit.b}"><b>${esc(t.name).replace(/\//g, '/<wbr>')}</b><small><span>${esc(line)}</span><b title="Rating">${rating(t, code)}</b></small></button>`;
 
+/** For somebody who knows none of them: one of the stronger teams, and not one that is playing already. */
+export function anyTeam(code: Code, tab: Tab, not: string[], roll = Math.random()): string {
+  const all = (tab === 'club' ? clubsFor(code) : tab === 'province' ? provinceTeams(code) : teamsFor(code)).filter(t => !not.includes(t.id)).sort((a, b) => rating(b, code) - rating(a, code) || (a.id < b.id ? -1 : 1)), L = all.slice(0, Math.max(1, Math.ceil(all.length * (tab === 'club' ? .12 : .5)))); return (L[Math.floor(roll * L.length)] ?? teamsFor(code)[0]).id;
+}
 /** Opens the picker over whatever is on screen. */
 export function pickTeam(app: App, done: (id: string) => void, o: { only?: Tab[]; tab?: Tab; title?: string; note?: string } = {}) {
   const code = app.p.code, tabs = (code === 'afl' ? [['county', 'Clubs']] as typeof TABS : code === 'rules' ? [['county', 'Countries'], ['dream', 'Dream team']] as typeof TABS : TABS).filter(t => !o.only || o.only.includes(t[0])); let tab = o.tab ?? tabs[0][0], county = club(app.p.home)?.county ?? club(app.p.away)?.county ?? (teamsFor(code).some(t => t.id === app.p.home) ? app.p.home : 'dublin');
-  const e = el(`<div class="pick"><div class="head"><h2>${o.title ?? 'Choose a team'}</h2><button class="btn small" data-a="x">Cancel</button></div>${o.note ? `<p class="status" style="text-align:left;max-width:1120px;margin:4px auto 0">${o.note}</p>` : ''}${tabs.length > 1 || tab === 'club' ? `<div class="tools">${tabs.length > 1 ? app.seg('tab', tabs, tab) : ''}<input type="search" placeholder="Search" aria-label="Search for a team"></div>` : ''}<div data-body></div></div>`), body = e.querySelector<HTMLElement>('[data-body]')!, find = e.querySelector<HTMLInputElement>('input');
+  const e = el(`<div class="pick"><div class="head"><h2>${o.title ?? 'Choose a team'}</h2><button class="btn small" data-a="any">Choose for me</button><button class="btn small" data-a="x">Cancel</button></div><p class="status" style="text-align:left;max-width:1120px;margin:4px auto 0">${o.note ? o.note + ' ' : ''}The number is how strong a team is, out of 100.</p>${tabs.length > 1 || tab === 'club' ? `<div class="tools">${tabs.length > 1 ? app.seg('tab', tabs, tab) : ''}<input type="search" placeholder="Search" aria-label="Search for a team"></div>` : ''}<div data-body></div></div>`), body = e.querySelector<HTMLElement>('[data-body]')!, find = e.querySelector<HTMLInputElement>('input');
   const choose = (id: string) => { e.remove(); done(id); };
   const draw = () => {
     if (tab === 'dream') { const t = enlist(loadDream()), P = makePanel('dream', code); body.innerHTML = `<div class="dreamcard"><div class="k"></div><div><h3>${esc(t.name)}</h3><p>Rated ${rating(t, code)}. ${P.slice(0, 6).map(p => esc(p.name)).join(', ')} and more.</p><div class="row"><button class="btn go" data-go>Use this team</button><button class="btn" data-edit>Change it</button></div></div></div>`; body.querySelector('.k')!.append(kitPicture(t.kit, t.irish, 150)); body.querySelector<HTMLElement>('[data-go]')!.onclick = () => choose('dream'); body.querySelector<HTMLElement>('[data-edit]')!.onclick = () => workshop(app, draw); if (find) find.hidden = true; return; }
@@ -30,7 +34,7 @@ export function pickTeam(app: App, done: (id: string) => void, o: { only?: Tab[]
     const L = tab === 'province' ? provinceTeams(code) : teamsFor(code).slice().sort((a, b) => a.name.localeCompare(b.name)); body.innerHTML = `<div class="grid">${L.map(t => tile(t, code)).join('')}</div>`; for (const b of body.querySelectorAll<HTMLElement>('[data-id]')) b.onclick = () => choose(b.dataset.id!); filter();
   };
   const filter = () => { const q = plain(find?.value ?? '').trim(); for (const b of body.querySelectorAll<HTMLElement>('[data-find]')) b.hidden = !!q && !b.dataset.find!.includes(q); };
-  if (find) find.oninput = () => (tab === 'club' ? draw() : filter()); app.segs(e, (_, v) => { tab = v as Tab; draw(); }); app.on(e, { x: () => e.remove() }); draw(); app.ui.append(e);
+  if (find) find.oninput = () => (tab === 'club' ? draw() : filter()); app.segs(e, (_, v) => { tab = v as Tab; draw(); }); app.on(e, { x: () => e.remove(), any: () => choose(anyTeam(code, tab, [app.p.home, app.p.away])) }); draw(); app.ui.append(e);
 }
 
 /** Everyone on an AFL club's list: the side on the field, the bench, and the rest. */
