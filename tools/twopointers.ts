@@ -1,0 +1,5 @@
+// How many two-pointers two counties try in a full-length match, to set against the real figure (about 12 a match in 2026, 45% over).
+// npx tsx tools/twopointers.ts dublin galway 0
+import { startMatch } from '../src/afl/match'; const [a, b, S] = process.argv.slice(2), r: string[] = []; const W: string[] = []; let t = 0, h = 0, sh = 0, N = 3;
+for (let g = 0; g < N; g++) { const m: any = startMatch({ code: 'football', home: a, away: b, seed: 100 + g + +S, halfSecs: 900, level: 'hard', human: [false, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false } as any); let n = 0; while (m.phase !== 'full' && n++ < 5e5) { m.step(); if (m.phase === 'break') m.resume(); } W.push(m.score.map((s: any) => s.g + "-" + (s.two * 2 + s.p)).join(" v ")); r.push(m.stats.map((s: any) => s.twoTry).join('+')); for (const s of m.stats) { t += s.twoTry; h += s.twoHit; sh += s.shots; } }
+console.log(a, b, 'two-point tries a match', (t / N).toFixed(1), 'over', (h / t * 100).toFixed(0) + '%', 'shots', (sh / N).toFixed(0), 'scores', W.join(" "));
