@@ -414,3 +414,6 @@ Each pass is one look at the running game, one problem found, and one change che
 410. Two people at one computer can each choose simple or full controls, so somebody new can play against somebody who knows the game.
 411. Each player's keys, or controller buttons, are shown beside their team before a two-player match. On a phone it points to online play instead.
 412. A tally of wins between two players at one computer, for as long as they keep playing.
+413. On a phone held upright, the tip covered the man it told you to pass to. It now sits below the play.
+414. The Close camera on a phone held upright showed a pale slab across the bottom, and the first drills use that camera. It now follows from behind the play, near enough to see hands and feet.
+415. In training on a phone held upright, the small map covered the countdown. The map is gone there, as a drill doesn't need it.

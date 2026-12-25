@@ -186,7 +186,7 @@ export class World {
   /** A man over a dead ball looks down at it, then up the field at what is on. */
   private upfield(p: PoseIn, ball: { x: number; y: number; z: number }) { const k = this.t * .55 % 1; return k < .42 ? ball : { x: p.x + Math.cos(p.face + Math.sin(this.t * 1.3) * .55) * 30, y: 1.7, z: p.z + Math.sin(p.face + Math.sin(this.t * 1.3) * .55) * 30 }; }
   /** A phone on its side: closer pictures, so the players can be made out. */
-  small = false;
+  small = false; /** The Close camera on a phone held upright: behind the play, and nearer to it. */ tight = false;
   cup = -1; trophy = new THREE.Group();
   /** A plain silver cup of our own design, held up in both hands. */
   private lift(b: Body, p: PoseIn) {
@@ -294,7 +294,7 @@ export class World {
     if (this.koT > 0) { this.koT -= dt; if (this.koT > 0 && m.phase === 'play' && m.owner < 0) { this.look.lerp(tgt.set(b.x + this.koDir * 6, b.y * .8, b.z), 1 - Math.exp(-dt * 5)); this.apply(); return; } this.koT = 0; this.snapNext = true; }
     if (m.shot && this.mode !== 'high' && !m.shot.low && Math.abs(b.y) > 1 && this.cam.position.y < 5) { const g = m.dir[m.shot.side] * STAGE.hl; tgt.set(b.x + (g - b.x) * .35, Math.max(2.6, b.y * .75), b.z * .8); this.cut(this.eye.clone(), tgt, 40, dt, 5); return; }
     const H = this.hero ? m.hud[focus as 0 | 1].active : -1, hx = H >= 0 ? f.p[H * PN] : 0, hz = H >= 0 ? f.p[H * PN + 1] : 0;
-    if (this.mode === 'behind') { const p = H >= 0 ? new THREE.Vector3(hx, 0, hz) : m.owner >= 0 ? new THREE.Vector3(f.p[m.owner * PN], 0, f.p[m.owner * PN + 1]) : b.clone().setY(0); const up = a < .8; eye.set(p.x - dir * (up ? 22 : 17), up ? 17 : 8.6, p.z * .86); tgt.set(p.x + dir * (up ? 3 : 13), (up ? -1 : .5) + b.y * .3, p.z * .9 + lead.z); fov = up ? 47 : 46; }
+    if (this.mode === 'behind') { const p = H >= 0 ? new THREE.Vector3(hx, 0, hz) : m.owner >= 0 ? new THREE.Vector3(f.p[m.owner * PN], 0, f.p[m.owner * PN + 1]) : b.clone().setY(0); const up = a < .8, by = up && this.tight ? .64 : 1; eye.set(p.x - dir * (up ? 22 : 17) * by, (up ? 17 : 8.6) * by, p.z * .86); tgt.set(p.x + dir * (up ? 3 : 13), (up ? -1 : .5) + b.y * .3, p.z * .9 + lead.z); fov = up ? 47 : 46; }
     else if (this.mode === 'high') { tgt.set(b.x + lead.x, 0, b.z * .5); eye.set(tgt.x * .9, STAGE.oval ? 60 : 46, STAGE.oval ? STAGE.hw + 18 : 58); fov = 34; }
     else if (this.mode === 'close') { tgt.set(b.x + lead.x * 1.2, .9 + b.y * .35, b.z * .92 + lead.z); eye.set(tgt.x * .97, 9.5, Math.max(tgt.z + 24, STAGE.hw - 12)); fov = 32 / Math.min(1.2, a / 1.5); }
     else { tgt.set(b.x + lead.x * 1.5, .6 + b.y * .3, b.z * .82 + lead.z - 4); tgt.x = Math.max(-STAGE.hl + 9, Math.min(STAGE.hl - 9, tgt.x)); eye.set(tgt.x * .9, STAGE.oval ? 27 : 18.5, STAGE.hw + (STAGE.oval ? 19 : 16)); const d = eye.distanceTo(tgt); const T = m.owner >= 0 ? m.hud[focus as 0 | 1].target : -1, wide = m.owner < 0 ? 10.4 : T >= 0 && T !== m.owner ? Math.max(8.5, Math.min(10.8, 4.6 + .36 * Math.hypot(f.p[T * PN] - b.x, (f.p[T * PN + 1] - b.z) * 1.5))) : 8.6; /* close in while a man has the ball, and out again for a ball in the air or a pass to somebody far away */ this.span += (wide - this.span) * (1 - Math.exp(-dt * (wide > this.span ? 2.6 : 1.1))); fov = Math.max(STAGE.oval ? 9 : 14, Math.min(40, 2 * Math.atan(this.span / d) * 57.3 * Math.max(1, 1.55 / a))) + Math.min(5, b.y * .35); }

@@ -73,7 +73,10 @@ export class App {
   pickQuality() { if (this.p.q >= 0) this.q = this.p.q as 0; else { const g = this.R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ''; this.q = /swiftshader|llvmpipe|software/i.test(n) ? 0 : this.coarse ? 0 : /Apple M|RTX|Radeon (RX|Pro)|GTX/i.test(n) ? 2 : 1; } this.ratio = Math.min(devicePixelRatio || 1, START[this.q]); this.cap = 9; }
   resize() { this.R.setPixelRatio(this.ratio); this.R.setSize(innerWidth, innerHeight, false); this.s?.world.resize(innerWidth, innerHeight); this.aim(); }
   /** Held upright, a phone shows more of the game from behind the play. */
-  private aim() { const near = ['solo', 'hand', 'tackle', 'wrap', 'held', 'shoulder', 'block'].includes(this.s?.s.drill ?? ''); this.s?.setCam(near && this.p.cam !== 'behind' ? 'close' : this.p.cam === 'broadcast' && innerWidth < innerHeight * .8 ? 'behind' : this.p.cam); }
+  private aim() {
+    const s = this.s, cam = this.p.cam; if (!s) return; const near = cam !== 'behind' && ['solo', 'hand', 'tackle', 'wrap', 'held', 'shoulder', 'block'].includes(s.s.drill ?? ''), upright = innerWidth < innerHeight * .8, want = near ? 'close' : cam;
+    s.world.tight = upright && want === 'close'; s.setCam(upright && want !== 'high' ? 'behind' : want);
+  }
   async start() {
     const L = el('<div class="load"><h1 class="logo">GAA<b>Hero</b></h1><div class="bar"><b></b></div></div>'); this.ui.append(L); this.A = await loadAssets(k => { (L.querySelector('.bar b') as HTMLElement).style.width = `${k * 100}%`; }); await document.fonts?.ready.catch(() => {}); const join = new URLSearchParams(location.search).get('join'); this.demo(); L.style.opacity = '0'; setTimeout(() => L.remove(), 500); requestAnimationFrame(t => this.loop(t)); if (join) this.online(join); else this.home(); (window as unknown as { __ready: boolean }).__ready = true;
   }

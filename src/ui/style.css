@@ -131,7 +131,7 @@ ol.who li.me { color: var(--gold, #ffc93c); font-weight: 600; } .xv ol.who li > 
 .touch.two .tb { width: 92px; height: 92px; font-size: 21px; } .touch.two .tb[data-b=shoot] { background: rgba(150, 104, 8, .72); border-color: var(--gold); }
 .opt small { color: var(--dim); font-size: 14px; line-height: 1.35; }
 @media (max-height: 520px), (max-width: 760px) { .coach { font-size: 19px; padding: 6px 13px; bottom: auto; top: calc(64px + env(safe-area-inset-top)); max-width: 56vw; } .coach kbd { font-size: 17px; } }
-@media (max-width: 760px) and (orientation: portrait) { .coach { top: calc(178px + env(safe-area-inset-top)); max-width: 92vw; } }
+@media (max-width: 760px) and (orientation: portrait) { .coach { top: auto; bottom: 276px; max-width: 92vw; } /* below the play, because the man it tells you to pass to is usually further up the field */ }
 
 /* Four games don't fit on one line of a narrow box, so they go two by two there. */
 .opts .seg[data-seg=code] { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); } .opts .seg[data-seg=code] button { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
@@ -157,3 +157,4 @@ input[type=range] { height: 36px; }
 .binds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; } .binds .btn { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; font-size: 20px; } .binds kbd { min-width: 48px; text-align: center; white-space: nowrap; } .binds .wait { border-color: var(--gold); } .binds .wait kbd { color: var(--gold); }
 
 .hands { margin: 8px 0 0; font-size: 15px; line-height: 1.9; color: #c9d6cd; } .hands span { white-space: nowrap; margin-right: 8px; } .hands kbd { margin-left: 3px; }
+@media (max-width: 760px) and (orientation: portrait) { .drilling .radar { display: none; } .drilling .wind { top: calc(78px + env(safe-area-inset-top)); } }
