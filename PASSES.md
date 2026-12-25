@@ -406,3 +406,7 @@ Each pass is one look at the running game, one problem found, and one change che
 402. A friend who loads the page again in the middle of an online match walks straight back into it.
 403. When a friend leaves an online match, whoever started it can finish it against the computer instead of being sent back to the menu.
 404. An online match could start while a friend's slower device was still loading the ground, so they missed the throw-in. It now waits for both, for up to 20 seconds.
+405. Pass 404 had a fault of its own: the friend's ground only began to load once the first picture came, and the host sent none until it had loaded, so every online match started 20 seconds late. Fixed, and the online test now times it.
+406. Online, the friend can now make substitutions and change tactics at half-time, not only whoever started the match.
+407. After an online match the two of you can change teams, ground or game without a new code. The friend can ask for another match, and there is a tally of who has won.
+408. If one player leaves at full time, the other keeps the match report and the highlights.
