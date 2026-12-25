@@ -120,14 +120,14 @@ export class Crowd {
       case 'throwin': if (!this.quarter) return true; this.quarter = false; cry('cheer', 0, .8, .3); cry('cheer', 1, .7, .4); d?.roaring(.5, 3); return true;
       case 'half': this.quarter = true; return false;
       case 'mark': if (e.v === 1) { cry('cheer', s, .7, .05, 3); cry('ooh', o, .25, .05, 2); d?.roaring(.4, 2.5); } else if (Math.random() < .25) cry('clap', s, .25, .1, 1.6); return true;
-      case 'held': this.ball(s); return true;
-      case 'foul': if (e.s === 'holding') cry('cheer', o, .7, .05, 2.6); else if (Math.random() < .4) cry('boo', s, .35, .3, 2.6); return true;
+      case 'held': d?.roaring(.5, 2); this.ball(s); return true;
+      case 'foul': if (e.s === 'holding') { d?.roaring(.6, 3); cry('cheer', o, .6, .05, 2.6); } else if (Math.random() < .4) cry('boo', s, .35, .3, 2.6); return true;
       case 'fifty': cry('boo', o, .7, .3); cry('cheer', s, .5, .1, 3); return true;
       case 'spoil': if (Math.random() < .3) cry('ooh', o, .25, 0, 1.4); return true;
       case 'hop': if (Math.random() < .4) cry('cheer', s, .22, 0, 1.6); return true;
-      case 'behind': cry('ooh', s, .5, .05, 2.2); cry('clap', s, .35, .7, 2); if (e.p >= 0) cry('cheer', o, .3, .4, 2.2); return true;
-      case 'post': cry('ooh', s, .8); return true;
-      case 'wide': cry('ooh', s, .5); cry('cheer', o, .35, .4, 2.2); return true;
+      case 'behind': d?.roaring(.7, 3); cry('ooh', s, .4, .05, 2.2); cry('clap', s, .3, .7, 2); if (e.p >= 0) cry('cheer', o, .22, .4, 2.2); return true;
+      case 'post': d?.roaring(.6, 2.5); cry('ooh', s, .7); return true;
+      case 'wide': d?.roaring(.4, 2.5); cry('ooh', s, .5); cry('cheer', o, .35, .4, 2.2); return true;
       case 'free': return false;
     } return false;
   }

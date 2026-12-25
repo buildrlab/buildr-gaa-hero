@@ -9,6 +9,9 @@ export type Part = { say: string; v: 0 | 1 } | { who: string };
 export const slug = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
 export const countySlug = (s: string) => 'c-' + slug(s);
 
+/** Files of which a match only needs a few pieces, so they are fetched a piece at a time: numbers, the names of the ovals and what to do in a drill. */
+const PIECES = ['totals', 'sixes', 'school'];
+
 export class Gantry {
   private V: Voices | null = null; private pack: ArrayBuffer | null = null; private few = false; private extras: string[] = []; private packs = new Map<string, Promise<ArrayBuffer>>(); private bufs = new Map<string, AudioBuffer>(); private names = new Map<string, [AudioBuffer, AudioBuffer]>(); private asked = new Set<string>(); private now: { s: AudioBufferSourceNode; g: GainNode }[] = []; private turn = 0;
   /** How many pieces stay unpacked. */ keep = 60;
@@ -19,10 +22,10 @@ export class Gantry {
     try { const V = await (await fetch(this.base + 'voice.json', { cache: 'no-cache' })).json() as Voices, url = `${this.base}say.bin?${V.v}`; if (!few) { const r = await fetch(url); if (!r.ok) return; this.pack = await r.arrayBuffer(); } this.few = few; this.V = V; this.extra(...this.extras); const w = [...this.asked]; this.asked.clear(); this.meet(w); } catch { /* the browser's own voice, then */ }
   }
   /** The lines this kind of match needs on top of the usual ones. */
-  extra(...packs: string[]) { this.extras = packs; if (this.V && !this.few) for (const n of packs) if (this.V.more?.[n]) void this.whole(n).catch(() => {}); }
+  extra(...packs: string[]) { this.extras = packs; if (this.V && !this.few) for (const n of packs) if (this.V.more?.[n] && !PIECES.includes(n)) void this.whole(n).catch(() => {}); }
   private from(n: string) { return `${this.base}say${n && '-' + n}.bin?${this.V!.v}`; }
   private whole(n: string) { let p = this.packs.get(n); if (!p) { p = fetch(this.from(n)).then(r => { if (!r.ok) throw new Error('no voice'); return r.arrayBuffer(); }); p.catch(() => this.packs.delete(n)); this.packs.set(n, p); } return p; }
-  /** Where a line is: the file and the place in it. What to do in each drill of the newer games is in say-school.bin, which is never fetched whole. */
+  /** Where a line is: the file and the place in it. What to do in each drill of the newer games is in say-school.bin. */
   private find(id: string): [string, Clip] | null { const V = this.V, q = V?.say[id]; if (q) return ['', q]; for (const n of [...this.extras, 'school']) { const c = V?.more?.[n]?.[id]; if (c) return [n, c]; } return null; }
   private file(k: string) { return this.V?.same[k] ?? k; }
   /** Fetch the names of the people in this match. */
@@ -40,7 +43,7 @@ export class Gantry {
     const have = this.held(p, loud); if (have || 'who' in p) return have; const id = idOf(p.v, p.say), q = this.find(id); if (!q) return null; const b = await this.open(await this.bytes(q[0], q[1][0], q[1][1])); this.bufs.set(id, b); while (this.bufs.size > this.keep) this.bufs.delete(this.bufs.keys().next().value!); return b;
   }
   private async bytes(n: string, at: number, len: number): Promise<ArrayBuffer> {
-    if (!n && this.pack) return this.pack.slice(at, at + len); if (n && (!this.few && n !== 'school' || this.packs.has(n))) return (await this.whole(n)).slice(at, at + len);
+    if (!n && this.pack) return this.pack.slice(at, at + len); if (n && (!this.few && !PIECES.includes(n) || this.packs.has(n))) return (await this.whole(n)).slice(at, at + len);
     const r = await fetch(this.from(n), { headers: { Range: `bytes=${at}-${at + len - 1}` } }); if (!r.ok) throw new Error('no voice'); const b = await r.arrayBuffer(); if (r.status === 206) return b; if (n) this.packs.set(n, Promise.resolve(b)); else this.pack = b; /* this server sends the whole file or nothing */ return b.slice(at, at + len);
   }
   /** How long this will take to say. */
@@ -48,7 +51,7 @@ export class Gantry {
   /** Say it, cutting off whatever is being said. */
   async speak(parts: Part[], loud: boolean, vol: number) {
     this.hush(); const my = ++this.turn, ready = parts.map(p => this.held(p, loud)); if (ready.every(b => b)) { this.line(parts, ready, loud, vol); return; }
-    const B: (AudioBuffer | null)[] = []; try { for (const p of parts) B.push(await this.piece(p, loud)); } catch { return; } if (my === this.turn) this.line(parts, B, loud, vol);
+    let B: (AudioBuffer | null)[]; try { B = await Promise.all(parts.map(p => this.piece(p, loud))); } catch { return; } if (my === this.turn) this.line(parts, B, loud, vol);
   }
   private line(parts: Part[], B: (AudioBuffer | null)[], loud: boolean, vol: number) {
     this.d.talking(this.secs(parts)); const second = parts.some(p => 'v' in p && p.v === 1); let at = .03;

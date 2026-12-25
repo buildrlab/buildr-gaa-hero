@@ -67,7 +67,7 @@ if __name__ == '__main__':
         d = f"l{p['v']}"; T = sorted(((qc[f][0], f) for f in qc if f.startswith(d) and os.path.basename(f)[:10] == key(k) and os.path.exists(f'{LAB}/{f}')), reverse=True)  # the clearest take
         if not T: miss.append(k); continue
         if T[0][0] < .5: poor.append((T[0][0], p['say']))
-        say.setdefault(p.get('in', ''), []).append((k, finish(span(read(f'{LAB}/{T[0][1]}'), qc[T[0][1]]), -19 + 3.5 * max(0, p['x'] - .3))))
+        for to in filter(None, (p.get('in', '-'), p.get('also'))): say.setdefault(to.strip('-'), []).append((k, finish(span(read(f'{LAB}/{T[0][1]}'), qc[T[0][1]]), -19 + 3.5 * max(0, p['x'] - .3))))
     print('least clear:', sorted(poor))
     more = {}; sums = hashlib.md5()
     for f in glob.glob(f'{OUT}/say*.bin'): os.remove(f)
@@ -88,5 +88,5 @@ if __name__ == '__main__':
     print('names', len(who), 'files', sum(sum(v) for v in who.values()) // 1000, 'kB; without one:', len(lost), lost[:30])
     json.dump({'v': sums.hexdigest()[:6] + str(len(who)), 'say': idx, 'more': more, 'who': who, 'same': same}, open(f'{OUT}/voice.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); print('voice.json', os.path.getsize(f'{OUT}/voice.json') // 1000, 'kB')
     qs = J('qs.json'); sh = [(os.path.basename(f)[:-4], finish(span(read(f'{LAB}/{f}'), qs[f]), -18)) for f in sorted(qs) if qs[f][0] >= .25 and '/one-' not in f]
-    one = [finish(read(f), -18) for f in sorted(glob.glob(f'{LAB}/sh/one-ball-*.wav'))]; sh += [(f'ball{k}', roar(one, k + 1)) for k in range(3 if one else 0)]
+    one = [finish(span(read(f'{LAB}/{f}'), qs[f]), -18) for f in sorted(qs) if '/one-ball' in f and qs[f][0] >= .35]; sh += [(f'ball{k}', roar(one, k + 1)) for k in range(3 if one else 0)]
     if sh: blob, idx = bank(sh, 32); open(f'{OUT}/shout.bin', 'wb').write(blob); p = f'{OUT}/index.json'; I = json.load(open(p)); I['shout'] = idx; json.dump(I, open(p, 'w'), separators=(',', ':')); print('shouts', len(sh), len(blob) // 1000, 'kB')

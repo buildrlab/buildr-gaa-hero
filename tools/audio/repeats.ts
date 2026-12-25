@@ -11,7 +11,7 @@ import type { Match } from '../../src/sim/match';
 import { leadOf, scoreline } from '../../src/sim/types';
 import { readFileSync } from 'node:fs';
 const half = +(process.argv[2] ?? 240), V = JSON.parse(readFileSync(new URL('../../public/audio/voice.json', import.meta.url), 'utf8')) as { say: Record<string, [number, number, number]>; more: Record<string, Record<string, [number, number, number]>>; who: Record<string, unknown>; same: Record<string, string> };
-const afl = process.argv[3] === 'afl'; if (afl) { enlistAfl(); Object.assign(V.say, V.more.afl, V.more.totals); }
+const afl = process.argv[3] === 'afl'; if (afl) { enlistAfl(); Object.assign(V.say, V.more.afl, V.more.sixes, V.more.totals); }
 const rules = process.argv[3] === 'rules'; if (rules) { enlistRules(); Object.assign(V.say, V.more.rules, V.more.totals); }
 let said: string[] = []; const secs = (P: Part[]) => P.reduce((a, p) => a + .1 + ('who' in p ? .55 : V.say[`${p.v}|${p.say}`]?.[2] ?? 2), 0);
 const g = { ready: true, clear() {}, extra() {}, hush() {}, meet: () => Promise.resolve(), knows: (p: Part) => 'who' in p ? !!V.who[V.same[p.who] ?? p.who] : `${p.v}|${p.say}` in V.say, secs, speak: (P: Part[]) => { said.push(P.map(p => 'who' in p ? (p.who.startsWith('c-') ? '{C}' : '{P}') : p.say).join(' ')); } };
