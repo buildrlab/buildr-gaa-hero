@@ -49,3 +49,12 @@ it('sends a pass pressed while landing to the man he pointed at then, wherever h
     if (p.act === ACT.hand && p.arg && Math.cos(Math.atan2(p.arg.z - p.z, p.arg.x - p.x) - a) > .6) went++; }
   expect(asked).toBeGreaterThan(15); expect(went / asked).toBeGreaterThan(.8);
 });
+
+describe('the computer defending against a person', () => {
+  const at = (level: 'medium' | 'advanced', human: [boolean, boolean], code: 'football' | 'hurling' = 'football') => new Match({ code, home: 'kerry', away: 'clare', seed: 4, halfSecs: 240, level, human, wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false });
+  it('goes for the ball oftener than it wins it, so that he feels a man on him and wins frees', () => {
+    for (const code of ['football', 'hurling'] as const) { const m = at('medium', [true, false], code); expect(m.nerve(1)).toBeGreaterThan(2); expect(m.nerve(0)).toBe(1); expect(m.nerve(1) * m.skill[1].tackle).toBeCloseTo(2.2); }
+    expect(at('advanced', [true, false]).nerve(1)).toBeLessThan(at('medium', [true, false]).nerve(1));
+  });
+  it('changes nothing between two people or two computer teams', () => { for (const h of [[true, true], [false, false]] as [boolean, boolean][]) for (const s of [0, 1]) expect(at('medium', h).nerve(s)).toBe(1); });
+});
