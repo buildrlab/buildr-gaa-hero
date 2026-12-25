@@ -233,7 +233,7 @@ input[type=range] { height: 36px; }
 .setup.sorted { gap: 10px; } .setup.sorted h3 { color: var(--gold); font-size: 24px; margin: 12px 0 0; }
 .menu .opt.lv { grid-column: 1 / -1; margin: 4px 0; }
 /* A phone held upright, with two buttons: advice sits just above them, clear of the play in the middle, and takes the place of the line of commentary while it is there. */
-@media (max-width: 760px) and (orientation: portrait) { .playing-touch:has(.touch.two) .coach { bottom: calc(186px + env(safe-area-inset-bottom)); } .playing-touch:has(.touch.two):has(.coach:not(:empty)) .cap { visibility: hidden; } }
+@media (max-width: 760px) and (orientation: portrait) { .playing-touch:has(.touch.two) .coach { bottom: calc(186px + env(safe-area-inset-bottom)); } .playing-touch:has(.coach:not(:empty)) .cap { visibility: hidden; } }
 /* upright, the coach's word in a drill goes above the play, clear of your man and the buttons */
 @media (max-width: 760px) and (orientation: portrait) { .playing-touch .cue { top: calc(128px + env(safe-area-inset-top)); bottom: auto; } }
 
