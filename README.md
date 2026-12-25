@@ -23,7 +23,7 @@ Gaelic football, hurling and compromise rules (Ireland against Australia) in you
 - **A dream team** picked from every county panel, in a jersey you design.
 - **Analysis** at half-time and full time: possession, shot maps, scorers, cards and marks.
 - **Compromise rules**: Ireland against Australia under the International Rules, with six points for a goal, three for an over and one for a behind, four quarters, the mark and the wrap-around tackle. The Australian side is picked from the 2026 All-Australian squad. Play one match, or two tests with the points added together.
-- **Training**: 20 football, 19 hurling and 20 compromise rules drills, from running and hand passing to frees, penalties, tackling and kick-outs. Pass one to open the next. There is also a free-taking challenge that moves further out each time you score.
+- **Training**: 20 football, 20 hurling and 20 compromise rules drills, from running and hand passing to frees, penalties, tackling and kick-outs. Pass one to open the next. There is also a free-taking challenge that moves further out each time you score.
 - **A friend** on the same keyboard, on gamepads, or online with a code.
 - Movement from motion capture, weather, wind, replays, substitutions and spoken commentary.
 

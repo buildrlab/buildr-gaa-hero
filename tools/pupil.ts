@@ -27,7 +27,7 @@ export function press(d: Drill, mis: number, r: Rng, bot: Bot): Input {
     case 'pull': { const b = m.ball; to(b.x + b.vx * .2, b.z + b.vz * .2); i.low = Math.hypot(b.x - p.x, b.z - p.z) < 5; break; }
     case 'mark': case 'kick': { const D = to(T!.x, T!.z); if (d.t > .4) i.kick = h.kind ? h.charge < (D - 14) / 38 + mis : m.owner === p.id && m.tick % 10 > 5; break; }
     case 'point': i.x = .4; if (d.t > .3) shoot('shoot'); break;
-    case 'two': case 'free': if (d.t > .3) shoot('shoot'); break;
+    case 'two': case 'free': case 'cut': if (d.t > .3) shoot('shoot'); break;
     case 'pen': i.z = d.i % 2 ? .9 : -.9; if (m.set?.ready) shoot('shoot'); break;
     case 'goal': if (m.owner === p.id) { if (m.gd(0, p.x, p.z) > 13 && !h.kind) { to(m.pitch.hl - 8, 0); i.sprint = true; } else { i.z = m.pl[m.n].z > p.z * .4 ? -.9 : .9; shoot('low'); } } break;
     case 'save': i.z = f!.act && f!.t > (d.h ? .1 : .9) ? Math.sign(Math.sin(f!.face)) : 0; break;
