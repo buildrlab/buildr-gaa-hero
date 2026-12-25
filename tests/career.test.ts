@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clubsFor } from '../src/data/clubs';
-import { LAST_AGE, afterDay, barOf, heroAt, heroMan, improve, nameProblem, newHero, ovrOf, suggestName, taskNow, turnYear, validHero, wanted } from '../src/game/career';
+import { LAST_AGE, afterDay, barOf, heroAt, heroMan, improve, nameProblem, newHero, ovrOf, suggestName, taskNow, tasksFor, turnYear, validHero, wanted } from '../src/game/career';
 import { everyone } from '../src/game/custom';
 import { newSeason, nextYear } from '../src/game/season';
 import { Match } from '../src/sim/match';
@@ -52,5 +52,12 @@ describe('a name to start with', () => {
     const real = new Set([...everyone('football'), ...everyone('hurling')].map(x => x.name.toLowerCase())), taken = (n: string) => real.has(n.toLowerCase());
     for (const county of ['kerry', 'dublin', 'antrim', 'leitrim', '']) { const r = new Rng(9), got = new Set<string>(); for (let i = 0; i < 40; i++) { const n = suggestName(county, taken, () => r.next()); expect(n.split(' ').length).toBeGreaterThan(1); expect(taken(n)).toBe(false); got.add(n); } expect(got.size).toBeGreaterThan(20); }
     expect(suggestName('kerry', () => true)).toBe('');
+  });
+});
+
+describe('why the manager was not happy', () => {
+  it('names the part that was missing, never the part that was done', () => {
+    for (const slot of [0, 2, 5, 8, 10, 13]) for (const ask of [0, 1, 2, 3]) for (const code of ['football', 'hurling'] as const) { const h = newHero('Sean Test', code, slot, clubsFor(code, 'kerry')[0].id); h.ask = ask;
+      for (const T of tasksFor(h)) for (const some of [{}, { points: 1 }, { wides: 2 }, { fouls: 2 }, { tackles: 1 }]) { const day = { goals: 0, points: 0, wides: 0, fouls: 0, tackles: 0, catches: 0, saves: 0, conceded: 0, min: 60, ...some } as unknown as Parameters<typeof T.done>[0]; if (!T.done(day)) expect(T.so(day), `${T.text} ${JSON.stringify(some)}`).not.toMatch(/^0 (wide|free)s?( given away)?$/); } }
   });
 });

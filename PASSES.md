@@ -417,3 +417,7 @@ Each pass is one look at the running game, one problem found, and one change che
 413. On a phone held upright, the tip covered the man it told you to pass to. It now sits below the play.
 414. The Close camera on a phone held upright showed a pale slab across the bottom, and the first drills use that camera. It now follows from behind the play, near enough to see hands and feet.
 415. In training on a phone held upright, the small map covered the countdown. The map is gone there, as a drill doesn't need it.
+416. On a phone the form tables ran off the side and long names wrapped. They now use short headings and fit, in Gaelic and Aussie rules seasons.
+417. The buttons on the season and career pages were ragged on a phone. They now sit in an even grid.
+418. In a player career the manager could complain about "0 wides" when what he had missed was a score. He now names the part that was missing.
+419. Long club names such as Milltown/Castlemaine ran out of their tiles, and the shot map said "0 behind". Both fixed. tools/phone.cjs now walks whole seasons and careers at phone size and lists what doesn't fit.

@@ -158,3 +158,7 @@ input[type=range] { height: 36px; }
 
 .hands { margin: 8px 0 0; font-size: 15px; line-height: 1.9; color: #c9d6cd; } .hands span { white-space: nowrap; margin-right: 8px; } .hands kbd { margin-left: 3px; }
 @media (max-width: 760px) and (orientation: portrait) { .drilling .radar { display: none; } .drilling .wind { top: calc(78px + env(safe-area-inset-top)); } }
+
+.form th i { font-style: normal; } .form .slim { display: none; }
+@media (max-width: 760px) { .form .wide { display: none; } .form .slim { display: inline; } .form th, .form td { padding: 7px 5px; } .form td:first-child { width: 99%; } .form td:first-child small { display: block; } .form td:not(:first-child) { white-space: nowrap; }
+  .jobs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; } .jobs .btn:last-child:nth-child(odd) { grid-column: 1 / -1; } .jobs .btn { width: 100%; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; } .jobs .btn small { display: block; margin: 2px 0 0; } }

@@ -12,7 +12,7 @@ import { AFL_SQUAD, PLACE, ROLE_NAME, clubList } from '../afl/league';
 type Tab = 'county' | 'club' | 'province' | 'dream';
 const TABS: [Tab, string][] = [['county', 'Counties'], ['club', 'Clubs'], ['province', 'Provinces'], ['dream', 'Dream team']];
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const tile = (t: Team, code: Code, line = t.irish) => `<button class="tile" data-id="${t.id}" data-find="${esc(plain(t.name + ' ' + t.irish))}" style="--a:${t.kit.a};--b:${t.kit.b}"><b>${esc(t.name)}</b><small><span>${esc(line)}</span><b title="Rating">${rating(t, code)}</b></small></button>`;
+const tile = (t: Team, code: Code, line = t.irish) => `<button class="tile" data-id="${t.id}" data-find="${esc(plain(t.name + ' ' + t.irish))}" style="--a:${t.kit.a};--b:${t.kit.b}"><b>${esc(t.name).replace(/\//g, '/<wbr>')}</b><small><span>${esc(line)}</span><b title="Rating">${rating(t, code)}</b></small></button>`;
 
 /** Opens the picker over whatever is on screen. */
 export function pickTeam(app: App, done: (id: string) => void, o: { only?: Tab[]; tab?: Tab; title?: string; note?: string } = {}) {
