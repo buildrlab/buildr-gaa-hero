@@ -553,3 +553,6 @@ Each pass is one look at the running game, one problem found, and one change che
 549. On a phone, the Back button, or a swipe in from the edge beside the thumb stick, left the game in the middle of a match. It now pauses the match, closes what is in front, or goes back one page. Only from the first page does it leave.
 550. A phone's screen could dim while you watched a match, a replay or your team from the sideline. It now stays lit until you pause or finish.
 551. On a computer, Escape did nothing in the menus. It now goes back one page there too.
+552. When you turned a phone in the middle of a match, the camera swung round for about a second at an odd slant. It now cuts straight across, and the same goes for changing the camera.
+553. Online, a pause used to leave you standing while the match went on. A pause by either friend now stops the match for both, and says so. The one who is waiting can choose to play on.
+554. If a phone call or another app takes you away from an online match, it pauses by itself for both of you.

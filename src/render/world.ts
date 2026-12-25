@@ -311,6 +311,8 @@ export class World {
   }
   /** Sides played by somebody at this screen. */
   mine: (0 | 1)[] = []; /** A career: keep this one man in the picture as well as the ball. */ hero = false; koT = 0; koDir = 1; private span = 10; /** A drill about kicking: look this many metres further up the field, at what he is to kick to. */ ahead = 0; private leanX = 0; private leanZ = 0; private open = 0; private snapNext = false;
+  /** Another way of looking, as when a phone is turned: go straight there, with no swing in between. */
+  turned() { this.snapNext = true; this.leanX = this.leanZ = this.open = 0; }
   cut(eye: THREE.Vector3, tgt: THREE.Vector3, fov: number, dt: number, rate = 3) { const far = this.eye.distanceTo(eye) > 26; const k = far ? 1 : 1 - Math.exp(-dt * rate); this.eye.lerp(eye, k); this.look.lerp(tgt, far ? 1 : k); this.fov += (fov - this.fov) * k; this.apply(); }
   /** How close to the lens things are drawn: the TV cameras sit in the near stand, so whatever is in front of them is left out. */
   near = .2;
