@@ -18,7 +18,7 @@ export type Stage = 'league' | 'leagueFinals' | 'province' | 'r1' | 'r2' | 'r3' 
 export interface Honour { year: number; what: string }
 export interface Season {
   v: 2; year: number; code: Code; me: string; level: Level; half: number; seed: number; draws: number; withLeague: boolean;
-  stage: Stage; step: number; week: Week; past: Week[];
+  /** By how much he won or lost the last two matches played by hand at this level. */ tried?: number[]; stage: Stage; step: number; week: Week; past: Week[];
   divisions: string[][]; groups: Record<string, string[]>; trees: Record<string, Tree>; holder: string;
   /** Who is still involved, kept between rounds. */ pool: Record<string, string[]>;
   /** The county that a dream team stands in for. */ takes?: string;

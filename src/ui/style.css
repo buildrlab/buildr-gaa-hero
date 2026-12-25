@@ -215,3 +215,4 @@ input[type=range] { height: 36px; }
 @media (max-height: 520px) and (orientation: landscape) { .playing-touch:has(.touch.two.lefty) .cap { left: calc(216px + env(safe-area-inset-left)); right: calc(162px + env(safe-area-inset-right)); } }
 .home:not(.few) [data-a=more], .home.few .menu > :is([data-a=dares], [data-a=champ], [data-a=career], [data-a=local], [data-a=online], [data-a=mates], [data-a=dream]) { display: none !important; }
 @media (max-width: 760px) and (min-height: 521px) { .home .menu .btn.wide { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; line-height: 1.15; } .home .menu .btn.wide small { display: block; margin-left: 0; font-size: 14px; } }
+.nudge .btn { color: #fff; margin: 4px 0 0 4px; }

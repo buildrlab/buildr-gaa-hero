@@ -1,6 +1,6 @@
 // How to play, on one page: the buttons of the device in your hand, what each does with and without the ball, and what a score is worth.
 import type { Code } from '../data/teams';
-import { EASY, KEYS } from '../game/input';
+import { EASY, KEYS, spare } from '../game/input';
 import type { App } from './app';
 import { el } from './hud';
 
@@ -16,7 +16,7 @@ export function moves(dev: Device, simple: boolean, code: Code, lefty = false): 
     const E = EASY[dev], P = dev === 'touch' ? round('Pass') : cap(E.pass), S = dev === 'touch' ? round('Shoot', 'gold') : cap(E.shoot, 'gold');
     return [[run, dev === 'touch' ? `Put your ${lefty ? 'right' : 'left'} thumb down and push to run. Push all the way to sprint.` : 'Run. He sprints by himself.'],
       [P, '<b>You have the ball:</b> pass to the man in the ring. <b>They have it:</b> change to a player nearer the ball.'],
-      [S, `<b>You have the ball:</b> shoot, once you are near enough. <b>They have it:</b> run close and ${tackle}.`]];
+      [S, `<b>You have the ball:</b> shoot, once you are near enough. <b>They have it:</b> run close and ${tackle}.${dev === 'keys' ? ` ${spare('KeyF') && E.shoot !== 'F' ? 'F and a' : 'A'} click of the mouse do${spare('KeyF') && E.shoot !== 'F' ? '' : 'es'} the same.` : ''}`]];
   }
   const B = (k: 'hand' | 'kick' | 'shoot' | 'low' | 'act' | 'sprint', t: string) => (dev === 'touch' ? round(t) : cap(K[k])), L: Row[] = [[run, dev === 'touch' ? 'Run. Push all the way to sprint.' : 'Run.']]; if (dev !== 'touch') L.push([cap(K.sprint), 'Sprint.']);
   L.push([B('hand', 'Hand'), `${af ? 'Handball' : 'Hand pass'}. Without the ball, change player.`], [B('kick', hurl ? 'Strike' : 'Kick'), `${hurl ? 'Strike' : 'Kick'} it to a team-mate, and hold for longer. Without the ball, send a second man in.`],

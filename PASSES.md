@@ -479,3 +479,5 @@ Each pass is one look at the running game, one problem found, and one change che
 475. A club with an apostrophe in its name, such as Kerins O'Rahilly's, was printed with codes in it in the season's news. Fixed, and "is fit again" now reads as a sentence.
 476. On a phone with the two simple buttons, a third button marked "As planned" sat on the pitch and puzzled newcomers. It is now shown only with the full controls. Tactics are still in the pause menu.
 477. The Challenges page now starts by saying what a challenge is, and its yellow button says which one you are about to play.
+478. In a season or a career, two easy wins in a row now bring an offer to play on the next level, and two heavy defeats an offer of an easier one. The setting used to be at the very bottom of the page.
+479. On a laptop, somebody running with the arrow keys had to lift the same hand to press L and shoot. With the simple controls F now shoots as well, the prompts name whichever key is under your free hand, and a click of the mouse or a tap on the trackpad does the same.

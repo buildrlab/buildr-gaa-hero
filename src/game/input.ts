@@ -28,10 +28,18 @@ export function rebind(b: Binds) {
   const n = (a: Act) => codeName(SOLO[a][0]), runs = mine.some(a => a === 'up' || a === 'down' || a === 'left' || a === 'right'); Object.assign(KEYS.solo, { hand: n('hand'), kick: n('kick'), shoot: n('shoot'), low: n('low'), act: n('act'), sprint: mine.includes('sprint') ? n('sprint') : LABELS.sprint, move: runs || ACTS.slice(0, 4).some(a => SOLO[a].length < 2) ? (['up', 'left', 'down', 'right'] as Act[]).map(n).join(' ') : LABELS.move }); EASY.keys = { pass: n('act'), shoot: n('shoot') };
 }
 
+/** Nobody has given this key another job. */
+export const spare = (c: string) => !Object.values(SOLO).some(l => l.includes(c));
+/** With the two simple buttons there is a second way to shoot: a key for the left hand, for those who run with the arrows, and a click. */
+const ALSO = ['KeyF', 'KeyX', 'Mouse'];
+/** Names the shooting key that is under the free hand. */
+function nearHand(arrows: boolean) { EASY.keys.shoot = arrows && SOLO.shoot[0] === USUAL.shoot[0] && spare('KeyF') ? 'F' : codeName(SOLO.shoot[0]); }
+
 export class Controls {
   down = new Set<string>(); /** The next key pressed goes here instead, while keys are being chosen. */ capture: ((code: string) => void) | null = null; touch: Input = noInput(); touchOn = false; /** For left-handed people: the stick under the right thumb and the buttons under the left. */ lefty = false; onKey: (code: string, e: KeyboardEvent) => boolean | void = () => {}; lastPad = [0, 0]; padSeen = 0; live = false;
   constructor() {
-    addEventListener('keydown', e => { if (this.capture) { e.preventDefault(); if (!e.repeat) this.capture(e.code); return; } const t = e.target as HTMLElement; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (!e.repeat) { this.down.add(e.code); if (this.onKey(e.code, e)) e.preventDefault(); } if (this.live && t?.tagName !== 'BUTTON' && (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Quote' || e.code === 'Enter' || e.code === 'Backspace')) e.preventDefault(); });
+    addEventListener('keydown', e => { if (this.capture) { e.preventDefault(); if (!e.repeat) this.capture(e.code); return; } const t = e.target as HTMLElement; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (!e.repeat) { this.down.add(e.code); if (e.code.startsWith('Arrow') && this.live) nearHand(true); else if (this.live && /^Key[WASD]$/.test(e.code)) nearHand(false); if (this.onKey(e.code, e)) e.preventDefault(); } if (this.live && t?.tagName !== 'BUTTON' && (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Quote' || e.code === 'Enter' || e.code === 'Backspace')) e.preventDefault(); });
+    addEventListener('pointerdown', e => { if (this.live && e.pointerType === 'mouse' && e.button === 0 && !(e.target as HTMLElement).closest?.('button, a, input, select, .screen')) this.down.add('Mouse'); }); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => setTimeout(() => this.down.delete('Mouse'), 60) /* a tap on a trackpad is over before the next frame */);
     addEventListener('keyup', e => this.down.delete(e.code)); addEventListener('blur', () => this.down.clear()); document.addEventListener('visibilitychange', () => { this.down.clear(); Object.assign(this.touch, noInput()); });
   }
   private keys(m: Map_): Raw { const on = (k: string[]) => k.some(c => this.down.has(c)), r = noInput() as Raw; r.x = (on(m.right) ? 1 : 0) - (on(m.left) ? 1 : 0); r.z = (on(m.down) ? 1 : 0) - (on(m.up) ? 1 : 0); const l = Math.hypot(r.x, r.z); if (l > 1) { r.x /= l; r.z /= l; } for (const b of ['sprint', 'hand', 'kick', 'shoot', 'low', 'act'] as Btn[]) r[b] = on(m[b]); r.any = l > 0; return r; }
@@ -42,10 +50,10 @@ export class Controls {
     else if (matchMedia('(pointer: coarse)').matches && strong > .5) navigator.vibrate?.(ms * .4);
   }
   /** Somebody has chosen this key for something else. */
-  uses(code: string) { return Object.values(SOLO).some(l => l.includes(code)); }
+  uses(code: string) { return !spare(code); }
   pressed(i: number, k: number) { const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(p => p && p.connected) : []; return !!pads[i]?.buttons[k]?.pressed; }
   /** Raw input for a seat. `two` means two people share this keyboard. */
-  read(seat: 0 | 1, two: boolean): Raw { const k = this.keys(!two ? SOLO : seat ? P2 : P1), n = this.padSeen, p = this.pad(two ? (n > 1 ? seat : seat === 1 ? 0 : 9) : 0); const out = k; const mix = (q: Input) => { if (Math.hypot(q.x, q.z) > .1) { out.x = q.x; out.z = q.z; } for (const b of ['sprint', 'hand', 'kick', 'shoot', 'low', 'act'] as Btn[]) out[b] = out[b] || q[b]; }; if (p) mix(p); if (this.touchOn && seat === 0) mix(this.touch); return out; }
+  read(seat: 0 | 1, two: boolean, easy = false): Raw { const k = this.keys(!two ? SOLO : seat ? P2 : P1); if (easy && !two && ALSO.some(c => this.down.has(c) && spare(c))) k.shoot = true; const n = this.padSeen, p = this.pad(two ? (n > 1 ? seat : seat === 1 ? 0 : 9) : 0); const out = k; const mix = (q: Input) => { if (Math.hypot(q.x, q.z) > .1) { out.x = q.x; out.z = q.z; } for (const b of ['sprint', 'hand', 'kick', 'shoot', 'low', 'act'] as Btn[]) out[b] = out[b] || q[b]; }; if (p) mix(p); if (this.touchOn && seat === 0) mix(this.touch); return out; }
 }
 /** Turn screen directions into pitch directions for the camera in use. */
 export function toPitch(r: Raw, behind: boolean, dir: number): Input { const { any: _a, ...i } = r; void _a; return behind ? { ...i, x: -r.z * dir, z: r.x * dir } : i; }

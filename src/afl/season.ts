@@ -18,7 +18,7 @@ export interface Fix { a: string; b: string; ground: string; score?: [Score, Sco
 export interface Round { name: string; fx: Fix[] }
 export type Stage = 'rounds' | 'wild' | 'week1' | 'semi' | 'prelim' | 'grand' | 'done';
 export interface AflSeason {
-  v: 1; year: number; me: string; level: Level; half: number; seed: number; draws: number; stage: Stage; /** Counted from 0. */ round: number; week: Round; past: Round[];
+  /** By how much he won or lost the last two matches played by hand at this level. */ tried?: number[]; v: 1; year: number; me: string; level: Level; half: number; seed: number; draws: number; stage: Stage; /** Counted from 0. */ round: number; week: Round; past: Round[];
   /** The top ten when the home and away rounds end, best first. */ ten: string[]; premier: string; minor: string; honours: { year: number; what: string }[]; men: Man[]; train?: string; trained?: Record<string, number>;
 }
 export interface Place { id: string; p: number; w: number; l: number; d: number; f: number; a: number; pts: number; /** Points for as a percentage of points against. */ pc: number }

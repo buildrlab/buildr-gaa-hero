@@ -44,7 +44,7 @@ export class Session {
   setCam(m: CamMode) { this.world.mode = m; }
 
   /** Which way is "up" for this seat right now. */
-  private input(seat: 0 | 1, side: 0 | 1): Input { const raw = this.ctl.read(seat, this.s.mode === 'local'), m = this.f.m; const S = m?.set, shot = !!(S && S.shot && (S.side === side || S.type === 'penalty')), ko = this.world.koT > 0, behind = shot || ko || this.world.mode === 'behind'; const dir = ko ? this.world.koDir : shot ? m.dir[S!.side] : this.world.mode === 'behind' ? m?.dir[this.focus] ?? 1 : m?.dir[side] ?? 1; /* the camera stands behind whoever is taking it, also when you are the goalkeeper */ return toPitch(raw, behind, dir); }
+  private input(seat: 0 | 1, side: 0 | 1): Input { const raw = this.ctl.read(seat, this.s.mode === 'local', !!this.s.simple?.[side]), m = this.f.m; const S = m?.set, shot = !!(S && S.shot && (S.side === side || S.type === 'penalty')), ko = this.world.koT > 0, behind = shot || ko || this.world.mode === 'behind'; const dir = ko ? this.world.koDir : shot ? m.dir[S!.side] : this.world.mode === 'behind' ? m?.dir[this.focus] ?? 1 : m?.dir[side] ?? 1; /* the camera stands behind whoever is taking it, also when you are the goalkeeper */ return toPitch(raw, behind, dir); }
 
   update(dt: number) {
     this.t += dt; this.com.tick(dt); if (this.stopped) return; const M = this.match; if (M?.drill) this.com.coach(M.drill);
