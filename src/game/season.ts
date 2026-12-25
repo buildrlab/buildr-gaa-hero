@@ -166,9 +166,12 @@ export function record(s: Season, score: [Tally, Tally], pensWinner = '') {
 /** After the match and its aftermath are dealt with: play the rest of the week and move on. */
 export function moveOn(s: Season) { if (myFixture(s)) return; const weeks = s.past.length; settle(s); rest(s.men, Math.max(0, s.past.length - weeks - 1)); }
 
+/** Somebody else's match. Margins, totals and goals are about those of 2026 in the GAA's reports: football is won by 6 or 7 points and hurling by 8 or 9, and hurling's best score far more than its smaller counties. */
 function quick(s: Season, f: Fixture) {
-  const r = rng(s), A = strength(f.a, s.code), B = strength(f.b, s.code), base = s.code === 'hurling' ? 23 : 18, neutral = f.ground !== home(f.a); let d = Math.round((A - B) * .3 + (neutral ? 0 : 1) + r.normal(4.5)); if (!d && knockout(f)) d = A >= B ? 1 : -1;
-  const sum = Math.max(16, base * 2 + r.normal(6)), hi = Math.max(8, Math.round((sum + Math.abs(d)) / 2)), lo = Math.max(3, hi - Math.abs(d)), split = (t: number): Tally => { const g = Math.min(Math.floor(t / 5), [0, 1, 1, 2, 2, 3][Math.floor(r.next() * 6)]); return [g, t - g * 3]; };
+  const r = rng(s), A = strength(f.a, s.code), B = strength(f.b, s.code), hurl = s.code === 'hurling', local = clubSeason(s) ? .8 : 1, neutral = f.ground !== home(f.a), level = (A + B) / 2 - 75;
+  let d = Math.round(((A - B) * .38 + (neutral ? 0 : 1.2) + r.normal(hurl ? 8.4 : 6.4)) * local); if (!d && knockout(f)) d = A >= B ? 1 : -1;
+  const sum = Math.max(18, Math.abs(d) + 10, ((hurl ? 51 + level * .42 : 45 + level * .13) + r.normal(7)) * local), hi = Math.round((sum + Math.abs(d)) / 2), lo = hi - Math.abs(d);
+  const split = (t: number): Tally => { let g = 0; const want = Math.max(.35, hurl ? t * .11 - 1.3 : t * .075 - .3); for (let k = 0; k < 6; k++) if (r.chance(want / 6)) g++; g = Math.min(g, Math.floor(t / 5)); return [g, t - g * 3]; };
   f.score = d >= 0 ? [split(hi), split(lo)] : [split(lo), split(hi)]; f.win = d > 0 ? f.a : d < 0 ? f.b : 'draw';
 }
 const of = (w: Week, comp: CompId, tag = '') => w.fx.filter(f => f.comp === comp && (!tag || f.tag === tag));
