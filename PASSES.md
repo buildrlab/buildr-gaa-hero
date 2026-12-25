@@ -399,3 +399,9 @@ Each pass is one look at the running game, one problem found, and one change che
 395. The commentator has words for a sideline ball in football, hurling and compromise rules, and more of them for a throw-in in Aussie rules.
 396. About one score in fifty went by without a word, because he was in the middle of saying something else, such as how much time was being added. A score now always breaks in.
 397. He no longer chats while everybody waits for Hawk-Eye, and the analyst no longer says there are too many wides and then that they hardly miss, meaning two different sides.
+398. The analyst could make the same remark in three quarters of one compromise rules match. He now says it once.
+399. When a goal was kicked after the final siren in Aussie rules, the clock ran backwards. It now stays at full time.
+400. In football the commentator praised a dummy or a sidestep about every 45 seconds. He now leaves it for the odd one.
+401. Online, one dropped connection ended the match for both. Now the match stops, the two browsers look for each other for a minute and a half, and it goes on from the same moment.
+402. A friend who loads the page again in the middle of an online match walks straight back into it.
+403. When a friend leaves an online match, whoever started it can finish it against the computer instead of being sent back to the menu.

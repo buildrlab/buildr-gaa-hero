@@ -101,10 +101,10 @@ export class Commentary {
   private how(e: Ev): Key | null { if (e.s === 'free' || e.s === '45' || e.s === 'penalty' || e.s === 'sideline' || e.p < 0) return null; const mine = (p: number) => p >= 0 && this.sideOf(p) === e.side; return mine(this.won.p) && this.now - this.won.at < 14 ? 'mWon' : mine(this.gave.p) && this.gave.p !== e.p && this.now - this.gave.at < 6 ? 'mPass' : null; }
   /** In a lull, the second voice says what the numbers show. Each thing is said once a half. */
   private colour() {
-    const t = this.talk; if (!t || this.over || t.half() < 1 || this.free < 2 || this.now - this.asked < 22 || t.min() < 4) return; const S = t.stats(); if (!S) return; this.asked = this.now; const h = t.half(), part = t.afl ? '' : h, /* there is one line for each of these in Aussie rules, so once a match is enough */ out: Key[] = [], add = (k: Key, when: boolean) => { if (when && !this.told.has(k + part)) out.push(k); }, pc = (a: number, all: number) => 100 * a / Math.max(1, all), d = Math.abs(t.lead());
+    const t = this.talk; if (!t || this.over || t.half() < 1 || this.free < 2 || this.now - this.asked < 22 || t.min() < 4) return; const S = t.stats(); if (!S) return; this.asked = this.now; const h = t.half(), part = t.afl ? '' : t.ir ? Math.ceil(h / 2) : h, /* once a half, not once a quarter; in Aussie rules there is one line for each, so once a match */ once = (k: Key) => k + (t.ir && k === 'mKick' ? '' : part), out: Key[] = [], add = (k: Key, when: boolean) => { if (when && !this.told.has(once(k))) out.push(k); }, pc = (a: number, all: number) => 100 * a / Math.max(1, all), d = Math.abs(t.lead());
     if (t.afl) { this.numbers(t, S, add, d, pc); const k = out[Math.floor(Math.random() * Math.min(3, out.length))]; if (k) { this.told.add(k + part); this.call(k); } return; }
     for (const s of [0, 1]) { const A = S[s], B = S[1 - s], poss = pc(A.poss, A.poss + B.poss); add('mPoss', (t.min() > 10 || h > 1) && poss >= 58 && poss <= 85); add('mWides', A.wides >= 4 && A.wides >= B.wides + 2); add(t.hurl ? 'mPuck' : 'mKick', B.koAll >= 4 && pc(B.koWon, B.koAll) <= 45); add('mSharp', A.shots >= 5 && pc(A.scores, A.shots) >= 75); add('mTurn', A.turnovers >= 6 && A.turnovers >= B.turnovers + 3); add('mFrees', A.frees >= 5 && A.frees >= B.frees + 3); add('mKeeper', A.saves >= 2); add('mTwos', !t.hurl && A.twoHit >= 2); }
-    add('mRain', t.rain); add('mCup', t.cup); if (t.ir) { add('irMTackle', S[0].tackles + S[1].tackles > 12); add('irMBall', h < 3 && !this.told.has('irMBall1')); add('irMBehind', S.some(A => A.behinds >= 4)); } add('mTight', late(t, 13) && d <= (t.ir ? 6 : 3)); add('done', late(t, 7) && d >= (t.ir ? 19 : 10)); if (!out.length) return; const k = out[Math.floor(Math.random() * Math.min(3, out.length))]; this.told.add(k + h); if (k === 'mWides' || k === 'mSharp') this.told.add((k === 'mWides' ? 'mSharp' : 'mWides') + h); /* both can be true, of different sides, but nobody could tell which he meant */ this.call(k, {}, t.ir && k === 'mKick' ? 1 : -1); /* nobody may go short in compromise rules */
+    add('mRain', t.rain); add('mCup', t.cup); if (t.ir) { add('irMTackle', S[0].tackles + S[1].tackles > 12); add('irMBall', h < 3 && !this.told.has('irMBall1')); add('irMBehind', S.some(A => A.behinds >= 4)); } add('mTight', late(t, 13) && d <= (t.ir ? 6 : 3)); add('done', late(t, 7) && d >= (t.ir ? 19 : 10)); if (!out.length) return; const k = out[Math.floor(Math.random() * Math.min(3, out.length))]; this.told.add(once(k)); if (k === 'mWides' || k === 'mSharp') this.told.add(once(k === 'mWides' ? 'mSharp' : 'mWides')); /* both can be true, of different sides, but nobody could tell which he meant */ this.call(k, {}, t.ir && k === 'mKick' ? 1 : -1); /* nobody may go short in compromise rules */
   }
   /** What the numbers show in Aussie rules. */
   private numbers(t: Talk, S: [Stats, Stats], add: (k: Key, when: boolean) => void, d: number, pc: (a: number, all: number) => number) {
@@ -154,7 +154,7 @@ export class Commentary {
       case 'hawk': this.call('hawk'); break;
       case 'verdict': this.call(e.v ? 'ta' : 'nil', {}, -1, 5); break;
       case 'go': this.call('go', me); break;
-      case 'step': if (this.now - this.sold > 18) { this.sold = this.now; this.call('step', me); } break;
+      case 'step': if (this.now - this.sold > 40) { this.sold = this.now; this.call('step', me); } break;
       case 'injury': this.call('injury', me); break;
       case 'sub': { const on = slug(surname((e.s ?? '').split(' for ')[0])); void this.snd?.gantry?.meet([on]); this.call('sub'); break; }
       case 'advance': this.call('advance'); break;
@@ -204,7 +204,7 @@ export class Commentary {
       case 'kickout': if (quiet && x < .3) this.call('aflIn'); break;
       case 'hop': if (quiet && this.now - this.lastPlay > 3 && x < .6) { this.lastPlay = this.now; this.call('aflHop', me); } break;
       case 'shot': if (!this.still && x < .6) this.call('aflShot', me); break;
-      case 'step': if (this.now - this.sold > 18) { this.sold = this.now; this.call('step', me); } break;
+      case 'step': if (this.now - this.sold > 40) { this.sold = this.now; this.call('step', me); } break;
       case 'hit': if ((e.v ?? 0) > 3) this.call('hit', me); break;
       case 'block': this.call('block', me); break;
       case 'injury': this.call('injury', me); break;

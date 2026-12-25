@@ -70,7 +70,7 @@ export class AflMatch extends Match {
 
   step(inputs?: [Input, Input]) {
     if (this.phase === 'throwin' && this.pt < 1.6) { this.waited += DT; if (this.pt > 1.3 && !this.ready()) this.pt = 1.3; } else this.waited = 0;
-    if (this.phase === 'dead' && this.next === 'throwin') this.clock -= this.o.practice ? 0 : DT; // the clock stops until it is thrown up
+    if (this.phase === 'dead' && this.next === 'throwin' && !this.hooter) this.clock -= this.o.practice ? 0 : DT; // the clock stops until it is thrown up
     super.step(inputs); if (this.phase !== 'set') this.runUp = null; if (this.phase !== 'play') return; const b = this.ball;
     if (!this.cleared && !this.contest && Math.hypot(b.x - this.stop.cx, b.z - this.stop.cz) > 15) { this.cleared = true; if (this.owner >= 0 || this.lastTouch >= 0) this.stats[this.pl[this.owner >= 0 ? this.owner : this.lastTouch].side].clear++; }
     if (this.owner < 0 && !this.contest && !this.shot && b.y < 1.2 && !this.drill) { let a = 0, c = 0; for (const p of this.pl) if (p.off <= 0 && Math.hypot(p.x - b.x, p.z - b.z) < 3) p.side ? a++ : c++; this.scrum = a > 1 && c > 1 ? this.scrum + DT : Math.max(0, this.scrum - DT * 2); if (this.scrum > .75) { this.scrum = 0; return this.restart('ballup', b.x, b.z, .9); } } // a heap of men on the ball, and nobody getting it out
