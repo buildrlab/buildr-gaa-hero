@@ -51,7 +51,7 @@ function draw(s: AflSeason) { s.week = { name: s.round === GATHER ? `Round ${s.r
 /** Four points for a win and two for a draw. Percentage splits sides who are level. Finals don't count. */
 export function ladder(s: AflSeason): Place[] {
   const T = new Map<string, Place>(AFL_CLUBS.map(c => [aflId(c.id), { id: aflId(c.id), p: 0, w: 0, l: 0, d: 0, f: 0, a: 0, pts: 0, pc: 0 }]));
-  for (const f of [...s.past, s.week].filter(w => w.name.startsWith('Round')).flatMap(w => w.fx)) if (f.score && f.win) [f.a, f.b].forEach((id, i) => { const q = T.get(id)!; q.p++; q.f += pointsOf(f.score![i]); q.a += pointsOf(f.score![1 - i]); if (f.win === 'draw') { q.d++; q.pts += 2; } else if (f.win === id) { q.w++; q.pts += 4; } else q.l++; });
+  for (const f of [...new Set([...s.past, s.week]) /* a round that has just ended is in both */].filter(w => w.name.startsWith('Round')).flatMap(w => w.fx)) if (f.score && f.win) [f.a, f.b].forEach((id, i) => { const q = T.get(id)!; q.p++; q.f += pointsOf(f.score![i]); q.a += pointsOf(f.score![1 - i]); if (f.win === 'draw') { q.d++; q.pts += 2; } else if (f.win === id) { q.w++; q.pts += 4; } else q.l++; });
   for (const q of T.values()) q.pc = q.a ? q.f / q.a * 100 : q.f ? 999 : 0; return [...T.values()].sort((x, y) => y.pts - x.pts || y.pc - x.pc || y.f - x.f || strength(y.id) - strength(x.id));
 }
 export const ordinal = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
