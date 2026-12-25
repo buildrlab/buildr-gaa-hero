@@ -1,16 +1,18 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { Commentary } from '../src/audio/commentary';
+import { Commentary, type Talk } from '../src/audio/commentary';
 import { countySlug, slug } from '../src/audio/gantry';
-import { bits, COMMON, GAELIC, GOALS, idOf, LINES, NATIONS, packOf, POINTS, type Say } from '../src/audio/lines';
+import { bits, BLANK, COMMON, COUNT, count, GAELIC, GOALS, HUNDRED, idOf, type Key, LINES, NATIONS, packOf, POINTS, type Say, SIXES, welcomeTo } from '../src/audio/lines';
+import { AFL_CLUBS } from '../src/afl/clubs';
+import { AFL_GROUNDS } from '../src/afl/grounds';
 import { FOOTBALL_PANELS, HURLING_PANELS } from '../src/data/panels';
 import { TEAMS } from '../src/data/teams';
 import { aflId, enlistAfl } from '../src/afl/league';
 import { startMatch } from '../src/afl/match';
 import { team } from '../src/data/teams';
-import { leadOf } from '../src/sim/types';
+import { type Ev, leadOf } from '../src/sim/types';
 import { AUSTRALIANS } from '../src/game/custom';
-import type { Drill } from '../src/sim/drills';
+import { type Drill, drillsFor } from '../src/sim/drills';
 const dir = new URL('../public/audio/', import.meta.url), V = JSON.parse(readFileSync(new URL('voice.json', dir), 'utf8')) as { say: Record<string, [number, number, number]>; more: Record<string, Record<string, [number, number, number]>>; who: Record<string, [number, number]>; same: Record<string, string> };
 const lines = Object.entries(LINES).flatMap(([k, L]) => (L as Say).t.map(t => ({ k, v: (L as Say).v, t })));
 describe('the commentary', () => {
@@ -22,12 +24,22 @@ describe('the commentary', () => {
     const R = V.more.rules, lost: string[] = []; for (const { k, v, t } of lines) if (packOf(k) === 'rules' || t.includes('{K}')) for (const c of NATIONS) for (const b of bits(t.replace('{K}', c))) if ('say' in b && !R[idOf(v, b.say)]) lost.push(b.say); for (const s of POINTS.slice(COMMON + 1)) if (!V.more.totals[idOf(0, s)]) lost.push(s); expect(lost).toEqual([]); expect(POINTS[64]).toBe('Sixty-four points'); expect(POINTS.length).toBe(101);
     for (const n of [...NATIONS.map(countySlug), ...AUSTRALIANS.map(a => slug(a.split(' ').slice(1).join(' ')))]) expect(!!V.who[V.same[n] ?? n], n).toBe(true); for (const [n, L] of Object.entries(V.more)) { const f = readFileSync(new URL(`say-${n}.bin`, dir)); let at = 0; for (const [a, len] of Object.values(L)) { expect(a).toBe(at); at += len; } expect(at, n).toBe(f.length); }
   });
+  it('has everything for Aussie rules, and a voice for the best players of every club', () => {
+    const A = V.more.afl, lost: string[] = [], want = [...SIXES.slice(0, 31), ...COUNT, HUNDRED, BLANK, ...AFL_GROUNDS.map(g => welcomeTo(g.name))]; for (const s of want) if (!A[idOf(0, s)]) lost.push(s); for (const { k, v, t } of lines) if (packOf(k) === 'afl') { expect(t).not.toMatch(/point post|kick-out|referee|hurl|county/); for (const b of bits(t)) if ('say' in b && !A[idOf(v, b.say)]) lost.push(b.say); } expect(lost).toEqual([]); expect(count(168)).toEqual(['A hundred and', 'Sixty-eight']); expect(count(68)).toEqual(['Sixty-eight']);
+    const has = (n: string) => !!V.who[V.same[n] ?? n], N = AFL_CLUBS.flatMap(c => c.best.split(',').map(e => slug(e.trim().replace(/ \d+ \d+( [A-Z])?$/, '').split(' ').slice(1).join(' ').replace(/ Jr\.$/, '')))); for (const c of AFL_CLUBS) expect(has(countySlug(c.name)), c.name).toBe(true); expect(N.filter(n => !has(n)).length).toBeLessThan(N.length * .03);
+    for (const c of ['rules', 'afl'] as const) for (const d of drillsFor(c)) { const id = idOf(1, d.goal(false, c === 'rules')); expect(!!(V.say[id] ?? V.more.school[id]), id).toBe(true); }
+  });
   it('never talks Gaelic during a match of Aussie rules, and reads its scores in goals and behinds', () => {
     enlistAfl(); const said: string[] = [], c = new Commentary(), H = [aflId('collingwood'), aflId('carlton')], m = startMatch({ code: 'afl', home: H[0], away: H[1], seed: 8, halfSecs: 200, level: 'hard', human: [false, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false }), who = (i: number) => m.pl[i].who.name; c.caption = s => { said.push(s); };
     c.fresh({ name: who, last: who, county: s => team(H[s]).name, score: () => '', totals: () => [m.score[0], m.score[1]], afl: true, men: 18, lead: () => leadOf(m), min: () => m.min, half: () => m.half, ground: 'Melbourne Cricket Ground', hurl: false, num: i => i, title: '', cup: false, rain: true, stats: () => m.stats, scorers: () => [], where: () => 'mid' }); c.welcome();
     let seen = 0, n = 0; const t = c.talk!; while (m.phase !== 'full' && n++ < 3e5) { m.step(); if (m.phase === 'break') m.resume(); c.tick(1 / 60); for (const e of m.evs) if (e.n > seen) { seen = e.n; c.event(e, t); } } for (let i = 0; i < 900; i++) c.tick(1 / 60);
     expect(m.phase).toBe('full'); expect(said.length).toBeGreaterThan(60); expect(said[0]).toBe("You're very welcome to the Melbourne Cricket Ground."); const read = said.filter(s => /^\w.*, (\w+(-\w+)? goals? [\w -]+, [\w -]+|yet to score)\. /.test(s)); expect(read.length).toBe(4); for (const s of said) if (!read.includes(s)) expect(s.replace(/, [\w-]+ points?\. That's the difference/, ''), s).not.toMatch(/goalkeeper|kick-out|over the bar|white flag|county|hurl|referee|half-time whistle/); expect(GAELIC.test('Over the bar it goes!')).toBe(true);
   }, 30000);
+  it('says what happens when Aussie rules finishes level', () => {
+    const c = new Commentary(), said: string[] = []; let half = 4, up = 0; c.caption = s => { said.push(s); }; const zero = { g: 5, two: 0, p: 5, six: true }, t = { name: () => 'A B', last: () => 'B', county: (s: number) => ['Carlton', 'Essendon'][s], score: () => '', totals: () => [zero, zero], afl: true, men: 18, lead: () => up, min: () => 20, half: () => half, ground: 'x', hurl: false, num: () => 1, title: 'Semi-final', cup: false, rain: false, stats: () => null, scorers: () => [], where: () => 'mid' } as unknown as Talk; c.fresh(t);
+    const go = (type: string) => { said.length = 0; c.now += 60; c.event({ n: 1, type, side: 0, p: -1 } as unknown as Ev, t); return said[0]; }, from = (k: Key) => LINES[k].t as string[];
+    go('throwin'); expect(from('aflLevel')).toContain(go('half')); half = 5; expect(from('aflExtra')).toContain(go('throwin')); expect(from('aflEnds')).toContain(go('half')); half = 6; expect(from('aflExtra2')).toContain(go('throwin')); expect(from('aflAgain')).toContain(go('half')); half = 7; expect(from('aflExtra')).toContain(go('throwin')); up = 6; expect(from('aflFinalWin')).toContain(go('full').replace(/ Carlton,.*/, ''));
+  });
   it('has each recording where the list says', () => { const f = readFileSync(new URL('say.bin', dir)); let at = 0; for (const [a, n] of Object.values(V.say)) { expect(a).toBe(at); expect(f[a]).toBe(0xff); at += n; } expect(at).toBe(f.length); const who = new Set(readdirSync(new URL('who', dir))); for (const [k, [a, b]] of Object.entries(V.who)) { const u = new URL(`who/${k}.bin`, dir); expect(existsSync(u), k).toBe(true); expect(readFileSync(u).length, k).toBe(a + b); who.delete(k + '.bin'); } expect([...who]).toEqual([]); });
   it('coaches a drill: a word for good tries, a nudge before the last, and a verdict', () => {
     const c = new Commentary(), said: string[] = []; c.caption = s => { said.push(s); }; const D = { log: [] as boolean[], hits: 0, ok: false, passed: false, s: { need: 3, of: 5 } }, d = D as unknown as Drill, has = (k: 'cOne' | 'cLast' | 'cPass') => said.some(s => (LINES[k].t as string[]).includes(s)), run = () => { for (let i = 0; i < 300; i++) { c.coach(d); c.tick(1 / 60); } };
