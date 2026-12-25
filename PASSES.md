@@ -481,3 +481,6 @@ Each pass is one look at the running game, one problem found, and one change che
 477. The Challenges page now starts by saying what a challenge is, and its yellow button says which one you are about to play.
 478. In a season or a career, two easy wins in a row now bring an offer to play on the next level, and two heavy defeats an offer of an easier one. The setting used to be at the very bottom of the page.
 479. On a laptop, somebody running with the arrow keys had to lift the same hand to press L and shoot. With the simple controls F now shoots as well, the prompts name whichever key is under your free hand, and a click of the mouse or a tap on the trackpad does the same.
+480. On long pages the Back and Play buttons scrolled away, worst on a phone held sideways. They now stay at the top, and pages keep clear of the notch on phones that have one.
+481. Against the computer, the pass button now says Faster while there is nothing to do, such as the other side's free or an Aussie rules throw-in, and pressing it hurries the wait along. The longest of those took 7 to 9 seconds.
+482. The faded button said Long ball while nobody had the ball. It no longer does.

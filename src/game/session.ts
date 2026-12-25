@@ -53,9 +53,9 @@ export class Session {
     const holding = this.paused || this.waiting || this.awaited || this.intro > 0 || !this.world.ready /* the ground is still being got ready */; if (!holding) { this.mine = this.bot && M ? this.bot.read(M) : this.input(0, this.s.mode === 'local' ? 0 : this.s.mySide); }
     if (M) {
       if (!holding || this.s.mode === 'host' && !this.waiting && !this.awaited) {
-        const slow = this.slow > 0 ? .45 : 1; this.slow -= dt; this.acc += Math.min(dt, .1) * slow * this.speed; const inp: [Input, Input] = this.s.mode === 'local' ? [this.mine, this.input(1, 1)] : this.s.mode === 'host' ? (this.s.mySide === 0 ? [this.mine, this.friendIn()] : [this.friendIn(), this.mine]) : this.s.mySide === 0 ? [this.mine, noInput()] : [noInput(), this.mine];
-        if (this.intro > 0) this.acc = 0; let n = 0; while (this.acc >= 1 / 60 && n++ < 8 * this.speed) { this.acc -= 1 / 60; copyFrame(this.b, this.a); M.step(inp); capture(M, this.b, M.tick % 30 === 0 || M.phase === 'break' || M.phase === 'full'); if (this.b.m.stats) this.statsF = { ...this.b }; this.events(M.evs.filter(e => e.n > this.seen)); if (M.tick % 2 === 0) this.remember(this.b); if (this.net?.host && M.tick % 2 === 0) { this.b.evs = M.evs.slice(-14); this.net.frame(encode(this.b)); } }
-        if (n >= 8 * this.speed) this.acc = 0;
+        const slow = this.slow > 0 ? .45 : 1; this.slow -= dt; this.hurry(dt); const quick = this.speed * (this.rush ? 3 : 1); this.acc += Math.min(dt, .1) * slow * quick; const inp: [Input, Input] = this.s.mode === 'local' ? [this.mine, this.input(1, 1)] : this.s.mode === 'host' ? (this.s.mySide === 0 ? [this.mine, this.friendIn()] : [this.friendIn(), this.mine]) : this.s.mySide === 0 ? [this.mine, noInput()] : [noInput(), this.mine];
+        if (this.intro > 0) this.acc = 0; let n = 0; while (this.acc >= 1 / 60 && n++ < 8 * quick) { this.acc -= 1 / 60; copyFrame(this.b, this.a); M.step(inp); capture(M, this.b, M.tick % 30 === 0 || M.phase === 'break' || M.phase === 'full'); if (this.b.m.stats) this.statsF = { ...this.b }; this.events(M.evs.filter(e => e.n > this.seen)); if (M.tick % 2 === 0) this.remember(this.b); if (this.net?.host && M.tick % 2 === 0) { this.b.evs = M.evs.slice(-14); this.net.frame(encode(this.b)); } }
+        if (n >= 8 * quick) this.acc = 0;
       } else if (this.awaited && this.net && (this.netT += dt) > .2) { this.netT = 0; this.b.evs = []; this.net.frame(encode(this.b)); /* a still picture: their ground only begins to load once there is something to show */ }
       lerpFrame(this.a, this.b, Math.min(1, this.acc * 60), this.f);
     } else this.guest(dt, holding);
@@ -63,6 +63,11 @@ export class Session {
     if (this.wantReplay && this.t > this.wantReplay.at) { const w = this.wantReplay; this.wantReplay = null; if (this.replays && !this.paused && this.s.mode !== 'host' && this.s.mode !== 'guest') this.startReplay(w.from, w.kind); }
     this.crowd(dt);
   }
+  /** Nothing for the person to do until the ball is back in play, against the computer. */
+  get idle() { const m = this.b.m, S = m?.set; return this.s.mode === 'cpu' && !this.s.drill && this.s.boss === undefined && !!m && !m.go && (m.phase === 'dead' || m.phase === 'hawk' || !!S && S.side !== this.s.mySide && S.type !== 'penalty' || m.phase === 'throwin' && this.s.code === 'afl' && !m.stop?.up); }
+  /** The pass button hurries a wait along, until there is something to do again. */
+  rush = false; private idleT = 0; get dull() { return this.idle && !this.rush && this.idleT > 1.2; } private wasHand = false;
+  private hurry(dt: number) { const hand = this.mine.hand; if (!this.idle) { this.rush = false; this.idleT = 0; } else if ((this.idleT += dt) > .5 && hand && !this.wasHand) this.rush = true; this.wasHand = hand; }
   /** The sheets as they stand now: who is on, who is on the bench, and what each man has done. */
   sheetsNow() { if (this.match) { const f = newFrame(this.men); capture(this.match, f, true); this.statsF = f; } return this.statsF?.m; }
   /** The first half goes by quickly, with both sides thinking for themselves, while a career man watches from the bench. Call until it returns true. */
@@ -129,7 +134,7 @@ export class Session {
   }
 
   draw(R: THREE.WebGLRenderer, dt: number, aspect: number) {
-    if (this.hawk) { this.hawkT += dt; if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.review) { const r = this.review, lived = r.step(dt); W.markers(r.f, [], false); W.override = () => r.look(W, dt); W.render(R, r.f, lived, this.focus); return; } if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.hero = this.hero() >= 0; W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.s.drill) W.rings(this.match!.drill!.marks); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } if (this.b.m?.phase === 'full') this.finale(dt); W.render(R, this.f, this.paused ? 0 : dt, this.focus);
+    if (this.hawk) { this.hawkT += dt * (this.rush ? 3 : 1); if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.review) { const r = this.review, lived = r.step(dt); W.markers(r.f, [], false); W.override = () => r.look(W, dt); W.render(R, r.f, lived, this.focus); return; } if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.hero = this.hero() >= 0; W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.s.drill) W.rings(this.match!.drill!.marks); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } if (this.b.m?.phase === 'full') this.finale(dt); W.render(R, this.f, this.paused ? 0 : dt, this.focus);
   }
   fin = 0; counted = false; /** The season has this result. */ settled = false; /** The series of tests has this result. */ tested = false;
   /** The place on the field of the man who lifts the cup. */
