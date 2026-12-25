@@ -585,7 +585,7 @@ export class Match {
   // ---------- substitutions and the clock
   /** A blow, or a muscle that goes. The odds are per match, so longer halves do not fill the treatment table. */
   knock(p: Pl, odds: number) {
-    if (!this.o.injuries || this.drill || this.pens || p.hurt || p.off > 0 || !this.r.chance(odds * 3.6 * clamp(240 / this.o.halfSecs, .25, 2) * (p.stam < .4 ? 1.6 : 1))) return; p.hurt = true; this.sheet(p).hurt = true; if (this.owner !== p.id) this.start(p, ACT.fall); this.ev('injury', p.side, p.id);
+    if (!this.o.injuries || this.half === 1 && this.clock < this.halfSecs * .25 /* nobody wants to lose a man before he has settled */ || this.drill || this.pens || p.hurt || p.off > 0 || !this.r.chance(odds * 3.6 * clamp(240 / this.o.halfSecs, .25, 2) * (p.stam < .4 ? 1.6 : 1))) return; p.hurt = true; this.sheet(p).hurt = true; if (this.owner !== p.id) this.start(p, ACT.fall); this.ev('injury', p.side, p.id);
   }
   /** Hurt men come off as soon as the ball is dead. With nobody left to bring on, they play on. */
   helpOff() { for (const p of this.pl) if (p.hurt && p.off <= 0) this.sub(p.side, p.slot); }

@@ -244,3 +244,5 @@ table.lg caption { caption-side: bottom; text-align: left; padding-top: 7px; fon
 @media (max-width: 760px) and (orientation: portrait) { .note.info { top: calc(176px + env(safe-area-inset-top)); } }
 @media (max-width: 430px) { .bug.sums > div { gap: 5px; padding: 4px 6px; font-size: 16px; } .bug.sums .tm::before { margin: -4px 0 -4px -6px; } .bug.sums .sc { font-size: 19px; } .bug.sums small { font-size: 14px; margin-left: -1px; } }
 .note { width: max-content; max-width: 92vw; }
+/* a tablet held upright, or a small window: the score needs the room up to 412 px once both teams have scored a lot */
+@media (min-width: 761px) and (max-width: 940px) and (min-height: 521px) { .pausebtn { left: 418px; transform: none; } .askbtn { left: 496px; transform: none; margin-left: 0; } }

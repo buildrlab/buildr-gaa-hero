@@ -94,7 +94,7 @@ function pickTakerLite(m: Match, S: SetPiece) { if (S.taker >= 0) return S.taker
 /** The closing minutes of the match: how late it is, from 0 to 1, and how far in front this side is. */
 /** How far football teams play like county sides without the ball and near goal: hardly at all on easy and medium against a person, for either team, and fully on the harder levels and between counties. */
 /** A poor side backs itself all the same: it takes shots on that it will often miss, where weighing them up fairly would have it pass for ever. */
-const bold = (m: Match, s: Side, err: number) => m.o.human[s] ? 1 : 1 - (m.hurl ? .25 : m.ir ? .6 : .65) * clamp((err - 1.7) / (m.foot ? .6 : 1.5), 0, 1);
+export const bold = (m: Match, s: Side, err: number) => m.o.human[s] ? 1 : m.afl ? 1 - .7 * clamp((err - 2) / 1.2, 0, 1) : 1 - (m.hurl ? .25 : m.ir ? .6 : .65) * clamp((err - 1.7) / (m.foot ? .6 : 1.5), 0, 1);
 const savvy = (m: Match) => m.foot ? clamp((Math.min(m.skill[0].vision, m.skill[1].vision) - .75) / .25, 0, 1) : 0;
 export function endgame(m: Match, s: Side) {
   const late = m.hooter ? 1 : m.last ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, gap = total(m.score[s]) - total(m.score[(1 - s) as Side]) + (m.o.ahead ?? 0) * (s ? -1 : 1), lead = m.ir ? Math.trunc(gap / 3 + Math.sign(gap) * .67) : gap; // in compromise rules, counted in overs

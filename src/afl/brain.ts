@@ -1,5 +1,5 @@
 // How the computer plays Aussie rules: eighteen men on an oval, leading for marks, crowding the ruck contest, and kicking long into the forward fifty.
-import { chance, chase, endgame, go, lane, press, roomOf, takerMoves, takeSet } from '../sim/brain';
+import { bold, chance, chase, endgame, go, lane, press, roomOf, takerMoves, takeSet } from '../sim/brain';
 import { AFL } from '../sim/pitch';
 import { angDiff, clamp, lerp } from '../sim/rng';
 import { ACT, EVEN, type Pl, type SetPiece, type Side } from '../sim/types';
@@ -112,7 +112,7 @@ function carrier(m: AflMatch, p: Pl, dt: number) {
     if (d < 32 && chance(m, p, p.x, p.z, 1) > .35) m.shootLow(p, 0); else if (q) m.handpass(p, q); else if (m.r.chance(.6)) m.kickpass(p, null, p.x + dir * 24, p.z + Math.sign(p.z || 1) * 9); return; }
   const got = (m.tick - m.gotAt) / 60, { late, lead, chase: hurry } = endgame(m, s), c = d < m.range(p) * .97 ? chance(m, p, p.x, p.z, press_) : 0, ang = Math.abs(Math.atan2(p.z, m.pitch.hl - p.x * dir)), facing = Math.cos(angDiff(Math.atan2(-p.z, m.pitch.hl * dir - p.x), p.face));
   const pass = bestPass(m, p, p.x, p.z, press_, false), room = m.clear(p), shot = c * (facing > -.2 ? 1 : .6) + (d < 20 ? .05 : 0) + hurry * (lead >= -1 ? .25 : .05);
-  if (c > 0 && got > .25 && shot > Math.max(.46 - press_ * .1 - Math.min(.1, got * .02), pass.v * .96) && !(room > 7 && d > 18 && ang < .9 && got < 3)) { if (press_ > .55 || facing < .3 || ang > 1) m.shootLow(p, 0); else m.shoot(p); return; }
+  if (c > 0 && got > .25 && shot > bold(m, s, sk.err) * Math.max(.46 - press_ * .1 - Math.min(.1, got * .02), pass.v * .96) && !(room > 7 && d > 18 && ang < .9 && got < 3)) { if (press_ > .55 || facing < .3 || ang > 1) m.shootLow(p, 0); else m.shoot(p); return; }
   const here = spotWorth(m, s, p.x, p.z) + (room > 6 ? .05 : room > 3.5 ? .01 : -.05), gain = pass.v - here + (press_ > .5 ? .05 : 0) + clamp((got - 1.8) * .1, 0, .5) + late * .01 + (p.hops ? .25 : 0) * (room > 8.5 ? .5 : 1); // a second bounce is for a man with nobody near him
   if (pass.q && got > (press_ > .6 ? .45 : room > 6 ? 1.7 : 1) && gain > (m.call?.p === pass.q.id ? -.5 : .03 - m.keen(pass.q.id) * .8)) { m.fed[pass.q.id]++; if (pass.kick) m.kickpass(p, pass.q); else m.handpass(p, pass.q); return; }
   if (press_ > .75 && got > .4) m.kickpass(p, null, p.x + dir * m.range(p) * .8, p.z + Math.sign(p.z || 1) * m.r.range(6, 26)); // nobody free: long down the line
@@ -156,6 +156,6 @@ function setMoves(m: AflMatch, dt: number) {
   const b = bestPass(m, t, S.x, S.z, 0, true); if (b.q && (b.v > .12 || S.t > S.think + 1.6)) { m.fed[b.q.id]++; S.to = b.q.id; S.since = 0; } else if (S.t > S.think + 3) takeSet(m, S, t);
 }
 /** A man who has just marked it: stop, or keep running? */
-export function stops(m: AflMatch, p: Pl) { const d = m.gd(p.side, p.x, p.z); if (d < m.range(p) * .98 && chance(m, p, p.x, p.z, 0, true) > .3) return d > 10 || Math.abs(p.z) > 6; return !m.r.chance(roomOf(m, p) > 7 ? .3 : .05); }
-export const wantShot = (m: AflMatch, S: SetPiece, t: Pl) => { const d = m.gd(S.side, S.x, S.z) + 2; return d < m.range(t) * .99 && chance(m, t, S.x, S.z, 0, true) > .26; };
+export function stops(m: AflMatch, p: Pl) { const d = m.gd(p.side, p.x, p.z); if (d < m.range(p) * .98 && chance(m, p, p.x, p.z, 0, true) > .3 * bold(m, p.side, m.skill[p.side].err)) return d > 10 || Math.abs(p.z) > 6; return !m.r.chance(roomOf(m, p) > 7 ? .3 : .05); }
+export const wantShot = (m: AflMatch, S: SetPiece, t: Pl) => { const d = m.gd(S.side, S.x, S.z) + 2; return d < m.range(t) * .99 && chance(m, t, S.x, S.z, 0, true) > .26 * bold(m, S.side, m.skill[S.side].err); };
 export const ARC = AFL.arc;
