@@ -15,7 +15,7 @@ Gaelic football, hurling and compromise rules (Ireland against Australia) in you
 - **33 football and 18 hurling panels** of 26 or more players, from 2026 team sheets and match reports. [Where they come from](docs/PANELS.md).
 - **Four levels:** easy, medium, hard and advanced.
 - **Hawk-Eye** for shots that pass within 22 cm of a post. The umpires can be wrong. The flight of the ball is not.
-- **A player career**: make a player, start at any club, work on nine skills, and try to make the county team. In matches you play as that one player.
+- **A player career**: make a player, start at any club, work on nine skills, and try to make the county team. In matches you play as that one player. Aussie rules has its own: get drafted at 18, win a place in the side, and choose between the clubs that want you.
 - **Aussie rules** with all 18 AFL clubs, their real players, 15 real ovals and its own training. [Where it comes from](docs/AFL.md).
 - **Seasons** in the race for the Sam Maguire or the Liam MacCarthy, with the league, the provinces, injuries, suspensions and club players to call up. [How a season works](docs/SEASON.md).
 - **An Aussie rules season** on the AFL's 2027 fixture: 23 matches, the ladder, the wildcard round and the finals to the Grand Final. [How it works](docs/AFL.md#the-season).

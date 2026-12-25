@@ -13,11 +13,15 @@ export const PLACE = ['Back pocket', 'Full back', 'Back pocket', 'Half back', 'C
 export const JOB = 'DKDDKDMMMFTFFTFRMM';
 export const ROLE_NAME: Record<string, string> = { D: 'Defender', K: 'Key defender', M: 'Midfielder', F: 'Forward', T: 'Key forward', R: 'Ruck' };
 // How each job leans: speed, stamina, strength, jump, hands, kicking, goalkicking, tackling
-const LEAN: Record<string, number[]> = { D: [.02, .02, 0, 0, 0, .03, -.12, .04], K: [-.05, -.03, .08, .05, .02, -.02, -.18, .07], M: [.01, .08, 0, -.02, .02, .02, -.04, .03], F: [.04, 0, -.05, -.01, .01, 0, .07, -.01], T: [-.05, -.04, .08, .07, .05, -.01, .05, -.09], R: [-.1, -.02, .12, .13, 0, -.08, -.1, 0] };
+export const LEAN: Record<string, number[]> = { D: [.02, .02, 0, 0, 0, .03, -.12, .04], K: [-.05, -.03, .08, .05, .02, -.02, -.18, .07], M: [.01, .08, 0, -.02, .02, .02, -.04, .03], F: [.04, 0, -.05, -.01, .01, 0, .07, -.01], T: [-.05, -.04, .08, .07, .05, -.01, .05, -.09], R: [-.1, -.02, .12, .13, 0, -.08, -.1, 0] };
 
+/** A man's skills: always the same for the same key. */
+export function makeMan(key: string, rate: number, role: string): Attr {
+  const L = LEAN[role], r = new Rng(hash(key)), b = rate / 100, v = (i: number, s = 1) => clamp(b + L[i] * s + r.normal(.025), .3, .99);
+  return { spd: v(0), acc: v(0), sta: v(1), str: v(2), jmp: v(3), hands: v(4), kick: v(5), sho: v(6), free: v(6, .8), tac: v(7), awr: clamp(b + r.normal(.02), .3, .99), gk: .3 };
+}
 function man(name: string, num: number, rate: number, role: string, club: AflClub, starter: boolean): Person {
-  const L = LEAN[role], r = new Rng(hash('afl' + club.id + name)), b = rate / 100, v = (i: number, s = 1) => clamp(b + L[i] * s + r.normal(.025), .3, .99);
-  const at: Attr = { spd: v(0), acc: v(0), sta: v(1), str: v(2), jmp: v(3), hands: v(4), kick: v(5), sho: v(6), free: v(6, .8), tac: v(7), awr: clamp(b + r.normal(.02), .3, .99), gk: .3 };
+  const at = makeMan('afl' + club.id + name, rate, role);
   return { name, num, ovr: rate, at, starter, role, ...(name === club.captain ? { cap: true } : {}) };
 }
 const LISTS = new Map<string, Person[]>();

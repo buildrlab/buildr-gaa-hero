@@ -43,7 +43,7 @@ export function nextAfl(s: AflSeason) {
   for (const m of s.men) Object.assign(m, { out: 0, what: '', form: 0, tired: 0, apps: 0, goals: 0, points: 0, rated: [] }); draw(s); settle(s);
 }
 export function validAfl(x: unknown): x is AflSeason {
-  const s = x as AflSeason; return !!s && typeof s === 'object' && s.v === 1 && AFL_CLUBS.some(c => aflId(c.id) === s.me) && Array.isArray(s.past) && Array.isArray(s.week?.fx) && Array.isArray(s.honours) && Array.isArray(s.ten) && ['rounds', 'wild', 'week1', 'semi', 'prelim', 'grand', 'done'].includes(s.stage) && Array.isArray(s.men) && s.men.length === clubList(s.me).length;
+  const s = x as AflSeason; return !!s && typeof s === 'object' && s.v === 1 && AFL_CLUBS.some(c => aflId(c.id) === s.me) && Array.isArray(s.past) && Array.isArray(s.week?.fx) && Array.isArray(s.honours) && Array.isArray(s.ten) && ['rounds', 'wild', 'week1', 'semi', 'prelim', 'grand', 'done'].includes(s.stage) && Array.isArray(s.men) && s.men.filter(m => m.i >= 0).length === clubList(s.me).length;
 }
 function draw(s: AflSeason) { s.week = { name: s.round === GATHER ? `Round ${s.round + 1}, Gather Round` : `Round ${s.round + 1}`, fx: fixtureOf(s.year, s.seed)[s.round].map(f => ({ ...f })) }; }
 
@@ -113,8 +113,9 @@ const deeds = (l: Sheet) => (l.kicks * 3 + l.hands * 2 + l.marks * 3 + l.tackles
 /** How much of that each job usually brings, measured over whole seasons of the game: a ruckman is at every stoppage and a full back may wait an hour for the ball. */
 const USUAL: Record<string, number> = { D: .5, K: .5, M: 1.35, F: .95, T: 1.1, R: 1.85 };
 /** Marks out of ten against the rest of his own side and the job he does, because a short match has far fewer kicks to go round than a real one. An ordinary day in a level match is 6.5. */
-export function marksOf(sheets: Sheet[], roles: string[]) {
-  const job = new Map(sheets.map((l, i) => [l, USUAL[roles[i]] ?? 1])), on = sheets.filter(l => l.min >= 10), usual = on.reduce((n, l) => n + deeds(l), 0) / (on.reduce((n, l) => n + job.get(l)!, 0) || 1);
+export function marksOf(sheets: Sheet[], roles: string[], /** The one man a person is playing as. */ person = -1) {
+  // a person follows the ball all day and sees far more of it than the job would bring, so more is asked of him
+  const job = new Map(sheets.map((l, i) => [l, i === person ? Math.max(1.5, (USUAL[roles[i]] ?? 1) * 1.6) : USUAL[roles[i]] ?? 1])), on = sheets.filter(l => l.min >= 10), usual = on.reduce((n, l) => n + deeds(l), 0) / (on.reduce((n, l) => n + job.get(l)!, 0) || 1);
   return (l: Sheet, margin: number) => (l.min < 10 ? 0 : clamp(Math.round((6.5 + (usual > 0 ? (deeds(l) / usual / job.get(l)! - 1) * 1.3 : 0) + clamp(margin, -50, 50) * .012) * 10) / 10, 3, 10));
 }
 /** Everything that a match leaves behind. */

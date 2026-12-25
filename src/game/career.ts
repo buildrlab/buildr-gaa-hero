@@ -25,12 +25,17 @@ export const SKILLS: { id: string; name: string; note: (h: boolean) => string; a
   { id: 'free', name: 'Frees', note: () => 'Shots from placed balls', at: ['free'] },
   { id: 'tackle', name: 'Tackling', note: () => 'Winning the ball without giving a free', at: ['tac'] },
 ];
-export const skillName = (s: { id: string; name: string }, code: Code) => (s.id === 'kick' && code === 'hurling' ? 'Striking' : s.name);
-export const levelOf = (h: Hero, k: (typeof SKILLS)[number]) => Math.round(100 * k.at.reduce((a, x) => a + h.at[x], 0) / k.at.length);
+/** The same nine skills, in the words of Aussie rules. */
+const AUSSIE: Record<string, [string, string]> = { air: ['Marking', 'Jumping, and winning it in the air'], hands: ['Hands', 'Clean hands on the ground, and handballs'], shoot: ['Goalkicking', 'Goals on the run and from a snap'], free: ['Set shots', 'Goals after a mark or a free kick'], tackle: ['Tackling', 'Winning the ball without giving a free kick'], strength: ['Strength', 'Holding your ground, and breaking a tackle'] };
+export const skillName = (s: { id: string; name: string }, code: Code) => (s.id === 'kick' && code === 'hurling' ? 'Striking' : (code === 'afl' && AUSSIE[s.id]?.[0]) || s.name);
+export const skillNote = (s: (typeof SKILLS)[number], code: Code) => (code === 'afl' && AUSSIE[s.id]?.[1]) || s.note(code === 'hurling');
+/** Whoever is being trained: a Gaelic player or an Aussie rules one. */
+export type Learner = Pick<Hero, 'at' | 'xp' | 'age'>;
+export const levelOf = (h: Pick<Hero, 'at'>, k: (typeof SKILLS)[number]) => Math.round(100 * k.at.reduce((a, x) => a + h.at[x], 0) / k.at.length);
 export const ovrOf = (h: Hero) => overall(h.at, h.slot);
 /** A point more of anything costs more the better he already is. */
 export const costOf = (level: number) => (level >= 99 ? 0 : level >= 92 ? 4 : level >= 84 ? 3 : level >= 74 ? 2 : 1);
-export function improve(h: Hero, id: string): boolean {
+export function improve(h: Learner, id: string): boolean {
   const k = SKILLS.find(s => s.id === id); if (!k) return false; const c = costOf(levelOf(h, k)); if (!c || h.xp < c) return false;
   h.xp -= c; for (const a of k.at) h.at[a] = Math.min(.99, h.at[a] + .01); h.at.awr = Math.min(.97, h.at.awr + .0012); return true;
 }
@@ -74,11 +79,16 @@ export function toBeat(h: Hero): Person { const P = makePanel(h.county, h.code),
 /** How good he must be for a call. Strong counties take a young man in to learn, and no county takes just anyone. */
 export const barOf = (h: Hero) => clamp(overall(toBeat(h).at, h.slot), 60, 72);
 export const wanted = (h: Hero, avg: number) => ovrOf(h) + (avg - 6.8) * 5 >= barOf(h);
+/** A year older: he fills out until he is 25, and slows down after 30. */
+export function grow(h: Learner) {
+  h.age++;
+  if (h.age < 25) for (const k of Object.keys(h.at) as (keyof Attr)[]) if (k !== 'gk') h.at[k] = Math.min(.97, h.at[k] + .008); // he is still filling out
+  if (h.age > 30) { const k = (h.age - 30) * .004; for (const a of ['spd', 'acc', 'sta'] as const) h.at[a] = Math.max(.4, h.at[a] - k); }
+}
 /** Close the book on a year, and say where he plays next. */
 export function turnYear(h: Hero, m: Man | undefined, year: number, teamId: string): 'up' | 'down' | 'stay' | 'retire' {
-  const avg = m?.rated.length ? m.rated.reduce((a, b) => a + b, 0) / m.rated.length : 0; h.log.push({ year, team: teamId, apps: m?.apps ?? 0, goals: m?.goals ?? 0, points: m?.points ?? 0, avg: Math.round(avg * 10) / 10 }); h.age++;
-  if (h.age < 25) for (const k of Object.keys(h.at) as (keyof Attr)[]) if (k !== 'gk') h.at[k] = Math.min(.97, h.at[k] + .008); // he is still filling out
-  if (h.age > 30) { const k = (h.age - 30) * .004; for (const a of ['spd', 'acc', 'sta'] as const) h.at[a] = Math.max(.4, h.at[a] - k); } if (h.age > LAST_AGE) return 'retire';
+  const avg = m?.rated.length ? m.rated.reduce((a, b) => a + b, 0) / m.rated.length : 0; h.log.push({ year, team: teamId, apps: m?.apps ?? 0, goals: m?.goals ?? 0, points: m?.points ?? 0, avg: Math.round(avg * 10) / 10 }); grow(h);
+  if (h.age > LAST_AGE) return 'retire';
   const said = avg || 6.5, /* a year lost to injury is not held against him */ ok = wanted(h, said); if (h.stage === 'club' && ok) { h.stage = 'county'; return 'up'; } if (h.stage === 'county' && !ok && said < 6.2) { h.stage = 'club'; return 'down'; } return 'stay';
 }
 export const totals = (h: Hero, m?: Man) => h.log.reduce((a, l) => ({ apps: a.apps + l.apps, goals: a.goals + l.goals, points: a.points + l.points }), { apps: m?.apps ?? 0, goals: m?.goals ?? 0, points: m?.points ?? 0 });

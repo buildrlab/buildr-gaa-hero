@@ -13,20 +13,20 @@ import { lengthsOf, type App } from './app';
 import { el, esc } from './hud';
 import { LEVEL_NAMES } from './season';
 
-type Saved = AflSeason & { pick: number[]; news: { text: string; bad: boolean }[]; last: string };
-const KEY = 'gaa-hero-afl-season', name = (id: string) => esc(team(id).name), plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+export type Saved = AflSeason & { pick: number[]; news: { text: string; bad: boolean }[]; last: string };
+export const name = (id: string) => esc(team(id).name), plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 export class AflSeasonUI {
   s: Saved | null = null; /** The match on the field now belongs to the season. */ live = false;
-  constructor(private app: App) { try { const x = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (validAfl(x) && Array.isArray((x as Saved).pick)) this.s = { ...(x as Saved), news: (x as Saved).news ?? [], last: (x as Saved).last ?? '' }; } catch { /* nothing saved */ } }
-  private keep() { try { if (this.s) localStorage.setItem(KEY, JSON.stringify(this.s)); else localStorage.removeItem(KEY); } catch { /* private window */ } }
+  constructor(protected app: App, private key = 'gaa-hero-afl-season') { try { const x = JSON.parse(localStorage.getItem(this.key) ?? 'null'); if (validAfl(x) && Array.isArray((x as Saved).pick)) this.s = { ...(x as Saved), news: (x as Saved).news ?? [], last: (x as Saved).last ?? '' }; } catch { /* nothing saved */ } }
+  protected keep() { try { if (this.s) localStorage.setItem(this.key, JSON.stringify(this.s)); else localStorage.removeItem(this.key); } catch { /* private window */ } }
   get line() { return this.s ? `${name(this.s.me)} ${this.s.year}` : 'One club, 23 matches and the finals'; }
-  private side() { const s = this.s!; s.pick = pickAfl(s.men, folkOf(s), s.pick); return s.pick; }
+  protected side() { const s = this.s!; s.pick = pickAfl(s.men, folkOf(s), s.pick); return s.pick; }
   open() { const a = this.app; if (!a.s || a.s.s.mode !== 'demo') a.demo(); if (this.s) this.hub(); else this.begin(); }
   private county() { this.app.p.code = 'football'; this.app.save(); this.app.season.open(); }
 
   // ---------- a new club
-  private begin() {
+  protected begin() {
     const a = this.app, p = a.p; p.code = 'afl'; if (!team(p.home)?.au) p.home = 'afl:geelong'; const L = lengthsOf('afl'); if (!L.some(x => x[0] === p.half)) p.half = 3.5; const t = team(p.home);
     const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back">Back</button><h2>Season</h2><button class="btn go" data-a="go" data-first>Start the season</button></header><div class="versus" style="grid-template-columns:minmax(0,560px)"><div class="side" style="--a:${t.kit.a};--b:${t.kit.b}"><div class="who">Your club</div><h3>${esc(t.name)}</h3><div class="ir">${esc(t.irish)}</div><div class="bars">${a.lines(t.id)}</div><div class="row" style="grid-column:1/-1;margin-top:8px"><button class="btn small" data-a="pick">Change club</button></div></div></div><div class="opts"><div class="opt"><span>Game</span>${a.seg('code', [['football', 'Football'], ['hurling', 'Hurling'], ['afl', 'Aussie rules']] as [Code, string][], 'afl')}</div><div class="opt"><span>Controls</span>${a.seg('simple', [[1, 'Simple, two buttons'], [0, 'Full']] as [number, string][], p.simple ? 1 : 0)}</div><div class="opt"><span>Difficulty</span>${a.seg('level', LEVEL_NAMES, p.level)}</div><div class="opt"><span>Minutes in each quarter (10 gives real-size scores)</span>${a.seg('half', L, p.half)}</div></div><p class="status" style="text-align:left">Play the AFL's real 2027 fixture: 23 matches over 24 rounds. The top ten make the finals, the top six skip the wildcard round, and the last two play the Grand Final at the Melbourne Cricket Ground. Injuries, form and results are made up by the game. Your season is kept in this browser.</p></div></div>`);
     e.querySelector('.side')!.prepend(kitPicture(t.kit, t.irish, 150, true)); a.segs(e, (k, v) => { if (k === 'code') { if (v !== 'afl') { p.code = v as Code; a.save(); a.season.open(); } return; } if (k === 'level') p.level = v as Level; else if (k === 'half') p.half = +v; else p.simple = v === '1'; a.save(); });
@@ -34,7 +34,7 @@ export class AflSeasonUI {
   }
 
   // ---------- the week ahead
-  private hub() {
+  protected hub() {
     const s = this.s!, a = this.app, f = mine(s); if (!f) return this.yearEnd(); const P = folkOf(s), pick = this.side(); this.keep(); const home = f.a === s.me, me = team(s.me), them = team(home ? f.b : f.a), G = ground(f.ground), T = ladder(s), at = (id: string) => ordinal(T.findIndex(q => q.id === id) + 1), focus = s.train ?? 'rest', begun = T[0].p > 0;
     const missing = s.men.map((m, k) => ({ m, p: P[k] })).filter(x => !available(x.m)).sort((x, y) => y.p.ovr - x.p.ovr), tired = pick.slice(0, 18).filter(k => P[k]?.tired! > .62).length, hot = pick.map(k => ({ p: P[k], m: s.men[k] })).filter(x => x.m?.form > .35).sort((x, y) => y.m.form - x.m.form).slice(0, 3).map(x => x.p.name);
     const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back">Menu</button><h2>${esc(me.name)} ${s.year}</h2><button class="btn go" data-a="play" data-first>Play the match</button></header>
@@ -45,20 +45,21 @@ export class AflSeasonUI {
       <div class="row"><button class="btn small" data-a="county">Gaelic season</button><button class="btn small" data-a="drop">Give up this season</button></div></div></div>`);
     const K = pickKits(team(f.a), team(f.b)); e.querySelector('.kits')!.append(kitPicture(K.home, team(f.a).irish, 110, true), kitPicture(K.away, team(f.b).irish, 110, true));
     for (const b of e.querySelectorAll<HTMLElement>('[data-train]')) b.onclick = () => { const top = e.scrollTop; s.train = b.dataset.train; this.hub(); a.screen!.scrollTop = top; a.screen!.querySelector<HTMLElement>(`[data-train=${s.train}]`)?.focus(); };
-    let sure = false; a.on(e, { back: () => a.home(), play: () => { const o = this.setupFor(f); this.keep(); a.kick(o); this.live = true; }, team: () => this.teamSheet(), results: () => this.results(), stats: () => this.form(), sim: () => this.skip(f, e), county: () => this.county(), drop: () => { if (!sure) { sure = true; e.querySelector('[data-a=drop]')!.textContent = 'Press again to give it up'; return; } this.s = null; this.keep(); this.begin(); } }); a.show(e);
+    let sure = false; a.on(e, { back: () => a.home(), play: () => this.play(f), team: () => this.teamSheet(), results: () => this.results(), stats: () => this.form(), sim: () => this.skip(f, e), county: () => this.county(), drop: () => { if (!sure) { sure = true; e.querySelector('[data-a=drop]')!.textContent = 'Press again to give it up'; return; } this.s = null; this.keep(); this.begin(); } }); a.show(e);
   }
-  private table(T: Place[]) { const s = this.s!; return `<table class="lg"><thead><tr><th></th><th title="Played">P</th><th title="Won">W</th><th title="Lost">L</th><th title="Drawn">D</th><th title="Points for as a percentage of points against">%</th><th title="Points">Pts</th></tr></thead><tbody>${T.map((r, i) => `<tr class="${r.id === s.me ? 'me' : ''} ${i < 6 ? 'up' : i < 10 ? 'mid' : ''}"><td>${i + 1}. ${name(r.id)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td>${r.d}</td><td>${r.p ? r.pc.toFixed(1) : ''}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table><p class="status" style="text-align:left">Green go straight to the finals. Gold play in the wildcard round.</p>`; }
-  private lines(F: Fix[]) { const s = this.s!; return F.map(q => `<div class="fx ${q.a === s.me || q.b === s.me ? 'me' : ''}"><span class="${q.win === q.a ? 'w' : ''}">${name(q.a)}</span><b>${q.score ? `${pointsOf(q.score[0])}  ${pointsOf(q.score[1])}` : 'v'}</b><span class="${q.win === q.b ? 'w' : ''}">${name(q.b)}</span></div>`).join(''); }
+  protected table(T: Place[]) { const s = this.s!; return `<table class="lg"><thead><tr><th></th><th title="Played">P</th><th title="Won">W</th><th title="Lost">L</th><th title="Drawn">D</th><th title="Points for as a percentage of points against">%</th><th title="Points">Pts</th></tr></thead><tbody>${T.map((r, i) => `<tr class="${r.id === s.me ? 'me' : ''} ${i < 6 ? 'up' : i < 10 ? 'mid' : ''}"><td>${i + 1}. ${name(r.id)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td>${r.d}</td><td>${r.p ? r.pc.toFixed(1) : ''}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table><p class="status" style="text-align:left">Green go straight to the finals. Gold play in the wildcard round.</p>`; }
+  protected lines(F: Fix[]) { const s = this.s!; return F.map(q => `<div class="fx ${q.a === s.me || q.b === s.me ? 'me' : ''}"><span class="${q.win === q.a ? 'w' : ''}">${name(q.a)}</span><b>${q.score ? `${pointsOf(q.score[0])}  ${pointsOf(q.score[1])}` : 'v'}</b><span class="${q.win === q.b ? 'w' : ''}">${name(q.b)}</span></div>`).join(''); }
 
   // ---------- on to the field
-  private setupFor(f: Fix): Setup {
+  protected setupFor(f: Fix): Setup {
     const s = this.s!, a = this.app, P = folkOf(s), squad: Person[] = this.side().map((k, i) => ({ ...P[k], starter: i < 18 })), home = f.a === s.me, grand = s.stage === 'grand', winter = s.round > 10, roof = f.ground === 'afl:docklands', n = s.past.length;
     // Finals are under lights, but the Grand Final starts in the afternoon. It never rains under the roof at Docklands.
     let wx: Weather = grand ? 'sunny' : isFinals(s) ? 'night' : (winter ? ['cloudy', 'night', 'rain', 'evening', 'sunny', 'night'] : ['sunny', 'evening', 'cloudy', 'night', 'sunny', 'rain'])[(s.seed + n * 5) % 6] as Weather; if (roof && wx === 'rain') wx = 'night';
     return Object.assign(a.setup('cpu'), { trophy: grand, title: `${matchName(s, f)}, ${s.year}`, code: 'afl', home: f.a, away: f.b, mySide: home ? 0 : 1, ground: f.ground, level: s.level, halfSecs: s.half * 60, extraTime: isFinals(s), weather: wx, wet: wx === 'rain' ? 1 : 0, injuries: true, squads: home ? [squad, null] : [null, squad] } as Partial<Setup>);
   }
+  protected play(f: Fix) { const o = this.setupFor(f); this.keep(); this.app.kick(o); this.live = true; }
   /** The real match engine plays it out, both sides thinking for themselves. */
-  private skip(f: Fix, e: HTMLElement) {
+  protected skip(f: Fix, e: HTMLElement) {
     const b = e.querySelector<HTMLButtonElement>('[data-a=sim]')!; b.disabled = true; b.textContent = 'Playing it'; const o = this.setupFor(f), m = startMatch({ ...o, halfSecs: Math.min(o.halfSecs, 210), human: [false, false], hawkeye: false }); let n = 0;
     const go = () => { if (this.app.screen !== e) return; const t = performance.now(); while (m.phase !== 'full' && performance.now() - t < 24 && n++ < 6e5) { if (m.phase === 'break') m.resume(); m.step(); } if (m.phase !== 'full' && n < 6e5) return void setTimeout(go); this.settle(f, m.score.map(q => [q.g, q.p]) as [Score, Score], m.sheets); this.hub(); }; setTimeout(go);
   }
@@ -66,7 +67,7 @@ export class AflSeasonUI {
   finished(q: Session) {
     if (!this.live || !this.s) return false; this.live = false; const f = mine(this.s), m = q.statsF?.m ?? q.b.m; if (!f || !m.sheets) return false; this.settle(f, m.score.map(x => [x.g, x.p]) as [Score, Score], m.sheets); return true;
   }
-  private settle(f: Fix, score: [Score, Score], sheets: [Sheet[], Sheet[]]) {
+  protected settle(f: Fix, score: [Score, Score], sheets: [Sheet[], Sheet[]]) {
     const s = this.s!, home = f.a === s.me, what = matchName(s, f), P = folkOf(s), weeks = s.past.length; if (!recordAfl(s, score)) return; const margin = (pointsOf(score[0]) - pointsOf(score[1])) * (home ? 1 : -1); s.news = dayAfter(s, s.pick, sheets[home ? 0 : 1], margin).map(n => ({ text: `${P[n.k].name}: ${n.text}.`, bad: n.bad }));
     s.last = `${what}: ${team(f.a).name} ${scoreOf(score[0])}, ${team(f.b).name} ${scoreOf(score[1])}. ${f.win === 'draw' ? 'Two points each.' : f.win === s.me ? 'A win.' : 'A loss.'}`; moveOnAfl(s);
     if (mine(s) && s.past.length - weeks > 1) s.news.unshift({ text: isFinals(s) ? 'A week off before your final.' : 'Your bye came last week, so the legs are fresher.', bad: false }); this.keep();
@@ -84,19 +85,19 @@ export class AflSeasonUI {
   private again() { const top = this.app.screen!.scrollTop; this.teamSheet(); this.app.screen!.scrollTop = top; }
 
   // ---------- the ladder, results and form
-  private results(tab = 'Ladder') {
+  protected results(tab = 'Ladder') {
     const s = this.s!, a = this.app, F = s.past.filter(w => !w.name.startsWith('Round')), T = ['Ladder', ...(F.length || isFinals(s) ? ['Finals'] : []), 'My matches', 'All results'];
     const my = [...s.past, s.week].flatMap(w => w.fx.filter(f => f.a === s.me || f.b === s.me).map(f => `<section><h4>${esc(w.name)}, ${esc(ground(f.ground).name)}</h4>${this.lines([f])}</section>`)).reverse().join('');
     const body = tab === 'Ladder' ? `<div style="max-width:720px">${this.table(ladder(s))}</div>` : tab === 'My matches' ? `<div class="rounds">${my}</div>` : `<div class="rounds">${(tab === 'Finals' ? [...F, ...(isFinals(s) ? [s.week] : [])] : [...(s.week.fx.length ? [s.week] : []), ...s.past.slice().reverse()]).map(w => `<section><h3>${esc(w.name)}</h3>${this.lines(w.fx)}</section>`).join('')}</div>`;
     const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back" data-first>Back</button><h2>${name(s.me)} ${s.year}</h2></header><div style="max-width:620px">${a.seg('tab', T.map(t => [t, t] as [string, string]), tab)}</div>${body}</div></div>`); a.segs(e, (_, v) => this.results(v)); a.on(e, { back: () => this.hub() }); a.show(e);
   }
-  private form() {
+  protected form() {
     const s = this.s!, a = this.app, P = folkOf(s), L = s.men.map((m, k) => ({ m, p: P[k] })).sort((x, y) => averageOf(y.m) - averageOf(x.m) || y.p.ovr - x.p.ovr);
     const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back" data-first>Back</button><h2>Player form</h2></header><div class="tbl"><table><thead><tr><th>Player</th><th>Rating</th><th>Played</th><th>Goals</th><th>Average mark</th><th>Last match</th></tr></thead><tbody>${L.map(({ m, p }) => `<tr><td>${esc(p.name)} <small>${ROLE_NAME[p.role ?? 'M']}</small></td><td>${p.ovr}</td><td>${m.apps}</td><td>${m.goals || ''}</td><td>${averageOf(m) ? averageOf(m).toFixed(1) : ''}</td><td>${m.rated.at(-1)?.toFixed(1) ?? ''}</td></tr>`).join('')}</tbody></table></div></div></div>`); a.on(e, { back: () => this.hub() }); a.show(e);
   }
 
   // ---------- the year is over
-  private yearEnd() {
+  protected yearEnd() {
     const s = this.s!, a = this.app, P = folkOf(s), won = s.premier === s.me, my = s.past.flatMap(w => w.fx).filter(f => f.a === s.me || f.b === s.me), w = my.filter(f => f.win === s.me).length, d = my.filter(f => f.win === 'draw').length, by = (v: (m: Man) => number) => s.men.map((m, k) => ({ m, k })).sort((x, y) => v(y.m) - v(x.m))[0], best = by(m => (m.rated.length >= 8 ? averageOf(m) : 0)), top = by(m => m.goals), S = teamOfYear(s), n = S.team.filter(x => x.mine).length, year = s.honours.filter(h => h.year === s.year);
     const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back">Menu</button><h2>${won ? 'Premiers' : `${name(s.me)} ${s.year}`}</h2><button class="btn go" data-a="next" data-first>On to ${s.year + 1}</button></header><p class="status" style="text-align:left">${esc(standingAfl(s))}</p><div class="desk"><section><h3>Your year</h3><ol class="who"><li>Played ${my.length}, won ${w}${d ? `, drew ${d}` : ''}, lost ${my.length - w - d}</li>${year.map(h => `<li><i class="cd gold"></i>${esc(h.what)}</li>`).join('')}${best.m.rated.length >= 8 ? `<li>Best and fairest<b>${esc(P[best.k].name)}</b></li>` : ''}${top.m.goals ? `<li>Leading goalkicker<b>${esc(P[top.k].name)}, ${top.m.goals}</b></li>` : ''}</ol></section><section><h3>${s.year}</h3><ol class="who"><li>Premiers<b>${name(s.premier)}</b></li><li>First on the ladder<b>${name(s.minor)}</b></li></ol></section><section class="xv au"><h3>Team of the year</h3><p class="status" style="text-align:left">${n ? `${n} of your players made it.` : 'None of your players made it this time.'} Picked by the game.</p><ol class="who">${S.team.map(x => `<li class="${x.mine ? 'me' : ''}"><span>${PLACE[x.slot]}</span> ${esc(x.name)}<b>${name(x.team)}</b></li>`).join('')}<li>Player of the year<b>${esc(S.best.name)}</b></li></ol></section>${s.honours.length ? `<section><h3>Roll of honour</h3><ol class="who">${s.honours.slice().reverse().slice(0, 12).map(h => `<li>${esc(h.what)}<b>${h.year}</b></li>`).join('')}</ol></section>` : ''}</div><div class="row"><button class="btn" data-a="results">Ladder and results</button><button class="btn" data-a="stats">Player form</button><button class="btn" data-a="county">Gaelic season</button><button class="btn" data-a="fresh">Take over another club</button></div></div></div>`);
     a.on(e, { back: () => a.home(), next: () => { nextAfl(s); s.news = []; s.last = ''; this.keep(); this.hub(); }, results: () => this.results(), stats: () => this.form(), county: () => this.county(), fresh: () => { this.s = null; this.keep(); this.begin(); } }); a.show(e);

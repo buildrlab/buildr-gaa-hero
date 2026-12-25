@@ -58,4 +58,4 @@ Matches are measured against the AFL's averages for each team in 2026 (from AFL 
 - **Made up by the game.** Injuries, form, every result, the premiers and the team of the year. The first screen says so.
 - **Marks out of ten** are against the rest of the side and the man's own job (`marksOf`), since a two-minute quarter has few kicks to go round. `USUAL` was measured over whole seasons played by the match engine.
 - **The ruck.** Nobody but a ruckman is sent into the ruck while the club has a fit one (`outOfJob`).
-- No trades, draft or contracts, and no player career.
+- No trades, draft or contracts for a club in a season. In the player career there is a simple draft (the weakest club picks first), and other clubs make offers after two years.

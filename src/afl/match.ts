@@ -77,7 +77,7 @@ export class AflMatch extends Match {
   protected minds(dt: number) { think(this, dt); }
   protected person(s: Side, i: Input, dt: number) {
     const old = this.before[s], down = (k: 'act' | 'shoot' | 'hand') => i[k] && !old?.[k]; this.before[s] = { ...i };
-    if (this.contest || this.phase === 'throwin') { const p = this.pl[s * 18 + 15], h = this.hs[s]; if (this.hero(s) < 0) { h.active = p.id; h.kind = ''; h.prev = { ...i }; if (this.contest && !this.leap[s] && (down('act') || down('shoot') || down('hand'))) { this.leap[s] = Math.max(.01, 1 - Math.abs(this.fallTo(2.9) - .3) / .45); if (!p.act) this.jump(p); } return; } }
+    if (this.contest || this.phase === 'throwin') { const p = this.pl[s * 18 + 15], h = this.hs[s], H = this.hero(s); if (H < 0 || H === p.id) { h.active = p.id; h.kind = ''; h.prev = { ...i }; if (this.contest && !this.leap[s] && (down('act') || down('shoot') || down('hand'))) { this.leap[s] = Math.max(.01, 1 - Math.abs(this.fallTo(2.9) - .3) / .45); if (!p.act) this.jump(p); } else if (H >= 0 && this.o.simple?.[s] && this.contest && !this.leap[s] && this.fallTo(2.9) < .22) { this.leap[s] = .5; if (!p.act) this.jump(p); } /* with two buttons he goes up by himself, only not as well as when it is timed */ return; } }
     const S = this.set; if (this.runUp) return; if (S && this.phase === 'set' && S.side === s && this.mine(S.taker) && !S.shot && S.t > .25 && i.sprint && Math.hypot(i.x, i.z) > .4 && this.hs[s].fresh && this.owner === S.taker) return this.playOn(this.pl[S.taker]);
     super.person(s, i, dt);
   }
@@ -179,6 +179,11 @@ export class AflMatch extends Match {
   }
 
   // ---------- interchange
+  /** A career man on the bench comes on for the second quarter, for whoever is doing least in his job. */
+  protected heroOn() {
+    const H = this.o.hero; if (!H || this.half !== 2) return; const on = this.bench[H.side].find(i => this.panels[H.side][i].name === H.name); if (on === undefined) return; const kin = KIN[this.panels[H.side][on].role ?? 'M'], off = (p: Pl) => kin.indexOf(p.who.role ?? 'M') * 20 + (kin.includes(p.who.role ?? 'M') ? 0 : 200) + p.who.ovr + p.stam * 10;
+    const at = this.pl.filter(p => p.side === H.side && p.off <= 0).sort((a, b) => off(a) - off(b))[0]; if (at) this.sub(H.side, at.slot, on);
+  }
   maybeSub() { this.makeAsked(); this.helpOff(); if (!this.drill) this.autoSubs(); }
   protected centre(wait: number) { super.centre(wait); if (this.stats) this.maybeSub(); }
   helpOff() { for (const p of this.pl) if (p.hurt && p.off <= 0) this.sub(p.side, p.slot); }
