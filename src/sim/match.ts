@@ -430,7 +430,7 @@ export class Match {
   setStep(dt: number) {
     const S = this.set!; S.t += dt; const t = this.pl[S.taker]; if (!t || t.off > 0) { S.taker = brain.pickTaker(this, S); return; } const [hx, hz] = this.setStance(S, t), D = Math.hypot(t.x - hx, t.z - hz);
     if (S.hands && D < 1.2 && this.owner !== t.id && !t.act) { this.owner = t.id; t.hold = 0; } if (!S.ready && (D < .7 || S.t > 10 /* no room behind the ball, as on the goal line */) && S.t > (S.type === 'kickout' ? 1.5 : S.shot ? 1.2 : .7)) { S.ready = true; S.think += S.t; }
-    if (S.t > 9 && !S.ready) { t.x = hx; t.z = hz; } if (S.t > (this.mine(S.taker) ? this.drill || this.o.practice ? Infinity : 35 : 25)) brain.takeSet(this, S, t); /* the referee won't wait for ever */
+    if (S.t > 9 && !S.ready) { t.x = hx; t.z = hz; } if (S.t > (this.mine(S.taker) ? this.drill || this.o.practice ? Infinity : 35 : 25) && S.to === undefined) brain.takeSet(this, S, t); /* the referee won't wait for ever */
   }
   /** Where the taker stands before starting the run-up. */
   setStance(S: SetPiece, t: Pl): [number, number] { const a = this.setHeading(S), back = S.hands ? .3 : this.hurl ? .9 : 3.1, off = S.hands ? 0 : this.hurl ? .3 : ((hash(t.who.name) & 7) === 0 ? 1 : -1) * 1.15; return [S.x - Math.cos(a) * back + Math.sin(a) * off, S.z - Math.sin(a) * back - Math.cos(a) * off]; }

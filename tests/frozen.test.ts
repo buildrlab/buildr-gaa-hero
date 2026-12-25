@@ -32,6 +32,10 @@ describe('a match never stops for good', () => {
     const m = game({ code: 'football', home: 'kerry', away: 'mayo', human: [true, false], halfSecs: 600 }); wait(m, 10, () => m.phase === 'play'); free(m, 0, m.dir[0] * (m.pitch.hl - 45), 4); let n = 0;
     while (m.phase === 'set' && n++ < 60 * 60) m.step([{ ...noInput(), shoot: n % 60 < 3, kick: n % 60 > 30 && n % 60 < 33 }, noInput()]); expect(n / 60).toBeLessThan(45);
   });
+  it('when a person presses anything at all', () => {
+    const m = game({ code: 'football', home: 'kerry', away: 'mayo', human: [true, false], halfSecs: 600 }); wait(m, 10, () => m.phase === 'play'); free(m, 0, m.dir[0] * (m.pitch.hl - 45), 4); let n = 0, r = 3;
+    const S = m.set!; while (m.phase === 'set' && n++ < 60 * 60) { if (S.t < 34) { S.ready = false; S.to = undefined; } r = (r * 48271) % 2147483647; m.step([{ ...noInput(), x: (r % 3) - 1, z: (r % 5 >> 1) - 1 }, noInput()]); } expect(n / 60).toBeLessThan(45);
+  });
   it('from first to last', () => { const m = game({}); let still = 0, n = 0; while (m.phase !== 'full' && n++ < 60000) { if (m.phase === 'break') m.resume(); m.step(); still = m.phase === 'play' ? 0 : still + 1; if (still > 2700) break; } expect(m.phase).toBe('full'); }, 30000);
 });
 describe('a sideline ball', () => {
