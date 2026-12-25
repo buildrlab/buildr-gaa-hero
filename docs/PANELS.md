@@ -4,14 +4,16 @@ The names in `src/data/panels.ts` are the 2026 championship panels, read from pu
 
 Each county has the fifteen who started one of its 2026 championship matches, in jersey order, and then the substitutes. Panels change through a season and will change again for 2027. To update one, edit its line in `src/data/panels.ts`.
 
-## Counties with an incomplete bench
+## Where each full bench comes from
 
-No full match-day list could be confirmed for these. The starting fifteen is there, and the bench holds only players named in 2026 reports. The game says so on the panel screen, and nobody on such a bench is treated as a reserve goalkeeper.
+Every county has 26 players in both games. These were filled from the GAA's own match-day panels, attached to its previews on gaa.ie. The starting fifteen is one that lined out in a 2026 championship match, and the bench is the rest of the list named here, so a player who was in one match and not the other can still appear.
 
-Limerick's hurling bench is the one named for the 2026 All-Ireland final (The Irish Times, 17 July 2026, and gaa.ie).
+- **24 May 2026:** Carlow, Clare, Leitrim, London, Longford, Tipperary and Waterford in football. Down, Laois and Westmeath in hurling, and the first names of five Tipperary hurlers.
+- **9 May 2026:** Antrim, Carlow, Derry and Kerry in hurling.
+- **6 June 2026 weekend:** New York in football.
+- **17 July 2026:** Limerick in hurling, from the All-Ireland final team in The Irish Times and on gaa.ie.
 
-- **Football:** Carlow, Clare, Leitrim, London, Longford, New York, Tipperary, Waterford.
-- **Hurling:** Antrim, Carlow, Derry, Down, Kerry, Laois, Tipperary, Westmeath. Some Kerry and Derry hurlers were reported by initial only.
+Number 16 is taken as the reserve goalkeeper.
 
 Kilkenny has no senior football team, so its hurlers line out if you pick it in football.
 

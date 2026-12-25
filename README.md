@@ -12,7 +12,7 @@ Gaelic football, hurling and compromise rules (Ireland against Australia) in you
 ## What is in it
 
 - **The rules as they are in 2026.** Two points from outside the 40 metre arc, solo and go, kick-outs past the arc, four back and three up, marks, the 50 metre advance, the hooter, and black, yellow and red cards.
-- **33 football and 18 hurling panels** from 2026 match reports. [Where they come from, and which are incomplete](docs/PANELS.md).
+- **33 football and 18 hurling panels** of 26 or more players, from 2026 team sheets and match reports. [Where they come from](docs/PANELS.md).
 - **Four levels:** easy, medium, hard and advanced.
 - **Hawk-Eye** for shots that pass within 22 cm of a post. The umpires can be wrong. The flight of the ball is not.
 - **A player career**: make a player, start at any club, work on nine skills, and try to make the county team. In matches you play as that one player.

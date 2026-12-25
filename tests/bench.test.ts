@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { makePanel, placeOf } from '../src/sim/people';
 import { Match } from '../src/sim/match';
 import { teamsFor } from '../src/data/teams';
+import { FOOTBALL_CLUBMEN, HURLING_CLUBMEN } from '../src/data/clubmen';
 import { enlistAll } from '../src/game/custom';
 enlistAll();
 const CODES = ['football', 'hurling'] as const;
@@ -15,5 +16,13 @@ it('never sends a goalkeeper on for an outfield player who is only tired', () =>
     m.half = 2; m.clock = m.halfSecs; for (let k = 0; k < 40; k++) m.autoSubs(false);
     expect(m.subsUsed[0]).toBeGreaterThan(0);
     for (const p of m.pl) if (p.slot > 0) expect(p.who.at.gk, `${p.who.name} ${code}`).toBeLessThanOrEqual(.4);
+  }
+});
+it('lists 26 different men for every county, by their full names, and finds each club man in his panel', () => {
+  const plain = (s: string) => s.normalize('NFD').replace(/[^A-Za-z]/g, '').toLowerCase();
+  for (const code of CODES) {
+    for (const t of teamsFor(code)) { const names = makePanel(t.id, code).map(p => p.name); expect(names.length, `${t.name} ${code}`).toBeGreaterThanOrEqual(26); expect(new Set(names.map(plain)).size, `${t.name} ${code}`).toBe(names.length); expect(names.filter(n => /^[A-Z]\.? /.test(n)), `${t.name} ${code}`).toEqual([]); }
+    const clubs = code === 'football' ? FOOTBALL_CLUBMEN : HURLING_CLUBMEN;
+    for (const id in clubs) { const names = makePanel(id, code).map(p => p.name); for (const part of clubs[id].split(';')) for (const n of part.split('=')[1].split(',')) expect(names, `${id} ${code}`).toContain(n.trim()); }
   }
 });
