@@ -31,6 +31,7 @@ export function press(d: Drill, mis: number, r: Rng, bot: Bot): Input {
     case 'pen': i.z = d.i % 2 ? .9 : -.9; if (m.set?.ready) shoot('shoot'); break;
     case 'goal': if (m.owner === p.id) { if (m.gd(0, p.x, p.z) > 13 && !h.kind) { to(m.pitch.hl - 8, 0); i.sprint = true; } else { i.z = m.pl[m.n].z > p.z * .4 ? -.9 : .9; shoot('low'); } } break;
     case 'save': i.z = f!.act && f!.t > (d.h ? .1 : .9) ? Math.sign(Math.sin(f!.face)) : 0; break;
+    case 'dive': i.shoot = (f!.act > 0 && f!.t > .22 + Math.abs(mis) * 2 || !!m.shot) && tap(20); break;
     case 'catch': { const b = m.ball, L = m.path.find(q => q.y < 2.6 && q.t > .05 && b.vy < 6); if (L) { const D = to(L.x - p.vx * .25, L.z - p.vz * .25), k = Math.min(1, D / 1.6); i.x *= k; i.z *= k; } const fall = b.vy < 0 ? (b.y - 2.7) / -b.vy : 9; i.act = fall < .28 && fall > 0; break; }
     case 'tackle': { const D = to(f!.x - 1, f!.z); i.sprint = D > 4; if (m.dist(p, f!) < 1.3) i.shoot = f!.carry > 0 && tap(20); break; }
     case 'wrap': { const D = to(f!.x - .6, f!.z); i.sprint = D > 4; i.shoot = m.dist(p, f!) < 1.2 && tap(30); break; }
