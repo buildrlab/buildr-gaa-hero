@@ -173,3 +173,4 @@ input[type=range] { height: 36px; }
 
 .saves { display: grid; gap: 8px; margin: 12px 0 18px; } .save { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .05); } .save b { display: block; font: 700 23px/1.15 'Barlow Condensed', sans-serif; } .save span { color: var(--dim); font-size: 15px; } .save .quiet { background: none; } .save .sure { border-color: #ff8a4d; }
 @media (max-width: 480px) { .save { grid-template-columns: 1fr 1fr; } .save > div { grid-column: 1 / -1; } }
+.who .gain { color: var(--green, #46d689); } .who .loss { color: #ffb38a; }

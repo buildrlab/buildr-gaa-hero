@@ -6,7 +6,8 @@ import { homeOf } from '../data/grounds';
 import { canPlay, rating, team, teamsFor, type Code } from '../data/teams';
 import { Rng } from '../sim/rng';
 import type { Level } from '../sim/types';
-import { newMen, rest, type Man } from './squad';
+import { newMen, people, rest, type Man } from './squad';
+import { tide, winter, type Winter } from './winter';
 
 export type CompId = 'league' | 'leagueFinal' | 'province' | 'sam' | 'tailteann' | 'munster' | 'leinster' | 'mcdonagh' | 'liam' | 'county' | 'club';
 /** Goals and points, with two-pointers already counted as two. */
@@ -22,7 +23,7 @@ export interface Season {
   /** Who is still involved, kept between rounds. */ pool: Record<string, string[]>;
   /** The county that a dream team stands in for. */ takes?: string;
   /** This week's training, and how often each kind was done this year. */ train?: string; trained?: Record<string, number>;
-  winners: Record<string, string>; honours: Honour[]; men: Man[]; /** The panel's names when this was saved. */ roll?: string[]; note: string; over: boolean;
+  winners: Record<string, string>; honours: Honour[]; men: Man[]; /** The panel's names when this was saved. */ roll?: string[]; /** The first year, once there has been a second. */ began?: number; /** Men of the published panel who have stepped away. */ gone?: string[]; note: string; over: boolean;
 }
 export interface Row { id: string; p: number; w: number; d: number; l: number; f: number; a: number; pts: number }
 
@@ -63,9 +64,10 @@ function begin(s: Season) {
   schedule(s); settle(s);
 }
 /** Into the next year, with the divisions, the groups and the Tailteann Cup place as the last one left them. */
-export function nextYear(s: Season) {
-  if (!s.over) return; if (clubSeason(s)) { /* a new draw every year */ } else if (s.withLeague) promote(s); if (clubSeason(s)) { /* nothing goes up or down */ } else if (s.code === 'hurling') swapHurling(s); else s.holder = s.winners.tailteann ?? s.holder;
-  s.year++; s.men = s.men.map(m => ({ ...m, out: 0, what: '', ban: 0, tired: 0, form: m.form * .4, apps: 0, goals: 0, points: 0, reds: 0, rated: [] })); s.trained = {}; begin(s);
+/** Into the new year. Returns what the winter changed. */
+export function nextYear(s: Season): Winter | null {
+  if (!s.over) return null; if (clubSeason(s)) { /* a new draw every year */ } else if (s.withLeague) promote(s); if (clubSeason(s)) { /* nothing goes up or down */ } else if (s.code === 'hurling') swapHurling(s); else s.holder = s.winners.tailteann ?? s.holder;
+  s.began ??= s.year; s.year++; const w = winter(s, () => people(s.men, s.me, s.code)); s.men = s.men.map(m => ({ ...m, out: 0, what: '', ban: 0, tired: 0, form: m.form * .4, apps: 0, goals: 0, points: 0, reds: 0, rated: [] })); s.trained = {}; begin(s); return w;
 }
 function promote(s: Season) {
   const T = s.divisions.map((_, i) => table(s, 'league', DIV_NAMES[s.code][i]).map(r => r.id)); if (T.some(t => !t.length)) return;
@@ -168,7 +170,7 @@ export function moveOn(s: Season) { if (myFixture(s)) return; const weeks = s.pa
 
 /** Somebody else's match. Margins, totals and goals are about those of 2026 in the GAA's reports: football is won by 6 or 7 points and hurling by 8 or 9, and hurling's best score far more than its smaller counties. */
 function quick(s: Season, f: Fixture) {
-  const r = rng(s), A = strength(f.a, s.code), B = strength(f.b, s.code), hurl = s.code === 'hurling', local = clubSeason(s) ? .8 : 1, neutral = f.ground !== home(f.a), level = (A + B) / 2 - 75;
+  const r = rng(s), A = strength(f.a, s.code) + tide(s, f.a), B = strength(f.b, s.code) + tide(s, f.b), hurl = s.code === 'hurling', local = clubSeason(s) ? .8 : 1, neutral = f.ground !== home(f.a), level = (A + B) / 2 - 75;
   let d = Math.round(((A - B) * .38 + (neutral ? 0 : 1.2) + r.normal(hurl ? 8.4 : 6.4)) * local); if (!d && knockout(f)) d = A >= B ? 1 : -1;
   const sum = Math.max(18, Math.abs(d) + 10, ((hurl ? 51 + level * .42 : 45 + level * .13) + r.normal(7)) * local), hi = Math.round((sum + Math.abs(d)) / 2), lo = hi - Math.abs(d);
   const split = (t: number): Tally => { let g = 0; const want = Math.max(.35, hurl ? t * .11 - 1.3 : t * .075 - .3); for (let k = 0; k < 6; k++) if (r.chance(want / 6)) g++; g = Math.min(g, Math.floor(t / 5)); return [g, t - g * 3]; };

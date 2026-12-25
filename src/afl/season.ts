@@ -3,6 +3,7 @@
 import { team } from '../data/teams';
 import { ground } from '../data/grounds';
 import { afterMatch, available, diagnose, people, rest, type Man, type News, type Work } from '../game/squad';
+import { grown, type Winter } from '../game/winter';
 import { Rng, clamp, hash } from '../sim/rng';
 import type { Level, Person, Sheet } from '../sim/types';
 import { AFL_CLUBS } from './clubs';
@@ -40,9 +41,14 @@ const newMan = (i: number, p: Person): Man => ({ i, slot: i < 18 ? i : Math.max(
 export function newAfl(me: string, level: Level, half: number, seed: number, year = FIRST): AflSeason {
   const s: AflSeason = { v: 1, year, me, level, half, seed, draws: 0, stage: 'rounds', round: 0, week: { name: '', fx: [] }, past: [], ten: [], premier: '', minor: '', honours: [], men: clubList(me).map((p, i) => newMan(i, p)) }; draw(s); settle(s); return s;
 }
-export function nextAfl(s: AflSeason) {
+/** How far a club is above or below its published strength on the field. Nobody has moved in the first year. */
+export const tideAfl = (s: AflSeason, id: string) => (s.year === FIRST || id === s.me ? 0 : Math.round(clamp(yearOf(s, id) - strength(id), -7, 7)));
+/** Into the new year. Returns what the summer changed. */
+export function nextAfl(s: AflSeason): Winter {
+  const was = { ...s }, W = grown(s.men, new Rng(hash(`winter${s.seed}/${s.year}`)), () => people(s.men, s.me, 'afl', {}, clubList(s.me)));
   s.year++; s.stage = 'rounds'; s.round = 0; s.past = []; s.ten = []; s.premier = s.minor = ''; s.train = undefined; s.trained = undefined;
   for (const m of s.men) Object.assign(m, { out: 0, what: '', form: 0, tired: 0, apps: 0, goals: 0, points: 0, rated: [] }); draw(s); settle(s);
+  const move = AFL_CLUBS.map(c => aflId(c.id)).filter(x => x !== s.me).map(x => ({ x, d: tideAfl(s, x) - tideAfl(was, x) })).sort((a, b) => b.d - a.d); W.rising = move.filter(q => q.d > 3).slice(0, 3).map(q => team(q.x).name); W.falling = move.filter(q => q.d < -3).reverse().slice(0, 3).map(q => team(q.x).name); return W;
 }
 export function validAfl(x: unknown): x is AflSeason {
   const s = x as AflSeason; return !!s && typeof s === 'object' && s.v === 1 && AFL_CLUBS.some(c => aflId(c.id) === s.me) && Array.isArray(s.past) && Array.isArray(s.week?.fx) && Array.isArray(s.honours) && Array.isArray(s.ten) && ['rounds', 'wild', 'week1', 'semi', 'prelim', 'grand', 'done'].includes(s.stage) && Array.isArray(s.men) && s.men.filter(m => m.i >= 0).length === clubList(s.me).length;

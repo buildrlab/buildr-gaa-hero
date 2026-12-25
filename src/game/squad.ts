@@ -11,6 +11,7 @@ export interface Man {
   /** Weeks to miss, and why. */ out: number; what: string; /** Matches to miss through suspension. */ ban: number; appealed?: boolean;
   /** From -1, badly out of form, to 1. */ form: number; /** 0 is fresh, 1 is out on his feet. */ tired: number;
   apps: number; goals: number; points: number; reds: number; rated: number[];
+  /** How far he is above or below what he was in the first year, from -.09 to .09. */ grow?: number; /** Called up in an earlier year, so he is one of the panel now. */ settled?: boolean;
 }
 export const MATCHDAY = 26;
 const man = (i: number, slot: number): Man => ({ i, slot, out: 0, what: '', ban: 0, form: 0, tired: 0, apps: 0, goals: 0, points: 0, reds: 0, rated: [] });
@@ -18,14 +19,14 @@ export const newMen = (id: string, code: Code): Man[] => makePanel(id, code).map
 /** The panel by name, kept with a saved season so that its men can be found again if the published panel changes. */
 export const rollOf = (id: string, code: Code) => makePanel(id, code).map(p => p.name);
 /** Find each saved man in the panel as it is now. `was` is the panel when the season was saved. Nobody changes place in the list, because the chosen team points to places in it. */
-export function reunite(men: Man[], id: string, code: Code, was?: string[]): void {
+export function reunite(men: Man[], id: string, code: Code, was?: string[], gone: string[] = []): void {
   const P = makePanel(id, code), now = P.map(p => p.name), mine = men.filter(m => m.i >= 0), old = OLD_BENCHES[`${id} ${code}`];
   const before = was ?? (old && mine.every(m => m.i < 24) ? [...now.slice(0, 15), ...old.split(', ')] : now), used = new Set<number>(), lost: Man[] = [];
   for (const m of mine) {
     const name = before[m.i], here = now.indexOf(name), respelled = here < 0 && now[m.i] !== undefined && !before.includes(now[m.i]) && m.i < 15 ? m.i : here;
     if (respelled < 0 || used.has(respelled)) lost.push(m); else { m.i = respelled; m.slot = placeOf(P[m.i], m.i); used.add(m.i); }
   }
-  const free = now.map((_, i) => i).filter(i => !used.has(i));
+  const free = now.map((_, i) => i).filter(i => !used.has(i) && !gone.includes(now[i]));
   // a man who has left the panel gives his place to somebody new, who starts with a clean record
   for (const m of lost) { const i = free.shift(); if (i === undefined) { const slot = m.slot, name = before[m.i] ?? now[0]; m.who = makePerson(name, id + name + code, slot, rating(team(id), code) / 100 - .035, 0); m.i = -1; } else { for (const k of ['who', 'club', 'appealed'] as const) delete m[k]; Object.assign(m, man(i, placeOf(P[i], i))); } }
   for (const i of free) men.push(man(i, placeOf(P[i], i)));
@@ -46,7 +47,7 @@ export const available = (m: Man) => m.out <= 0 && m.ban <= 0;
 /** Everyone on the panel as players, in the same order as the men. */
 export function people(men: Man[], id: string, code: Code, w: Work = {}, P = makePanel(id, code)): Person[] {
   const lift: Partial<Attr> = {}; for (const t of TRAINING) { const v = (w.train === t.id ? .045 : 0) + Math.min(.04, (w.trained?.[t.id] ?? 0) * .005); for (const a of t.skills) lift[a] = (lift[a] ?? 0) + v; } const tire = w.train === 'rest' ? .5 : w.train === 'fitness' ? 1.25 : 1;
-  return men.map(m => m.who ?? P[m.i]).map((p, k) => { const at = { ...p.at }; for (const a in lift) at[a as keyof Attr] = Math.min(.99, at[a as keyof Attr] + lift[a as keyof Attr]!); return { ...p, at, form: men[k].form, tired: Math.min(1, men[k].tired * tire) }; });
+  return men.map(m => m.who ?? P[m.i]).map((p, k) => { const at = { ...p.at }; for (const a in lift) at[a as keyof Attr] = Math.min(.99, at[a as keyof Attr] + lift[a as keyof Attr]!); const g = men[k].grow ?? 0; if (g) for (const a in at) if (a !== 'gk' || at.gk > .3) at[a as keyof Attr] = clamp(at[a as keyof Attr] + g, .2, .99); return { ...p, at, ovr: g ? clamp(Math.round(p.ovr + g * 100), 1, 99) : p.ovr, form: men[k].form, tired: Math.min(1, men[k].tired * tire) }; });
 }
 /** What the panel works on between matches. It helps most in the next match, and a little of it stays for the year. */
 export interface Work { train?: string; trained?: Record<string, number> }

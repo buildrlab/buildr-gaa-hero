@@ -427,3 +427,7 @@ Each pass is one look at the running game, one problem found, and one change che
 423. At a set shot in Aussie rules the kicker walked back out of the picture, behind the camera. It now stays behind him and follows him in.
 424. You could only have one season and one career going, and starting another meant giving up the first. You can now keep four of each in Gaelic games and four in Aussie rules, change between them, and a half-played match waits with its season.
 425. Seasons, careers and stars lived only in one browser, and some browsers clear what they keep. Settings can now save everything to a file, and load it again there or on another device. A wrong or damaged file is turned away, and nothing is lost if it doesn't fit.
+426. From the second year of a season on, every county had the same players with the same ratings for ever. Now men improve or slip a little each winter, more of them if they had a good year, and a page shows who.
+427. Two or three men from the end of the bench step away each winter and clubmen take their places. The screen says that all of it is made up by the game.
+428. Rival counties and clubs rise and fall from year to year, on the field as well as in the results, and the hub shows what each side is worth now. Over ten scripted years a team stays within a few points of where it began, and different counties win Sam.
+429. The same for Aussie rules: the list changes a little each summer, and the other clubs have good years and bad ones when you play them, not only in results you never see.
