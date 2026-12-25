@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { clubsFor } from '../src/data/clubs';
-import { LAST_AGE, afterDay, barOf, heroAt, heroMan, improve, nameProblem, newHero, ovrOf, taskNow, turnYear, validHero, wanted } from '../src/game/career';
+import { LAST_AGE, afterDay, barOf, heroAt, heroMan, improve, nameProblem, newHero, ovrOf, suggestName, taskNow, turnYear, validHero, wanted } from '../src/game/career';
+import { everyone } from '../src/game/custom';
 import { newSeason, nextYear } from '../src/game/season';
 import { Match } from '../src/sim/match';
 import { makePanel } from '../src/sim/people';
+import { Rng } from '../src/sim/rng';
 import { noInput, type MatchOpts, type Sheet } from '../src/sim/types';
 import { Bot } from '../tools/bots';
 
@@ -40,5 +42,13 @@ describe('playing as one player', () => {
     const g = man(0), was = ovrOf(g); expect(validHero(g)).toBe(true); expect(taskNow(g).done(day({ conceded: 0, saves: 2, fouls: 0 }))).toBe(true); g.xp = 60; for (let i = 0; i < 20; i++) improve(g, 'save'); expect(ovrOf(g)).toBeGreaterThan(was + 6);
     let far = 0, frees = 0, held = 0; for (let k = 0; k < 18; k++) { const m = new Match(opts({ seed: k * 7 + 1, halfSecs: 180, simple: [true, false], hero: { side: 0, name: makePanel('kerry', 'football')[0].name, slot: 0 } })), b = new Bot('newcomer', 0, k + 3); let seen = 0; for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([b.read(m), noInput()]); if (m.phase === 'break') m.resume(); if (m.phase === 'play' && m.owner >= 15 && m.u(0, m.pl[m.owner].x) < -30 && m.dist(m.pl[m.owner], m.pl[0]) > 12) { held++; if (m.u(0, m.pl[0].x) > -45) far++; } for (const e of m.evs) if (e.n > seen) { seen = e.n; if (e.type === 'foul' && e.side === 0 && e.s === 'four back') frees++; } } }
     expect(frees).toBeLessThan(18); expect(far / held).toBeLessThan(.1);
+  });
+});
+
+describe('a name to start with', () => {
+  it('is made up, has two parts, and is never a real county man\'s', () => {
+    const real = new Set([...everyone('football'), ...everyone('hurling')].map(x => x.name.toLowerCase())), taken = (n: string) => real.has(n.toLowerCase());
+    for (const county of ['kerry', 'dublin', 'antrim', 'leitrim', '']) { const r = new Rng(9), got = new Set<string>(); for (let i = 0; i < 40; i++) { const n = suggestName(county, taken, () => r.next()); expect(n.split(' ').length).toBeGreaterThan(1); expect(taken(n)).toBe(false); got.add(n); } expect(got.size).toBeGreaterThan(20); }
+    expect(suggestName('kerry', () => true)).toBe('');
   });
 });

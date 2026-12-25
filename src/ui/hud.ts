@@ -89,6 +89,8 @@ export class Hud {
     else if (m.phase === 'play' && own < 0 && !m.shot) { k = 'loose'; t = 'Loose ball. Run to it and your man will pick it up'; }
     if ((ir || af) && k) { if (m.held && m.held.c === me) k = t = ''; else k = (af ? 'af-' : 'ir-') + k; }
     if ((learnt[k] ?? 0) >= 3 && k !== this.line) k = t = '';
+    /* on a phone the advice and the big caption share one place, and the caption wins */
+    if (this.noteT > 0 && (innerHeight <= 520 || innerWidth <= 760)) { this.put('.coach', '', true); return; }
     if (k !== this.line) { this.gap += dt; if (this.line && this.lineT < .7 && this.gap < .5) return; if (this.line && this.lineT > 1.6) { learnt[this.line] = (learnt[this.line] ?? 0) + 1; try { localStorage.setItem(LEARN, JSON.stringify(learnt)); } catch { /* private window */ } } this.line = k; this.lineT = 0; } else this.lineT += dt; this.gap = 0; this.put('.coach', $(this.root, '.cue').textContent ? '' : t, true); /* one piece of advice at a time: the big cue wins */
   }
   /** The two buttons, named for what they do just now. */

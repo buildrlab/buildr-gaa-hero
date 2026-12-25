@@ -1,4 +1,5 @@
 // One player's life in the game: a lad at his club who works on his skills, catches the eye, and is called up to his county.
+import { FIRST_NAMES, SURNAMES } from '../data/clubnames';
 import { club } from '../data/clubs';
 import { rating, team, type Code } from '../data/teams';
 import { clamp, hash, Rng } from '../sim/rng';
@@ -53,6 +54,11 @@ export const personOf = (h: Hero): Person => ({ name: h.name, num: h.slot + 1, o
 export function nameProblem(name: string, clubId: string, code: Code): string {
   if (name.trim().split(/\s+/).length < 2) return 'Give him a first name and a surname.'; if (name.length > 26) return 'That name is too long for the back of the programme.';
   const c = club(clubId); for (const id of [clubId, c?.county ?? '']) if (id && makePanel(id, code).some(p => p.name.toLowerCase() === name.toLowerCase())) return `${team(id).name} already have a player of that name.`; return '';
+}
+/** A made-up name to start with, common where he is from. `taken` turns down the names of real players. */
+export function suggestName(county: string, taken: (name: string) => boolean, next: () => number = Math.random): string {
+  const own = SURNAMES[county] ?? Object.values(SURNAMES).flat(), one = (L: readonly string[]) => L[Math.floor(next() * L.length)];
+  for (let i = 0; i < 60; i++) { const n = `${one(FIRST_NAMES)} ${one(own)}`; if (n.length <= 26 && !taken(n)) return n; } return '';
 }
 export const heroMan = (h: Hero): Man => ({ i: -1, who: personOf(h), slot: h.slot, out: 0, what: '', ban: 0, form: .1, tired: 0, apps: 0, goals: 0, points: 0, reds: 0, rated: [] });
 export const heroAt = (men: Man[], h: Hero) => men.findIndex(m => m.i === -1 && m.who?.name === h.name);
