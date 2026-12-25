@@ -126,7 +126,7 @@ function keepShape(m: Match, p: Pl, s: Side, _att: boolean, set: (x: number) => 
 }
 /** When a career man leaves his own line and crosses halfway, the nearest man from the next line stays in his place, or every run he made would cost a free. */
 function holds(m: Match, p: Pl, s: Side, back: boolean) {
-  const H = m.hero(s); if (H < 0 || p.id === H) return false; const h = m.pl[H], u = m.u(s, h.x); if (back ? h.slot < 1 || h.slot > 3 || u < -9 : h.slot < 12 || u > 9) return false;
+  const H = m.hero(s); if (H < 0 || p.id === H) return false; const h = m.pl[H], u = m.u(s, h.x); if (back ? h.slot > 3 || u < -9 : h.slot < 12 || u > 9) return false;
   let best = -1, v = 1e9; for (const k of back ? [4, 5, 6] : [9, 10, 11]) { const q = m.pl[s * m.n + k]; if (q.off > 0 || q.id === m.owner) continue; const D = m.u(s, q.x) * (back ? 1 : -1); if (D < v) { v = D; best = q.id; } } return best === p.id;
 }
 
@@ -216,7 +216,7 @@ export function keepers(m: Match) {
 export function keeperReact(m: Match) {
   const sh = m.shot; if (!sh) return; const g = m.pl[(1 - sh.side) * m.n], b = m.ball; if (g.off > 0 || !sh.low) return;
   // a person facing a penalty picks the side: whichever way the stick is held as it is struck
-  if (sh.set === 'penalty' && m.mine(g.id) && Math.abs(m.inputs[g.side].z) > .3) { m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: Math.sign(m.inputs[g.side].z) }); g.t = -.08; return; } if (m.drill && sh.side === 1) return; const gx = m.pitch.hl * m.dir[sh.side], t = Math.abs((g.x - b.x) / (b.vx || 1)); const z = b.z + b.vz * t, off = z - g.z; void gx; if (Math.abs(b.z + b.vz * Math.abs((gx - b.x) / (b.vx || 1))) > 4.2) return; if (Math.abs(off) > .75) { const human = m.o.human[g.side] ? m.skill[g.side].react * .8 : m.skill[g.side].react, wait = clamp(.1 + human * .32 + m.r.normal(.03), .06, .4) - (g.at.gk - .7) * .12, guess = sh.set === 'penalty' && m.r.chance(.36) ? Math.sign(m.r.next() - .5) : Math.sign(off); m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: guess }); g.t = -Math.max(.02, sh.set === 'penalty' ? wait - .1 : wait); }
+  if (sh.set === 'penalty' && m.mine(g.id) && Math.abs(m.inputs[g.side].z) > .3) { m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: Math.sign(m.inputs[g.side].z) }); g.t = -.08; return; } if (m.drill && sh.side === 1) return; const gx = m.pitch.hl * m.dir[sh.side], t = Math.abs((g.x - b.x) / (b.vx || 1)); const z = b.z + b.vz * t, off = z - g.z; void gx; if (Math.abs(b.z + b.vz * Math.abs((gx - b.x) / (b.vx || 1))) > 4.2) return; if (Math.abs(off) > .75) { const human = m.o.human[g.side] ? m.skill[g.side].react * .8 : m.skill[g.side].react, wait = clamp(.1 + human * .32 + (m.foot && m.hero(g.side) === g.id ? .08 /* in a career the dive is yours to call */ : 0) + m.r.normal(.03), .06, .46) - (g.at.gk - .7) * .12, guess = sh.set === 'penalty' && m.r.chance(.36) ? Math.sign(m.r.next() - .5) : Math.sign(off); m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: guess }); g.t = -Math.max(.02, sh.set === 'penalty' ? wait - .1 : wait); }
 }
 
 // ---------- set pieces

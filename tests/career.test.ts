@@ -20,7 +20,7 @@ describe('a career', () => {
     const a = man(), b = man(); a.goal = b.goal = 0; expect(taskNow(a).text).toContain('Score'); afterDay(a, day({ points: 3 }), 2, false, 5); afterDay(b, day(), 2, false, 5); expect(a.earned).toBeGreaterThan(b.earned + 2); const c = man(), e = c.earned; afterDay(c, undefined, 2, false, 5); expect(c.earned).toBe(e);
   });
   it('ends when the legs are gone', () => { const h = man(); h.xp = 0; let last = ''; for (let y = 0; y < 30 && last !== 'retire'; y++) last = turnYear(h, undefined, 2027 + y, CLUB); expect(last).toBe('retire'); expect(h.age).toBe(LAST_AGE + 1); });
-  it('keeps the player in the panel from year to year, and through a save', () => { const h = man(), s = newSeason('football', CLUB, 'easy', 2, 4, true); s.men.push(heroMan(h)); nextYear(s); expect(heroAt(s.men, h)).toBeGreaterThan(14); expect(validHero(JSON.parse(JSON.stringify(h)))).toBe(true); expect(validHero({ ...h, slot: 0 })).toBe(false); expect(validHero(null)).toBe(false); });
+  it('keeps the player in the panel from year to year, and through a save', () => { const h = man(), s = newSeason('football', CLUB, 'easy', 2, 4, true); s.men.push(heroMan(h)); nextYear(s); expect(heroAt(s.men, h)).toBeGreaterThan(14); expect(validHero(JSON.parse(JSON.stringify(h)))).toBe(true); expect(validHero({ ...h, slot: 15 })).toBe(false); expect(validHero(null)).toBe(false); });
   it('asks for a full name nobody on the team has', () => { expect(nameProblem('Fionn', CLUB, 'football')).not.toBe(''); expect(nameProblem(makePanel(CLUB, 'football')[4].name, CLUB, 'football')).not.toBe(''); expect(nameProblem('Fionn Mac Cumhaill', CLUB, 'football')).toBe(''); });
 });
 
@@ -32,5 +32,10 @@ describe('playing as one player', () => {
   it('brings a substitute on for the second half', () => { const { m, name } = start('football', 20); expect(m.hero(0)).toBe(-1); for (let t = 0; t < 90000 && m.phase !== 'break'; t++) m.step(); m.resume(); for (let i = 0; i < 60; i++) m.step(); const h = m.hero(0); expect(h).toBeGreaterThan(-1); expect(m.pl[h].who.name).toBe(name); });
   it('does not cost the team a free every time a full back or a corner forward follows the ball over halfway', () => {
     for (const slot of [2, 13]) { let given = 0; for (let k = 0; k < 4; k++) { const m = new Match(opts({ seed: k * 7 + 1, halfSecs: 180, simple: [true, false], hero: { side: 0, name: makePanel('kerry', 'football')[slot].name, slot } })), b = new Bot('newcomer', 0, k + 3); let seen = 0; for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([b.read(m), noInput()]); if (m.phase === 'break') m.resume(); for (const e of m.evs) if (e.n > seen) { seen = e.n; if (e.type === 'foul' && e.side === 0 && /three up|four back/.test(e.s ?? '')) given++; } } } expect(given, `jersey ${slot + 1}`).toBeLessThan(8); }
+  });
+  it('lets a goalkeeper mind his goal, dive for a low shot and work on saving', () => {
+    const g = man(0), was = ovrOf(g); expect(validHero(g)).toBe(true); expect(taskNow(g).done(day({ conceded: 0, saves: 2, fouls: 0 }))).toBe(true); g.xp = 60; for (let i = 0; i < 20; i++) improve(g, 'save'); expect(ovrOf(g)).toBeGreaterThan(was + 6);
+    let far = 0, frees = 0, held = 0; for (let k = 0; k < 6; k++) { const m = new Match(opts({ seed: k * 7 + 1, halfSecs: 180, simple: [true, false], hero: { side: 0, name: makePanel('kerry', 'football')[0].name, slot: 0 } })), b = new Bot('newcomer', 0, k + 3); let seen = 0; for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([b.read(m), noInput()]); if (m.phase === 'break') m.resume(); if (m.phase === 'play' && m.owner >= 15 && m.u(0, m.pl[m.owner].x) < -30 && m.dist(m.pl[m.owner], m.pl[0]) > 12) { held++; if (m.u(0, m.pl[0].x) > -45) far++; } for (const e of m.evs) if (e.n > seen) { seen = e.n; if (e.type === 'foul' && e.side === 0 && e.s === 'four back') frees++; } } }
+    expect(frees).toBeLessThan(6); expect(far / held).toBeLessThan(.1);
   });
 });
