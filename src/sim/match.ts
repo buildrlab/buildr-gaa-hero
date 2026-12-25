@@ -23,13 +23,15 @@ const AIMED: Record<number, number> = { [ACT.hand]: .75, [ACT.fist]: .4, [ACT.ki
 
 /** How much of the gap between two sides is closed on the field: 0 for none of it, 1 for all. */
 const CLOSER = .65;
+/** How many minutes of added time each stoppage is worth, where the referee keeps the time. */
+const STOPS: Partial<Record<EvType, number>> = { injury: .9, card: .5, penalty: .6, hawk: .5, goal: .3, sub: .25 };
 /** How fast a goalkeeper goes sideways in a dive, in metres a second. */
 const DIVE = 5.8;
 /** A man on the run has his head and shoulders out in front of his feet, so nobody can be as close to him there. */
 const lean = (p: Pl, x: number, z: number) => .2 * clamp((Math.cos(p.face) * x + Math.sin(p.face) * z) * 1.6 - .4, 0, 1) * (p.act === ACT.fall ? 0 : clamp(Math.hypot(p.vx, p.vz) / 4, .35, 1));
 export class Match {
   o: MatchOpts; code: Code; /** What this game's rule book says. */ law: Laws; r: Rng; pitch: Pitch = PITCH; kind: BallKind; hurl: boolean; /** Men on each side: fifteen, or eighteen in Aussie rules. */ n: number; /** Aussie rules, which is played by AflMatch. */ afl: boolean; /** Gaelic football, with the rules that only it has. */ foot: boolean; /** Compromise rules. */ ir: boolean;
-  tick = 0; phase: Phase = 'throwin'; pt = 0; half = 1; clock = 0; hooter = false; live = false;
+  tick = 0; phase: Phase = 'throwin'; pt = 0; half = 1; clock = 0; /** Time is up, and the referee ends it at the next chance. */ hooter = false; /** Minutes added for stoppages, once the referee has shown them, where he keeps the time himself. */ added = 0; private stops = 0; live = false;
   dir: [number, number] = [1, -1];
   /** Added to every skill of each side, to keep a match alive. */ private even: [number, number] = [0, 0];
   panels: [Person[], Person[]]; line: [number[], number[]]; bench: [number[], number[]]; subsUsed = [0, 0];
@@ -63,7 +65,7 @@ export class Match {
   }
   sheet(p: Pl) { return this.sheets[p.side][this.line[p.side][p.slot]]; }
   get maxSubs(): number { return this.law.rolling ? this.law.subs : this.extra ? 8 : this.o.trial2027 && !this.hurl ? 6 : this.law.subs; }
-  ev(type: EvType, side: Side, p = -1, v?: number, s?: string, q?: number) { this.evs.push({ n: ++this.evN, type, side, p, v, s, q }); if (this.evs.length > 400) this.evs.splice(0, 200); }
+  ev(type: EvType, side: Side, p = -1, v?: number, s?: string, q?: number) { this.evs.push({ n: ++this.evN, type, side, p, v, s, q }); this.stops += STOPS[type] ?? 0; if (this.evs.length > 400) this.evs.splice(0, 200); }
   u(side: Side, x: number) { return x * this.dir[side]; }
   gd(side: Side, x: number, z: number) { return goalDist(this.pitch, x, z, this.dir[side]); }
   /** What counts as a good chance for this side, against the best: a junior team takes on shots that a top county would work on. */
@@ -80,7 +82,7 @@ export class Match {
   get mins() { return this.extra ? this.law.extra : this.law.mins; }
   /** The part that decides it: the second half, or the last quarter. */
   get last() { return this.law.parts === 4 ? this.half >= 4 && this.half % 2 === 0 : this.half % 2 === 0; }
-  get min() { const L = this.mins; return Math.min(L, this.clock / this.halfSecs * L); }
+  get min() { const L = this.mins; return Math.min(L + this.added, this.clock / this.halfSecs * L); }
   get halfSecs() { return this.o.halfSecs * this.mins / 35; }
   /** The one man a person is playing as, while he is on the field; -1 when they run the whole team. */
   hero(s: Side) { const H = this.o.hero; if (!H || H.side !== s || !this.o.human[s]) return -1; const p = this.pl.find(q => q.side === s && q.who.name === H.name); return p && p.off <= 0 ? p.id : -1; }
@@ -100,7 +102,7 @@ export class Match {
   protected heroOn() { const H = this.o.hero; if (!H || this.half !== 2) return; const on = this.bench[H.side].find(i => this.panels[H.side][i].name === H.name); if (on === undefined) return; const slot = H.slot, at = this.pl.filter(p => p.side === H.side && p.off <= 0 && (slot === 0 ? p.slot === 0 : lineOf(p.slot) === lineOf(slot))).sort((a, b) => a.who.ovr + a.stam * 10 - b.who.ovr - b.stam * 10)[0]; if (at) this.sub(H.side, at.slot, on); }
   /** Carry on after a break. */
   resume() {
-    if (this.phase !== 'break') return; this.makeAsked(); this.half++; this.clock = 0; this.hooter = false; if (this.half === (this.law.parts === 2 ? 3 : 5)) this.extra = true; this.dir = [-this.dir[0], -this.dir[1]]; for (const p of this.pl) p.stam = Math.min(1, p.stam + (this.law.parts === 4 ? this.half === 3 ? .3 : .18 : this.half === 2 ? .35 : .2)); this.heroOn(); this.autoSubs(true); this.toThrowIn();
+    if (this.phase !== 'break') return; this.makeAsked(); this.half++; this.clock = 0; this.hooter = false; this.added = 0; this.stops = 0; if (this.half === (this.law.parts === 2 ? 3 : 5)) this.extra = true; this.dir = [-this.dir[0], -this.dir[1]]; for (const p of this.pl) p.stam = Math.min(1, p.stam + (this.law.parts === 4 ? this.half === 3 ? .3 : .18 : this.half === 2 ? .35 : .2)); this.heroOn(); this.autoSubs(true); this.toThrowIn();
   }
 
   // ---------- one sixtieth of a second
@@ -111,7 +113,11 @@ export class Match {
     if (this.immuneT > 0 && (this.immuneT -= dt) <= 0) this.immune = -1; if (this.call && (this.call.t -= dt) <= 0) this.call = null;
     this.live = this.phase === 'play' || (this.phase === 'throwin' && this.pt > 1.6);
     if (this.live || ((this.phase === 'dead' || this.phase === 'set') && this.pt < 4 && !this.hooter)) this.clock += this.o.practice ? 0 : dt; if (this.o.practice) this.practise(); if (this.pens) this.pensStep();
-    if (this.clock >= this.halfSecs && !this.hooter) { this.hooter = true; this.ev('hooter', 0); }
+    if (this.clock >= this.halfSecs && !this.hooter && !this.pens) {
+      if (this.law.hooter) { this.hooter = true; this.ev('hooter', 0); }
+      else if (!this.added) { const late = this.last; this.stops *= Math.min(1, 270 / this.o.halfSecs); /* longer halves have more of everything */ this.added = this.extra ? clamp(Math.round(.6 + this.stops), 1, 2) : clamp(Math.round((late ? 1.8 : .9) + this.stops), late ? 2 : 1, late ? 7 : 4); this.ev('added', 0, -1, this.added); }
+      else if (this.clock >= this.halfSecs * (1 + this.added / this.mins)) this.hooter = true;
+    }
     if (this.owner >= 0) { const s = this.pl[this.owner].side; if (s !== this.poss) { this.poss = s; this.possT = 0; } }
     if (this.live && this.tick % 30 === 0) for (const p of this.pl) if (p.off <= 0) this.sheet(p).min += .5 * this.mins / this.halfSecs;
     if (this.phase === 'play') { this.possT += dt; if (this.owner >= 0) this.stats[this.poss].poss += dt; }

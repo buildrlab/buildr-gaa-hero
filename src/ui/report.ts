@@ -9,7 +9,9 @@ import { el, esc } from './hud';
 
 const GAELIC = PITCH, pc = (a: number, b: number) => (b ? Math.round(a / b * 100) : 0);
 /** When it happened, as people say it: the 43rd minute, or the third quarter's 7th in the games played in quarters. */
-export const clockAt = (half: number, min: number, code: Code = 'football') => LAWS[code].parts === 4 ? half > 4 ? `extra time ${Math.min(6, (half % 2 ? 0 : 3) + Math.floor(min) + 1)}'` : `Q${half} ${Math.min(LAWS[code].mins, Math.floor(min) + 1)}'` : `${Math.min(half < 3 ? 35 * half : 60 + 10 * (half - 2) + 0, Math.floor([0, 0, 35, 70, 80][half] + min) + 1)}'`;
+export const clockAt = (half: number, min: number, code: Code = 'football') => LAWS[code].parts === 4 ? half > 4 ? `extra time ${Math.min(6, (half % 2 ? 0 : 3) + Math.floor(min) + 1)}'` : `Q${half} ${Math.min(LAWS[code].mins, Math.floor(min) + 1)}'` : halfAt(half, min);
+/** Minutes past the end of a half are written 35+2, as on a team sheet. */
+const halfAt = (half: number, min: number) => { const end = [0, 35, 70, 80, 90][half], from = [0, 0, 35, 70, 80][half], at = Math.floor(from + min) + 1; return at > end ? `${end}+${at - end}'` : `${at}'`; };
 type Line = [string, number, number, string?, string?];
 
 function numbers(S: [Stats, Stats], M: Meta, code: Code): Line[] {

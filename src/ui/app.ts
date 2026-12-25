@@ -21,7 +21,7 @@ import { PARTS, cleanPlan, inWords, secondHalf, theirPlan } from './tactics';
 import { lifted, makePanel, overall, stoodDown, strengthOf } from '../sim/people';
 import { drillName, drillsFor, padName, type Spec } from '../sim/drills';
 import { Hud, forget, el, esc } from './hud';
-import { analysis } from './report';
+import { analysis, clockAt } from './report';
 import { CareerUI } from './career';
 import { SeasonUI } from './season';
 import { AflCareerUI } from './aflcareer';
@@ -238,7 +238,7 @@ export class App {
   /** The best moments so far, one after another, and then back to the numbers. */
   private watch(final: boolean) {
     const s = this.s!, H = team(s.s.home), A = team(s.s.away), e = el('<div class="reel"><div class="what"><b></b><span></span></div><div class="row"><button class="btn" data-a="next" data-first>Next</button><button class="btn" data-a="back">Back to the analysis</button></div></div>'); let k = -1; const back = () => { s.reel = null; s.skip(); this.results(final); };
-    this.on(e, { next: () => s.skip(), back }); this.show(e); s.highlights(() => { if (this.screen === e) this.results(final); }); const show = () => { if (this.screen !== e || !s.reel) return; if (s.reel.k !== k) { k = s.reel.k; const c = s.reel.list[k]; e.querySelector('b')!.textContent = c.title; e.querySelector('span')!.textContent = `${quarters(s.s.code) ? c.half > 4 ? 'Extra time, ' : `Quarter ${c.half}, ` : ''}${c.min} min. ${H.name} ${scoreline(c.score[0])}, ${A.name} ${scoreline(c.score[1])}`; e.querySelector('[data-a=next]')!.textContent = k + 1 < s.reel.list.length ? `Next (${k + 1} of ${s.reel.list.length})` : 'Finish'; } requestAnimationFrame(show); }; show();
+    this.on(e, { next: () => s.skip(), back }); this.show(e); s.highlights(() => { if (this.screen === e) this.results(final); }); const show = () => { if (this.screen !== e || !s.reel) return; if (s.reel.k !== k) { k = s.reel.k; const c = s.reel.list[k]; e.querySelector('b')!.textContent = c.title; e.querySelector('span')!.textContent = `${clockAt(c.half, c.min, s.s.code)}. ${H.name} ${scoreline(c.score[0])}, ${A.name} ${scoreline(c.score[1])}`; e.querySelector('[data-a=next]')!.textContent = k + 1 < s.reel.list.length ? `Next (${k + 1} of ${s.reel.list.length})` : 'Finish'; } requestAnimationFrame(show); }; show();
   }
 
   /** Matches against the computer, kept in this browser. Returns the line to show, once per match. */
