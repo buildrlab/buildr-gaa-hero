@@ -230,7 +230,7 @@ export function pickTaker(m: Match, S: SetPiece): number {
   if (m.hurl && S.type === 'sideline' && d < CUT) return T.filter(p => p.slot > 3).sort((a, b) => b.at.free - D(b) * .005 - a.at.free + D(a) * .005)[0].id; // a cut near enough to score from is left to the man who has the knack of it
   return T.filter(p => p.slot > 0).sort((a, b) => D(a) - D(b))[0].id;
 }
-export function worthShot(m: Match, S: SetPiece, t: Pl) { if (S.type === 'sideline') return m.hurl && m.gd(S.side, S.x, S.z) < CUT && t.at.free > .7 && chance(m, t, S.x, S.z, 0, true) > .36; const d = m.gd(S.side, S.x, S.z); if (S.type === '45') return d < m.range(t, true) * 1.02; return d < m.range(t, true) * .99 && chance(m, t, S.x, S.z, 0, true) * (outsideArc(m.pitch, S.x, S.z, m.dir[S.side]) && m.foot ? 2 : 1) > (m.ir ? .42 : .5); }
+export function worthShot(m: Match, S: SetPiece, t: Pl) { if (m.hooter) return true; /* time is up, so nobody else may touch it */ if (S.type === 'sideline') return m.hurl && m.gd(S.side, S.x, S.z) < CUT && t.at.free > .7 && chance(m, t, S.x, S.z, 0, true) > .36; const d = m.gd(S.side, S.x, S.z); if (S.type === '45') return d < m.range(t, true) * 1.02; return d < m.range(t, true) * .99 && chance(m, t, S.x, S.z, 0, true) * (outsideArc(m.pitch, S.x, S.z, m.dir[S.side]) && m.foot ? 2 : 1) > (m.ir ? .42 : .5); }
 export const markFree = (m: Match, p: Pl) => chance(m, p, p.x, p.z, 0, true) > .7 && roomOf(m, p) < 2.6;
 /** Compromise rules: stop for the free kick, or keep going? A man who can score from here, or who is hemmed in, stops. */
 export const takesMark = (m: Match, p: Pl) => (m.gd(p.side, p.x, p.z) < m.range(p) * .95 && chance(m, p, p.x, p.z, 0, true) > .42 && m.gd(p.side, p.x, p.z) > 13) || (roomOf(m, p) < 4 ? m.r.chance(.6) : m.r.chance(.15));

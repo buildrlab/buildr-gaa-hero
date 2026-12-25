@@ -126,8 +126,8 @@ export class Match {
     if (this.immuneT > 0 && (this.immuneT -= dt) <= 0) this.immune = -1; if (this.call && (this.call.t -= dt) <= 0) this.call = null;
     this.live = this.phase === 'play' || (this.phase === 'throwin' && this.pt > 1.6);
     if (this.live || ((this.phase === 'dead' || this.phase === 'set') && this.pt < 4 && !this.hooter)) this.clock += this.o.practice ? 0 : dt; if (this.o.practice) this.practise(); if (this.pens) this.pensStep();
-    if (this.clock >= this.halfSecs && !this.hooter && !this.pens) {
-      if (this.law.hooter) { this.hooter = true; this.ev('hooter', 0); }
+    let horn: Ev | null = null; if (this.clock >= this.halfSecs && !this.hooter && !this.pens) {
+      if (this.law.hooter) { this.hooter = true; this.ev('hooter', 0); horn = this.evs[this.evs.length - 1]; const S = this.set; if (S && S.type !== 'kickout' && S.type !== 'sideline' && !this.o.human[S.side]) S.shot = true; }
       else if (!this.added) { const late = this.last; this.stops *= Math.min(1, 270 / this.o.halfSecs); /* longer halves have more of everything */ this.added = this.extra ? clamp(Math.round(.6 + this.stops), 1, 2) : clamp(Math.round((late ? 1.8 : .9) + this.stops), late ? 2 : 1, late ? 7 : 4); this.ev('added', 0, -1, this.added); }
       else if (this.clock >= this.halfSecs * (1 + this.added / this.mins)) this.hooter = true;
     }
@@ -146,7 +146,7 @@ export class Match {
     this.bump(dt); if (this.held) this.holdStep(dt); this.carryStep(dt);
     if (this.owner < 0) this.freeBall(dt);
     if (this.phase === 'play' && !this.pens) this.laws(dt);
-    if (this.hooter && this.phase !== 'hawk' && !this.pens) this.maybeEnd();
+    if (this.hooter && this.phase !== 'hawk' && !this.pens) { this.maybeEnd(); if (horn) horn.v = +!['break', 'full'].includes(this.phase); /* 1 when a kick is still to come */ }
     if (!Number.isFinite(this.ball.x + this.ball.y + this.ball.z)) { Object.assign(this.ball, newBall()); }
   }
   /** The ball leaves the referee's hands. */
