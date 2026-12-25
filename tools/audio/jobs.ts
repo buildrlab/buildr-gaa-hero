@@ -8,14 +8,14 @@ import { AFL_GROUNDS } from '../../src/afl/grounds';
 import { AUSTRALIANS } from '../../src/game/custom';
 import { DRILLS, drillsFor } from '../../src/sim/drills';
 import { bits, BLANK, COMMON, COUNT, GOALS, HUNDRED, idOf, LINES, NATIONS, packOf, POINTS, SIXES, type Say, welcomeTo } from '../../src/audio/lines';
-const pieces = new Map<string, { v: 0 | 1; x: number; say: string; /** The extra file it belongs in, if it isn't for every match. */ in?: string; /** Too short to be said alone: it is recorded in a row with others, as names are, and filed under this until it is packed. */ cut?: string }>();
+const pieces = new Map<string, { v: 0 | 1; x: number; say: string; /** The extra file it belongs in, if it isn't for every match. */ in?: string; /** Another extra file that needs it too. */ also?: string; /** Too short to be said alone: it is recorded in a row with others, as names are, and filed under this until it is packed. */ cut?: string }>();
 const COUNTIES = TEAMS.map(c => c.name);
-const add = (L: Say, t: string, pack: string) => { for (const b of bits(t)) if ('say' in b) { const id = idOf(L.v, b.say), was = pieces.get(id); if (!was || (was.x < L.x && !pack)) pieces.set(id, { v: L.v, x: L.x, say: b.say, ...(pack ? { in: pack } : {}) }); } };
+const add = (L: Say, t: string, pack: string) => { for (const b of bits(t)) if ('say' in b) { const id = idOf(L.v, b.say), was = pieces.get(id); if (was?.in && pack && was.in !== pack) was.also = pack; if (!was || (was.x < L.x && !pack)) pieces.set(id, { v: L.v, x: L.x, say: b.say, ...(pack ? { in: pack } : {}) }); } };
 const bank = Object.entries(LINES) as [string, Say][]; for (const own of [true, false]) for (const [k, L] of bank) for (const T of L.t) { if (own === !packOf(k)) for (const t of T.includes('{K}') ? own ? COUNTIES.map(c => T.replace('{K}', c)) : NATIONS.map(c => T.replace('{K}', c)) : [T]) add(L, t, packOf(k)); else if (!own && T.includes('{K}')) for (const c of NATIONS) add(L, T.replace('{K}', c), 'rules'); }
 for (const s of [...GOALS.slice(1), ...POINTS.slice(0, COMMON + 1)]) pieces.set(idOf(0, s), { v: 0, x: .4, say: s }); for (const s of POINTS.slice(COMMON + 1)) pieces.set(idOf(0, s), { v: 0, x: .4, say: s, in: 'totals' });
 for (const g of GROUNDS) pieces.set(idOf(0, welcomeTo(g.name)), { v: 0, x: .4, say: welcomeTo(g.name) });
-for (const g of AFL_GROUNDS) pieces.set(idOf(0, welcomeTo(g.name)), { v: 0, x: .4, say: welcomeTo(g.name), in: 'afl' });
-for (const w of [...SIXES.slice(0, 31), ...COUNT, HUNDRED, BLANK]) pieces.set(idOf(0, w), { v: 0, x: .4, say: w, in: 'afl', cut: 'n-' + w.toLowerCase().replace(/ /g, '-') });
+for (const g of AFL_GROUNDS) pieces.set(idOf(0, welcomeTo(g.name)), { v: 0, x: .4, say: welcomeTo(g.name), in: 'sixes' });
+for (const w of [...SIXES.slice(0, 31), ...COUNT, HUNDRED, BLANK]) pieces.set(idOf(0, w), { v: 0, x: .4, say: w, in: 'sixes', cut: 'n-' + w.toLowerCase().replace(/ /g, '-') });
 for (const d of DRILLS) for (const h of [false, true]) pieces.set(idOf(1, d.goal(h)), { v: 1, x: .2, say: d.goal(h) });
 for (const c of ['rules', 'afl'] as const) for (const d of drillsFor(c)) { const s = d.goal(false, c === 'rules'), id = idOf(1, s); if (!pieces.has(id)) pieces.set(id, { v: 1, x: .2, say: s, in: 'school' }); }
 const names = new Map<string, number>(); const last = (n: string) => n.split(' ').slice(1).join(' ');

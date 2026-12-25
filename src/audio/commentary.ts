@@ -55,7 +55,7 @@ export class Commentary {
   /** A new match: everything said so far is forgotten, and the names of the players are fetched. */
   fresh(t: Talk) {
     this.talk = t; this.told.clear(); this.tally.clear(); this.missed.clear(); this.won = { p: -1, at: -99 }; this.gave = { p: -1, at: -99 }; this.run = { side: -1, n: 0 }; this.next = null; this.free = this.asked = 0; this.named = -1; this.late = -99; this.reading = this.changed = this.margin = null; this.live = this.over = false; this.begin = true; const g = this.snd?.gantry; if (!g) return;
-    g.clear(); g.extra(...(t.ir ? ['rules', 'totals'] : t.afl ? ['afl', 'totals'] : [])); const w = new Set([countySlug(t.county(0)), countySlug(t.county(1))]); for (let i = 0; i < (t.men ?? 15) * 2; i++) w.add(slug(surname(t.name(i)))); void g.meet([...w]);
+    g.clear(); g.extra(...(t.ir ? ['rules', 'totals'] : t.afl ? ['afl', 'sixes', 'totals'] : [])); const w = new Set([countySlug(t.county(0)), countySlug(t.county(1))]); for (let i = 0; i < (t.men ?? 15) * 2; i++) w.add(slug(surname(t.name(i)))); void g.meet([...w]);
   }
   /** As the teams come out. */
   welcome() { const t = this.talk; if (!t) return; if (this.snd?.fans.solemn) { this.caption(`The last lines of the anthem at ${t.ground}.`, true); return; } const w = welcomeTo(t.ground), g = this.gantry; if (!g || g.knows({ say: w, v: 0 })) { this.speak([{ say: w, v: 0 }], w, 3, .3, false); this.then(t.afl ? opening(t) : t.cup ? 'welcomeCup' : t.rain ? 'welcomeRain' : 'welcome', {}, .35, t.cup || t.rain || t.afl ? undefined : 1); } else this.call(t.afl ? opening(t) : t.cup ? 'welcomeCup' : t.rain ? 'welcomeRain' : 'welcome'); }
@@ -180,7 +180,7 @@ export class Commentary {
       case 'wide': this.call('aflFull', me); break;
       case 'mark': if (e.v === 1) { if (this.call('aflBigMark', me) && x < .2) this.then('aflMMark', {}, .8); } else if (t.where(e.p) === 'close' && x < .7) this.call('aflSet', me); else if (quiet && x < .5 && this.now - this.lastPlay > 2.5) { this.lastPlay = this.now; this.call('aflMark', me); } break;
       case 'tap': if (e.v === 1 && x < .6) this.call('aflTap', me); break;
-      case 'spoil': if (x < .6) this.call('aflSpoil', me); break;
+      case 'spoil': if (x < .35) this.call('aflSpoil', me); break;
       case 'ballup': if (x < .7) this.call('aflBallup'); break;
       case 'boundary': if (x < .6) this.call('aflBoundary'); break;
       case 'fifty': this.call('aflFifty'); break;
@@ -200,7 +200,7 @@ export class Commentary {
       case 'full': { this.over = true; const d = Math.abs(t.lead()); this.read(t, !d ? 'aflDraw' : t.cup ? 'aflFlag' : FINAL.test(t.title) ? 'aflFinalWin' : 'aflWin', me); if (d) this.then(t.cup ? 'aflMFlag' : d <= 9 ? 'mFullTight' : 'mFullBig', {}, 1.2); break; }
       case 'hand': case 'kick': case 'pickup': {
         if (!quiet || this.now - this.lastPlay < 3.2 || e.p < 0) break; this.lastPlay = this.now; const at = t.where(e.p); if (e.type === 'pickup') { if (this.now - this.loose > 20 && x < .3) { this.loose = this.now; this.call('scramble'); } else this.call('wins', me); break; }
-        if (at === 'close') this.call('hasClose', me); else if (at === 'near' && x < .5) this.call('aflIn50', me); else if (x < .5) this.call(e.type === 'kick' ? 'aflKick' : 'aflHand', me); else if (x < .7) this.call('has', me); else if (x < .9) this.call(WHERE[at], me); else this.call('hasNobody'); break;
+        if (at === 'close') this.call('hasClose', me); else if (at === 'near' && x < .5) this.call('aflIn50', me); else if (x < .38) this.call(e.type === 'kick' ? 'aflKick' : 'aflHand', me); else if (x < .62) this.call('has', me); else if (x < .88) this.call(WHERE[at], me); else this.call('hasNobody'); break;
       }
     }
   }

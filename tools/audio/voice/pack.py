@@ -67,7 +67,7 @@ if __name__ == '__main__':
         d = f"l{p['v']}"; T = sorted(((qc[f][0], f) for f in qc if f.startswith(d) and os.path.basename(f)[:10] == key(k) and os.path.exists(f'{LAB}/{f}')), reverse=True)  # the clearest take
         if not T: miss.append(k); continue
         if T[0][0] < .5: poor.append((T[0][0], p['say']))
-        say.setdefault(p.get('in', ''), []).append((k, finish(span(read(f'{LAB}/{T[0][1]}'), qc[T[0][1]]), -19 + 3.5 * max(0, p['x'] - .3))))
+        for to in filter(None, (p.get('in', '-'), p.get('also'))): say.setdefault(to.strip('-'), []).append((k, finish(span(read(f'{LAB}/{T[0][1]}'), qc[T[0][1]]), -19 + 3.5 * max(0, p['x'] - .3))))
     print('least clear:', sorted(poor))
     more = {}; sums = hashlib.md5()
     for f in glob.glob(f'{OUT}/say*.bin'): os.remove(f)
