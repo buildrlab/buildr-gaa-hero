@@ -63,7 +63,7 @@ export const LINES = {
   backpass: a(.45, 3, `Back to the goalkeeper, and you can't do that. Free in.`),
   adv: a(.4, 2, `The arm is out. Advantage.`, `Play on, says the referee.`),
   advback: a(.3, 2, `Nothing came of it, so back we go for the free.`, `No advantage, so it's a free.`),
-  hooter: a(.6, 4, `There goes the hooter! Next time it goes dead, that's it!`, `That's the hooter!`, `The hooter sounds! They play on until the ball goes dead!`, `There's the hooter now! This could be the last play!`),
+  hooter: a(.6, 4, `That's the hooter!`, `There's the hooter now! This could be the last play!`),
   /** Hurling, where the referee keeps the time. One line for each number of minutes, from one to seven. */
   added: a(.5, 4, `Just the one minute of added time.`, `Two minutes of added time still to be played.`, `Three minutes of added time to be played.`, `The board goes up, and it's four minutes of added time.`, `We'll have five minutes of added time.`, `Six minutes of added time to come.`, `Seven minutes of added time! That's a long time in hurling.`),
   half: a(.4, 5, `And that's half-time.`, `The whistle goes, and that's half-time.`, `The referee blows it up, and they'll head for the dressing rooms.`, `That's the end of the first half.`),

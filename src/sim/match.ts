@@ -83,7 +83,7 @@ export class Match {
   /** The part that decides it: the second half, or the last quarter. */
   get last() { return this.law.parts === 4 ? this.half >= 4 && this.half % 2 === 0 : this.half % 2 === 0; }
   get min() { const L = this.mins; return Math.min(L + this.added, this.clock / this.halfSecs * L); }
-  get halfSecs() { return this.o.halfSecs * this.mins / 35; }
+  /** Seconds in each part. Extra time never gets so short that nobody could score in it. */ get halfSecs() { const t = this.o.halfSecs * this.mins / 35; return this.extra ? Math.max(40, t) : t; }
   /** The one man a person is playing as, while he is on the field; -1 when they run the whole team. */
   hero(s: Side) { const H = this.o.hero; if (!H || H.side !== s || !this.o.human[s]) return -1; const p = this.pl.find(q => q.side === s && q.who.name === H.name); return p && p.off <= 0 ? p.id : -1; }
   /** Whether this man waits for a person's buttons. */
