@@ -102,9 +102,9 @@ export class Hud {
   }
   /** Two people on one screen: each has the keys that work just now on his own name plate, or the pad's buttons if he holds one. */
   private pairKeys(m: Session['f']['m'], clear: boolean) {
-    const pads = this.s.ctl.padSeen, easy = !!this.s.s.simple?.[0], hurl = this.s.s.code === 'hurling', af = this.s.s.code === 'afl', S = m.set;
+    const pads = this.s.ctl.padSeen, hurl = this.s.s.code === 'hurling', af = this.s.s.code === 'afl', S = m.set;
     for (const side of [0, 1] as const) {
-      const pad = pads > 1 || (pads === 1 && side === 1), K = pad ? KEYS.pad : side ? KEYS.p2 : KEYS.p1, { pass, shoot, own } = this.jobs(m, side), L: [string, string][] = [];
+      const easy = !!this.s.s.simple?.[side], pad = pads > 1 || (pads === 1 && side === 1), K = pad ? KEYS.pad : side ? KEYS.p2 : KEYS.p1, { pass, shoot, own } = this.jobs(m, side), L: [string, string][] = [];
       if (S && S.type === 'penalty' && S.side !== side) L.push([pad ? '◄ ►' : side ? '◄ ►' : 'A D', 'Dive']);
       else if (easy) { if (pass) L.push([K.hand, pass]); if (shoot) L.push([K.shoot, shoot]); }
       else if (S && S.side === side) { if (S.shot) L.push([K.shoot, 'Shoot']); if (S.type !== 'penalty') L.push([K.kick, hurl ? S.type === 'kickout' ? 'Puck' : 'Strike' : 'Kick']); }

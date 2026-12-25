@@ -410,3 +410,7 @@ Each pass is one look at the running game, one problem found, and one change che
 406. Online, the friend can now make substitutions and change tactics at half-time, not only whoever started the match.
 407. After an online match the two of you can change teams, ground or game without a new code. The friend can ask for another match, and there is a tally of who has won.
 408. If one player leaves at full time, the other keeps the match report and the highlights.
+409. At the throw-in, whoever played the away side saw one of the other side's men on their name plate. It now names their own.
+410. Two people at one computer can each choose simple or full controls, so somebody new can play against somebody who knows the game.
+411. Each player's keys, or controller buttons, are shown beside their team before a two-player match. On a phone it points to online play instead.
+412. A tally of wins between two players at one computer, for as long as they keep playing.

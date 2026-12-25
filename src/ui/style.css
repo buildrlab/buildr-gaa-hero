@@ -155,3 +155,5 @@ input[type=range] { height: 36px; }
 .plate.l .does kbd { background: var(--gold); color: #10180f; border-color: var(--gold); } .plate.r .does kbd { background: #62d2ff; color: #06202c; border-color: #62d2ff; }
 .menu .btn.wide { grid-column: 1 / -1; }
 .binds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; } .binds .btn { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; font-size: 20px; } .binds kbd { min-width: 48px; text-align: center; white-space: nowrap; } .binds .wait { border-color: var(--gold); } .binds .wait kbd { color: var(--gold); }
+
+.hands { margin: 8px 0 0; font-size: 15px; line-height: 1.9; color: #c9d6cd; } .hands span { white-space: nowrap; margin-right: 8px; } .hands kbd { margin-left: 3px; }

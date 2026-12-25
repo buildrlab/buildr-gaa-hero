@@ -50,12 +50,14 @@ export class Match {
   /** How well each side plays: a person's team as itself, and the computer's by the level. */
   private skills(): [Skill, Skill] { const o = this.o;
     const ai = { ...LEVELS[o.level], ...(o.level === 'advanced' && !this.hurl ? TOP_FOOTBALL : {}), ...(o.level === 'hard' && o.code === 'rules' ? HARD_RULES : {}), ...(this.afl ? o.level === 'hard' ? HARD_AFL : o.level === 'advanced' ? TOP_AFL : {} : {}), ...(o.level === 'medium' ? o.code === 'football' ? MID_FOOTBALL : this.hurl ? MID_HURLING : this.afl ? MID_AFL : {} : {}) }, anyHuman = o.human[0] || o.human[1]; return [0, 1].map(s => (anyHuman && (!o.human[s] || o.hero) ? ai : anyHuman || o.code !== 'football' ? COUNTY : { ...COUNTY, tackle: .8 /* two county teams turn each other over about as often as in the 2026 championship */ })) as [Skill, Skill]; }
+  /** Until the ball is won, a person is pointed at one of the midfielders on their own side. */
+  private newcomer(s: Side): HumanState { return { ...newHuman(), active: s * this.n + 7 }; }
   /** The computer plays on for somebody who had to go. */
-  takeOver(s: Side) { this.o.human = [this.o.human[0] && s !== 0, this.o.human[1] && s !== 1]; this.skill = this.skills(); this.hs[s] = newHuman(); this.inputs[s] = noInput(); }
+  takeOver(s: Side) { this.o.human = [this.o.human[0] && s !== 0, this.o.human[1] && s !== 1]; this.skill = this.skills(); this.hs[s] = this.newcomer(s); this.inputs[s] = noInput(); }
   constructor(o: MatchOpts) {
     this.o = o; this.code = o.code; this.law = LAWS[o.code]; this.afl = o.code === 'afl'; this.n = this.law.men; this.fed = new Float32Array(this.n * 2); if (o.pitch) this.pitch = o.pitch; this.hurl = o.code === 'hurling'; this.foot = o.code === 'football'; this.ir = o.code === 'rules'; if (this.afl) for (const s of this.score) s.six = true; if (this.ir) { this.pitch = RULES_PITCH; for (const s of this.score) s.o = 0; } this.kind = this.hurl ? SLIOTAR : FOOTBALL; this.r = new Rng(o.seed);
     this.panels = [o.squads?.[0] ?? makePanel(o.home, o.code), o.squads?.[1] ?? makePanel(o.away, o.code)]; this.sheets = this.panels.map(P => P.map(newSheet)) as [Sheet[], Sheet[]]; const xi = [...Array(this.n).keys()]; this.line = [xi.slice(), xi.slice()]; this.bench = [0, 1].map(s => this.panels[s].map((_, i) => i).slice(this.n)) as [number[], number[]];
-    this.skill = this.skills();
+    this.skill = this.skills(); this.hs = [this.newcomer(0), this.newcomer(1)];
     // a small edge in every skill at once adds up to a rout, so on the field the two sides meet part of the way. The better side is still the better side
     if ((this.foot || this.hurl)) { const [a, b] = this.panels.map(strengthOf), by = (a - b) / 200 * CLOSER; this.even = [-by, by]; }
     for (let i = 0; i < this.n * 2; i++) this.pl.push(this.fresh(i)); this.toThrowIn();
