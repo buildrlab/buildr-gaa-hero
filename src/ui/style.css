@@ -227,3 +227,5 @@ input[type=range] { height: 36px; }
 /* bigger words */
 .big .screen.full > *, .big .pick > *, .big .home { zoom: 1.2; } .big .panel { zoom: 1.2; width: min(820px, 78vw); max-height: 76vh; }
 .big .coach, .big .cap, .big .drill, .big .cue { zoom: 1.2; } .big .coach { max-width: min(680px, 75vw); } .big .tips { font-size: 120%; }
+.scan { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 16px auto 0; max-width: 460px; } .scan p { margin: 0; font-size: 16px; line-height: 1.35; } .qr { width: 148px; flex: none; border-radius: 8px; }
+.tip { text-align: center; } .tip b { color: var(--gold); margin-right: 6px; }
