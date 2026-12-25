@@ -54,6 +54,9 @@ export const LINES = {
   pens: a(.6, 6, `Nothing could separate them. It's going to penalties!`),
   forty: a(.3, 2, `It's out for a forty-five.`, `Last touch off the defender. That's a forty-five.`, `It came off a defender on the way out. Forty-five.`),
   sixty: a(.3, 2, `It's out for a sixty-five.`, `Last touch off the defender. That's a sixty-five.`, `It came off a defender on the way out. Sixty-five.`),
+  /** Over the sideline: who has the ball now, in football and in hurling. */
+  lineBall: a(.25, 1, `It's gone over the sideline.`, `{C}. It's their sideline ball.`, `{C}. They'll have the sideline kick.`, `He couldn't keep it in, and it's a sideline ball.`, `Out over the line it goes.`),
+  lineCut: a(.25, 1, `{C}. It's their sideline cut.`, `Out over the line, and there's a sideline cut to come.`, `{C}. They'll have the cut from the sideline.`, `It runs away from him, and out over the sideline.`),
   hawk: a(.5, 4, `Was that over? They're going to Hawk-Eye!`, `The umpires aren't sure. Let's see what Hawk-Eye says.`, `Half the ground says yes, and the other half says no.`),
   ta: a(.8, 5, `Tá! It's a point!`, `It's over! The score stands!`),
   nil: a(.8, 5, `Níl! It's wide!`, `No score! It's just outside the post!`),
@@ -138,7 +141,7 @@ export const LINES = {
   aflTap: a(.4, 1, `{P}. He wins the tap.`, `Lovely tap, right down his throat.`, `{P}. He gets the hit-out.`, `Straight from the ruck to the runner.`),
   aflSpoil: a(.5, 2, `{P}. He gets a big fist to the ball!`, `Spoiled! Great defending.`, `{P}. He's punched it clear!`, `A big fist comes in from behind!`),
   aflBallup: a(.3, 1, `It's locked up in there, and the umpire will throw it up.`, `Nobody can get it out, so it's a ball-up.`, `Bodies on top of bodies. Ball-up.`),
-  aflBoundary: a(.25, 1, `It's over the boundary line. They'll throw it in.`, `Out of bounds, and it's a throw-in.`, `It dribbles out, and in come the big men.`),
+  aflBoundary: a(.25, 1, `It's over the boundary line. They'll throw it in.`, `Out of bounds, and it's a throw-in.`, `It dribbles out, and in come the big men.`, `He couldn't keep it in, so there'll be a throw-in.`, `Over the boundary it goes, and everybody gets a breather.`, `The boundary umpire has it, and he'll throw it back in.`),
   aflFifty: a(.6, 4, `That's a fifty-metre penalty! He's cost his side there!`, `Fifty metres! Oh, that's a silly thing to do!`),
   aflTackle: a(.6, 2, `{P}. Oh, what a tackle that is!`, `He's caught him with it!`, `{P}. He's got him, and he won't let go!`, `He wraps him up, and brings him down!`, `{P}. He ran him down from behind!`),
   aflBall: a(.65, 3, `Holding the ball! The umpire says he had his chance!`, `He's gone! Holding the ball! Free kick!`, `He had time to get rid of it, and that's holding the ball!`),
