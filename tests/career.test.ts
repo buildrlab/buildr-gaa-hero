@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clubsFor } from '../src/data/clubs';
-import { LAST_AGE, afterDay, barOf, heroAt, heroMan, improve, nameProblem, newHero, ovrOf, suggestName, taskNow, tasksFor, turnYear, validHero, wanted } from '../src/game/career';
+import { LAST_AGE, afterDay, barOf, heroAt, heroMan, improve, nameProblem, newHero, ovrOf, skillsFor, spendAll, suggestName, taskNow, tasksFor, turnYear, validHero, wanted } from '../src/game/career';
 import { everyone } from '../src/game/custom';
 import { newSeason, nextYear } from '../src/game/season';
 import { Match } from '../src/sim/match';
@@ -59,5 +59,11 @@ describe('why the manager was not happy', () => {
   it('names the part that was missing, never the part that was done', () => {
     for (const slot of [0, 2, 5, 8, 10, 13]) for (const ask of [0, 1, 2, 3]) for (const code of ['football', 'hurling'] as const) { const h = newHero('Sean Test', code, slot, clubsFor(code, 'kerry')[0].id); h.ask = ask;
       for (const T of tasksFor(h)) for (const some of [{}, { points: 1 }, { wides: 2 }, { fouls: 2 }, { tackles: 1 }]) { const day = { goals: 0, points: 0, wides: 0, fouls: 0, tackles: 0, catches: 0, saves: 0, conceded: 0, min: 60, ...some } as unknown as Parameters<typeof T.done>[0]; if (!T.done(day)) expect(T.so(day), `${T.text} ${JSON.stringify(some)}`).not.toMatch(/^0 (wide|free)s?( given away)?$/); } }
+  });
+});
+
+describe('points spent for you', () => {
+  it('spends every one, on more than one skill, and makes him better where he plays', () => {
+    for (const slot of [0, 2, 7, 13]) { const h = newHero('Tomas Test', 'football', slot, CLUB.id); h.xp = 20; const was = ovrOf(h), got = spendAll(h, skillsFor(h), ovrOf); expect(h.xp).toBe(0); expect(got.length).toBeGreaterThan(1); expect(ovrOf(h)).toBeGreaterThan(was); if (slot === 2) expect(got).toContain('tackle'); if (slot === 0) expect(got).toContain('save'); }
   });
 });

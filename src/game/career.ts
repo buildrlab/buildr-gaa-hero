@@ -17,7 +17,7 @@ export const START_AGE = 18, LAST_AGE = 36;
 
 export const SKILLS: { id: string; name: string; note: (h: boolean) => string; at: (keyof Attr)[] }[] = [
   { id: 'pace', name: 'Pace', note: () => 'Top speed and getting away from a man', at: ['spd', 'acc'] },
-  { id: 'engine', name: 'Engine', note: () => 'Still running late in the match', at: ['sta'] },
+  { id: 'engine', name: 'Stamina', note: () => 'Still running late in the match', at: ['sta'] },
   { id: 'strength', name: 'Strength', note: () => 'Shoulders, and holding off a tackle', at: ['str'] },
   { id: 'air', name: 'High ball', note: () => 'Jumping, and winning it in the air', at: ['jmp'] },
   { id: 'hands', name: 'Hands', note: h => (h ? 'First touch and control' : 'Clean catching and hand passing'), at: ['hands'] },
@@ -42,6 +42,12 @@ export const costOf = (level: number) => (level >= 99 ? 0 : level >= 92 ? 4 : le
 export function improve(h: Learner, id: string): boolean {
   const k = [SAVING, ...SKILLS].find(s => s.id === id); if (!k) return false; const c = costOf(levelOf(h, k)); if (!c || h.xp < c) return false;
   h.xp -= c; for (const a of k.at) h.at[a] = Math.min(.99, h.at[a] + .01); h.at.awr = Math.min(.97, h.at.awr + .0012); return true;
+}
+
+/** Spends every point on what matters most where he plays, a little on each, for anybody who would sooner be playing. `rate` says how good he is overall. */
+export function spendAll<H extends Learner>(h: H, skills: typeof SKILLS, rate: (h: H) => number): string[] {
+  const got = new Map<string, number>(), worth = new Map(skills.map(k => [k.id, rate({ ...h, at: { ...h.at, ...Object.fromEntries(k.at.map(a => [a, h.at[a] + .3])) } }) - rate(h)]));
+  for (;;) { const can = skills.filter(k => { const c = costOf(levelOf(h, k)); return c > 0 && c <= h.xp; }); if (!can.length) return [...got.keys()]; const v = (k: (typeof SKILLS)[number]) => (worth.get(k.id)! + .5) / costOf(levelOf(h, k)) / (1 + (got.get(k.id) ?? 0)), k = can.reduce((a, b) => (v(b) > v(a) ? b : a)); improve(h, k.id); got.set(k.id, (got.get(k.id) ?? 0) + 1); }
 }
 
 /** Eighteen years old, and a little short of the men around him. */

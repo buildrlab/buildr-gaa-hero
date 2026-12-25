@@ -23,11 +23,11 @@ export function easyPass(m: Match, p: Pl, x: number, z: number, push: number): P
   } return best ?? any;
 }
 /** How true a one-press shot is: always short of what good timing gives with the full controls, and less forgiving on the harder levels. */
-const plain = (m: Match) => ({ easy: .55, medium: .75, hard: .95, advanced: 1.1 })[m.o.level] + (m.hurl ? { easy: .5, medium: .2, hard: .5, advanced: .5 }[m.o.level] : 0);
+const plain = (m: Match) => ({ easy: .55, medium: .75, hard: .95, advanced: 1.1 })[m.o.level] + (m.hurl ? { easy: .2, medium: .2, hard: .5, advanced: .5 }[m.o.level] : 0);
 /** How much of the better line he is given off the ball. Hurling needs less help than football, because the ball does the running. */
 const guide = (m: Match) => (m.hurl ? { easy: .8, medium: .74, hard: .62, advanced: .5 }[m.o.level] : 1);
 /** Simple controls: near enough for the button to be a shot. Any further out it is a long ball, and the button says which. */
-export const canShoot = (m: Match, p: Pl) => m.gd(p.side, p.x, p.z) <= (m.hurl ? Math.min(64, scoringRange(m, p) * .85) : scoringRange(m, p) * (m.afl ? .95 : 1));
+export const canShoot = (m: Match, p: Pl) => m.gd(p.side, p.x, p.z) <= (m.hurl ? Math.min(54, scoringRange(m, p) * .78) : scoringRange(m, p) * (m.afl || m.ir ? .88 : 1));
 /** On the ball with simple controls. Press once to pass or shoot; there is no power to judge. */
 function simpleBall(m: Match, s: Side, h: HumanState, p: Pl, pass: boolean, shoot: boolean, ix: number, iz: number, push: number) {
   const q = easyPass(m, p, ix, iz, push); h.kind = ''; h.charge = 0; h.target = q ? q.id : -1; h.hint = !!q; if (m.busy(p)) return;
