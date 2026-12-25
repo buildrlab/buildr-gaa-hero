@@ -152,10 +152,12 @@ input[type=range] { height: 36px; }
 .panel > .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; } .panel > .bar b { display: block; height: 100%; width: 0; background: var(--gold); }
 .menu .btn[data-a=left] { white-space: nowrap; grid-column: 1 / -1; } .menu .btn[data-a=left] small { display: block; white-space: normal; text-align: right; line-height: 1.25; font-size: 14px; }
 .does { position: absolute; bottom: calc(100% + 8px); left: 0; display: flex; gap: 6px; } .plate.r .does { left: auto; right: 0; } .does:empty { display: none; } .does span { display: flex; align-items: center; gap: 6px; white-space: nowrap; background: rgba(4, 14, 9, .78); border-radius: 7px; padding: 4px 11px 4px 5px; font: 700 19px/1.1 'Barlow Condensed', sans-serif; } .does kbd { font-size: 17px; min-width: 26px; text-align: center; }
+.does .way { padding: 4px 11px; }
 .plate.l .does kbd { background: var(--gold); color: #10180f; border-color: var(--gold); } .plate.r .does kbd { background: #62d2ff; color: #06202c; border-color: #62d2ff; }
 .menu .btn.wide { grid-column: 1 / -1; }
 .binds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; } .binds .btn { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; font-size: 20px; } .binds kbd { min-width: 48px; text-align: center; white-space: nowrap; } .binds .wait { border-color: var(--gold); } .binds .wait kbd { color: var(--gold); }
 
+.howto h4 { margin: 12px 0 0; font: 700 21px/1.2 "Barlow Condensed", sans-serif; color: var(--gold); }
 .hands { margin: 8px 0 0; font-size: 15px; line-height: 1.9; color: #c9d6cd; } .hands span { white-space: nowrap; margin-right: 8px; } .hands kbd { margin-left: 3px; }
 @media (max-width: 760px) and (orientation: portrait) { .drilling .radar { display: none; } .drilling .wind { top: calc(78px + env(safe-area-inset-top)); } }
 

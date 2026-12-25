@@ -487,3 +487,8 @@ Each pass is one look at the running game, one problem found, and one change che
 483. Pass 480 put a page's title and buttons on top of the team picker. Fixed within minutes, with a test, and the picker's own Cancel button now stays in reach too.
 484. Settings has a new choice, Bigger words, which makes every page and the hints on the pitch a fifth bigger.
 485. In a player career you could stand for up to four minutes without a touch. Team-mates now look for you more the longer you have waited, and the longest wait in the same test matches fell to about two and a half minutes. Careers are no easier to win for it.
+486. Two people on one laptop got no advice on the pitch. Before each half every player now sees, above his own man, which way his team attacks and the keys that move him, and the moving keys come back if he stands still.
+487. How to play during a two-player match listed two rows of keys without saying whose they were. It now has a heading for each player, says what the keys are for, and lets either player change his own controls.
+488. In the friends' cup, a match between two friends shows both sets of keys before it starts, and the pitch calls each of them by name.
+489. Sending the link from a phone puts the game to sleep, so a friend who opened it at once was told that no match had that code. The friend's page now says to wait and keeps trying for a minute and a half, and the sender's game goes back on line the moment it is looked at again.
+490. A friend who comes by a link has never seen the game. The two pages where people wait for each other now show the buttons of the device in hand and what a score is worth.

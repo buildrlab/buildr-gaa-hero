@@ -19,6 +19,7 @@ export const forget = () => { for (const k in learnt) delete learnt[k]; try { lo
 const REST: Record<string, string> = { hand: 'Hand', kick: 'Kick', shoot: 'Point', low: 'Goal', act: 'Solo' };
 /** Punctuation as it is printed on the key, since a lone full stop is easy to miss. */
 const CAPS_OF: Record<string, string> = { ',': ', &lt;', '.': '. &gt;', '/': '/ ?' };
+export const capOf = (k: string) => CAPS_OF[k] ?? k;
 /** What a manager can do from the line. */
 export interface Bench { call(w: Word): void; subs(): void; speed(): number; left(): number }
 export class Hud {
@@ -80,7 +81,7 @@ export class Hud {
     if (ir && !s.s.drill) { const H = m.held, me = mine.map(k => m.hud[k as 0 | 1].active); this.put('.cue', clear ? '' : H && me.includes(H.c) ? 'You are held. Get it away!' : H && me.includes(H.d) ? 'Hold him!' : m.hands > 3 && mine.includes(m.poss) ? (m.hands > 5 ? 'Kick it now!' : `${m.hands} hand passes. Six at most`) : ''); }
     if (af && !s.s.drill) { const H = m.held, me = mine.map(k => m.hud[k as 0 | 1].active), up = !!m.stop?.up && m.phase !== 'set', b = s.f.ball; this.put('.cue', clear ? '' : H && me.includes(H.c) ? 'You are held. Get it away!' : H && me.includes(H.d) ? 'Hold him!' : up && b[4] < 0 && b[1] < 5.4 && b[1] > 2.6 ? 'Jump!' : up ? 'Wait for it to drop' : ''); }
     this.where(m, mine, clear);
-    if (s.s.mode === 'local') this.pairKeys(m, clear); this.tips(m, mine[0] as 0 | 1, dt); if (!clear) this.radar(); if ((this.boardT -= dt) <= 0) { this.boardT = .5; s.world.stadium.drawBoard(this.T[0].irish.toUpperCase(), this.T[1].irish.toUpperCase(), af ? `${m.score[0].g}.${m.score[0].p}.${total(m.score[0])}` : scoreline(m.score[0]), af ? `${m.score[1].g}.${m.score[1].p}.${total(m.score[1])}` : scoreline(m.score[1]), ck, hk ? 'HAWK-EYE' : ''); }
+    if (s.s.mode === 'local') this.pairKeys(m, clear, dt); this.tips(m, mine[0] as 0 | 1, dt); if (!clear) this.radar(); if ((this.boardT -= dt) <= 0) { this.boardT = .5; s.world.stadium.drawBoard(this.T[0].irish.toUpperCase(), this.T[1].irish.toUpperCase(), af ? `${m.score[0].g}.${m.score[0].p}.${total(m.score[0])}` : scoreline(m.score[0]), af ? `${m.score[1].g}.${m.score[1].p}.${total(m.score[1])}` : scoreline(m.score[1]), ck, hk ? 'HAWK-EYE' : ''); }
   }
   /** When your man is out of the picture, an arrow at the edge of the screen says which way he is. */
   private at = new Vector3();
@@ -126,8 +127,10 @@ export class Hud {
     if (af && (m.stop?.up || m.phase === 'throwin')) shoot = waits || s.s.hero && me % 18 !== 15 ? '' : 'Jump'; else if (S && S.type === 'penalty' && S.side !== side) pass = ''; else if (S && S.side === side) { if (!waits) { pass = S.type === 'penalty' ? '' : 'Pass'; shoot = S.type === 'kickout' ? '' : 'Shoot'; } } else if (m.phase === 'play') { if (own === side) { if (m.owner === me) { pass = 'Pass'; shoot = near ? 'Shoot' : 'Long ball'; } else if (s.s.hero) pass = 'Call'; } else { pass = s.s.hero ? '' : 'Switch'; shoot = own < 0 ? '' : 'Tackle'; } } if (!shoot && s.dull) pass = 'Faster'; /* a first step shows only the button it is about */ const D = s.match?.drill?.s; if (D?.easy && D.id !== 'e-score') { if (D.id !== 'e-pass') pass = ''; if (D.id === 'e-run' || D.id === 'e-pass') shoot = ''; } return { pass, shoot, near, own };
   }
   /** Two people on one screen: each has the keys that work just now on his own name plate, or the pad's buttons if he holds one. */
-  private pairKeys(m: Session['f']['m'], clear: boolean) {
+  private idleFor = [0, 0]; private wayT = 0;
+  private pairKeys(m: Session['f']['m'], clear: boolean, dt: number) {
     const pads = this.s.ctl.padSeen, hurl = this.s.s.code === 'hurling', af = this.s.s.code === 'afl', S = m.set;
+    /* long enough to read, so it stays for the first seconds of play */ if (m.phase === 'throwin' && (!af || !m.stop || m.stop.kind === 'centre')) this.wayT = 4.5; else if (m.phase === 'play') this.wayT -= dt; else this.wayT = 0;
     for (const side of [0, 1] as const) {
       const easy = !!this.s.s.simple?.[side], pad = pads > 1 || (pads === 1 && side === 1), K = pad ? KEYS.pad : side ? KEYS.p2 : KEYS.p1, { pass, shoot, own } = this.jobs(m, side), L: [string, string][] = [];
       if (S && S.type === 'penalty' && S.side !== side) L.push([pad ? '◄ ►' : side ? '◄ ►' : 'A D', 'Dive']);
@@ -136,7 +139,10 @@ export class Hud {
       else if (shoot === 'Jump') L.push([K.act, 'Jump']);
       else if (m.phase === 'play' && own === side) L.push([K.hand, 'Hand'], [K.kick, hurl ? 'Strike' : 'Kick'], [K.shoot, af ? 'Goal' : this.s.s.code === 'rules' ? 'Over' : 'Point'], [K.low, af ? 'Snap' : 'Goal']);
       else if (m.phase === 'play') { L.push([K.hand, 'Switch']); if (own >= 0) L.push([K.shoot, 'Tackle'], [K.low, af ? 'Bump' : 'Shoulder']); }
-      this.put(`.plate.${side ? 'r' : 'l'} .does`, clear ? '' : L.map(([k, n]) => `<span><kbd>${CAPS_OF[k] ?? k.split(' / ')[0]}</kbd>${n}</span>`).join(''), true);
+      /* whose side he is on and which way to go before every throw-in, and how to move if he is standing there */
+      const i = side ? this.s.second : this.s.mine, start = this.wayT > 0, right = m.dir[side] > 0, up = this.s.world.mode === 'behind'; this.idleFor[side] = Math.hypot(i.x, i.z) > .2 ? 0 : this.idleFor[side] + (m.phase === 'play' ? dt : 0);
+      if (start && m.half === 1 || this.idleFor[side] > 5 && m.phase === 'play') L.unshift([K.move, 'Move']); const way = start ? `<span class="way">${esc(this.s.s.names?.[side] || this.T[side].name)}: attack ${up ? (side === this.s.s.mySide ? 'up the screen' : 'down the screen') : right ? 'to the right' : 'to the left'}</span>` : '';
+      this.put(`.plate.${side ? 'r' : 'l'} .does`, clear ? '' : way + L.map(([k, n]) => `<span><kbd>${CAPS_OF[k] ?? k.split(' / ')[0]}</kbd>${n}</span>`).join(''), true);
     }
   }
   /** The two buttons, named for what they do just now. */
