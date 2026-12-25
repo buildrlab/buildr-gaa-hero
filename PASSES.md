@@ -310,3 +310,5 @@ Each pass is one look at the running game, one problem found, and one change che
 306. In Aussie rules the big prompt ("Jump!") touched the coaching box under it at the bounce. It now sits clear above it.
 307. Aussie rules had too few free kicks, about a third of the real rate, and none in the air. A defender going for a mark can now chop the arms, push in the back or hold his man, which often means a set shot. Over three test matches the rate is now about two thirds of the real one.
 308. The ball hardly ever went over the line in Aussie rules, about once in eight minutes. A defender who spoils a mark near the boundary now punches it over on purpose, as real ones do, and there are about twice as many throw-ins.
+309. An Aussie rules season: pick any of the 18 clubs and play the AFL's real 2027 fixture of 23 matches, with a ladder, injuries, form, training and picking the side.
+310. The Aussie rules finals: the wildcard round, the finals series and the Grand Final at the Melbourne Cricket Ground, with extra time when a final is level.
