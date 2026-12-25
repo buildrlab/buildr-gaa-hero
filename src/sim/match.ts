@@ -4,11 +4,11 @@ import { FOOTBALL, SLIOTAR, newBall, predict, solveKick, stepBall, type Ball, ty
 import * as brain from './brain';
 import type { Drill } from './drills';
 import { humanControl, type HumanState, newHuman } from './human';
-import { lineOf, makePanel } from './people';
+import { lineOf, makePanel, strengthOf } from './people';
 import { BEHIND, GOAL, LINES, PITCH, RULES_PITCH, goalDist, inLarge, inSmall, outsideArc, type Pitch } from './pitch';
 import { LAWS, type Laws } from './laws';
 import { Rng, angDiff, clamp, hash, lerp } from './rng';
-import { ACT, COUNTY, LEVELS, TOP_FOOTBALL, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type ShotMark, type Skill, type Stats } from './types';
+import { type Attr, ACT, COUNTY, LEVELS, TOP_FOOTBALL, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type ShotMark, type Skill, type Stats } from './types';
 
 export const DT = 1 / 60;
 export interface Shot { by: number; side: Side; two: boolean; low: boolean; x: number; z: number; set: SetType | null; fist?: boolean; t: number; dist: number }
@@ -20,6 +20,8 @@ export interface GoChance { p: number; side: Side; t: number; x: number; z: numb
 /** Actions that send the ball somewhere, and how far off square the body may be, in radians, when it goes. */
 const AIMED: Record<number, number> = { [ACT.hand]: .75, [ACT.fist]: .4, [ACT.kick]: .13, [ACT.shoot]: .13, [ACT.low]: .13, [ACT.place]: .13, [ACT.strike]: .13, [ACT.punt]: .13, [ACT.lift]: .13 };
 
+/** How much of the gap between two sides is closed on the field: 0 for none of it, 1 for all. */
+const CLOSER = .65;
 /** How fast a goalkeeper goes sideways in a dive, in metres a second. */
 const DIVE = 5.8;
 /** A man on the run has his head and shoulders out in front of his feet, so nobody can be as close to him there. */
@@ -28,6 +30,7 @@ export class Match {
   o: MatchOpts; code: Code; /** What this game's rule book says. */ law: Laws; r: Rng; pitch: Pitch = PITCH; kind: BallKind; hurl: boolean; /** Men on each side: fifteen, or eighteen in Aussie rules. */ n: number; /** Aussie rules, which is played by AflMatch. */ afl: boolean; /** Gaelic football, with the rules that only it has. */ foot: boolean; /** Compromise rules. */ ir: boolean;
   tick = 0; phase: Phase = 'throwin'; pt = 0; half = 1; clock = 0; hooter = false; live = false;
   dir: [number, number] = [1, -1];
+  /** Added to every skill of each side, to keep a match alive. */ private even: [number, number] = [0, 0];
   panels: [Person[], Person[]]; line: [number[], number[]]; bench: [number[], number[]]; subsUsed = [0, 0];
   pl: Pl[] = []; ball: Ball = newBall(); owner = -1; prevOwner = -1; lastTouch = -1; lastKick = -1; flight = 0; flightKick = false; flightFrom = { x: 0, z: 0 }; intended = -1;
   score: [Score, Score] = [{ g: 0, two: 0, p: 0 }, { g: 0, two: 0, p: 0 }]; stats: [Stats, Stats] = [newStats(), newStats()];
@@ -43,14 +46,20 @@ export class Match {
     this.o = o; this.code = o.code; this.law = LAWS[o.code]; this.afl = o.code === 'afl'; this.n = this.law.men; this.fed = new Float32Array(this.n * 2); if (o.pitch) this.pitch = o.pitch; this.hurl = o.code === 'hurling'; this.foot = o.code === 'football'; this.ir = o.code === 'rules'; if (this.afl) for (const s of this.score) s.six = true; if (this.ir) { this.pitch = RULES_PITCH; for (const s of this.score) s.o = 0; } this.kind = this.hurl ? SLIOTAR : FOOTBALL; this.r = new Rng(o.seed);
     this.panels = [o.squads?.[0] ?? makePanel(o.home, o.code), o.squads?.[1] ?? makePanel(o.away, o.code)]; this.sheets = this.panels.map(P => P.map(newSheet)) as [Sheet[], Sheet[]]; const xi = [...Array(this.n).keys()]; this.line = [xi.slice(), xi.slice()]; this.bench = [0, 1].map(s => this.panels[s].map((_, i) => i).slice(this.n)) as [number[], number[]];
     const ai = { ...LEVELS[o.level], ...(o.level === 'advanced' && !this.hurl ? TOP_FOOTBALL : {}) }, anyHuman = o.human[0] || o.human[1]; this.skill = [0, 1].map(s => (anyHuman && (!o.human[s] || o.hero) ? ai : COUNTY)) as [Skill, Skill];
+    // a small edge in every skill at once adds up to a rout, so on the field the two sides meet part of the way. The better side is still the better side
+    if ((this.foot || this.hurl)) { const [a, b] = this.panels.map(strengthOf), by = (a - b) / 200 * CLOSER; this.even = [-by, by]; }
     for (let i = 0; i < this.n * 2; i++) this.pl.push(this.fresh(i)); this.toThrowIn();
   }
   fresh(i: number): Pl {
     const side = (i < this.n ? 0 : 1) as Side, slot = i % this.n, who = this.panels[side][this.line[side][slot]];
-    const at = this.shaped(who); return { id: i, side, slot, who, at, x: 0, z: 0, vx: 0, vz: 0, face: 0, y: 0, stam: 1 - (who.tired ?? 0) * .3, act: 0, t: 0, hit: false, arg: null, mx: 0, mz: 0, spd: 0, look: null, steps: 0, carry: 0, ct: 0, lastHop: false, hold: 0, idle: 0, cool: 0, timed: 0, step: 0, stepT: 0, noTouch: 0, stun: 0, think: this.r.next() * .4, off: 0, yellow: 0, black: false, run: null, lagX: 0, lagZ: 0, gain: 0, tx: 0, tz: 0, goals: 0, twos: 0, points: 0, tackles: 0, wonKick: 0, hops: 0, ran: 0, cx: 0, cz: 0, subOn: false, hurt: false };
+    const at = this.shaped(who, side); return { id: i, side, slot, who, at, x: 0, z: 0, vx: 0, vz: 0, face: 0, y: 0, stam: 1 - (who.tired ?? 0) * .3, act: 0, t: 0, hit: false, arg: null, mx: 0, mz: 0, spd: 0, look: null, steps: 0, carry: 0, ct: 0, lastHop: false, hold: 0, idle: 0, cool: 0, timed: 0, step: 0, stepT: 0, noTouch: 0, stun: 0, think: this.r.next() * .4, off: 0, yellow: 0, black: false, run: null, lagX: 0, lagZ: 0, gain: 0, tx: 0, tz: 0, goals: 0, twos: 0, points: 0, tackles: 0, wonKick: 0, hops: 0, ran: 0, cx: 0, cz: 0, subOn: false, hurt: false };
   }
   /** A man in form plays a little above himself, and one out of form a little below. */
-  shaped(who: Person) { const f = (who.form ?? 0) * .035; if (!f) return who.at; const at = { ...who.at }; for (const k of ['hands', 'kick', 'sho', 'free', 'tac', 'awr'] as const) at[k] = clamp(at[k] + f, .3, .99); return at; }
+  shaped(who: Person, side: Side) {
+    const f = (who.form ?? 0) * .035, by = this.even[side]; if (!f && !by) return who.at; const at = { ...who.at };
+    if (by) for (const k in at) if (k !== 'gk' || at.gk > .3) at[k as keyof Attr] = clamp(at[k as keyof Attr] + by, .3, .99);
+    if (f) for (const k of ['hands', 'kick', 'sho', 'free', 'tac', 'awr'] as const) at[k] = clamp(at[k] + f, .3, .99); return at;
+  }
   sheet(p: Pl) { return this.sheets[p.side][this.line[p.side][p.slot]]; }
   get maxSubs(): number { return this.law.rolling ? this.law.subs : this.extra ? 8 : this.o.trial2027 && !this.hurl ? 6 : this.law.subs; }
   ev(type: EvType, side: Side, p = -1, v?: number, s?: string, q?: number) { this.evs.push({ n: ++this.evN, type, side, p, v, s, q }); if (this.evs.length > 400) this.evs.splice(0, 200); }
@@ -537,7 +546,7 @@ export class Match {
   }
   sub(s: Side, slot: number, with_?: number) {
     const B = this.bench[s], p = this.pl[s * this.n + slot]; if (this.subsUsed[s] >= this.maxSubs || !B.length || p.off > 0) return false; let i = with_ !== undefined ? B.indexOf(with_) : -1; if (i < 0) { const need = (q: Person) => (slot === 0 ? q.at.gk * 3 : slot < 7 ? q.at.tac * 1.5 : slot < 9 ? q.at.str + q.at.sta * .5 : q.at.sho * 1.5) + q.ovr * .01; i = 0; for (let j = 1; j < B.length; j++) if (need(this.panels[s][B[j]]) > need(this.panels[s][B[i]])) i = j; }
-    const on = B.splice(i, 1)[0], off = p.who; if (this.law.rolling && !p.hurt) B.push(this.line[s][slot]); /* players come and go in compromise rules */ this.line[s][slot] = on; p.who = this.panels[s][on]; p.at = this.shaped(p.who); p.hurt = false; p.stam = 1 - (p.who.tired ?? 0) * .3; p.yellow = 0; p.goals = p.points = p.twos = 0; p.subOn = true; this.subsUsed[s]++;
+    const on = B.splice(i, 1)[0], off = p.who; if (this.law.rolling && !p.hurt) B.push(this.line[s][slot]); /* players come and go in compromise rules */ this.line[s][slot] = on; p.who = this.panels[s][on]; p.at = this.shaped(p.who, s); p.hurt = false; p.stam = 1 - (p.who.tired ?? 0) * .3; p.yellow = 0; p.goals = p.points = p.twos = 0; p.subOn = true; this.subsUsed[s]++;
     // he runs on from the line in front of the dugouts, unless the play is waiting on this very man
     if (slot && this.phase !== 'break' && !this.pens && this.set?.taker !== p.id) Object.assign(p, { x: s ? 11 : -11, z: -this.pitch.hw - 1.1, vx: 0, vz: 0, spd: 0, face: Math.PI / 2, act: 0, t: 0, stun: 0, run: null });
      this.ev('sub', s, p.id, 0, `${p.who.name} for ${off.name}`); return true;
