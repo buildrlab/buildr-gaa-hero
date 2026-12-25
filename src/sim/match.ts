@@ -31,6 +31,8 @@ const STOPS: Partial<Record<EvType, number>> = { injury: .9, card: .5, penalty: 
 const DIVE = 5.8;
 /** A man on the run has his head and shoulders out in front of his feet, so nobody can be as close to him there. */
 const lean = (p: Pl, x: number, z: number) => .2 * clamp((Math.cos(p.face) * x + Math.sin(p.face) * z) * 1.6 - .4, 0, 1) * (p.act === ACT.fall ? 0 : clamp(Math.hypot(p.vx, p.vz) / 4, .35, 1));
+/** How far down a match takes the legs. With this an ordinary man who plays it all has about six tenths left. */
+const WEAR = .17, EDGE = .25;
 export class Match {
   o: MatchOpts; code: Code; /** What this game's rule book says. */ law: Laws; r: Rng; pitch: Pitch = PITCH; kind: BallKind; hurl: boolean; /** Men on each side: fifteen, or eighteen in Aussie rules. */ n: number; /** Aussie rules, which is played by AflMatch. */ afl: boolean; /** Gaelic football, with the rules that only it has. */ foot: boolean; /** Compromise rules. */ ir: boolean;
   tick = 0; phase: Phase = 'throwin'; pt = 0; half = 1; clock = 0; /** Time is up, and the referee ends it at the next chance. */ hooter = false; /** Minutes added for stoppages, once the referee has shown them, where he keeps the time himself. */ added = 0; private stops = 0; live = false;
@@ -64,7 +66,7 @@ export class Match {
   }
   fresh(i: number): Pl {
     const side = (i < this.n ? 0 : 1) as Side, slot = i % this.n, who = this.panels[side][this.line[side][slot]];
-    const at = this.shaped(who, side); return { id: i, side, slot, who, at, x: 0, z: 0, vx: 0, vz: 0, face: 0, y: 0, stam: 1 - (who.tired ?? 0) * .3, act: 0, t: 0, hit: false, arg: null, mx: 0, mz: 0, spd: 0, look: null, steps: 0, carry: 0, ct: 0, lastHop: false, hold: 0, idle: 0, cool: 0, timed: 0, step: 0, stepT: 0, noTouch: 0, stun: 0, think: this.r.next() * .4, off: 0, yellow: 0, black: false, run: null, lagX: 0, lagZ: 0, gain: 0, tx: 0, tz: 0, goals: 0, twos: 0, points: 0, tackles: 0, wonKick: 0, hops: 0, ran: 0, cx: 0, cz: 0, subOn: false, hurt: false };
+    const at = this.shaped(who, side); return { id: i, side, slot, who, at, base: at, x: 0, z: 0, vx: 0, vz: 0, face: 0, y: 0, stam: 1 - (who.tired ?? 0) * .3, legs: 1 - (who.tired ?? 0) * .3, act: 0, t: 0, hit: false, arg: null, mx: 0, mz: 0, spd: 0, look: null, steps: 0, carry: 0, ct: 0, lastHop: false, hold: 0, idle: 0, cool: 0, timed: 0, step: 0, stepT: 0, noTouch: 0, stun: 0, think: this.r.next() * .4, off: 0, yellow: 0, black: false, run: null, lagX: 0, lagZ: 0, gain: 0, tx: 0, tz: 0, goals: 0, twos: 0, points: 0, tackles: 0, wonKick: 0, hops: 0, ran: 0, cx: 0, cz: 0, subOn: false, hurt: false };
   }
   /** A man in form plays a little above himself, and one out of form a little below. */
   shaped(who: Person, side: Side) {
@@ -99,8 +101,17 @@ export class Match {
   mine(p: number) { const s = this.pl[p].side; if (!this.o.human[s]) return false; const h = this.hero(s); return h < 0 || h === p; }
   /** The man shouting for a pass. */ call: { p: number; t: number } | null = null;
   isHuman(p: number) { const s = this.pl[p].side; return this.o.human[s] && this.hs[s].active === p; }
-  top(p: Pl) { const s = (6.9 + 2.1 * p.at.spd) * (p.hurt ? .65 : 1); return s * this.skill[p.side].speed * (.84 + .16 * Math.min(1, p.stam * 1.7)); }
+  top(p: Pl) { const s = (6.9 + 2.1 * p.at.spd) * (p.hurt ? .65 : 1); return s * this.skill[p.side].speed * (.84 + .16 * Math.min(1, p.stam * 1.7)) * (1 + .12 * this.fresher(p)); }
 
+  /** How much is left in the legs of the men on the field, taken together. */
+  private spent = 1;
+  /** How much fresher he is than the others, or how much more tired. The man in goal is left out of it. */
+  fresher(p: Pl) { return p.slot || this.afl ? p.legs - this.spent : 0; }
+  /** Fresh legs win more ball and hold on to more of it. Only the difference counts, so a match with everybody tired is still a proper match. */
+  protected tire() {
+    let n = 0, t = 0; for (const p of this.pl) if (p.off <= 0 && (p.slot || this.afl)) { n++; t += p.legs; } this.spent = n ? t / n : 1;
+    for (const p of this.pl) { const by = this.fresher(p) * EDGE, B = p.base; if (Math.abs(by) < .004) { p.at = B; continue; } const at = { ...B }; for (const k in at) if (k !== 'gk' && k !== 'sta') at[k as keyof Attr] = clamp(B[k as keyof Attr] + by, .05, 1.05); p.at = at; }
+  }
   // ---------- getting set up
   /** When the ball was last thrown in. */ protected thrown = -999;
   toThrowIn() {
@@ -112,19 +123,19 @@ export class Match {
   /** How things stand. Nothing during penalties or once it is over. */
   standing(): Standing | null {
     if (this.pens || this.phase === 'full' || this.o.practice || this.drill) return null; const { score, stats, sheets, shots, cards, scorers, line, bench, subsUsed } = this, over = this.phase === 'break';
-    return structuredClone({ half: this.half + (over ? 1 : 0), clock: over ? 0 : this.clock, score, stats, sheets, shots, cards, scorers, line, bench, subsUsed, men: this.pl.map((p): Standing['men'][number] => [p.off === Infinity ? -1 : p.off, p.yellow, p.hurt ? 1 : 0, Math.round(p.stam * 100) / 100]) });
+    return structuredClone({ half: this.half + (over ? 1 : 0), clock: over ? 0 : this.clock, score, stats, sheets, shots, cards, scorers, line, bench, subsUsed, men: this.pl.map((p): Standing['men'][number] => [p.off === Infinity ? -1 : p.off, p.yellow, p.hurt ? 1 : 0, Math.round(p.stam * 100) / 100, Math.round(p.legs * 100) / 100]) });
   }
   /** Takes up a match where it stood, from a throw-in. */
   takeUp(at: Standing) {
     const S = structuredClone(at), turned = this.half % 2 !== S.half % 2; this.half = S.half; this.clock = S.clock; this.extra = S.half > this.law.parts; if (turned) this.dir = [-this.dir[0], -this.dir[1]];
     for (const s of [0, 1] as Side[]) { Object.assign(this.score[s], S.score[s]); Object.assign(this.stats[s], S.stats[s]); this.sheets[s].forEach((l, i) => Object.assign(l, S.sheets[s][i])); }
     this.shots = S.shots; this.cards = S.cards; this.scorers = S.scorers; this.line = S.line; this.bench = S.bench; this.subsUsed = S.subsUsed;
-    this.pl.forEach((p, i) => { const [off, yellow, hurt, stam] = S.men[i]; p.who = this.panels[p.side][this.line[p.side][p.slot]]; p.at = this.shaped(p.who, p.side); p.off = off < 0 ? Infinity : off; p.yellow = yellow; p.hurt = !!hurt; p.stam = stam; });
+    this.pl.forEach((p, i) => { const [off, yellow, hurt, stam, legs = 1 - .35 * Math.min(1, (S.half - 1 + S.clock / this.halfSecs) / this.law.parts)] = S.men[i]; p.who = this.panels[p.side][this.line[p.side][p.slot]]; p.at = p.base = this.shaped(p.who, p.side); p.off = off < 0 ? Infinity : off; p.yellow = yellow; p.hurt = !!hurt; p.stam = stam; p.legs = legs; });
     if (!S.clock) this.heroOn(); this.toThrowIn();
   }
   /** Carry on after a break. */
   resume() {
-    if (this.phase !== 'break') return; this.makeAsked(); this.half++; this.clock = 0; this.hooter = false; this.added = 0; this.stops = 0; if (this.half === (this.law.parts === 2 ? 3 : 5)) this.extra = true; this.dir = [-this.dir[0], -this.dir[1]]; for (const p of this.pl) p.stam = Math.min(1, p.stam + (this.law.parts === 4 ? this.half === 3 ? .3 : .18 : this.half === 2 ? .35 : .2)); this.heroOn(); this.autoSubs(true); this.toThrowIn();
+    if (this.phase !== 'break') return; this.makeAsked(); this.half++; this.clock = 0; this.hooter = false; this.added = 0; this.stops = 0; if (this.half === (this.law.parts === 2 ? 3 : 5)) this.extra = true; this.dir = [-this.dir[0], -this.dir[1]]; for (const p of this.pl) p.stam = Math.min(.4 + .6 * p.legs, p.stam + (this.law.parts === 4 ? this.half === 3 ? .3 : .18 : this.half === 2 ? .35 : .2)); this.heroOn(); this.autoSubs(true); this.toThrowIn();
   }
 
   // ---------- one sixtieth of a second
@@ -142,6 +153,7 @@ export class Match {
     }
     if (this.owner >= 0) { const s = this.pl[this.owner].side; if (s !== this.poss) { this.poss = s; this.possT = 0; } }
     if (this.live && this.tick % 30 === 0) for (const p of this.pl) if (p.off <= 0) this.sheet(p).min += .5 * this.mins / this.halfSecs;
+    if (!this.drill && !this.o.practice && this.tick % 60 === 0) this.tire();
     if (this.phase === 'play') { this.possT += dt; if (this.owner >= 0) this.stats[this.poss].poss += dt; }
     if (this.phase === 'throwin') { if (this.pt > 1.6 && this.ball.vy === 0) { this.throwUp(); this.ball.rest = false; this.thrown = this.tick; this.ev('throwin', 0); } if (this.pt > 1.7) { this.phase = 'play'; this.flight = 0; this.flightKick = false; this.intended = -1; this.lastTouch = -1; this.lastKick = -1; } }
     if (this.adv && this.phase === 'play') { const a = this.adv; a.t -= dt; if (this.owner >= 0 && this.pl[this.owner].side !== a.side) { this.adv = null; this.ev('advback', a.side); this.awardFree(a.side, a.x, a.z, 'Advantage'); } else if (a.t <= 0) this.adv = null; }
@@ -205,7 +217,9 @@ export class Match {
     p.x += p.vx * dt; p.z += p.vz * dt;
     const s = Math.hypot(p.vx, p.vz); p.ran += s * dt;
     // tiredness: sprinting costs, jogging and standing recover
-    const drain = 95 / (this.halfSecs * 2 + 200); if (this.live || s > 5) p.stam = clamp(p.stam + (s > 6 ? -(s - 5) * .011 * (1.5 - p.at.sta) * (this.o.plans?.[p.side].defence === 1 && this.poss !== p.side ? 1.6 : 1) : s < 4 ? .011 : .002) * dt * drain * 2.2, .05, 1);
+    const drain = 95 / (this.halfSecs * 2 + 200); if (this.live || s > 5) p.stam = clamp(p.stam + (s > 6 ? -(s - 5) * .011 * (1.5 - p.at.sta) * (this.o.plans?.[p.side].defence === 1 && this.poss !== p.side ? 1.6 : 1) : s < 4 ? .011 : .002) * dt * drain * 2.2, .05, .4 + .6 * p.legs);
+    // the legs go slowly, whatever the length of the match, and soonest in a man who runs hard and is not very fit
+    if (this.live && !this.drill && !this.o.practice) p.legs = Math.max(.2, p.legs - s * (.6 + s * .1) * (1.55 - p.at.sta) * dt / (this.law.parts * this.halfSecs) * WEAR);
     const want = p.look !== null && s < 4.6 ? p.look : s > .7 ? Math.atan2(p.vz, p.vx) : p.look ?? p.face;
     // whoever is about to strike the ball turns the whole body to where it is going
     if (a !== ACT.fall && a !== ACT.dive) { const aim = this.aimOf(p), w = aim === null || (a === ACT.place && p.t < .5) ? want : aim, r = a === ACT.hand || a === ACT.fist ? 10 : s < 2 || aim !== null ? 9 : 7; p.face += clamp(angDiff(w, p.face), -r * dt, r * dt); }
@@ -579,12 +593,12 @@ export class Match {
   protected makeAsked() { for (const a of this.asked.splice(0)) this.sub(a.s, a.slot, a.on); }
   maybeSub() { this.makeAsked(); this.helpOff(); if (this.drill || !this.law.rolling && this.half < 2 && this.clock < this.halfSecs * .8) return; this.autoSubs(false); }
   autoSubs(half: boolean) {
-    for (const s of [0, 1] as Side[]) { const max = this.maxSubs; if (this.o.human[s] && !half && !this.law.rolling) { if (this.half < 2) continue; } if (this.subsUsed[s] >= max || !this.bench[s].length) continue; const late = this.half >= 2 ? this.clock / this.halfSecs : 0, need = Math.floor(this.law.rolling ? (this.half - 1 + this.clock / this.halfSecs) * 2.2 : late * 5.4); if (!half && this.subsUsed[s] >= need) continue;
-      const tired = this.pl.filter(p => p.side === s && p.slot > 0 && p.off <= 0 && (!p.subOn || this.law.rolling && p.stam < .8) && p.id !== this.hero(s) && p.id !== this.set?.taker).sort((a, b) => a.stam + a.who.ovr * .012 - b.stam - b.who.ovr * .012)[0]; if (!tired || (half && tired.stam > .45) || this.bench[s].every(i => this.panels[s][i].at.gk > .4)) continue; this.sub(s, tired.slot); }
+    for (const s of [0, 1] as Side[]) { const max = this.maxSubs; if (this.o.boss === s && !this.law.rolling) continue; /* that is the manager's job */ if (this.o.human[s] && !half && !this.law.rolling) { if (this.half < 2) continue; } if (this.subsUsed[s] >= max || !this.bench[s].length) continue; const late = this.half >= 2 ? this.clock / this.halfSecs : 0, need = Math.floor(this.law.rolling ? (this.half - 1 + this.clock / this.halfSecs) * 2.2 : late * 5.4); if (!half && this.subsUsed[s] >= need) continue;
+      const tired = this.pl.filter(p => p.side === s && p.slot > 0 && p.off <= 0 && (!p.subOn || this.law.rolling && p.legs < .8) && p.id !== this.hero(s) && p.id !== this.set?.taker).sort((a, b) => a.legs + a.who.ovr * .012 - b.legs - b.who.ovr * .012)[0]; if (!tired || (half && tired.legs > .66) || this.bench[s].every(i => this.panels[s][i].at.gk > .4)) continue; this.sub(s, tired.slot); }
   }
   sub(s: Side, slot: number, with_?: number) {
     const B = this.bench[s], p = this.pl[s * this.n + slot]; if (this.subsUsed[s] >= this.maxSubs || !B.length || p.off > 0) return false; let i = with_ !== undefined ? B.indexOf(with_) : -1; if (i < 0) { const need = (q: Person) => (slot === 0 ? q.at.gk * 3 : slot < 7 ? q.at.tac * 1.5 : slot < 9 ? q.at.str + q.at.sta * .5 : q.at.sho * 1.5) + q.ovr * .01 - (slot && q.at.gk > .4 ? 9 : 0); /* the reserve goalkeeper is kept for goal while anybody else is left */ i = 0; for (let j = 1; j < B.length; j++) if (need(this.panels[s][B[j]]) > need(this.panels[s][B[i]])) i = j; }
-    const on = B.splice(i, 1)[0], off = p.who; if (this.law.rolling && !p.hurt) B.push(this.line[s][slot]); /* players come and go in compromise rules */ this.line[s][slot] = on; p.who = this.panels[s][on]; p.at = this.shaped(p.who, s); p.hurt = false; p.stam = 1 - (p.who.tired ?? 0) * .3; p.yellow = 0; p.goals = p.points = p.twos = 0; p.subOn = true; this.subsUsed[s]++;
+    const on = B.splice(i, 1)[0], off = p.who; if (this.law.rolling && !p.hurt) B.push(this.line[s][slot]); /* players come and go in compromise rules */ this.line[s][slot] = on; p.who = this.panels[s][on]; p.at = p.base = this.shaped(p.who, s); p.hurt = false; p.stam = p.legs = 1 - (p.who.tired ?? 0) * .3; p.yellow = 0; p.goals = p.points = p.twos = 0; p.subOn = true; this.subsUsed[s]++;
     // he runs on from the line in front of the dugouts, unless the play is waiting on this very man
     if (slot && this.phase !== 'break' && !this.pens && this.set?.taker !== p.id) Object.assign(p, { x: s ? 11 : -11, z: -this.pitch.hw - 1.1, vx: 0, vz: 0, spd: 0, face: Math.PI / 2, act: 0, t: 0, stun: 0, run: null });
      this.ev('sub', s, p.id, 0, `${p.who.name} for ${off.name}`); return true;

@@ -26,7 +26,7 @@ export interface CardMark { side: Side; p: string; kind: 'yellow' | 'black' | 'r
 export interface Pl {
   id: number; side: Side; slot: number; who: Person; at: Attr;
   x: number; z: number; vx: number; vz: number; face: number; y: number;
-  stam: number; act: number; t: number; hit: boolean; arg: Arg | null;
+  /** Breath, which comes back in a quieter spell. */ stam: number; /** What is left in his legs, which does not come back during a match. */ legs: number; /** His skills when he is as fresh as the others; `at` is what he has just now. */ base: Attr; act: number; t: number; hit: boolean; arg: Arg | null;
   // movement wishes, set by the brain or a human each step
   mx: number; mz: number; spd: number; look: number | null;
   slow?: number; steps: number; carry: 0 | 1 | 2; ct: number; lastHop: boolean; hold: number; idle: number;
@@ -59,9 +59,10 @@ export const leadOf = (m: { score: [Score, Score]; pens?: Pens | null }) => { co
 export const scoreline = (s: Score) => (s.six ? `${s.g}.${s.p} (${s.g * 6 + s.p})` : s.o === undefined ? `${s.g}-${String(s.p + s.two * 2).padStart(2, '0')}` : `${s.g}.${s.o}.${s.p}`);
 
 /** Where a match stands, for taking it up again with a throw-in when it can't be played through from its start. Plain data, so that it can be kept. */
-export interface Standing { half: number; clock: number; score: [Score, Score]; stats: [Stats, Stats]; sheets: [Sheet[], Sheet[]]; shots: ShotMark[]; cards: CardMark[]; scorers: Scorer[]; line: [number[], number[]]; bench: [number[], number[]]; subsUsed: number[]; /** Each man: minutes left off the field (-1 for good), yellow cards, hurt, and breath. */ men: [number, number, 0 | 1, number][] }
+export interface Standing { half: number; clock: number; score: [Score, Score]; stats: [Stats, Stats]; sheets: [Sheet[], Sheet[]]; shots: ShotMark[]; cards: CardMark[]; scorers: Scorer[]; line: [number[], number[]]; bench: [number[], number[]]; subsUsed: number[]; /** Each man: minutes left off the field (-1 for good), yellow cards, hurt, and breath and legs. */ men: [number, number, 0 | 1, number, number?][] }
 export interface MatchOpts {
   /** Takes up a match that had got this far. */ from?: Standing;
+  /** The side whose manager is a person. Both teams play by themselves, and he makes the changes and the calls. */ boss?: 0 | 1;
   code: Code; home: string; away: string; seed: number; halfSecs: number; level: Level; human: [boolean, boolean];
   wind: { x: number; z: number }; wet: number; extraTime: boolean; hawkeye: boolean; manualSolo?: boolean; /** Which people play with two buttons: one passes or switches, the other shoots or tackles. */ simple?: [boolean, boolean]; /** The football league's trial rules for 2027. */ trial2027?: boolean; /** Match-day squads from a season or a dream team, in jersey order. */ squads?: [Person[] | null, Person[] | null]; /** Players can be hurt. */ injuries?: boolean; neutral?: boolean; /** The second test of a series: how many points the home side brought from the first. */ ahead?: number; /** Each side's tactics, which can be changed during the match. */ plans?: [Plan, Plan]; /** The size of this ground, where grounds differ. */ pitch?: Pitch; /** No match, just one free after another. */ practice?: boolean; /** A career: the person plays as this one man, and the rest of his team think for themselves. */ hero?: { side: Side; name: string; /** His position. */ slot: number };
 }

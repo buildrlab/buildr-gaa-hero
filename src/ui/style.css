@@ -190,3 +190,7 @@ input[type=range] { height: 36px; }
 @media (max-width: 760px) and (orientation: portrait) { .bench-call { top: calc(176px + env(safe-area-inset-top)); } }
 .playing-touch .bench-call::after { content: " \21C5"; }
 .over .bench-call { visibility: hidden; }
+.boss { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; } .boss .seg { background: rgba(4, 14, 9, .8); } .boss .seg button { min-height: 44px; } .boss .btn { background: rgba(4, 14, 9, .8); min-height: 44px; font-variant-numeric: tabular-nums; }
+.managing .cap { bottom: calc(76px + env(safe-area-inset-bottom)); }
+@media (max-width: 760px) { .boss { right: max(16px, env(safe-area-inset-right)); } .boss .seg { flex: 1 1 100%; } .boss .btn { flex: 1; } }
+@media (max-width: 760px) and (orientation: portrait) { .managing .cap { bottom: calc(128px + env(safe-area-inset-bottom)); max-width: 86vw; } }

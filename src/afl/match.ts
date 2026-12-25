@@ -194,7 +194,7 @@ export class AflMatch extends Match {
   helpOff() { for (const p of this.pl) if (p.hurt && p.off <= 0) this.sub(p.side, p.slot); }
   autoSubs() {
     const T = this.half - 1 + this.clock / this.halfSecs, per = lerp(5, 18, clamp((this.halfSecs - 140) / 1000, 0, 1)); // about 70 changes in a match of full length, and fewer in a short one
-    for (const s of [0, 1] as Side[]) { if (this.subsUsed[s] >= Math.floor(T * per)) continue; const p = this.pl.filter(q => q.side === s && q.off <= 0 && q.id !== this.hero(s) && q.id !== this.set?.taker && q.id !== this.owner && q.id !== (this.next as SetPiece | null)?.taker && this.fit(s, q.slot) >= 0).sort((a, b) => a.stam - b.stam)[0]; if (p && p.stam < .9) this.sub(s, p.slot); }
+    for (const s of [0, 1] as Side[]) { if (this.subsUsed[s] >= Math.floor(T * per)) continue; const p = this.pl.filter(q => q.side === s && q.off <= 0 && q.id !== this.hero(s) && q.id !== this.set?.taker && q.id !== this.owner && q.id !== (this.next as SetPiece | null)?.taker && this.fit(s, q.slot) >= 0).sort((a, b) => a.legs - b.legs)[0]; if (p && p.legs < .93) this.sub(s, p.slot); }
   }
   /** The man on the bench who suits this place best and has rested longest. */
   private fit(s: Side, slot: number) {
