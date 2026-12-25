@@ -574,3 +574,5 @@ Each pass is one look at the running game, one problem found, and one change che
 570. Aussie rules on easy had the same fault as football: the computer held the ball for six tenths of the play and took one shot a match. It now takes about three, with nearly six points against a beginner instead of one, and the beginner still won 12 of 14.
 571. In a short match a player could go off injured after 11 seconds. In 7 of 40 first halves somebody was lost inside the first minute. Nobody is injured now in the first quarter of the opening half.
 572. On a tablet held upright the Pause button covered the clock by up to 52 pixels once the scores grew. It now stands clear of it, in all four games.
+573. In a career a full-forward was told "Loose ball. Run to it" with the ball 80 metres away, which would have him chasing it all day. While it is far off he is now told what a man in his position does: stay between your man and your goal, stay near the middle, or stay up near their goal for a quick pass.
+574. In an Aussie rules career everybody was told "Jump!" at a ball-up, though only the ruckman contests it. Now only he is.
