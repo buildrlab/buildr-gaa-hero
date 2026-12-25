@@ -32,6 +32,9 @@ How they sound comes from volunteers who recorded sentences so that voices like 
 - `node tools/audio/follow.mjs` plays four whole matches and measures, in decibels, whether the crowd rises and falls with the play and whether the commentator can be heard over it.
 - `npx tsx tools/audio/repeats.ts` plays ten matches and counts how often a line comes round again. That is where more lines are worth writing.
 - Lines that only one game needs are kept in a file of their own (`packOf` in `src/audio/lines.ts`): `say-rules.bin` for compromise rules and `say-totals.bin` for scores past 35. They are fetched when such a match starts. The Australian surnames are said the way we believe they are; Bontempelli, Daicos, Milera, Wanganeen and Curnow are guesses.
+- Aussie rules has `say-afl.bin`: its own calls, a welcome to each oval, and the numbers for "ten goals eight, sixty-eight". A general line is only used there if it doesn't match `GAELIC` in `src/audio/lines.ts`, so nobody mentions a net, a bar or a county. The best twenty-three players of each club are recorded; for anybody else a line without a name is used. No pronunciation guide was found, so the harder names (Xerri, Grlj, Rachele, Blicavs, Vlastuin, Rozee, Quaynor and others listed in `names.py`) are our best guesses.
+- `say-school.bin` tells the player what to do in the drills of the two newer games. It is only fetched a line at a time.
+- An Australian quarter starts and ends with a siren, made from two of the air horns below. There are no horns, drums or county shouts in the stands, and "Ball!" is four people's shout made into a stand full of them (`roar` in `pack.py`).
 - On the training ground the analyst is the coach: she says what a drill is for, has a word after some of the good tries, and gives a verdict at the end.
 
 ## Making it again
