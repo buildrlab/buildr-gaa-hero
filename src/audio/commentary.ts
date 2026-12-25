@@ -21,7 +21,7 @@ const OVERS = { point: fit('point'), far: fit('far'), free: fit('free') };
 const FINAL = /final/i, opening = (t: Talk): Key => (t.cup ? 'aflCup' : FINAL.test(t.title) ? 'aflFinal' : t.rain ? 'welcomeRain' : 'aflWelcome');
 
 export class Commentary {
-  on = true; vol = 1; /** The sound engine, which holds the recorded voices. */ snd: Sound | null = null;
+  on = true; /** For the browser's own voices only. */ vol = 1; /** The sound engine, which holds the recorded voices. */ snd: Sound | null = null;
   voice: SpeechSynthesisVoice | null = null; /** The browser's second voice, for the analysis. */ mate: SpeechSynthesisVoice | null = null;
   caption: (s: string, big: boolean) => void = () => {}; seen = new Map<string, number>(); now = 0; busy = 0; pri = 0; lastPlay = 0; idle = 0; talk: Talk | null = null; tally = new Map<number, number>();
   private sideOf(p: number) { return p < (this.talk?.men ?? 15) ? 0 : 1; }
@@ -33,7 +33,7 @@ export class Commentary {
   say(s: string, pri = 1, excited = 0, second = false) { const g = this.gantry, v = ([1, 0] as const).find(k => g?.knows({ say: s, v: k })); this.speak(v === undefined ? null : [{ say: s, v }], s, pri, excited, second); }
   private speak(parts: Part[] | null, text: string, pri: number, x: number, second: boolean): boolean {
     if (this.now < this.busy && pri <= this.pri) return false; this.pri = pri; const g = this.gantry, real = !!parts && !!g && this.on; this.busy = this.now + (real ? g.secs(parts) + .15 : .9 + text.length * .058); this.caption(text, pri > 2); if (!this.on) return true;
-    if (real) { try { speechSynthesis.cancel(); } catch { /* none */ } void g.speak(parts, x >= .55, this.vol); return true; } g?.hush();
+    if (real) { try { speechSynthesis.cancel(); } catch { /* none */ } void g.speak(parts, x >= .55, .9); return true; /* the sound engine sets how loud he is */ } g?.hush();
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text), voice = second ? this.mate ?? this.voice : this.voice; if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-IE'; u.rate = 1.08 + x * .14; u.pitch = (second && !this.mate ? .82 : 1) + x * .22; u.volume = this.vol; speechSynthesis.speak(u); } catch { /* captions only */ } return true;
   }
   /** Say something of this kind: the line heard least, among those that can be said about these people. With n, that very line. */
@@ -101,8 +101,8 @@ export class Commentary {
   private how(e: Ev): Key | null { if (e.s === 'free' || e.s === '45' || e.s === 'penalty' || e.s === 'sideline' || e.p < 0) return null; const mine = (p: number) => p >= 0 && this.sideOf(p) === e.side; return mine(this.won.p) && this.now - this.won.at < 14 ? 'mWon' : mine(this.gave.p) && this.gave.p !== e.p && this.now - this.gave.at < 6 ? 'mPass' : null; }
   /** In a lull, the second voice says what the numbers show. Each thing is said once a half. */
   private colour() {
-    const t = this.talk; if (!t || this.over || t.half() < 1 || this.free < 2 || this.now - this.asked < 22 || t.min() < 4) return; const S = t.stats(); if (!S) return; this.asked = this.now; const h = t.half(), out: Key[] = [], add = (k: Key, when: boolean) => { if (when && !this.told.has(k + h)) out.push(k); }, pc = (a: number, all: number) => 100 * a / Math.max(1, all), d = Math.abs(t.lead());
-    if (t.afl) { this.numbers(t, S, add, d, pc); const k = out[Math.floor(Math.random() * Math.min(3, out.length))]; if (k) { this.told.add(k + h); this.call(k); } return; }
+    const t = this.talk; if (!t || this.over || t.half() < 1 || this.free < 2 || this.now - this.asked < 22 || t.min() < 4) return; const S = t.stats(); if (!S) return; this.asked = this.now; const h = t.half(), part = t.afl ? '' : h, /* there is one line for each of these in Aussie rules, so once a match is enough */ out: Key[] = [], add = (k: Key, when: boolean) => { if (when && !this.told.has(k + part)) out.push(k); }, pc = (a: number, all: number) => 100 * a / Math.max(1, all), d = Math.abs(t.lead());
+    if (t.afl) { this.numbers(t, S, add, d, pc); const k = out[Math.floor(Math.random() * Math.min(3, out.length))]; if (k) { this.told.add(k + part); this.call(k); } return; }
     for (const s of [0, 1]) { const A = S[s], B = S[1 - s], poss = pc(A.poss, A.poss + B.poss); add('mPoss', (t.min() > 10 || h > 1) && poss >= 58 && poss <= 85); add('mWides', A.wides >= 4 && A.wides >= B.wides + 2); add(t.hurl ? 'mPuck' : 'mKick', B.koAll >= 4 && pc(B.koWon, B.koAll) <= 45); add('mSharp', A.shots >= 5 && pc(A.scores, A.shots) >= 75); add('mTurn', A.turnovers >= 6 && A.turnovers >= B.turnovers + 3); add('mFrees', A.frees >= 5 && A.frees >= B.frees + 3); add('mKeeper', A.saves >= 2); add('mTwos', !t.hurl && A.twoHit >= 2); }
     add('mRain', t.rain); add('mCup', t.cup); if (t.ir) { add('irMTackle', S[0].tackles + S[1].tackles > 12); add('irMBall', h < 3 && !this.told.has('irMBall1')); add('irMBehind', S.some(A => A.behinds >= 4)); } add('mTight', late(t, 13) && d <= (t.ir ? 6 : 3)); add('done', late(t, 7) && d >= (t.ir ? 19 : 10)); if (!out.length) return; const k = out[Math.floor(Math.random() * Math.min(3, out.length))]; this.told.add(k + h); this.call(k, {}, t.ir && k === 'mKick' ? 1 : -1); /* nobody may go short in compromise rules */
   }

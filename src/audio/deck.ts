@@ -15,8 +15,8 @@ export class Deck {
   /** What everything goes through: the ground's noise, the pitch, and the two people in the gantry. */
   crowd: GainNode; fx: GainNode; voice: GainNode; private echo: GainNode; /** The crowd and its echo, after it has dropped back for the commentary. */ stands: GainNode; private room: BiquadFilterNode;
   index: Index = {}; private files = new Map<string, Promise<ArrayBuffer | null>>(); private bufs = new Map<string, AudioBuffer>(); private fam = new Map<string, string[]>(); private last = new Map<string, string>(); private mid = new Map<string, Promise<AudioBuffer | null>>();
-  constructor(public c: BaseAudioContext, out: AudioNode, private base = 'audio/') {
-    this.stands = c.createGain(); this.room = c.createBiquadFilter(); this.room.type = 'peaking'; this.room.frequency.value = 1500; this.room.Q.value = .5; this.room.gain.value = 0; this.stands.connect(this.room).connect(out); this.crowd = c.createGain(); this.crowd.connect(this.stands); this.fx = c.createGain(); this.fx.connect(out); this.voice = c.createGain(); this.voice.connect(out);
+  constructor(public c: BaseAudioContext, out: AudioNode, private base = 'audio/', fans: AudioNode = out) {
+    this.stands = c.createGain(); this.room = c.createBiquadFilter(); this.room.type = 'peaking'; this.room.frequency.value = 1500; this.room.Q.value = .5; this.room.gain.value = 0; this.stands.connect(this.room).connect(fans); this.crowd = c.createGain(); this.crowd.connect(this.stands); this.fx = c.createGain(); this.fx.connect(out); this.voice = c.createGain(); this.voice.connect(out);
     const v = c.createConvolver(); v.buffer = bowl(c); this.echo = c.createGain(); this.echo.gain.value = .9; this.echo.connect(v).connect(this.stands);
   }
   /** Fetch the list, then the pitch sounds, then the supporters. */

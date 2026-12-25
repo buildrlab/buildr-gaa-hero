@@ -94,7 +94,7 @@ export class AflMatch extends Match {
   beginSet() {
     super.beginSet(); const S = this.set; if (!S || this.phase !== 'set') return; const t = this.pl[S.taker]; this.runUp = null; S.hands = true; if (!this.drill) S.shot = S.type !== 'kickout' && wantShot(this, S, t); const k = this.pace; S.think = S.type === 'kickout' ? .8 + this.r.next() * (1 + 3 * k) : S.shot ? 1.4 + this.r.next() + 9 * k : .15 + 2.5 * k + this.r.next() * (.9 + 10 * k);
   }
-  setStance(S: SetPiece): [number, number] { const a = this.setHeading(S), back = S.shot ? 9 : S.type === 'kickout' ? .4 : 3.6; return [S.x - Math.cos(a) * back, S.z - Math.sin(a) * back]; }
+  setStance(S: SetPiece): [number, number] { const a = this.setHeading(S), back = S.shot ? 9 : S.type === 'kickout' ? .4 : 3.6; return this.within(S.x - Math.cos(a) * back, S.z - Math.sin(a) * back, .2); /* there may be no room behind him at the fence */ }
   /** Set shots start with a run-up. */
   shoot(p: Pl, o: { pow?: number; mis?: number; aim?: number } = {}) {
     const S = this.set; if (S && S.taker === p.id && this.phase === 'set' && Math.hypot(p.x - S.x, p.z - S.z) > 3.4) { if (this.runUp || this.busy(p)) return false; this.runUp = { p, o, t: 0 }; return true; } return super.shoot(p, o);

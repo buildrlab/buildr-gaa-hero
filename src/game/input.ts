@@ -10,10 +10,28 @@ const P2: Map_ = { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], ri
 export const EASY = { keys: { pass: 'Space', shoot: 'L' }, pad: { pass: 'A / ✕', shoot: 'B / ○' }, touch: { pass: 'Pass', shoot: 'Shoot' } };
 export const KEYS = { solo: { move: 'W A S D or arrows', sprint: 'Shift', hand: 'J', kick: 'K', shoot: 'L', low: 'I', act: 'Space' }, p1: { move: 'W A S D', sprint: 'Left Shift', hand: 'F', kick: 'G', shoot: 'H', low: 'T', act: 'Space' }, p2: { move: 'Arrows', sprint: 'Right Shift', hand: 'M', kick: ',', shoot: '.', low: '/', act: 'Enter' }, pad: { move: 'Left stick', sprint: 'Right trigger', hand: 'A / ✕', kick: 'X / □', shoot: 'B / ○', low: 'Y / △', act: 'Left bumper' } };
 
+export type Act = 'up' | 'down' | 'left' | 'right' | Btn;
+export type Binds = Partial<Record<Act, string>>;
+export const ACTS: Act[] = ['up', 'left', 'down', 'right', 'act', 'hand', 'kick', 'shoot', 'low', 'sprint'];
+const USUAL = structuredClone(SOLO), LABELS = { ...KEYS.solo };
+const NAMED: Record<string, string> = { Space: 'Space', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', IntlBackslash: '\\', Minus: '-', Equal: '=', Backquote: '`' };
+export const codeName = (c: string) => NAMED[c] ?? (/^(Key|Digit)/.test(c) ? c.replace(/^(Key|Digit)/, '') : c.replace(/^Numpad/, 'Numpad '));
+/** The main key for this at the moment. */
+export const bindOf = (a: Act) => SOLO[a][0];
+/** Give this key to this action. Whatever had it takes the old key, so nothing is ever left without one. */
+export function give(was: Binds, a: Act, code: string): Binds {
+  const b = { ...was }, other = ACTS.find(o => o !== a && SOLO[o].includes(code)); if (other && SOLO[other][0] === code) b[other] = SOLO[a][0]; b[a] = code; return b;
+}
+/** Use the keys somebody has chosen, on the pitch and wherever a key is named. */
+export function rebind(b: Binds) {
+  const mine = ACTS.filter(a => b[a] && b[a] !== USUAL[a][0]), used = new Set(mine.map(a => b[a]!)); for (const a of ACTS) SOLO[a] = mine.includes(a) ? [b[a]!] : USUAL[a].filter(c => !used.has(c)); for (const a of ACTS) if (!SOLO[a].length) SOLO[a] = [USUAL[a][0]];
+  const n = (a: Act) => codeName(SOLO[a][0]), runs = mine.some(a => a === 'up' || a === 'down' || a === 'left' || a === 'right'); Object.assign(KEYS.solo, { hand: n('hand'), kick: n('kick'), shoot: n('shoot'), low: n('low'), act: n('act'), sprint: mine.includes('sprint') ? n('sprint') : LABELS.sprint, move: runs || ACTS.slice(0, 4).some(a => SOLO[a].length < 2) ? (['up', 'left', 'down', 'right'] as Act[]).map(n).join(' ') : LABELS.move }); EASY.keys = { pass: n('act'), shoot: n('shoot') };
+}
+
 export class Controls {
-  down = new Set<string>(); touch: Input = noInput(); touchOn = false; onKey: (code: string, e: KeyboardEvent) => boolean | void = () => {}; lastPad = [0, 0]; padSeen = 0; live = false;
+  down = new Set<string>(); /** The next key pressed goes here instead, while keys are being chosen. */ capture: ((code: string) => void) | null = null; touch: Input = noInput(); touchOn = false; onKey: (code: string, e: KeyboardEvent) => boolean | void = () => {}; lastPad = [0, 0]; padSeen = 0; live = false;
   constructor() {
-    addEventListener('keydown', e => { const t = e.target as HTMLElement; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (!e.repeat) { this.down.add(e.code); if (this.onKey(e.code, e)) e.preventDefault(); } if (this.live && t?.tagName !== 'BUTTON' && (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Enter')) e.preventDefault(); });
+    addEventListener('keydown', e => { if (this.capture) { e.preventDefault(); if (!e.repeat) this.capture(e.code); return; } const t = e.target as HTMLElement; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; if (!e.repeat) { this.down.add(e.code); if (this.onKey(e.code, e)) e.preventDefault(); } if (this.live && t?.tagName !== 'BUTTON' && (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Slash' || e.code === 'Quote' || e.code === 'Enter' || e.code === 'Backspace')) e.preventDefault(); });
     addEventListener('keyup', e => this.down.delete(e.code)); addEventListener('blur', () => this.down.clear()); document.addEventListener('visibilitychange', () => { this.down.clear(); Object.assign(this.touch, noInput()); });
   }
   private keys(m: Map_): Raw { const on = (k: string[]) => k.some(c => this.down.has(c)), r = noInput() as Raw; r.x = (on(m.right) ? 1 : 0) - (on(m.left) ? 1 : 0); r.z = (on(m.down) ? 1 : 0) - (on(m.up) ? 1 : 0); const l = Math.hypot(r.x, r.z); if (l > 1) { r.x /= l; r.z /= l; } for (const b of ['sprint', 'hand', 'kick', 'shoot', 'low', 'act'] as Btn[]) r[b] = on(m[b]); r.any = l > 0; return r; }

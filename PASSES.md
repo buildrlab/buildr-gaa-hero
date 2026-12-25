@@ -387,3 +387,7 @@ Each pass is one look at the running game, one problem found, and one change che
 383. Those challenges were uneven when played by script: some were won every time by a beginner and some never. The clock and the scores were changed until a beginner on easy could win every one of them at least now and then, and nobody won one every time on hard.
 384. The voices have their own lines for a match that goes to extra time, for a hooter with one kick still to come, and for half-time in extra time.
 385. On phones the choice of game cut off the words "Compromise rules", and the next drill in the training list was laid out wrongly on every screen. Both are tidy now.
+386. One more way for an Aussie rules match to stop for good: the siren going while a man stood over a free on his own goal line. Now nobody waits for a kick that can't score, in any of the games, and a kicker always finds room to stand. 331 computer matches were played afterwards and all of them ended.
+387. You can choose your own keys, in Settings. Every prompt, drill and help page then shows your keys, two actions can never end up on one key, and one button puts the usual ones back.
+388. The crowd and the commentary have their own volumes. Before this, turning the sound down made the commentator fade faster than the crowd until he couldn't be heard.
+389. In Aussie rules the analyst could make the same remark in every quarter. Each one is now made once a match.
