@@ -533,3 +533,11 @@ Each pass is one look at the running game, one problem found, and one change che
 529. A career on a phone held sideways: the picture leaned to the ball so far that your man was off it 10% of the time in football. Now it is 2%.
 530. In a career, the game said "Press Pass" at your team's kick-outs and frees, though somebody else was taking them and the press did nothing. It now tells you to get free of your marker, and the button stays dim.
 531. A replay started by gliding from the match camera, which on an upright phone could go through the crowd. It now cuts straight to its own angle.
+532. In a career on a phone held sideways, your man was off the screen 13% of the time in hurling when he played far from the ball. The picture now opens out and leans further towards him: 0 to 3% in football, hurling, compromise rules and Aussie rules.
+533. Your man running along the near sideline went out of the bottom of that picture first. It now leans further that way.
+534. On an upright phone, whenever he was nearer the camera than the ball was, he stood down among the buttons or below the picture, as in the drills for diving, catching and tackling. The camera now stands behind him.
+535. A long ball on its way to him no longer leaves him out of an upright picture, so you can see him, the ball and where it will land.
+536. Behind the goal on an upright phone you looked through the net and the stand. What is in front of the camera there is now left out.
+537. In the drill for saving a penalty the buttons on a phone were blank discs. They are named and dim, because only the stick counts there.
+538. In Aussie rules and compromise rules the dimmed buttons on a phone used Gaelic football's words. They now say Goal, Snap, Bounce and Over.
+539. The coach's word in a drill, such as "Wait for it", sat on top of your man and the buttons on an upright phone. It is now above the play.
