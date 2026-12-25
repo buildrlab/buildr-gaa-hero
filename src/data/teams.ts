@@ -102,9 +102,12 @@ function ovalKit(h: Kit, away: Team): Kit {
   return [...L, white(own), k(own, W, 'plain', W, own, W)].sort((x, y) => ovalGap(h, y) - ovalGap(h, x))[0];
 }
 /** One colour for each side in a chart on the dark panel: the main colour of the jersey, unless the two look alike or one is lost against the panel. */
-export function chartColours(h: Kit, a: Kit): [string, string] {
-  let best: [string, string] = [h.a, a.a], v = -1; for (const [i, x] of [h.a, h.b].entries()) for (const [j, y] of [a.a, a.b].entries()) { const q = Math.min(colourGap(x, y), .3) + Math.min(colourGap(x, PANEL), .2) + Math.min(colourGap(y, PANEL), .2) - (i + j) * .05; if (q > v + 1e-6) { v = q; best = [x, y]; } } return best.map(c => (colourGap(c, PANEL) < .12 ? '#' + rgb(c).map(n => Math.round(n + (255 - n) * .35).toString(16).padStart(2, '0')).join('') : c)) as [string, string]; // black and navy are lifted to where they show
+export function chartColours(h: Kit, a: Kit, back = PANEL): [string, string] {
+  let best: [string, string] = [h.a, a.a], v = -1; for (const [i, x] of [h.a, h.b].entries()) for (const [j, y] of [a.a, a.b].entries()) { const q = Math.min(colourGap(x, y), .3) + Math.min(colourGap(x, back), .2) + Math.min(colourGap(y, back), .2) - (i + j) * .05; if (q > v + 1e-6) { v = q; best = [x, y]; } } return best.map(c => (colourGap(c, back) < .12 ? '#' + rgb(c).map(n => Math.round(n + (255 - n) * .35).toString(16).padStart(2, '0')).join('') : c)) as [string, string]; // black and navy are lifted to where they show
 }
+/** The dots on the small map: the jersey's main colour, and a ring round it, white where the colour is lost on the dark green. When the two teams look alike, the pair of colours that tells them apart best. */
+export function mapColours(h: Kit, a: Kit): [string, string][] { return (colourGap(h.a, a.a) >= .24 ? [h.a, a.a] : chartColours(h, a, FIELD)).map(c => [c, colourGap(c, FIELD) < .42 ? '#ffffff' : '#07120c']); }
+export const FIELD = '#0d3a20';
 const PANEL = '#0a1410';
 /** Pick jerseys that do not clash, as a referee would insist. */
 export function pickKits(home: Team, away: Team): { home: Kit; away: Kit; gkHome: Kit; gkAway: Kit } {

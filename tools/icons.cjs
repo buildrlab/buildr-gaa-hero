@@ -1,0 +1,4 @@
+// Draws the icons for the home screen: node tools/icons.cjs
+const { chromium } = require('playwright');
+const mark = (round, k) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="100%" height="100%" style="display:block"><rect width="32" height="32" rx="${round}" fill="#0b5a33"/><g transform="translate(16 16) scale(${k}) translate(-16 -16)"><path d="M9 4v24M23 4v24M9 18h14" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="16" cy="10" r="3.6" fill="#ffc93c"/></g></svg>`;
+(async () => { const b = await chromium.launch(); for (const [n, s, r, k] of [['192', 192, 7, 1], ['512', 512, 7, 1], ['mask', 512, 0, .78], ['apple', 180, 0, .9]]) { const p = await b.newPage({ viewport: { width: s, height: s } }); await p.setContent(`<body style="margin:0">${mark(r, k)}`); await p.screenshot({ path: `public/icons/${n}.png`, omitBackground: true }); await p.close(); } await b.close(); })();
