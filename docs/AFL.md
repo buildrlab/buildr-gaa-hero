@@ -43,4 +43,4 @@ The rules follow the 2026 Laws of Australian Football: six points for a goal and
 
 ## Balance
 
-Matches are measured against the AFL's averages for each team in 2026 (from AFL Tables): 212.6 kicks, 154.9 handballs, 91.7 marks, 57.4 tackles, 35.8 hit-outs, 12.9 goals and 9.5 behinds. Ten-minute quarters give scores of about the real size. The computer still gives away fewer free kicks than real players do. `npx tsx tools/afl.ts` prints the figures, and `npx tsx tools/newcomer.ts afl easy` shows how a beginner gets on.
+Matches are measured against the AFL's averages for each team in 2026 (from AFL Tables): 212.6 kicks, 154.9 handballs, 91.7 marks, 57.4 tackles, 35.8 hit-outs, 12.9 goals and 9.5 behinds. Ten-minute quarters give scores of about the real size. Free kicks come at about two thirds of the real rate, many of them in marking contests. `npx tsx tools/afl.ts` prints the figures, and `npx tsx tools/newcomer.ts afl easy` shows how a beginner gets on.
