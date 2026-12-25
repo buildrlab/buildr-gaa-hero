@@ -10,7 +10,7 @@ canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #ui { position: fixed; inset: 0; pointer-events: none; } #ui > * { pointer-events: auto; }
 h1, h2, h3, .cond { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; letter-spacing: .01em; line-height: 1; margin: 0; }
 button, select, input { font: inherit; color: inherit; } button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+:focus-visible, .bypad :focus { outline: 3px solid var(--gold); outline-offset: 2px; }
 .screen { position: absolute; inset: 0; overflow-y: auto; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
 .screen.shade { background: linear-gradient(90deg, rgba(5, 14, 9, .93) 0, rgba(5, 14, 9, .74) 34%, rgba(5, 14, 9, .06) 72%); } .screen.full { background: rgba(5, 14, 9, .86); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 10px 22px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .07); font: 700 21px/1.1 'Barlow Condensed', sans-serif; text-align: center; transition: background .12s, transform .12s; } .btn:hover { background: rgba(255, 255, 255, .16); } .btn:active { transform: scale(.98); } .btn.go { background: var(--gold); color: #1d1500; border-color: transparent; } .btn.go:hover { background: #ffd968; } .btn[disabled] { opacity: .45; pointer-events: none; } .btn.small { min-height: 40px; padding: 6px 14px; font-size: 18px; }
