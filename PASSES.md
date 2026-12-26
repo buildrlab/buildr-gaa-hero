@@ -736,3 +736,7 @@ Each pass is one look at the running game, one problem found, and one change che
 732. An Aussie rules career on easy was no easier than on medium: a scripted beginner's team won between a third and half its matches. The players around him are now a little better on easy, and he wins two thirds or more.
 733. A match could stop for good. When a goalkeeper is put off, the full-back goes in goal, but if he was off the field too nobody did, and the next kick-out was never taken. Now the nearest defender goes in, whoever else is missing, and each man keeps his own cards.
 734. Hurling was too soft at the top: a capable player won 75% on hard and 67% on advanced, over 120 matches between even counties. He now wins about 60% and 38%. Beginners on easy and medium do as before.
+735. Somebody well beaten on easy with the full controls was offered nothing, though two buttons are the help that is left. The game now offers them at half-time, where they work at once, and for a rematch at full time.
+736. The same offer now comes after a challenge lost on easy.
+737. The best football counties tried about 27 two-pointers a match between them and the weakest about 4, where the real figure is about 12. Good teams now look for a better chance closer in, and the eight pairs I tried run from 4 to 17, with an average of 11.
+738. That made football softer at the top, so hard and advanced were set again: a capable player wins 65 in 100 on hard and 41 on advanced. A beginner wins about 55 in 100 on medium. Compromise and Aussie rules keep their own settings.
