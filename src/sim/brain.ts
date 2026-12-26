@@ -23,7 +23,8 @@ const ATT_H: XZ[][] = [
   [[8, 26], [22, 27], [36, 26]], [[6, 0], [20, 0], [34, 0]], [[8, -26], [22, -27], [36, -26]],
   [[36, 18], [46, 18], [55, 17]], [[38, 0], [47, 0], [52, 0]], [[36, -18], [46, -18], [55, -17]],
 ];
-const MARKS = [0, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+/** Which of the other side each man marks, by where they play. */
+export const MARKS = [0, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 
 /** Where a man stands for the throw-in. Everyone but the midfielders waits behind a 45. In hurling both midfielders line up, one behind the other; in football the second one starts on the sideline. */
 export function throwInSpot(slot: number, hurl: boolean, ir = false): XZ { if (ir && slot === 8) return [-3.2, -4.5]; const T: XZ[] = [[-70, 0], [-50, 17], [-52, 0], [-50, -17], [-28, 26], [-30, 0], [-28, -26], [-1.1, hurl ? .5 : 1], hurl ? [-1.15, -1.1] : [-1, 43], [28.5, 26], [29, 0], [28.5, -26], [44, 17], [48, 0], [44, -17]]; return T[slot]; }

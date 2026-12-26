@@ -162,7 +162,7 @@ export class Match {
       else if (this.clock >= this.halfSecs * (1 + this.added / this.mins)) this.hooter = true;
     }
     if (!this.ir && !this.afl) this.squares(); if (this.owner >= 0) { const s = this.pl[this.owner].side; if (s !== this.poss) { this.poss = s; this.possT = 0; } }
-    if (this.live && this.tick % 30 === 0) for (const p of this.pl) if (p.off <= 0) this.sheet(p).min += .5 * this.mins / this.halfSecs;
+    if (this.live && this.tick % 30 === 0) for (const p of this.pl) if (p.off <= 0) { const l = this.sheet(p), d = .5 * this.mins / this.halfSecs; l.min += d; if (this.n === 15 && p.slot > 0 && p.slot < 7) l.back += d; }
     if (!this.drill && !this.o.practice && this.tick % 60 === 0) this.tire();
     if (this.phase === 'play') { this.possT += dt; if (this.owner >= 0) this.stats[this.poss].poss += dt; }
     if (this.phase === 'throwin') { if (this.pt > 1.6 && this.ball.vy === 0) { this.throwUp(); this.ball.rest = false; this.thrown = this.tick; this.ev('throwin', 0); } if (this.pt > 1.7) { this.phase = 'play'; this.flight = 0; this.flightKick = false; this.intended = -1; this.lastTouch = -1; this.lastKick = -1; } }
@@ -301,9 +301,9 @@ export class Match {
     if (a === ACT.hand || a === ACT.fist) this.hands++; else this.hands = 0; this.release(p, g.to ?? null); this.flightKick = a !== ACT.hand && a !== ACT.fist; this.flightFrom = { x: b.x, z: b.z };
     const two = this.foot && isShot && a !== ACT.fist && set?.type !== '45' && set?.type !== 'penalty' && set?.type !== 'sideline' && outsideArc(this.pitch, set ? set.x : p.x, set ? set.z : p.z, this.dir[p.side]); /* judged by where his foot is */
     this.shot = isShot ? { by: p.id, side: p.side, two, low: g.kind === 'low', x: b.x, z: b.z, set: set?.type ?? null, fist: a === ACT.fist, t: 0, dist: d } : null;
-    if (isShot) { this.passing = false; const st = this.stats[p.side]; st.shots++; this.sheet(p).shots++; this.mark(p, set ? set.x : b.x, set ? set.z : b.z, 'short', !!set, g.kind === 'low'); if (two) st.twoTry++; if (g.kind === 'low') st.goalTry++; this.ev('shot', p.side, p.id, d, g.kind === 'low' ? 'low' : two ? 'two' : 'point'); brain.keeperReact(this); } else { this.stats[p.side].passes++; this.passing = true; }
+    if (isShot) { this.passing = false; const st = this.stats[p.side]; st.shots++; this.sheet(p).shots++; if (!set) { const q = this.backOn(p); if (q) q.denied++; /* taken back if it scores */ } this.mark(p, set ? set.x : b.x, set ? set.z : b.z, 'short', !!set, g.kind === 'low'); if (two) st.twoTry++; if (g.kind === 'low') st.goalTry++; this.ev('shot', p.side, p.id, d, g.kind === 'low' ? 'low' : two ? 'two' : 'point'); brain.keeperReact(this); } else { this.stats[p.side].passes++; this.passing = true; }
     this.ev(a === ACT.hand || a === ACT.fist ? 'hand' : this.hurl ? 'strike' : 'kick', p.side, p.id, sp, set?.type);
-    if (set) { this.set = null; this.phase = 'play'; this.pt = 0; if (set.type === 'kickout') { this.lastKickout = p.side; this.stats[p.side].koAll++; this.koTarget = 1; } }
+    if (set) { this.set = null; this.phase = 'play'; this.pt = 0; if (set.type === 'kickout') { this.lastKickout = p.side; this.stats[p.side].koAll++; this.sheet(this.pl[p.side * this.n]).sent++; this.koTarget = 1; } }
   }
   release(p: Pl, to: number | null) { this.setBall = this.tick - this.setAt < 3; this.owner = -1; this.held = null; this.woodwork = 0; this.prevOwner = p.id; this.lastTouch = p.id; this.lastKick = p.id; p.noTouch = .55; p.carry = 0; p.hold = 0; this.intended = to ?? -1; this.flight = 0; this.pathAge = 99; this.go = null; if (this.immune === p.id) { this.immune = -1; this.immuneT = 0; } }
   pressure(p: Pl, except = -1) { let m = 0; for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.id === except) continue; const D = Math.hypot(d.x - p.x, d.z - p.z); if (D > 4) continue; const front = Math.cos(angDiff(Math.atan2(d.z - p.z, d.x - p.x), p.face)); m = Math.max(m, (1 - D / 4) * (.65 + .35 * front)); } return clamp(m * 1.25, 0, 1); }
@@ -423,7 +423,7 @@ export class Match {
     const from = this.lastTouch >= 0 ? this.pl[this.lastTouch] : null, passed = this.prevOwner >= 0 && this.lastTouch === this.prevOwner; if (this.lastTouch < 0 || this.pl[this.lastTouch].side !== p.side) this.hands = 0; this.owner = p.id; p.hold = 0; p.hops = 0; p.idle = 0; p.carry = 0; p.lastHop = false; this.shot = null; this.ball.rest = false; this.ball.curl = 0; if (p.act !== ACT.jump && p.act !== ACT.dive) p.act = p.act === ACT.fall ? p.act : 0;
     if (p.slot === 0 && this.foot && from && passed && from.side === p.side && from.id !== p.id) { const s = -this.dir[p.side]; if (this.u(p.side, p.x) < 0 && !(inLarge(this.pitch, p.x, p.z, s) && inLarge(this.pitch, this.flightFrom.x, this.flightFrom.z, s))) { this.ev('back', p.side, p.id); return this.awardFree((1 - p.side) as Side, p.x, p.z, 'Pass back to the goalkeeper'); } }
     if (from && from.side === p.side && passed && from.id !== p.id && this.passing) this.stats[p.side].passOk++; this.passing = false;
-    if (this.koTarget > 0) { this.koTarget = -1; if (p.side === this.lastKickout) this.stats[p.side].koWon++; }
+    if (this.koTarget > 0) { this.koTarget = -1; if (p.side === this.lastKickout) { this.stats[p.side].koWon++; this.sheet(this.pl[p.side * this.n]).found++; } }
     this.intended = -1; this.lastTouch = p.id; this.pathAge = 99; this.squareBall(p);
   }
   /** How long each attacker has been in the small rectangle with no right to be there, in ticks. */ private early: number[] = []; private setAt = -9; private setBall = false;
@@ -609,9 +609,11 @@ export class Match {
   /** The last shot by this side turned out like this. */
   protected ended(side: Side, res: ShotMark['res']) { const q = this.shots.at(-1); if (q && q.side === side && (q.res === 'short' || (q.res === 'saved' && res !== 'saved'))) q.res = res; }
   twoLost(sh: Shot) { const lt = this.lastTouch; return lt >= 0 && lt !== sh.by && this.pl[lt].side === sh.side; }
+  /** The back whose man this is, if a back marks him. */
+  private backOn(p: Pl) { const q = this.n === 15 ? this.pl[(1 - p.side) * 15 + brain.MARKS[p.slot]] : null; return q && q.slot > 0 && q.slot < 7 && q.off <= 0 ? this.sheet(q) : null; }
   scoreIt(side: Side, by: number, two: boolean, goal: boolean) {
     if (this.pens) { this.penOver(goal && side === this.pens.turn); if (goal && side === this.pens.turn) { this.netT = 1; this.ev('goal', side, by, 0, 'pens'); this.start(this.pl[by >= 0 ? by : side * this.n + 13], ACT.joy); } return; }
-    if (this.adv?.side === side) this.adv = null; const sc = this.score[side], st = this.stats[side], p = by >= 0 ? this.pl[by] : null; st.scores++; if (goal && this.law.keeper) this.sheet(this.pl[(1 - side) * this.n]).conceded++; if (p && p.side === side) { const l = this.sheet(p); if (goal) l.goals++; else l.points += two ? 2 : 1; } if (goal) sc.g++; else if (this.ir) sc.o!++; else if (two) { sc.two++; st.twoHit++; } else sc.p++; if (p) { if (goal) p.goals++; else if (two) p.twos++; else p.points++; }
+    if (this.adv?.side === side) this.adv = null; const sc = this.score[side], st = this.stats[side], p = by >= 0 ? this.pl[by] : null; st.scores++; if (goal && this.law.keeper) this.sheet(this.pl[(1 - side) * this.n]).conceded++; if (p && p.side === side) { const l = this.sheet(p); if (goal) l.goals++; else l.points += two ? 2 : 1; const q = this.shot?.set ? null : this.backOn(p); if (q) { q.let += goal ? 3 : two ? 2 : 1; q.denied = Math.max(0, q.denied - 1); } } if (goal) sc.g++; else if (this.ir) sc.o!++; else if (two) { sc.two++; st.twoHit++; } else sc.p++; if (p) { if (goal) p.goals++; else if (two) p.twos++; else p.points++; }
     const kind = goal ? 'goal' : this.ir ? 'over' : two ? 'two' : 'point'; if (this.shot) this.ended(side, kind); this.scorers.push({ side, p: p ? p.who.name : 'Own score', kind, min: this.min, half: this.half }); this.ev(kind, side, by, this.shot?.dist ?? 0, this.shot?.set ?? ''); this.momentum = clamp(this.momentum + (side ? -1 : 1) * (goal ? .5 : .2), -1, 1);
     if (p && p.side === side) { const big = goal || two || this.r.chance(.25); if (big) this.start(p, ACT.joy); } if (this.law.throwUp && goal && !this.drill) this.centre(5.2); else this.kickOut((1 - side) as Side, goal ? 3.4 : 1.5); if (goal) { this.netT = 1; const g = this.pl[(1 - side) * this.n]; this.start(g, ACT.woe); }
   }

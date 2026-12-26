@@ -13,7 +13,7 @@ const play = (code: 'football' | 'hurling', seed: number, tap: boolean) => {
 it('has rucks in hurling that always end, and none in football', () => {
   let n = 0, over = 0; for (let s = 1; s < 7; s++) { const r = play('hurling', s, false); n += r.n; over += r.over; expect(r.long).toBeLessThan(180); }
   expect(n).toBeGreaterThan(6); expect(over).toBeGreaterThan(n * .55); expect(play('football', 1, false).n).toBe(0);
-}, 60000);
+}, 180000); // it takes about 20 s alone, and far longer beside the whole suite
 it('is usually won by a person who keeps tapping', () => {
   let won = 0, all = 0; for (let s = 1; s < 20; s++) { const r = play('hurling', s, true); won += r.won; all += r.in_; } expect(all).toBeGreaterThan(8); expect(won / all).toBeGreaterThan(.6);
-}, 60000);
+}, 180000); // it takes about 20 s alone, and far longer beside the whole suite

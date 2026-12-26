@@ -272,3 +272,6 @@ table.lg caption { caption-side: bottom; text-align: left; padding-top: 7px; fon
 @media (min-width: 761px) and (max-width: 1000px) and (min-height: 521px) { .field { aspect-ratio: 1 / 1.75; } .spot { font-size: 13px; } .subs { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* a tablet held upright: a taller field, so that no name lies on another */
 /* three games to choose from: all on one row */
 .opts .seg[data-seg=code]:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* a back's own man, in a career */
+.theman { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 1; } .theman b { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font: 700 16px/22px 'Barlow Condensed', sans-serif; padding: 0 8px; border-radius: 5px; background: rgba(4, 14, 9, .74); color: #ffd9c9; }
