@@ -141,13 +141,25 @@ export class Session {
   draw(R: THREE.WebGLRenderer, dt: number, aspect: number) {
     if (this.hawk) { this.hawkT += dt * (this.rush ? 3 : 1); if (this.hawkT > 0) { this.hawk.render(R, this.hawkT, aspect); return; } } const W = this.world; if (this.review) { const r = this.review, lived = r.step(dt); W.markers(r.f, [], false); W.override = () => r.look(W, dt); W.render(R, r.f, lived, this.focus); return; } if (this.replay) { const r = this.replay; W.markers(r.f, [], false); W.override = () => this.replayCam(r, dt); W.render(R, r.f, dt * .5, this.focus); return; } W.hero = this.hero() >= 0; W.markers(this.f, this.seats, this.s.mode !== 'demo' && this.intro <= 0); if (this.s.drill) W.rings(this.match!.drill!.marks); if (this.intro > 0) { const t = this.intro; W.override = () => this.introCam(t); } if (this.b.m?.phase === 'full') this.finale(dt); W.render(R, this.f, this.paused ? 0 : dt, this.focus);
   }
+  /** The tips already given at earlier breaks. */ advised: number[] = []; /** The tip shown at each break, so that it is still there after a look at the substitutions. */ tips: Record<number, string> = {};
   fin = 0; counted = false; /** The season has this result. */ settled = false; /** The series of tests has this result. */ tested = false;
   /** The place on the field of the man who lifts the cup. */
   private captain(s: 0 | 1) { const l = this.b.m.line[s], k = l.findIndex(i => this.panels[s][i]?.cap); return k < 0 ? 8 : k; }
   /** After the last whistle the camera goes down to the winners. */
   private finale(dt: number) {
     const W = this.world, d = leadOf(this.f.m) + (this.s.trophy ? this.s.ahead ?? 0 : 0); this.fin += dt; if (!d || this.fin < 1.6) return; const i = (d > 0 ? 0 : this.men) + this.captain(d > 0 ? 0 : 1), t = this.fin - 1.6; W.cup = this.s.trophy && t > 1.2 ? i : -1; W.joyH = Math.max(W.joyH, d > 0 ? 1.2 : .1); W.joyA = Math.max(W.joyA, d < 0 ? 1.2 : .1);
-    W.override = () => { const x = this.f.p[i * PN], z = this.f.p[i * PN + 1], a = Math.PI / 2 - .55 + t * .09, r = 8.4 - Math.min(2, t * .25); W.eye.set(x + Math.cos(a) * r, 1.5 + t * .05, z + Math.sin(a) * r); W.look.set(x, 1.55, z); W.fov = 40 * Math.max(1, 1.2 / W.cam.aspect); W.apply(); };
+    W.override = () => { const x = this.f.p[i * PN], z = this.f.p[i * PN + 1], r = 8.4 - Math.min(2, t * .25); this.finAt ??= this.clearView(i, x, z); const a = this.finAt + t * .09; W.eye.set(x + Math.cos(a) * r, 1.5 + t * .05, z + Math.sin(a) * r); W.look.set(x, 1.55, z); W.fov = W.cam.aspect < 1 ? 52 /* an upright phone: the captain, head to toe, and the stand behind him */ : 40 * Math.max(1, 1.2 / W.cam.aspect); W.apply(); };
+  }
+  private finAt?: number;
+  /** Where to stand to see the captain with nobody in front of him: the angle with the most room along the line to him. */
+  private clearView(i: number, x: number, z: number) {
+    let best = Math.PI / 2 - .55, most = -1;
+    for (const off of [0, .3, -.3, .6, -.6, .9, -.9]) {
+      const a = Math.PI / 2 - .55 + off, ux = Math.cos(a), uz = Math.sin(a); let room = 2.2;
+      for (let k = 0; k < this.men * 2; k++) if (k !== i) { const dx = this.f.p[k * PN] - x, dz = this.f.p[k * PN + 1] - z, along = dx * ux + dz * uz; if (along > .8 && along < 11) room = Math.min(room, Math.abs(dx * uz - dz * ux)); }
+      if (room > most + .05) { most = room; best = a; }
+    }
+    return best;
   }
   private replayAt = '';
   private replayCam(r: NonNullable<Session['replay']>, dt: number) { const f = r.f, over = r.kind === 'two' || r.kind === 'point' || r.kind === 'over' || (r.kind === 'goal' && this.s.code === 'afl'), k = r.i < r.struck - 8 ? (r.src === this.ring ? r.cam : 1) : over ? 3 : r.cam, kind = r.kind; const W = this.world, b = W.ball.position, e = Math.sign(b.x) || 1; const L = new THREE.Vector3(b.x, b.y * .85 + .4, b.z), E = new THREE.Vector3(); let fov = 34; if (kind === 'goal' && k === 0) { E.set(e * (STAGE.hl + 6), 3.4, b.z * .3 - 2.5); fov = 44; } else if (k === 3) { // behind the man who struck it, watching it go over

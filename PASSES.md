@@ -676,3 +676,9 @@ Each pass is one look at the running game, one problem found, and one change che
 672. In training on a laptop, the line that says which key to press was the smallest writing on the screen. It is now big, with the key in gold.
 673. On a tablet, "Shots for goal" opened with your own man off the screen, and on a laptop he stood at its very edge. The camera now always holds your own man in a drill, and still shows the goal.
 674. In the shoulder and tackling drills, a man who got away from you took the camera with him, and you could no longer see yourself to chase him. Now you stay in the picture, clear of the buttons on a phone. Every drill was measured on a laptop or tablet and on a sideways phone: your man used to be missing for up to 97% of a drill, and now for a few percent at most.
+675. After a win on an upright phone, the captain was tiny in a very wide picture, or a team-mate stood right in front of the camera. The camera now fills the picture with him, from the side where nobody is in the way.
+676. The arrow that points to your man off the screen stayed on over the celebration after the last whistle. It is gone.
+677. Compromise and Aussie rules have three breaks, and a beginner could read the same "Try this" at every one. Each break now says something new, or nothing, and the tip is still there after a look at the substitutions.
+678. At half-time, Escape and the back button on a controller did nothing on the Substitutions and Tactics pages. They now lead back to the half-time page.
+679. On a phone held sideways, the shot map at half-time was squeezed to a strip a few millimetres high. It now has most of the screen, and the buttons fit on one line.
+680. The Substitutions page showed a bar and a number beside every man and never said what they meant. It does now.

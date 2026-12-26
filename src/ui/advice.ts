@@ -2,8 +2,8 @@
 import type { Code } from '../data/teams';
 import type { Plan, Stats } from '../sim/types';
 
-/** `B` names the buttons for the device in hand, and `swap` the one that changes player. Returns nothing when there is no fault worth a word. */
-export function tryThis(me: Stats, them: Stats, code: Code, margin: number, B: { pass: string; shoot: string } | null, swap = B?.pass ?? ''): string {
+/** `B` names the buttons for the device in hand, and `swap` the one that changes player. `told` keeps what has been said at an earlier break, so that nobody reads the same thing twice in a match. Returns nothing when there is no fault worth a word. */
+export function tryThis(me: Stats, them: Stats, code: Code, margin: number, B: { pass: string; shoot: string } | null, swap = B?.pass ?? '', told: number[] = []): string {
   const n = (k: number, one: string) => `${k} ${one}${k === 1 ? '' : 's'}`, press = (k: 'pass' | 'shoot', t: string) => (B ? `press ${B[k]}${B[k].toLowerCase() === k ? '' : ` ${t}`}` : t.replace(/^to /, '')), wrap = code === 'rules' || code === 'afl';
   const L: [number, string][] = [
     [me.shots >= 4 ? .5 - me.scores / me.shots : 0, `You scored from ${me.scores} of your ${me.shots} shots. Carry it nearer before you shoot, and shoot when nobody is right beside you.`],
@@ -12,7 +12,7 @@ export function tryThis(me: Stats, them: Stats, code: Code, margin: number, B: {
     [me.shots < them.shots ? (them.shots - me.shots) / 9 : 0, `They had ${n(them.shots, 'shot')} and you had ${me.shots || 'none'}. When they have the ball, ${B ? `press ${swap} to change` : 'change'} to a player who is nearer to it, then get between them and the goal.`],
     [me.shots <= 2 && margin <= 0 ? .3 : 0, `You had ${me.shots ? `only ${n(me.shots, 'shot')}` : 'no shots'}. Run straight for the goal and ${press('shoot', 'to shoot')} as soon as you are in range.`],
   ];
-  const [v, t] = L.sort((a, b) => b[0] - a[0])[0]; return v >= .12 ? t : margin > 0 ? '' : 'There’s nothing between the teams. Keep the ball moving, and take your shots when they come.';
+  const [v, t, k] = L.map(([v, t], k) => [v, t, k] as const).filter(x => !told.includes(x[2])).sort((a, b) => b[0] - a[0])[0]; if (v >= .12) { told.push(k); return t; } return margin > 0 || told.length ? '' : 'There’s nothing between the teams. Keep the ball moving, and take your shots when they come.';
 }
 
 /** The same for somebody on the sideline: the one change most worth making before the next half, named as the buttons name it. Each has been measured to do what it says: sitting back costs the other side about a quarter of their goal chances. */

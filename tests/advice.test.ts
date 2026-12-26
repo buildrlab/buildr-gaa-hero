@@ -18,3 +18,7 @@ test('a manager is told which change to make, and only one he has not made', () 
   expect(fromTheLine(st({ shots: 4 }), st({ shots: 4 }), 'hurling', -9, even)).toMatch(/Direct and Press high/);
   expect(fromTheLine(st({ koAll: 5, koWon: 1 }), st({}), 'hurling', 0, even)).toMatch(/1 of your 5 puck-outs.*Short/);
 });
+test('never gives the same tip at two breaks of one match', () => {
+  const told: number[] = [], one = tryThis(st({ shots: 1 }), st({ shots: 7 }), 'rules', -6, B, 'Space', told), two = tryThis(st({ shots: 2 }), st({ shots: 12 }), 'rules', -9, B, 'Space', told);
+  expect(one).toMatch(/They had 7 shots/); expect(two).toMatch(/only 2 shots/); expect(tryThis(st({ shots: 2 }), st({ shots: 14 }), 'rules', -12, B, 'Space', told)).toBe('');
+});
