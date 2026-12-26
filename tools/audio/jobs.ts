@@ -27,4 +27,6 @@ for (const L of Object.values(SURNAMES)) for (const l of L) names.set(l, (names.
 for (const n of AUSTRALIANS) if (!names.has(last(n))) names.set(last(n), .2);
 // the best twenty-three at each club, who are the ones a match starts with
 for (const c of AFL_CLUBS) for (const e of c.best.split(',')) { const n = last(e.trim().replace(/ \d+ \d+( [A-Z])?$/, '')).replace(/ Jr\.$/, ''); if (!names.has(n)) names.set(n, .1); }
+// men who have left their panels since they were recorded, but may still be playing in a season somebody saved
+for (const n of ['Forker', 'Grugan', 'McVeety', 'Roarty', 'Kilkenny', 'Lahiff', 'Morley', 'Durnin', 'Harnedy', 'Crummey', 'Rushe', 'Mackessy', 'de Búrca']) if (!names.has(n)) names.set(n, .05);
 console.log(JSON.stringify({ pieces: Object.fromEntries(pieces), names: [...names].sort((a, b) => b[1] - a[1]).map(n => n[0]), teams: [...COUNTIES, ...NATIONS, ...AFL_CLUBS.map(c => c.name)] }));
