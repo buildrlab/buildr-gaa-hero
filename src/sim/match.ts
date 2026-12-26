@@ -33,6 +33,8 @@ const DIVE = 5.8;
 const lean = (p: Pl, x: number, z: number) => .2 * clamp((Math.cos(p.face) * x + Math.sin(p.face) * z) * 1.6 - .4, 0, 1) * (p.act === ACT.fall ? 0 : clamp(Math.hypot(p.vx, p.vz) / 4, .35, 1));
 /** How far down a match takes the legs. With this an ordinary man who plays it all has about six tenths left. */
 const WEAR = .17, EDGE = .25;
+/** How often men of both sides arriving together on a ball on the ground turns into a ruck. Real hurling has about 12 a match (GAA, 2026). */
+const RUCK = .6;
 export class Match {
   o: MatchOpts; code: Code; /** What this game's rule book says. */ law: Laws; r: Rng; pitch: Pitch = PITCH; kind: BallKind; hurl: boolean; /** Men on each side: fifteen, or eighteen in Aussie rules. */ n: number; /** Aussie rules, which is played by AflMatch. */ afl: boolean; /** Gaelic football, with the rules that only it has. */ foot: boolean; /** Compromise rules. */ ir: boolean;
   tick = 0; phase: Phase = 'throwin'; pt = 0; half = 1; clock = 0; /** Time is up, and the referee ends it at the next chance. */ hooter = false; /** Minutes added for stoppages, once the referee has shown them, where he keeps the time himself. */ added = 0; private stops = 0; live = false;
@@ -43,6 +45,7 @@ export class Match {
   score: [Score, Score] = [{ g: 0, two: 0, p: 0 }, { g: 0, two: 0, p: 0 }]; stats: [Stats, Stats] = [newStats(), newStats()];
   /** What each man on each panel did today, by his place on the panel. */ sheets: [Sheet[], Sheet[]];
   shots: ShotMark[] = []; cards: CardMark[] = [];
+  /** Hurling: men of both sides fighting over a ball on the ground that nobody can lift. `taps` counts what each person adds. */ ruck: { t: number; d: number; x: number; z: number; taps: [number, number]; dig: number } | null = null;
   shot: Shot | null = null; set: SetPiece | null = null; next: SetPiece | 'throwin' | null = null; hawk: HawkCase | null = null; go: GoChance | null = null;
   poss: Side = 0; possT = 0; lastKickout: Side = 0; evs: Ev[] = []; evN = 0; path: { x: number; z: number; t: number; y: number }[] = []; pathAge = 99;
   /** Who is minding the man that a career player left, on each side. */ covers = [-1, -1]; /** Who has gone to a career man left alone near the goal. */ minder = [-1, -1]; /** The ball in the air is a pass, not a shot or a ball knocked loose. */ private passing = false; /** On the training ground. */ drill: Drill | null = null; /** Set once a match has gone to penalties. */ pens: Pens | null = null; immune = -1; immuneT = 0; skill: [Skill, Skill]; hs: [HumanState, HumanState] = [newHuman(), newHuman()]; inputs: [Input, Input] = [noInput(), noInput()]; breach = [0, 0]; momentum = 0; /** The referee's arm is out: play on, and the free is still there for five seconds if nothing comes of it. */ adv: null | { side: Side; x: number; z: number; t: number } = null; scorers: Scorer[] = []; netT = 0; extra = false; koTarget = -1; subT = 0; /** How much of the ball each man has had lately, so that it goes round the team. */ fed: Float32Array; gotAt = 0; /** Who is held in a tackle, and by whom. */ held: Hold | null = null; /** Hand passes in a row by the side on the ball. */ hands = 0; /** How far from the middle the ball was when it hit a post, if it has since it was last kicked. */ woodwork = 0;
@@ -389,7 +392,19 @@ export class Match {
     const pow = d.at.str - c.at.str + (Math.hypot(d.vx, d.vz) - 3) * .06 + this.r.normal(.16); const nx = (c.x - d.x) / (D || 1), nz = (c.z - d.z) / (D || 1), imp = clamp(2.2 + pow * 6, .8, 4.5); c.vx += nx * imp; c.vz += nz * imp; this.ev('hit', d.side, d.id, imp, '', c.id); this.stats[d.side].tackles++;
     if (pow > .12) { c.stun = .5; if (pow > .3) this.start(c, ACT.fall); this.release(c, null); this.lastTouch = c.id; Object.assign(this.ball, { x: c.x, y: 1, z: c.z, vx: c.vx + nx * 2, vz: c.vz + nz * 2, vy: 1.2, rest: false }); c.noTouch = .7; d.tackles++; this.sheet(d).tackles++; if (pow > .3) this.knock(c, .05); this.stats[c.side].turnovers++; } else if (pow < -.2) d.stun = .6;
   }
-  pickupHit(p: Pl) { if (this.owner >= 0 || this.phase !== 'play') return; const b = this.ball, D = Math.hypot(b.x - p.x, b.z - p.z); if (D > 1.15 || b.y > 1.1) return; const rush = this.pl.some(q => q.side !== p.side && q.off <= 0 && this.dist(q, p) < 1.3), s = Math.hypot(b.vx, b.vz); if (this.r.chance((rush ? .72 : .97) - Math.max(0, s - 7) * .03 - (1 - p.at.hands) * .15 - this.o.wet * .06)) { this.give(p); this.ev('pickup', p.side, p.id); } else { b.vx = this.r.normal(2.4); b.vz = this.r.normal(2.4); b.vy = 1; p.noTouch = .3; this.lastTouch = p.id; } }
+  pickupHit(p: Pl) { if (this.owner >= 0 || this.phase !== 'play' || this.ruck) return; const b = this.ball, D = Math.hypot(b.x - p.x, b.z - p.z); if (D > 1.15 || b.y > 1.1) return; if (this.hurl && !this.drill && !this.gk(p) && this.gd(0, b.x, b.z) > 14 && this.gd(1, b.x, b.z) > 14 && this.inRuck(0).length > 1 && this.inRuck(1).length > 1 && this.r.chance(RUCK)) { this.ruck = { t: 0, d: this.r.range(1.3, 2.4), x: b.x, z: b.z, taps: [0, 0], dig: .25 }; this.ev('ruck', p.side, p.id); return; } const rush = this.pl.some(q => q.side !== p.side && q.off <= 0 && this.dist(q, p) < 1.3), s = Math.hypot(b.vx, b.vz); if (this.r.chance((rush ? .72 : .97) - Math.max(0, s - 7) * .03 - (1 - p.at.hands) * .15 - this.o.wet * .06)) { this.give(p); this.ev('pickup', p.side, p.id); } else { b.vx = this.r.normal(2.4); b.vz = this.r.normal(2.4); b.vy = 1; p.noTouch = .3; this.lastTouch = p.id; } }
+  /** Who is close enough to have a hurley in it. */
+  inRuck(s: Side) { const b = this.ruck ?? this.ball; return this.pl.filter(p => p.side === s && p.off <= 0 && p.act !== ACT.fall && !this.gk(p) && Math.hypot(p.x - b.x, p.z - b.z) < 2.8); }
+  /** Nobody can get it up for a second or two. Then the stronger side does, or the referee has seen a push. */
+  private ruckOn(dt: number) {
+    const R = this.ruck!, b = this.ball, A = this.inRuck(0), B = this.inRuck(1), all = [...A, ...B]; R.t += dt; R.dig -= dt;
+    if (R.dig <= 0) { R.dig = this.r.range(.16, .34); const idle = all.filter(p => !this.busy(p)); if (idle.length) this.start(this.r.pick(idle), ACT.pickup); b.x = clamp(b.x + this.r.normal(.12), R.x - .4, R.x + .4); b.z = clamp(b.z + this.r.normal(.12), R.z - .4, R.z + .4); }
+    b.vx = b.vy = b.vz = 0; b.y = Math.min(b.y, .05); this.intended = -1; this.flightKick = false; if (R.t < R.d && A.length && B.length) return; this.ruck = null; if (!all.length) return;
+    const pull = (L: Pl[], s: Side) => L.reduce((n, p) => n + p.at.str * .5 + p.at.hands * .5, 0) / Math.max(1, L.length) + L.length * .08 + Math.min(5, R.taps[s]) * .042 + this.r.normal(.16), s: Side = !B.length || (A.length > 0 && pull(A, 0) > pull(B, 1)) ? 0 : 1, W = s ? B : A, l = s ? A : B, p = W.find(q => this.isHuman(q.id)) ?? W.reduce((m, q) => (this.dist2(q, b) < this.dist2(m, b) ? q : m)), rough = l.find(q => !this.mine(q.id));
+    if (rough && this.r.chance(.14)) { this.foul(rough, p, 'push'); return; }
+    for (const q of all) if (q !== p) { q.noTouch = .5; q.stun = Math.max(q.stun, .3); } p.act = 0; this.give(p); this.immune = p.id; this.immuneT = .5; this.ev('pickup', p.side, p.id, 0, 'ruck');
+  }
+  private dist2(p: Pl, b: { x: number; z: number }) { return Math.hypot(p.x - b.x, p.z - b.z); }
   /** Hurling: pull first time on a loose ball on the ground instead of lifting it. A person holds the strike or the goal button on the way in. */
   pull(p: Pl): boolean {
     const i = this.isHuman(p.id) ? this.inputs[p.side] : null, d = this.gd(p.side, p.x, p.z), s = this.dir[p.side], near = this.pl.some(q => q.side !== p.side && q.off <= 0 && this.dist(q, p) < 1.9); let goal = false;
@@ -513,7 +528,7 @@ export class Match {
 
   // ---------- the ball on its own
   freeBall(dt: number) {
-    const b = this.ball, L = this.pitch, ox = b.x, oy = b.y, oz = b.z; if (this.phase === 'set') return; if (this.phase === 'throwin' && this.pt < 1.6) return; const hit = stepBall(b, this.kind, this.o.wind, L, dt, this.o.wet); this.flight += dt; if (this.shot) this.shot.t += dt;
+    const b = this.ball, L = this.pitch, ox = b.x, oy = b.y, oz = b.z; if (this.ruck && (this.phase !== 'play' || this.owner >= 0)) this.ruck = null; if (this.ruck) return this.ruckOn(dt); if (this.phase === 'set') return; if (this.phase === 'throwin' && this.pt < 1.6) return; const hit = stepBall(b, this.kind, this.o.wind, L, dt, this.o.wet); this.flight += dt; if (this.shot) this.shot.t += dt;
     if (hit === 'bounce') { this.flightKick = false; if (Math.abs(b.vy) > 1) this.ev('bounce', 0, -1, b.vy); } else if (hit === 'post' || hit === 'bar') { this.woodwork = Math.abs(b.z) || .1; this.ev('post', this.shot?.side ?? 0, -1, 1, hit); this.pathAge = 99; }
     if (this.phase !== 'play') return; if (hit === 'bounce' && this.shortKick(b.x, b.z)) return;
     if (this.touches()) return; this.crossed(ox, oy, oz);

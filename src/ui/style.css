@@ -241,7 +241,7 @@ input[type=range] { height: 36px; }
 /* A phone held upright, with two buttons: advice sits just above them, clear of the play in the middle, and takes the place of the line of commentary while it is there. */
 @media (max-width: 760px) and (orientation: portrait) { .playing-touch:has(.touch.two) .coach { bottom: calc(186px + env(safe-area-inset-bottom)); } .playing-touch:has(.coach:not(:empty)) .cap { visibility: hidden; } }
 /* upright, the coach's word in a drill goes above the play, clear of your man and the buttons */
-@media (max-width: 760px) and (orientation: portrait) { .playing-touch .cue { top: calc(128px + env(safe-area-inset-top)); bottom: auto; } }
+@media (max-width: 760px) and (orientation: portrait) { .playing-touch .cue { font-size: 28px; top: calc(178px + env(safe-area-inset-top)); bottom: auto; } }
 
 /* what a call means, under it, for a newcomer */
 .note small { display: block; margin: 6px auto 0; max-width: min(30ch, 84vw); white-space: normal; font: 600 clamp(17px, 1.5vw, 23px)/1.28 Barlow, sans-serif; color: #fff; background: rgba(8, 17, 12, .72); border-radius: 9px; padding: 7px 13px; text-shadow: none; } .note small:empty { display: none; } .note.info small { margin-left: 0; }
