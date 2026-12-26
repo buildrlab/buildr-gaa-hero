@@ -21,14 +21,19 @@ export interface Spec {
 const LINE = (d: number, z: number, m: Match): [number, number] => [m.dir[0] * (m.pitch.hl - Math.sqrt(Math.max(1, d * d - z * z))), z];
 
 /** Runs one drill on a match: setting up each try, keeping count, and saying what went right or wrong. */
+/** Successes needed to pass: one fewer after two failed goes, and another after four, so that nobody is stuck on one drill for good. */
+export const needOf = (s: Spec, failed = 0) => Math.max(1, s.need - (failed > 1 ? 1 : 0) - (failed > 3 ? 1 : 0));
 export class Drill {
   i = -1; hits = 0; log: boolean[] = []; state: 'wait' | 'live' | 'after' | 'done' = 'wait'; t = 0; left = 0; msg = ''; ok = false; /** The last try did not count either way. */ void = false; marks: Mark[] = []; meter = ''; want = -1; me: Pl; foe = -1; n = 0; full = false; /** This time the learner gets no help from the computer. */ alone = false; seen = 0; shotGone = false; passed = false; v: number[] = [];
-  constructor(public m: Match, public s: Spec) {
+  readonly need: number;
+  /** `failed` is how many whole goes at this drill have come to nothing before this one. */
+  constructor(public m: Match, public s: Spec, private failed = 0) {
+    this.need = needOf(s, failed);
     m.drill = this; m.o.practice = true; m.o.hawkeye = false; m.dir = [1, -1]; this.me = m.pl.slice(m.law.keeper ? 1 : 0, m.n).reduce((a, b) => (b.at.sho + b.at.kick > a.at.sho + a.at.kick ? b : a)); this.next();
   }
   get h() { return this.m.hurl; }
   /** Tries gone astray so far. Some drills are a little kinder after each one. */
-  get astray() { return this.log.length - this.hits; }
+  get astray() { return this.log.length - this.hits + this.failed; }
   /** Takes some of the other side away, so that men stand free. */
   thin(slots: number[]) { for (const k of slots) { const p = this.m.pl[this.m.n + k]; p.off = Infinity; p.x = 0; p.z = -120; } }
   // ---------- laying out a try
@@ -59,7 +64,7 @@ export class Drill {
   shotNote() { const j = this.m.hs[0].judged; return j === -1 ? 'Not enough power. Hold it until the bar reaches the marked band.' : j === -2 ? 'Too much power. Let go when the bar reaches the marked band.' : 'The power was right, but the line was off. Aim for the middle of the posts.'; }
   step(dt: number) {
     const m = this.m; if (this.state === 'done') return; this.t += dt;
-    if (this.state === 'after') { if (this.t > (this.ok && !this.void ? 1.5 : 2.4)) { const missed = this.log.length - this.hits; if (this.hits >= this.s.need || missed > this.s.of - this.s.need) { this.passed = this.hits >= this.s.need; this.state = 'done'; } else this.next(); } return; }
+    if (this.state === 'after') { if (this.t > (this.ok && !this.void ? 1.5 : 2.4)) { const missed = this.log.length - this.hits; if (this.hits >= this.need || missed > this.s.of - this.need) { this.passed = this.hits >= this.need; this.state = 'done'; } else this.next(); } return; }
     const evs = m.evs.filter(e => e.n > this.seen); this.seen = m.evN; for (const e of evs) { if (e.type === 'shot' && e.side === 0) this.shotGone = true; this.s.on?.(this, e); if (this.state !== 'live') return; }
     const f = this.foe >= 0 ? m.pl[this.foe] : null; if (f) { f.mx = f.mz = f.spd = 0; f.look = f.id === m.owner ? null : Math.atan2(m.ball.z - f.z, m.ball.x - f.x); } // the drill says where the other man runs, just below
     this.s.tick?.(this, dt); if (this.state !== 'live') return; if (!(m.phase === 'set' && !m.set!.ready)) this.left -= dt; if (this.left <= 0) this.miss('Out of time.');

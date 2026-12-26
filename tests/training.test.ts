@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { attempt, drillMatch } from '../tools/pupil';
 import { firstSteps } from '../src/sim/basics';
-import { Drill, drillsFor } from '../src/sim/drills';
+import { Drill, drillsFor, needOf } from '../src/sim/drills';
 import { toPitch } from '../src/game/input';
 import { Match } from '../src/sim/match';
 import { angDiff } from '../src/sim/rng';
@@ -29,5 +29,9 @@ describe('the body follows the ball', () => {
 describe('the two simple buttons', () => {
   for (const code of ['football', 'hurling'] as const) it(`drops a long ball in front of the goal in ${code}, never over the end line`, () => {
     let n = 0; for (let k = 0; k < 8; k++) { const m = drillMatch(code, 60 + k); m.o.simple = [true, false]; const d = m.drill = new Drill(m, drillsFor(code).find(s => s.id === 'attack')!), p = d.me; d.put(p, m.pitch.hl - (code === 'hurling' ? 84 : 56), (k - 4) * 6); d.give(p); for (let t = 0; t < 40 && !n; t++) { const i = noInput(); i.shoot = t > 2 && t < 6; m.step([i, noInput()]); } const a = m.pl.find(q => q.arg && q.side === 0 && q.act)?.arg; if (a) { n++; expect(a.x).toBeLessThan(m.pitch.hl - 4); } n = 0; }
+  });
+  it('asks for a little less after two failed goes, but never for nothing', () => {
+    for (const c of ['football', 'hurling', 'rules', 'afl'] as const) for (const s of drillsFor(c)) { expect(needOf(s, 1)).toBe(s.need); expect(needOf(s, 2)).toBe(Math.max(1, s.need - 1)); expect(needOf(s, 9)).toBeGreaterThanOrEqual(1); }
+    const s = drillsFor('football').find(x => x.id === 'pen')!, m = drillMatch('football', 5), d = m.drill = new Drill(m, s, 2); expect(d.need).toBe(s.need - 1); expect(d.astray).toBe(2);
   });
 });

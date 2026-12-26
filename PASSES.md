@@ -700,3 +700,4 @@ Each pass is one look at the running game, one problem found, and one change che
 696. Three challenges were nearly hopeless for a beginner on Easy: he won the hurling ones once in six tries, and the football comeback about once in five. Easy now gives more time in them, and he wins nearly half.
 697. After a lost challenge or match of the day there was no help, only Try again. It now says one thing to do differently, from what was asked and what happened, and on the harder levels it offers the level below.
 698. With the two simple buttons, a shot from close in front goes for the net, but nothing said so. The game now says it at the moment he is close enough, and so does How to play.
+699. Somebody who kept failing a drill met the same wall every time, with only the last mistake to go on. The page now repeats the tip, drills that get kinder after a miss no longer start again from the hardest, and after two failed goes one fewer success is enough.

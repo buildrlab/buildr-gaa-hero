@@ -69,7 +69,7 @@ export class Commentary {
   /** The coach, watching a drill: a word after some of the good tries, and a nudge before one that has to be right. Call it every frame. */
   coach(D: Drill) {
     if (D !== this.drill) { this.drill = D; this.tries = 0; this.praised = -9; this.talk = this.next = null; /* nothing more about the last match */ }
-    const n = D.log.length, need = D.s.need - D.hits; if (n === this.tries) return; this.tries = n; if (n === D.s.of || need <= 0) return;
+    const n = D.log.length, need = D.need - D.hits; if (n === this.tries) return; this.tries = n; if (n === D.s.of || need <= 0) return;
     // the caption already says what went wrong, so the voice leaves a miss alone
     if (n === D.s.of - 1) this.then('cLast', {}, 1); else if (D.ok && n - this.praised >= 2) { this.praised = n; this.call('cOne', {}, -1, 3); }
   }
