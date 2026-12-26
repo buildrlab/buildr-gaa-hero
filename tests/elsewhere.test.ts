@@ -16,4 +16,9 @@ describe('scores from the other grounds', () => {
       expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     }
   });
+  it('are the size of the matches you play, and the same counties win', () => {
+    const all = (half: number) => { const s = newSeason('football', 'kerry', 'medium', half, 5, true); for (let k = 0; k < 7 && myFixture(s); k++) { record(s, [[0, 5], [0, 3]]); moveOn(s); } return s.past.flatMap(w => w.fx).filter(f => f.a !== 'kerry' && f.b !== 'kerry' && f.comp === 'league'); };
+    const mean = (L: ReturnType<typeof all>) => L.reduce((n, f) => n + f.score!.reduce((x, t) => x + t[0] * 3 + t[1], 0), 0) / L.length, short = all(2), long = all(15);
+    expect(short.map(f => f.win)).toEqual(long.map(f => f.win)); expect(mean(long)).toBeGreaterThan(38); expect(mean(short)).toBeGreaterThan(5); expect(mean(short)).toBeLessThan(13); for (const f of short) for (const t of f.score!) { expect(t[0]).toBeGreaterThanOrEqual(0); expect(t[1]).toBeGreaterThanOrEqual(0); }
+  });
 });

@@ -7,7 +7,7 @@ import { canPlay, rating, team, teamsFor, type Code } from '../data/teams';
 import { Rng } from '../sim/rng';
 import type { Level } from '../sim/types';
 import { newMen, people, rest, type Man } from './squad';
-import { elsewhere, overDue, playAhead, type Other } from './elsewhere';
+import { elsewhere, lessBy, overDue, playAhead, sized, type Other } from './elsewhere';
 import { tide, winter, type Winter } from './winter';
 
 export type CompId = 'league' | 'leagueFinal' | 'province' | 'sam' | 'tailteann' | 'munster' | 'leinster' | 'mcdonagh' | 'liam' | 'county' | 'club';
@@ -179,7 +179,8 @@ function quick(s: Season, f: Fixture) {
   if (overDue(f)) return;
   const r = rng(s), A = strength(f.a, s.code) + tide(s, f.a), B = strength(f.b, s.code) + tide(s, f.b), hurl = s.code === 'hurling', local = clubSeason(s) ? .8 : 1, neutral = f.ground !== home(f.a, s.code), level = (A + B) / 2 - 75;
   let d = Math.round(((A - B) * .38 + (neutral ? 0 : 1.2) + r.normal(hurl ? 8.4 : 6.4)) * local); if (!d && knockout(f)) d = A >= B ? 1 : -1;
-  const sum = Math.max(18, Math.abs(d) + 10, ((hurl ? 51 + level * .42 : 45 + level * .13) + r.normal(7)) * local), hi = Math.round((sum + Math.abs(d)) / 2), lo = hi - Math.abs(d);
+  const k = sized(s.half, 15); d = lessBy(d, k); /* as long as my own matches, so that scores and score difference compare fairly */
+  const sum = Math.max(18 * k, Math.abs(d) + 10 * k, ((hurl ? 51 + level * .42 : 45 + level * .13) + r.normal(7)) * local * k), hi = Math.round((sum + Math.abs(d)) / 2), lo = hi - Math.abs(d);
   const split = (t: number): Tally => { let g = 0; const want = Math.max(.35, hurl ? t * .11 - 1.3 : t * .075 - .3); for (let k = 0; k < 6; k++) if (r.chance(want / 6)) g++; g = Math.min(g, Math.floor(t / 5)); return [g, t - g * 3]; };
   f.score = d >= 0 ? [split(hi), split(lo)] : [split(lo), split(hi)]; f.win = d > 0 ? f.a : d < 0 ? f.b : 'draw';
 }

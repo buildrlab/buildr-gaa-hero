@@ -22,3 +22,8 @@ export function overDue(f: Fx): boolean { if (!f.due) return false; f.score = f.
 export function elsewhere<F extends Fx>(week: F[], mine: F, near: (f: F) => number, max = 6): Other[] {
   return week.filter(f => f !== mine && f.due && near(f) > 0).sort((x, y) => near(y) - near(x)).slice(0, max).map(f => ({ a: f.a, b: f.b, score: f.due!.score }));
 }
+
+/** How much of a full-length score fits in a match of this many minutes. Measured: scoring grows almost in step with the clock. */
+export const sized = (minutes: number, full: number) => Math.min(1, Math.max(.12, minutes / full)) ** .9;
+/** A winning margin for a shorter match. Margins shrink less than scores do, and whoever won still wins. */
+export const lessBy = (d: number, k: number) => Math.sign(d) * (d ? Math.max(1, Math.round(Math.abs(d) * k ** .6)) : 0);

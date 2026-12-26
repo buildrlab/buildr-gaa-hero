@@ -3,7 +3,7 @@
 import { team } from '../data/teams';
 import { ground } from '../data/grounds';
 import { afterMatch, available, diagnose, people, rest, type Man, type News, type Work } from '../game/squad';
-import { elsewhere, overDue, playAhead, type Other } from '../game/elsewhere';
+import { elsewhere, lessBy, overDue, playAhead, sized, type Other } from '../game/elsewhere';
 import { grown, type Winter } from '../game/winter';
 import { Rng, clamp, hash } from '../sim/rng';
 import type { Level, Person, Sheet } from '../sim/types';
@@ -78,7 +78,7 @@ function settle(s: AflSeason) { for (let guard = 0; guard < 60 && s.stage !== 'd
 /** Somebody else's match. The spread of scores and margins is about that of the AFL's 2026 season. */
 function quick(s: AflSeason, f: Fix) {
   if (overDue(f)) return;
-  const r = rng(s), host = f.ground === home(f.a) && home(f.b) !== f.ground ? 9 : 0; let d = Math.round((yearOf(s, f.a) - yearOf(s, f.b)) * 2.2 + host + r.normal(30)); if (!d && isFinals(s)) d = 1; const sum = clamp(178 + r.normal(25), Math.abs(d) + 40, 290);
+  const r = rng(s), host = f.ground === home(f.a) && home(f.b) !== f.ground ? 9 : 0; let d = Math.round((yearOf(s, f.a) - yearOf(s, f.b)) * 2.2 + host + r.normal(30)); if (!d && isFinals(s)) d = 1; const k = sized(s.half, 17.5); d = lessBy(d, k); /* as long as my own matches */ const sum = clamp((178 + r.normal(25)) * k, Math.abs(d) + 40 * k, 290);
   const split = (t: number): Score => { const n = Math.max(1, Math.round(t)), g = clamp(Math.round(n / 6.74 + r.normal(1)), Math.max(0, Math.ceil((n - 22) / 6)), Math.floor(n / 6)); return [g, n - g * 6]; }, hi = Math.round((sum + Math.abs(d)) / 2), lo = hi - Math.abs(d);
   f.score = d >= 0 ? [split(hi), split(lo)] : [split(lo), split(hi)]; f.win = d > 0 ? f.a : d < 0 ? f.b : 'draw';
 }
