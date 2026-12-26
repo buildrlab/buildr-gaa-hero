@@ -64,6 +64,7 @@ export class Match {
     this.skill = this.skills(); this.hs = [this.newcomer(0), this.newcomer(1)];
     // a small edge in every skill at once adds up to a rout, so on the field the two sides meet part of the way. The better side is still the better side
     if ((this.foot || this.hurl)) { const [a, b] = this.panels.map(strengthOf), by = (a - b) / 200 * (this.o.skipped ? 1 - (1 - CLOSER) * Math.min(2.4, Math.sqrt(900 / this.o.halfSecs)) /* in a few minutes luck beats class far too often */ : CLOSER); this.even = [-by, by]; }
+    else if (this.afl && this.o.skipped) { const [a, b] = this.panels.map(strengthOf), by = (a - b) / 200 * (Math.min(2.4, Math.sqrt(600 / this.o.halfSecs)) - 1); this.even = [by, -by]; }
     for (let i = 0; i < this.n * 2; i++) this.pl.push(this.fresh(i)); this.toThrowIn();
   }
   fresh(i: number): Pl {

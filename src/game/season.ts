@@ -240,4 +240,17 @@ export function justDone(s: Season): { name: string; rows: Row[] } | null {
   const f = s.past.flatMap(w => w.fx).filter(x => x.a === s.me || x.b === s.me).at(-1); /* the weeks since may have been played without him */ if (!f || !(GROUP.includes(f.comp) || f.comp === 'county') || knockout(f) || myFixture(s)?.comp === f.comp && !knockout(myFixture(s)!)) return null;
   return { name: f.comp === 'league' || f.comp === 'county' ? f.tag : `the ${compName(f.comp)}`, rows: table(s, f.comp, f.comp === 'league' || f.comp === 'county' ? f.tag : '') };
 }
+/** Where he finished in this year's tables, and where that puts him next year. The season itself is left as it is. */
+export function placings(s: Season): { name: string; place: number; comp: 'league' | 'group'; next: string }[] {
+  if (clubSeason(s)) return []; const out: ReturnType<typeof placings> = [], N = DIV_NAMES[s.code], at = s.divisions.findIndex(d => d.includes(s.me)), then = structuredClone(s), groupOf = (x: Season) => (Object.keys(x.groups) as CompId[]).find(k => x.groups[k].includes(s.me));
+  const L = s.stage === 'league' || at < 0 ? [] : table(s, 'league', N[at]); if (L.length && L[0].p) { promote(then); const to = then.divisions.findIndex(d => d.includes(s.me)); out.push({ name: N[at], place: L.findIndex(r => r.id === s.me) + 1, comp: 'league', next: to < 0 || to === at ? '' : `${to < at ? 'up' : 'down'} to ${N[to]}` }); }
+  const g = s.code === 'hurling' ? groupOf(s) : undefined, T = g && s.stage !== 'groups' ? table(s, g, '') : [];
+  if (g && T.length && T[0].p) { if (s.over) swapHurling(then); const to = groupOf(then); out.push({ name: `the ${compName(g)}`, place: T.findIndex(r => r.id === s.me) + 1, comp: 'group', next: !to || to === g ? '' : `${g === 'mcdonagh' ? 'up' : 'down'} to the ${compName(to)}` }); }
+  return out;
+}
+/** A round of the league or the groups that went by without him, because an odd number of teams leaves one out each time. */
+export function satOut(s: Season): string {
+  for (let i = s.past.length - 1; i >= 0; i--) { const w = s.past[i], G = w.fx.filter(f => (GROUP.includes(f.comp) || f.comp === 'county') && !knockout(f)); if (w.fx.some(f => f.a === s.me || f.b === s.me) || !G.length) return ''; if (/round \d+$/.test(w.name) && [...s.divisions, ...Object.values(s.groups)].some(d => d.includes(s.me) && d.length % 2 && G.some(f => d.includes(f.a)))) return `You had no match in round ${/\d+$/.exec(w.name)![0]}. With an odd number of teams, one rests each time.`; }
+  return '';
+}
 export const validSeason = (x: unknown): x is Season => { const s = x as Season; return !!s && s.v === 2 && !!s.week && Array.isArray(s.week.fx) && Array.isArray(s.past) && Array.isArray(s.men) && ((isClub(s.me) && canPlay(s.me, s.code)) || teamsFor(s.code).some(t => t.id === s.me) || (s.me === 'dream' && teamsFor(s.code).some(t => t.id === s.takes))); };

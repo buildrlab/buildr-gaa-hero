@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DIVISIONS, DRAW_2027, HURLING_GROUPS, type Tree } from '../src/data/formats';
 import { TEAMS, teamsFor, team } from '../src/data/teams';
 import { clubsFor } from '../src/data/clubs';
-import { counties, fixtureName, isFinal, knockout, leagueOrder, moveOn, myFixture, newSeason, nextYear, points, record, roundRobin, standing, table, validSeason, type Season, type Tally } from '../src/game/season';
+import { counties, fixtureName, isFinal, knockout, leagueOrder, moveOn, myFixture, newSeason, nextYear, placings, points, record, roundRobin, satOut, standing, table, validSeason, type Season, type Tally } from '../src/game/season';
 import { MATCHDAY, afterMatch, appeal, autoPick, available, calledUp, newMen, people, rest, reunite, rollOf, TRAINING } from '../src/game/squad';
 import { awards } from '../src/game/awards';
 import { newSheet } from '../src/sim/types';
@@ -72,4 +72,20 @@ it('finds the same men again in a season that was saved before the panels change
   const kerry = newMen('kerry', 'football'), copy = JSON.stringify(kerry); reunite(kerry, 'kerry', 'football', rollOf('kerry', 'football')); expect(JSON.stringify(kerry)).toBe(copy);
   // and a panel in a new order still gives every man his own record
   const roll = rollOf('mayo', 'football'), turned = [...roll].reverse(), mayo = newMen('mayo', 'football'); mayo.forEach((m, k) => { m.points = at(turned[k], 'mayo', 'football'); }); reunite(mayo, 'mayo', 'football', turned); for (const m of mayo) expect(m.points).toBe(m.i);
+});
+
+describe('what the tables mean', () => {
+  it('the promised move up or down is the one that happens, and a rest week is explained', () => {
+    let moves = 0, rests = 0;
+    for (const [me, code] of [['kerry', 'hurling'], ['antrim', 'hurling'], ['offaly', 'hurling'], ['louth', 'football'], ['clare', 'football']] as const) {
+      const s = newSeason(code, me, 'medium', 240, 5, true);
+      for (let y = 0; y < 4; y++) {
+        for (let i = 0; i < 40 && !s.over; i++) { if (satOut(s)) rests++; record(s, i % 3 ? [[0, 12], [0, 9]] : [[0, 8], [1, 11]], ''); moveOn(s); }
+        const P = placings(s), league = P.find(p => p.comp === 'league')!, was = s.divisions.findIndex(d => d.includes(me)); expect(league.place).toBeGreaterThan(0);
+        nextYear(s); const now = s.divisions.findIndex(d => d.includes(me)); if (now !== was) moves++;
+        expect(league.next.split(' ')[0]).toBe(now < was ? 'up' : now > was ? 'down' : '');
+      }
+    }
+    expect(moves).toBeGreaterThan(0); expect(rests).toBeGreaterThan(0);
+  });
 });

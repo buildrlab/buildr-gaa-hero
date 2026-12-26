@@ -643,3 +643,9 @@ Each pass is one look at the running game, one problem found, and one change che
 639. A club season or career went on saying "You are 1st in Group C" all the way to the All-Ireland final. It now says once where you finished.
 640. A career told a man he was good enough for the county, and then no call came, with no reason given. It now says what average mark the county manager wants, and how yours compares.
 641. Three club grounds had stray words in their names, such as "Pairc na nGael coordinates =". Mended, after checking all 1,607.
+642. Skipping a match in Aussie rules was a coin toss too: Geelong, rated 86, beat Richmond, rated 69, only half the time. They now win about four times in five.
+643. Essendon's home match at the Melbourne Cricket Ground was called "away from home for both sides". Each match now says whose home match it is.
+644. Wording in Aussie rules seasons: "O'Sullivan: is fit again" and "1.2 kicked" now read "O'Sullivan is fit again" and "1 goal and 2 behinds".
+645. A final between two friends said "Player 2 is player 1 and Player 1 is player 2". It now just says what each of them plays with.
+646. A hurling season went from round 4 to round 6 without a word. It now says you had no match that week, and why.
+647. When a league or a group ends, the season page says where you finished and whether you go up or down, such as "You finished 6th in Division 1B, so you go down to Division 2 next year." The page at the end of the year lists the same. Before, a county could wake up in a lower division with no explanation.
