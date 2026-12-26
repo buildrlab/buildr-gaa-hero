@@ -164,7 +164,7 @@ export class Match {
     if (!this.ir && !this.afl) this.squares(); if (this.owner >= 0) { const s = this.pl[this.owner].side; if (s !== this.poss) { this.poss = s; this.possT = 0; } }
     if (this.live && this.tick % 30 === 0) for (const p of this.pl) if (p.off <= 0) { const l = this.sheet(p), d = .5 * this.mins / this.halfSecs; l.min += d; if (this.n === 15 && p.slot > 0 && p.slot < 7) l.back += d; }
     if (!this.drill && !this.o.practice && this.tick % 60 === 0) this.tire();
-    if (this.phase === 'play') { this.possT += dt; if (this.owner >= 0) this.stats[this.poss].poss += dt; }
+    if (this.phase === 'play') { this.possT += dt; if (this.owner >= 0) this.stats[this.poss].poss += dt; } else if (this.set?.note === 'Mark' && this.set.t < 8) this.stats[this.set.side].poss += dt; /* a man who has marked it has the ball too */
     if (this.phase === 'throwin') { if (this.pt > 1.6 && this.ball.vy === 0) { this.throwUp(); this.ball.rest = false; this.thrown = this.tick; this.ev('throwin', 0); } if (this.pt > 1.7) { this.phase = 'play'; this.flight = 0; this.flightKick = false; this.intended = -1; this.lastTouch = -1; this.lastKick = -1; } }
     if (this.adv && this.phase === 'play') { const a = this.adv; a.t -= dt; if (this.owner >= 0 && this.pl[this.owner].side !== a.side) { this.adv = null; this.ev('advback', a.side); this.awardFree(a.side, a.x, a.z, 'Advantage'); } else if (a.t <= 0) this.adv = null; }
     if (this.phase === 'dead') this.deadStep();
@@ -440,6 +440,7 @@ export class Match {
 
   // ---------- fouls and cards
   advance(d: Pl, c: Pl) { // interfering with a solo and go: the free moves up to 50 metres on
+    if (this.hurl) return; /* hurling has no solo and go: here he has only just come out of a ruck with the ball, and the tackle is too soon */
     const u = Math.min(this.u(c.side, c.x) + 50, this.pitch.hl - LINES.l13); this.ev('advance', c.side, d.id); this.awardFree(c.side, u * this.dir[c.side], c.z * .7, 'Advanced 50 metres', c.id);
   }
   foul(d: Pl, c: Pl, how: 'tackle' | 'pull' | 'push' | 'charge' | 'steps' | 'high' | 'trip', hard = false) {

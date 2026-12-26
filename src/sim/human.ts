@@ -128,7 +128,7 @@ function lateral(_m: Match, _p: Pl, _ix: number, iz: number) { return clamp(iz, 
 /** A free, a mark or a sideline ball a newcomer could score from. Further out, his Shoot button passes it, for a shot would only give it away. */
 export const setShot = (m: Match, S: SetPiece, t: Pl) => S.shot || S.type !== 'kickout' && m.gd(S.side, S.x, S.z) <= scoringRange(m, t);
 function setPiece(m: Match, s: Side, h: HumanState, t: Pl, i: Input, down: (k: keyof Input) => boolean, up: (k: keyof Input) => boolean, ix: number, iz: number, dt: number) {
-  const S = m.set!; if (t.act || S.to !== undefined) { h.kind = ''; return; } if (S.ready && S.t > (m.pens?.spots ? 25 : m.o.simple?.[s] ? 11 : 16) && !m.drill && !h.kind) { h.target = -1; h.picked = false; if (S.shot) m.shoot(t, { mis: 1, pow: 1, aim: 0 }); else { const q = bestTarget(m, S, t); if (q) setPass(m, S, t, q); else if (S.type !== 'kickout') m.shoot(t, { mis: 1, pow: 1, aim: 0 }); } return; }
+  const S = m.set!; if (t.act || S.to !== undefined) { h.kind = ''; return; } if (S.ready && S.t > (m.pens ? 25 : m.o.simple?.[s] ? 11 : 16) && !m.drill && !h.kind) { h.target = -1; h.picked = false; if (S.shot) m.shoot(t, { mis: 1, pow: 1, aim: 0 }); else { const q = bestTarget(m, S, t); if (q) setPass(m, S, t, q); else if (S.type !== 'kickout') m.shoot(t, { mis: 1, pow: 1, aim: 0 }); } return; }
   const d = m.gd(s, S.x, S.z), push = Math.hypot(ix, iz);
   if (S.type === 'kickout' || !S.shot) { // The stick picks a man and he stays picked. Until then the marker follows whoever is free, looking again twice a second.
     h.since += dt; if (push > .25) h.picked = true; const keep = h.target >= 0 && m.pl[h.target].side === s && m.pl[h.target].off <= 0 && h.target !== t.id && (h.picked || h.since < .45);

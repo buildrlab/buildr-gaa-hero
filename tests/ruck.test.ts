@@ -17,3 +17,11 @@ it('has rucks in hurling that always end, and none in football', () => {
 it('is usually won by a person who keeps tapping', () => {
   let won = 0, all = 0; for (let s = 1; s < 20; s++) { const r = play('hurling', s, true); won += r.won; all += r.in_; } expect(all).toBeGreaterThan(8); expect(won / all).toBeGreaterThan(.6);
 }, 180000); // it takes about 20 s alone, and far longer beside the whole suite
+it('gives no free moved on for tackling a man who has just come out of a ruck, as there is no solo and go in hurling', () => {
+  for (const code of ['hurling', 'football'] as const) {
+    const m = new Match({ code, home: 'cork', away: 'limerick', seed: 3, halfSecs: 240, level: 'medium', human: [false, false], wind: { x: 0, z: 0 }, wet: 0 } as ConstructorParameters<typeof Match>[0]);
+    while (m.phase !== 'play' || m.owner < 0) m.step([noInput(), noInput()]);
+    const c = m.pl[m.owner], d = m.pl.find(p => p.side !== c.side && p.slot === 5)!, k = m.evN; Object.assign(d, { x: c.x + .8, z: c.z, off: 0, stun: 0 }); m.immune = c.id; m.immuneT = .5; m.shoulderHit(d);
+    expect(m.evs.some(e => e.n > k && e.type === 'advance')).toBe(code === 'football');
+  }
+});
