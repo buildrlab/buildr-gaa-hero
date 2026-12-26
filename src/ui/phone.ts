@@ -12,3 +12,6 @@ let able = true;
 export function holdBack(deep: boolean) { if (!able || !deep || (history.state as { deep?: 1 } | null)?.deep) return; try { history.pushState({ deep: 1 }, ''); } catch { able = false; /* a page shown inside another may not */ } }
 /** Somebody pressed Back. `step` goes one step back in the game, and answers no on the first page, where there is none. */
 export function onBack(step: () => boolean) { addEventListener('popstate', e => { if ((e.state as { deep?: 1 } | null)?.deep) return; if (!step()) history.back(); }); }
+/** On an iPhone or iPad the silent switch mutes a game in the browser, though not a film, so it looks like a fault. */
+export const onApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const hush = () => (onApple() ? '<p class="status"><b>No sound?</b> Turn off silent mode on your iPhone or iPad, then turn the volume up.</p>' : '');
