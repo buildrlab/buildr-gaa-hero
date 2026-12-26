@@ -253,3 +253,5 @@ table.lg caption { caption-side: bottom; text-align: left; padding-top: 7px; fon
 /* a tablet held upright, or a small window: the score needs the room up to 412 px once both teams have scored a lot */
 @media (min-width: 761px) and (max-width: 940px) and (min-height: 521px) { .pausebtn { left: 418px; transform: none; } .askbtn { left: 496px; transform: none; margin-left: 0; } }
 .coach { text-wrap: balance; }
+.workshop > .lead, .workshop > .quick { max-width: 1120px; margin-inline: auto; } .workshop > .quick { margin-block: 12px 0; }
+@media (max-width: 1000px) and (max-height: 520px) { .field { aspect-ratio: 1 / 1.45; } .spot { font-size: 13px; } .spot i { width: 32px; height: 32px; font-size: 16px; line-height: 28px; } }
