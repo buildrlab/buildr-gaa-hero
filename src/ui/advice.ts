@@ -44,3 +44,13 @@ export function nextGo(me: Stats, start: number, code: Code, B: { pass: string; 
   if (me.shots >= 2 && me.scores / me.shots < .5) return slip || `You scored from ${me.scores || 'none'} of your ${me.shots} shots. Carry it nearer before you shoot, and shoot when nobody is right beside you.`;
   return `When they have the ball, run at the man who has it and ${B ? press('shoot', 'to tackle').replace(/press Shoot$/, 'press Tackle') : 'tackle'}. Every ball you win back is another chance.`;
 }
+
+/** The drill that teaches what a piece of advice asks for: one of the first steps for somebody with two buttons, and otherwise the drill for that skill. Nothing when no drill would help. */
+export function drillFor(tip: string, code: Code, simple: boolean): string | undefined {
+  const wrap = code === 'rules' || code === 'afl', pick = (easy: string, full: string) => (simple ? easy : full);
+  if (/You let go|Carry it nearer/.test(tip)) return pick('e-shoot', code === 'afl' ? 'running' : 'point');
+  if (/gave away|run at the man|nearer to it/.test(tip)) return pick('e-tackle', wrap ? 'wrap' : 'tackle');
+  if (/lost the ball|before one of them reaches/.test(tip)) return pick('e-pass', 'hand');
+  if (/close in front of the goal/.test(tip)) return pick('e-score', 'goal');
+  if (/straight for the goal/.test(tip)) return pick('e-score', 'attack');
+}

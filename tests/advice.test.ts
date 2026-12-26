@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 import { newStats } from '../src/sim/types';
-import { fromTheLine, nextGo, onTime, tryThis } from '../src/ui/advice';
+import { drillFor, fromTheLine, nextGo, onTime, tryThis } from '../src/ui/advice';
+import { firstSteps } from '../src/sim/basics';
+import { drillsFor } from '../src/sim/drills';
 const B = { pass: 'Pass', shoot: 'Shoot' }, st = (o: object) => ({ ...newStats(), ...o });
 test('half-time advice picks the biggest fault, and names the buttons in hand', () => {
   expect(tryThis(st({ shots: 6, scores: 1 }), st({ shots: 5 }), 'football', -4, B)).toMatch(/1 of your 6 shots/);
@@ -28,4 +30,13 @@ test('talks about the power bar when timing is what costs the scores', () => {
   const me = st({ shots: 8, scores: 1 });
   expect(tryThis(me, st({ shots: 5 }), 'football', -4, null, '', [], [5, 0])).toMatch(/let go too soon in 5 of your shots/); expect(tryThis(me, st({ shots: 5 }), 'football', -4, null, '', [], [1, 4])).toMatch(/too late in 5/); expect(onTime(me, [2, 3])).toMatch(/at the wrong moment/);
   expect(tryThis(me, st({ shots: 5 }), 'football', -4, null, '', [], [1, 1])).toMatch(/1 of your 8 shots/); expect(onTime(me)).toBe(''); expect(onTime(st({ shots: 4 }), [5, 0])).toMatch(/in 4 of/); expect(nextGo(st({ shots: 3, scores: 1 }), -1, 'hurling', null, [0, 2])).toMatch(/too late in 2/);
+});
+
+test('every piece of advice about playing leads to a drill that exists in that game', () => {
+  for (const code of ['football', 'hurling', 'rules', 'afl'] as const) for (const simple of [true, false]) {
+    const B = simple ? { pass: 'Space', shoot: 'L' } : null, ids = [...firstSteps(code), ...drillsFor(code)].map(d => d.id), st = (o: object) => ({ ...newStats(), ...o }), them = st({ shots: 9 });
+    const tips = [tryThis(st({ shots: 9, scores: 1 }), them, code, -9, B), tryThis(st({ shots: 9, scores: 9, turnovers: 20 }), them, code, -9, B), tryThis(st({ shots: 3, scores: 3 }), them, code, -9, B), tryThis(st({ shots: 1, scores: 1 }), st({ shots: 1 }), code, -1, B), nextGo(st({ shots: 1 }), 2, code, B), nextGo(st({}), -1, code, B), nextGo(st({ shots: 1, scores: 1 }), -4, code, B), nextGo(st({ shots: 1, scores: 1 }), -1, code, B)];
+    if (code === 'football' || code === 'hurling') tips.push(tryThis(st({ shots: 9, scores: 9, frees: 9 }), them, code, -9, B)); if (!simple) tips.push(onTime(st({ shots: 5 }), [4, 0]));
+    for (const t of tips) expect(ids, `${code}: ${t}`).toContain(drillFor(t, code, simple));
+  }
 });
