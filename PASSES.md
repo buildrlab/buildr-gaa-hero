@@ -863,3 +863,4 @@ Each pass is one look at the running game, one problem found, and one change che
 859. Pressing the button for a long ball while a pass was on its way answered "He will shoot". It now says he will kick or strike it long, which is what he does.
 860. In a season you heard nothing of the other matches until yours was over. Half-time now shows how they stand at the other grounds, and full time shows how they ended.
 861. In a season with short halves your scores were small and every other county's were full size, so score difference was never fair to you. All results are now sized to the length you play, and the same teams win.
+862. Changing to a harder level on the pause menu left "Take that back" there, where it did nothing. It now goes, and comes back on easy and medium.
