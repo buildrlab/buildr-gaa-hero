@@ -15,6 +15,8 @@ export const PROVINCES = ['Connacht', 'Leinster', 'Munster', 'Ulster'];
 const KEY = 'gaa-hero-dream', DEFAULT: Dream = { name: 'Dream Team', a: '#14264f', b: '#ffc93c', pattern: 'sash', shorts: '#ffffff', ground: 'croke', picks: { football: Array(DREAM_SIZE).fill(null), hurling: Array(DREAM_SIZE).fill(null) } };
 
 const POOL: Partial<Record<Code, Star[]>> = {};
+/** A panel was changed, so whoever is put together from the panels is put together again. */
+export function fresh() { for (const k in POOL) delete POOL[k as Code]; enlistAll(); }
 /** Every player on every county panel, best first. */
 export function everyone(game: Code): Star[] { const code = parent(game); return (POOL[code] ??= teamsFor(code).filter(t => !(code === 'football' && t.id === 'kilkenny')).flatMap(t => makePanel(t.id, code).map((p, i) => ({ county: t.id, name: p.name, slot: placeOf(p, i), p }))).sort((a, b) => b.p.ovr - a.p.ovr)); }
 const key = (x: Pick) => x.county + '|' + x.name;

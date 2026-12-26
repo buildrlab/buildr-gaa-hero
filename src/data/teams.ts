@@ -1,4 +1,5 @@
 import { club, clubPanel, isClub } from './clubs';
+import { editOf } from './edits';
 import { FOOTBALL_PANELS, HURLING_PANELS, PARTIAL_FOOTBALL, PARTIAL_HURLING } from './panels';
 
 /** `afl` is Aussie rules. `rules` is International Rules, or compromise rules: the round-ball game between Ireland and Australia. */
@@ -80,7 +81,7 @@ export const parent = (code: Code) => (code === 'rules' ? 'football' : code);
 export const canPlay = (id: string, code: Code) => { const t = team(id); return !!t && (rating(t, code) > 0 || (code === 'football' && !isClub(id) && !t.ru && !t.au)); };
 export const partialPanel = (id: string, code: Code) => (code === 'football' ? PARTIAL_FOOTBALL : PARTIAL_HURLING).includes(id);
 export function panel(id: string, code: Code): { starters: string[]; subs: string[]; borrowed: boolean } {
-  if (isClub(id)) return clubPanel(id, code); const src = (code === 'football' ? FOOTBALL_PANELS : HURLING_PANELS)[id], raw = src ?? HURLING_PANELS[id] ?? FOOTBALL_PANELS[id];
+  if (isClub(id)) return clubPanel(id, code); const own = editOf(id, code); if (own) return { starters: own.slice(0, 15), subs: own.slice(15), borrowed: false }; const src = (code === 'football' ? FOOTBALL_PANELS : HURLING_PANELS)[id], raw = src ?? HURLING_PANELS[id] ?? FOOTBALL_PANELS[id];
   if (!raw) return { starters: [], subs: [], borrowed: false }; const [s, b] = raw.split('|').map(x => x.split(',').map(n => n.trim()).filter(Boolean));
   return { starters: s, subs: b, borrowed: !src };
 }
