@@ -75,7 +75,7 @@ export class DirectSkeleton extends THREE.Skeleton {
   update() { if (this.boneTexture) this.boneTexture.needsUpdate = true; }
 }
 
-export interface Look { skin: THREE.Color; hair: THREE.Color; boots: THREE.Color; stubble: number; buzz: number }
+export interface Look { skin: THREE.Color; hair: THREE.Color; boots: THREE.Color; stubble: number; buzz: number; /** Gloves, and which hands: 0 neither, 1 both, 2 the catching hand only. */ glove?: THREE.Color; hands?: number }
 
 /** How far down the cloth a point lies from the collar, in metres: below 0 is the opening. An egg-shaped ring seen from above, tilted down at the front. */
 const collar = (x: number, y: number, z: number) => (Math.hypot(x / (.1009 - .12 * z), (z - .0405) / .0625) - 1) * .08 + Math.max(0, 1.588 - 1.11 * z - y) * .7;
@@ -85,7 +85,7 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, metalness: 0, side: THREE.DoubleSide });
   const u = {
     uSkin: { value: skinMap }, uHairMap: { value: hairMap }, uKit: { value: kit }, uSkinTint: { value: look.skin }, uHair: { value: look.hair }, uBoots: { value: look.boots },
-    uStubble: { value: look.stubble }, uBuzz: { value: look.buzz }, uMud: { value: 0 }, uWet: { value: 0 }, uShout: { value: 0 }, uLong: { value: 0 }, uBare: { value: 0 }, uFlex: { value: new THREE.Vector2() }, uSleeve: { value: new THREE.Color() }, uLegs: { value: new THREE.Color() },
+    uStubble: { value: look.stubble }, uBuzz: { value: look.buzz }, uMud: { value: 0 }, uWet: { value: 0 }, uShout: { value: 0 }, uLong: { value: 0 }, uBare: { value: 0 }, uFlex: { value: new THREE.Vector2() }, uSleeve: { value: new THREE.Color() }, uLegs: { value: new THREE.Color() }, uGlove: { value: look.glove ?? new THREE.Color() }, uHands: { value: look.hands ?? 0 },
   };
   m.userData.u = u;
   m.onBeforeCompile = s => {
@@ -98,7 +98,7 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying float vReg; varying vec3 vSlim; varying vec2 vU;
       float collar(vec3 p){ return (length(vec2(p.x / (.1009 - .12 * p.z), (p.z - .0405) / .0625)) - 1.) * .08 + max(0., 1.588 - 1.11 * p.z - p.y) * .7; } varying vec3 vRest;
-      uniform sampler2D uSkin, uHairMap, uKit; uniform vec3 uSkinTint, uHair, uBoots; uniform float uStubble, uBuzz, uMud, uWet, uLong, uShout, uBare; uniform vec3 uSleeve, uLegs; uniform vec2 uFlex;
+      uniform sampler2D uSkin, uHairMap, uKit; uniform vec3 uSkinTint, uHair, uBoots; uniform float uStubble, uBuzz, uMud, uWet, uLong, uShout, uBare; uniform vec3 uSleeve, uLegs, uGlove; uniform float uHands; uniform vec2 uFlex;
       float gRough, gH, gEdge = 1.;
       /** A sleeveless jersey is cut round the arm here: outside it, in metres, there is skin. */
       float armhole(vec3 p){ return abs(p.x) - .172 - max(p.y - 1.39, 0.) * .16; }
@@ -134,7 +134,9 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           float brow = smoothstep(.0062, .002, abs(vRest.y - by)) * smoothstep(.010, .018, ax) * smoothstep(.062, .05, ax) * smoothstep(.06, .08, vRest.z);
           c = mix(c, uHair * .7 + .02, brow * .75 * (.6 + .6 * n3(vRest * vec3(500., 1400., 500.))));
           float line = 1.708 + vRest.z * (vRest.z > 0. ? .80 : 1.0) - smoothstep(.05, .075, ax) * .012;
-          float scalp = smoothstep(-.012, .008, vRest.y - line + (n3(vRest * 260.) - .5) * .014) * step(ax, .083); c = mix(c, c * .22 + uHair * (.45 + .5 * n3(vRest * 700.)), scalp * uBuzz);
+          float bald = step(uBuzz, .8), scalp = smoothstep(mix(-.012, -.016, bald), mix(.008, .034, bald), vRest.y - line + (n3(vRest * 260.) - .5) * mix(.014, .022, bald)) * mix(step(ax, .083), smoothstep(.086, .074, ax), bald); c = mix(c, c * mix(.22, .42, bald) + uHair * (.45 + .5 * n3(vRest * 700.)) * mix(1., .55, bald), scalp * uBuzz); // a shaved head thins into the forehead
+          if (uHands > .5 && ax > .3 && (uHands < 1.5 || vRest.x > 0.)) { float w = dot(vec3(ax, vRest.yz) - vec3(.53, 1.13, .22), vec3(.498, -.498, .71)) + .022, on = clamp(w / max(fwidth(w), .0002) + .5, 0., 1.); if (on > 0.) { // gloves: a strap at the wrist, ribs over the knuckles, stitching on the fingers
+            float lum = dot(uGlove, vec3(.33)); vec3 g = uGlove * (.86 + .22 * n3(vRest * 420.)), trim = lum > .4 ? vec3(.06) : vec3(.72); float strap = smoothstep(.0, .001, w) * smoothstep(.021, .020, w), rib = smoothstep(.062, .064, w) * smoothstep(.092, .090, w) * smoothstep(-.2, .3, sin(w * 1100.)); g = mix(g, trim, max(strap * .9, rib * .5)); g *= 1. - .35 * smoothstep(.0012, .0, abs(w - .0215)); c = mix(c, g, on); gRough = mix(gRough, .78, on); gH += (strap * .0012 + rib * .0006 + n3(vRest * 300.) * .0004) * on; } }
           // Tracksuit bottoms and long sleeves, for managers, medics and umpires.
           if (uLong > .5 && ax < .33 && vRest.y < 1.05 && vRest.y > .07) { c = uLegs * (.85 + .3 * n3(vRest * vec3(60., 9., 60.))); gRough = .9; }
           else if (uLong > .5 && ax > .19 && dot(vec3(ax, vRest.yz) - vec3(.53, 1.13, .22), vec3(.498, -.498, .71)) < -.03) { c = uSleeve * (.85 + .3 * n3(vRest * 40.)); gRough = .9; }

@@ -844,3 +844,6 @@ Each pass is one look at the running game, one problem found, and one change che
 840. Hurling helmets were plain bowls with six bars. They now have a raised spine, slots for air, a peak and a full wire faceguard, and they cost the graphics card a seventh of the drawing calls they did.
 841. A hurler carried the sliotar on his wrist with an open hand. It is now in his palm, with his fingers round it.
 842. The sliotar was white. It has been yellow in every adult game since 2024 ([gaa.ie](https://www.gaa.ie/hurling/news/yellow-sliotar-to-be-used-for-all-games-from-minor-up-in-2024)), and now it is here too, with rims that stand up from the leather.
+843. Nobody wore gloves. Most footballers and every football goalkeeper now do, with a strap at the wrist and ribs over the knuckles, and a few hurlers wear one on the catching hand.
+844. A shaved head ended in a hard painted edge, like a swimming cap. The hair now thins into the forehead and temples.
+845. In a high catch the ball sat between his wrists with his hands above it. His hands now meet the ball itself.
