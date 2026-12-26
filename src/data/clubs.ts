@@ -39,8 +39,8 @@ function shortOf(name: string) { const w = fold(name).replace(/\(.*?\)/g, '').sp
 export const shortIrish = (s: string) => s.replace(/\b(?:cumann\s+l[uú]\S*\s+(?:chleas\s+)?gael|c\.?\s?l\.?\s?g\.?(?=\s|$))/gi, '').replace(/^\s*(?:na|an)?\s*$/i, '').replace(/\s+/g, ' ').trim();
 
 export const CLUBS: Club[] = Object.entries(CLUB_ROWS).flatMap(([county, rows]) => rows.split('\n').map(row => {
-  const [name, look, rate, bits = '0', home = '', irish = '', aka = ''] = row.split('|'), { kit, alt } = kitOf(look), fb = +(/f(\d+)/.exec(rate)?.[1] ?? 0), hu = +(/h(\d+)/.exec(rate)?.[1] ?? 0), k = +bits;
-  return { id: `c:${county}:${clubSlug(name)}`, name, irish: shortIrish(irish) || name, short: shortOf(name), province: PROVINCE[county], ground: 'club', fb, hu, kit, alt, gk: GK, crowd: [kit.a, kit.b, ...(kit.c ? [kit.c] : [])], county, codes: fb && hu ? 'both' : hu ? 'hurling' : 'football', home, aka, known: { codes: !!(k & 1), colours: !!(k & 2), pattern: !!(k & 4) } };
+  const [listed, look, rate, bits = '0', home = '', irish = '', aka = ''] = row.split('|'), name = listed.replace(/ \((?:hurling|football)\)$/, ''), { kit, alt } = kitOf(look), fb = +(/f(\d+)/.exec(rate)?.[1] ?? 0), hu = +(/h(\d+)/.exec(rate)?.[1] ?? 0), k = +bits;
+  return { id: `c:${county}:${clubSlug(listed)}`, name, irish: shortIrish(irish) || name, short: shortOf(name), province: PROVINCE[county], ground: 'club', fb, hu, kit, alt, gk: GK, crowd: [kit.a, kit.b, ...(kit.c ? [kit.c] : [])], county, codes: fb && hu ? 'both' : hu ? 'hurling' : 'football', home, aka, known: { codes: !!(k & 1), colours: !!(k & 2), pattern: !!(k & 4) } };
 }));
 const BY_ID = new Map(CLUBS.map(c => [c.id, c])), FIND = CLUBS.map(c => ` ${fold(`${c.name} ${c.aka} ${c.irish} ${c.county}`).replace(/[^a-z0-9]+/g, ' ')}`);
 export const isClub = (id: string) => id.startsWith('c:');

@@ -864,3 +864,7 @@ Each pass is one look at the running game, one problem found, and one change che
 860. In a season you heard nothing of the other matches until yours was over. Half-time now shows how they stand at the other grounds, and full time shows how they ended.
 861. In a season with short halves your scores were small and every other county's were full size, so score difference was never fair to you. All results are now sized to the length you play, and the same teams win.
 862. Changing to a harder level on the pause menu left "Take that back" there, where it did nothing. It now goes, and comes back on easy and medium.
+863. In a hurling club season any county's champions could win the All-Ireland, so a club from Monaghan sometimes did. Now the 18 counties that play senior club hurling enter, plus your own, and Galway's champions go straight to the semi-finals as they do in real life. Three clubs also lost the word "(hurling)" or "(football)" from their names.
+864. In the knock-out rounds of a season the page went on showing the finished group table. It now shows this round's draw and how the last round went.
+865. When a season ended, the last page never said how your final match went. It does now.
+866. "Pick the team" and "Panel form" showed numbers without saying what they meant. Both now explain them in a line.

@@ -22,3 +22,6 @@ A straight red card is a one-match ban, and sometimes two, with one more for a r
 - The Irish News: the 2027 provincial football draws.
 - [GAA.ie](https://www.gaa.ie/article/an-coiste-bainistiochta-ard-chomhairle-bulletin-x6822), The42.ie and Balls.ie: the rules on trial in the 2027 league.
 - GAA.ie: decisions of Central Council and the hearings committees.
+
+## Club hurling
+The senior club championship takes the champions of the 18 counties that entered in 2025: five in Munster, eight in Leinster, four in Ulster (Antrim, Derry, Donegal and Down) and Galway, who go straight to the All-Ireland semi-finals. If you play with a club from another county, yours is let in as well. Sources: [2025-26 championship](https://en.wikipedia.org/wiki/2025%E2%80%9326_All-Ireland_Senior_Club_Hurling_Championship), [Ulster championship](https://en.wikipedia.org/wiki/Ulster_Senior_Club_Hurling_Championship).

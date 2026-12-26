@@ -227,8 +227,11 @@ function advance(s: Season) {
     case 'hurlingFinals': { const [m, l, j] = (['munster', 'leinster', 'mcdonagh'] as const).map(c => of(w, c, 'Final')[0]); honour(s, 'Munster champions', m.win!, 'munster'); honour(s, 'Leinster champions', l.win!, 'leinster'); honour(s, 'Joe McDonagh Cup winners', j.win!, 'mcdonagh'); P.champs = [m.win!, l.win!]; return go('qf', 'All-Ireland quarter-finals', ties('liam', 'Quarter-final', [[loser(m), P.third[0]], [loser(l), P.third[1]]], 'semple')); }
   }
 }
+/** The counties whose champions play for the senior club hurling title, as in 2025. The others play in lower grades. Galway's go straight to the All-Ireland semi-finals. */
+const SENIOR_CLUBS = new Set('waterford limerick cork clare tipperary kilkenny wexford dublin offaly laois westmeath carlow kildare antrim derry down donegal galway'.split(' '));
+export const straightThrough = (s: Season) => clubSeason(s) && s.code === 'hurling' && club(s.me)!.county === 'galway';
 /** The county champions go on to represent their county. */
-function provinces(s: Season, mine: string) { const c = club(s.me)!.county, champs = [...new Set(teamsFor('football').map(t => t.id))].map(id => (id === c ? mine : countyChampion(s, id))).filter((x): x is string => !!x); s.trees = treesOf(s, champs); s.stage = 'province'; schedule(s); }
+function provinces(s: Season, mine: string) { const c = club(s.me)!.county, champs = [...new Set(teamsFor('football').map(t => t.id))].filter(id => s.code === 'football' || id === c || SENIOR_CLUBS.has(id)).map(id => (id === c ? mine : countyChampion(s, id))).filter((x): x is string => !!x); s.trees = treesOf(s, champs); for (const p in s.trees) if (typeof s.trees[p] === 'string') s.winners[p] = s.trees[p] as string; s.stage = 'province'; schedule(s); }
 export const isFinal = (s: Season, f: Fixture) => f.comp === 'leagueFinal' || f.tag === 'Final' || (f.comp === 'province' && s.step === 0);
 
 /** Where the county stands, in one plain line. */
@@ -241,6 +244,7 @@ export const fixtureName = (s: Season, f: Fixture) => (f.comp === 'league' ? `${
 export const venue = (s: Season, f: Fixture): 'home' | 'away' | 'neutral' => (f.ground === home(s.me, s.code) ? 'home' : f.ground === home(f.a === s.me ? f.b : f.a, s.code) ? 'away' : 'neutral');
 /** What rides on a knock-out match, where the draw doesn't explain itself. */
 export function stakes(s: Season, f: Fixture): string {
+  if (straightThrough(s) && f.comp === 'county' && f.tag === 'Final') return 'Win and you go straight to the All-Ireland semi-finals, because no other Connacht county plays at this grade.';
   if (f.comp === 'sam' || f.comp === 'tailteann') return f.tag === 'Round 1' ? 'It takes two defeats to put you out.' : f.tag === 'Round 2A' ? `${f.comp === 'sam' ? 'Win and you go straight to the quarter-finals. ' : ''}Lose and you get one more chance.` : f.tag === 'Round 2B' || f.tag === 'Round 3' ? 'Lose this one and you are out.' : '';
   if (f.comp === 'province' && s.code === 'football' && !clubSeason(s)) return s.step === 0 ? 'Win or lose, both teams go on to the race for the Sam Maguire.' : 'Reach the final and you are sure of a place in the race for the Sam Maguire. Lose, and your place depends on your league.';
   return '';

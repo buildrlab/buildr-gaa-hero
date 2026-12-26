@@ -1177,7 +1177,7 @@ Aughnamullen Sarsfields|WBpWW|f45|0|Páirc Sháirséil
 Ballybay Pearse Brothers|MWpMM|f61|7|Pearse Park|Na Bráithre Piarsaigh
 Blackhill Emeralds|WBpWW|f45|0|Páirc na Smaragaidí
 Carrickmacross Emmets|YGpGY|f58h55|7|Emmet Park|Carraig Mhachaire Rois
-Castleblayney (hurling)|GYhGG|f58h58|7|Concra|Cumann Iomána Baile na Lorgan
+Castleblayney (hurling)|GYhGG|h58|7|Concra|Cumann Iomána Baile na Lorgan
 Castleblayney Faughs|GYhGG|f55h40|7|St Mary's Park|CLG Fág an Bealach
 Clones|WBpWW|f45|0|St Tiernach's Park
 Clontibret O'Neills|YWpWY|f62h52|7|Páirc Uí Néill|Uí Néill Chluain Tiobraid

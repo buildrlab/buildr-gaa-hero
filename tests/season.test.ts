@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIVISIONS, DRAW_2027, HURLING_GROUPS, type Tree } from '../src/data/formats';
 import { TEAMS, teamsFor, team } from '../src/data/teams';
-import { clubsFor } from '../src/data/clubs';
+import { club, clubsFor } from '../src/data/clubs';
 import { counties, fixtureName, isFinal, knockout, leagueOrder, moveOn, myFixture, newSeason, nextYear, placings, points, record, roundRobin, satOut, standing, table, validSeason, venue, type Season, type Tally } from '../src/game/season';
 import { MATCHDAY, afterMatch, appeal, autoPick, available, calledUp, newMen, people, rest, reunite, rollOf, TRAINING } from '../src/game/squad';
 import { awards } from '../src/game/awards';
@@ -56,6 +56,10 @@ describe('a club season', () => {
   const run = (code: 'football' | 'hurling', me: string, win: boolean, seed = 3) => { const s = newSeason(code, me, 'medium', 4, seed, true); const seen: string[] = []; for (let i = 0; i < 40 && !s.over; i++) { const f = myFixture(s)!; seen.push(fixtureName(s, f)); const mine = f.a === me; expect(record(s, (mine === win ? [[2, 15], [0, 9]] : [[0, 9], [2, 15]]) as [Tally, Tally])).toBe(true); moveOn(s); } return { s, seen }; };
   it('goes from the county to Croke Park', () => { for (const [c, id] of [['football', 'c:kerry:fossa'], ['hurling', 'c:waterford:ballygunner'], ['football', 'c:leitrim:' + clubsFor('football', 'leitrim')[0].id.split(':')[2]]] as const) { const { s, seen } = run(c, id, true); expect(s.over).toBe(true); expect(s.winners.club).toBe(id); expect(s.honours.length).toBeGreaterThanOrEqual(3); expect(seen.at(-1)).toContain('final'); expect(standing(s)).toContain('All-Ireland champions'); } });
   it('finishes for a club that loses every day', () => { const { s, seen } = run('football', 'c:kerry:fossa', false); expect(s.over).toBe(true); expect(seen.length).toBe(3); expect(s.winners.club).toBeTruthy(); nextYear(s); expect(s.year).toBe(2028); expect(myFixture(s)).toBeTruthy(); });
+  it('only sends counties with a senior team to the senior hurling, and Galway straight to the semi-finals', () => {
+    for (let k = 0; k < 12; k++) { const { s } = run('hurling', 'c:waterford:ballygunner', false, k); expect(club(s.winners.Ulster)!.county).toMatch(/antrim|derry|down|donegal/); expect(club(s.winners.Connacht)!.county).toBe('galway'); }
+    const { seen } = run('hurling', clubsFor('hurling', 'galway')[0].id, true); expect(seen.some(x => x.startsWith('Connacht'))).toBe(false); expect(seen.at(-1)).toContain('All-Ireland');
+  });
   it('works for one club in every county, in both codes', () => { for (const code of ['football', 'hurling'] as const) for (const t of teamsFor('football')) { const L = clubsFor(code, t.id); if (!L.length) continue; const { s } = run(code, L[L.length - 1].id, true, 7); expect(s.winners.club, t.id + code).toBe(L[L.length - 1].id); } });
 });
 describe('training', () => {
