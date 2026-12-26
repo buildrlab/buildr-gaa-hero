@@ -326,16 +326,28 @@ export class World {
     if (H >= 0 && this.mode === 'behind') { const D = Math.hypot(b.x - hx, b.z - hz); if (D > 6) tgt.lerp(new THREE.Vector3(b.x, .5, b.z), Math.min(.45, (D - 6) / 60) * ((b.x - hx) * dir > -4 ? 1 : .3)); }
     else if (H >= 0) { const ex = Math.max(-26, Math.min(26, (hx - b.x) * .5)); tgt.x += ex; if (this.mode === 'high') tgt.z += (hz - b.z) * .3; else tgt.z += Math.max(-14, Math.min(14, (hz - b.z) * (hz > b.z ? .42 : .25))); /* the near side of the field runs out of the picture first */ fov *= 1 + Math.min(.95, Math.max(0, Math.abs(hx - b.x) - 8) / 45 + Math.max(0, Math.abs(hz - b.z) - 12) / 90); }
     this.near = this.mode === 'broadcast' ? 15 : this.mode === 'high' ? 30 : this.mode === 'close' ? 9 : .2; if (this.mode === 'behind' && a < .8 && Math.abs(this.eye.x) > STAGE.hl - 1) this.near = Math.max(.2, this.eye.y * .72); /* behind the goal: not through the net */ if (a < 1) fov *= 1.12; if (this.small && a >= 1 && this.mode !== 'behind' && F < 0 && !this.ahead) { fov *= H >= 0 ? .84 : .76; if (H < 0) tgt.lerp(new THREE.Vector3(b.x, tgt.y, b.z), .4); } if (H >= 0 && (m.phase === 'play' || S?.type === 'kickout') && (this.mode === 'broadcast' || this.mode === 'close')) fov = this.holdHim(eye, tgt, hx, hz, a, fov);
+    if (this.drilling && H < 0 && this.mine.length === 1 && m.phase === 'play' && this.mode !== 'behind') { const A = m.hud[this.mine[0]].active; fov = this.holdBoth(eye, tgt, fov, a, f.p[A * PN], f.p[A * PN + 1], b.x, b.z); }
     if (this.snapNext) { this.snapNext = false; this.eye.copy(eye); this.look.copy(tgt); this.fov = fov; } this.eye.lerp(eye, k); this.look.lerp(tgt, 1 - Math.exp(-dt * 4.2)); this.fov += (fov - this.fov) * k; this.apply();
   }
   /** A career: the picture never opens so far that he can't be made out. When the ball is too far away to be shown as well, he is the one who stays in it. */
   private holdHim(eye: THREE.Vector3, tgt: THREE.Vector3, hx: number, hz: number, a: number, fov: number) {
     const tan = (v: number) => Math.tan(v / 114.6), d = Math.hypot(hx - Math.max(-STAGE.hl, Math.min(STAGE.hl, hx)) * .9, eye.y, hz - eye.z), most = 114.6 * Math.atan(1.85 / (2 * d * (this.small ? .076 : .056)));
-    if (fov <= most) return fov; const half = d * tan(most), wide = half * a * .74, deep = half * .5 * d / eye.y;
-    tgt.x = Math.max(hx - wide, Math.min(hx + wide, tgt.x)); tgt.z = Math.max(hz - deep, Math.min(hz + deep * .7, tgt.z)); eye.x = tgt.x * .9; return most;
+    if (fov <= most && !this.small) return fov; fov = Math.min(fov, most); const half = d * tan(fov), wide = half * a * (this.small ? .46 /* between the stick and the buttons */ : .74), deep = half * .5 * d / eye.y;
+    tgt.x = Math.max(hx - wide, Math.min(hx + wide, tgt.x)); tgt.z = Math.max(hz - deep, Math.min(hz + deep * .7, tgt.z)); eye.x = tgt.x * .9; return fov;
+  }
+  private probe = new THREE.PerspectiveCamera(); private spot = new THREE.Vector3();
+  /** A drill seen from the side: a learner always sees his own man, and the ball or the man with it as well for as long as they are near enough to each other. */
+  private holdBoth(eye: THREE.Vector3, tgt: THREE.Vector3, fov: number, a: number, x: number, z: number, bx: number, bz: number) {
+    const c = this.probe, across = (px: number, pz: number) => this.spot.set(px, 1, pz).project(c).x, edge = (at: number) => this.small && at > 0 ? .52 /* clear of a phone's buttons */ : .84; c.aspect = a; const lens = fov;
+    for (let i = 0; i < 4; i++) {
+      c.fov = fov; c.updateProjectionMatrix(); c.position.copy(eye); c.lookAt(tgt); c.updateMatrixWorld(); const me = across(x, z), ball = across(bx, bz), out = Math.abs(me) - edge(me); if (out <= 0) break;
+      if (me * ball < 0 || Math.abs(ball) > edge(ball)) fov = Math.min(lens * 1.3, fov * (1 + out * .5));
+      const move = Math.sign(me) * out * Math.hypot(eye.x - x, eye.y, eye.z - z) * Math.tan(fov / 114.6) * a; tgt.x += move; eye.x += move * .9;
+    }
+    return fov;
   }
   /** Sides played by somebody at this screen. */
-  mine: (0 | 1)[] = []; /** A career: keep this one man in the picture as well as the ball. */ hero = false; koT = 0; koDir = 1; private span = 10; /** A drill about kicking: look this many metres further up the field, at what he is to kick to. */ ahead = 0; /** A drill with men all round him: an upright phone must show this many metres on each side. */ room = 0; /** A kicking drill: the man he is asked to find, who has to be in the picture from the start. */ find = -1; private leanX = 0; private leanZ = 0; private open = 0; private snapNext = false;
+  mine: (0 | 1)[] = []; /** A career: keep this one man in the picture as well as the ball. */ hero = false; koT = 0; koDir = 1; private span = 10; /** A drill about kicking: look this many metres further up the field, at what he is to kick to. */ ahead = 0; /** A drill with men all round him: an upright phone must show this many metres on each side. */ room = 0; /** A drill: his own man is never left out of the picture. */ drilling = false; /** A kicking drill: the man he is asked to find, who has to be in the picture from the start. */ find = -1; private leanX = 0; private leanZ = 0; private open = 0; private snapNext = false;
   /** Another way of looking, as when a phone is turned: go straight there, with no swing in between. */
   turned() { this.snapNext = true; this.leanX = this.leanZ = this.open = 0; }
   cut(eye: THREE.Vector3, tgt: THREE.Vector3, fov: number, dt: number, rate = 3) { const far = this.eye.distanceTo(eye) > 26; const k = far ? 1 : 1 - Math.exp(-dt * rate); this.eye.lerp(eye, k); this.look.lerp(tgt, far ? 1 : k); this.fov += (fov - this.fov) * k; this.apply(); }

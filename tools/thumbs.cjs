@@ -1,5 +1,5 @@
 // Plays a match on phone-sized touch screens with real touches, and lists what covers what: controls on each other, words under thumbs, your man under a thumb.
-// LEFTY=1 puts the stick on the right. Usage: node tools/thumbs.cjs <url> <football|hurling|rules|afl> [simple|full] [WxH ...]
+// LEFTY=1 puts the stick on the right. HERO=11 plays a career man in that slot. Usage: node tools/thumbs.cjs <url> <football|hurling|rules|afl> [simple|full] [WxH ...]
 const { chromium } = require('module').createRequire('/')('playwright');
 const [url, code = 'football', hands = 'simple', ...sizes] = process.argv.slice(2);
 (async () => {
@@ -7,7 +7,7 @@ const [url, code = 'football', hands = 'simple', ...sizes] = process.argv.slice(
   for (const z of sizes.length ? sizes : ['360x740', '390x844', '740x360', '844x390']) {
     const [w, h] = z.split('x').map(Number), c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', e => console.log('ERROR', e.message));
     await p.goto(url); await p.waitForFunction('window.__ready');
-    await p.evaluate(async ([code, simple, lefty]) => { app.hold = true; app.p.vol = 0; app.p.talk = false; app.p.q = 0; app.pickQuality(); app.p.code = code; app.p.simple = simple; app.p.lefty = lefty; if (code === 'rules') { app.p.home = 'ireland'; app.p.away = 'australia'; } if (code === 'afl') { app.p.home = 'afl:geelong'; app.p.away = 'afl:sydney'; } app.kick(app.setup('cpu')); for (let i = 0; i < 400 && !app.s.world.ready; i++) { app.frame(1 / 60); await new Promise(r => setTimeout(r, 20)); } app.s.intro = 0; app.s.world.override = null; app.close?.(); app.R.render = () => {}; for (let i = 0; i < 90; i++) app.frame(1 / 60); }, [code, hands === 'simple', !!process.env.LEFTY]);
+    await p.evaluate(async ([code, simple, lefty, hero]) => { app.hold = true; app.p.vol = 0; app.p.talk = false; app.p.q = 0; app.pickQuality(); app.p.code = code; app.p.simple = simple; app.p.lefty = lefty; if (code === 'rules') { app.p.home = 'ireland'; app.p.away = 'australia'; } if (code === 'afl') { app.p.home = 'afl:geelong'; app.p.away = 'afl:sydney'; } { const o = app.setup('cpu'); if (hero) { app.kick({ ...o }); for (let i = 0; i < 400 && !(app.s?.match && app.s.s.mode !== 'demo'); i++) { app.frame(1 / 60); await new Promise(r => setTimeout(r, 20)); } o.hero = { side: 0, name: app.s.who(+hero), slot: +hero }; } app.kick(o); } for (let i = 0; i < 400 && !app.s.world.ready; i++) { app.frame(1 / 60); await new Promise(r => setTimeout(r, 20)); } app.s.intro = 0; app.s.world.override = null; app.close?.(); app.R.render = () => {}; for (let i = 0; i < 90; i++) app.frame(1 / 60); }, [code, hands === 'simple', !!process.env.LEFTY, process.env.HERO]);
     const cdp = await c.newCDPSession(p), touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
     // does a thumb that lands a little off the stick still steer?
     const st = await p.evaluate(() => { const r = document.querySelector('.stick').getBoundingClientRect(); return [r.left, r.top, r.width]; });

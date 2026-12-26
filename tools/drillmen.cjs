@@ -1,0 +1,9 @@
+// Is your own man on the screen, drill by drill? Usage: S=1280x720,844x390 node tools/drillmen.cjs <code> [drill,...]
+const { chromium } = require('playwright');const [code,ids]=process.argv.slice(2);
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+for(const [w,h] of (process.env.S||"1280x720,1024x768").split(",").map(x=>x.split("x").map(Number))){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:w!==1280}),p=await c.newPage();
+await p.goto('http://127.0.0.1:5198/');await p.waitForFunction('window.__ready');let O=[];
+const list=ids?ids.split(','):await p.evaluate(code=>{app.hold=true;app.p.code=code;app.train();const l=[...document.querySelectorAll('[data-d]')].map(x=>x.dataset.d);return l},code);
+for(const id of list){O.push(await p.evaluate(async([code,id])=>{app.hold=true;app.p.vol=0;app.p.talk=false;app.p.q=0;app.pickQuality();app.p.code=code;app.train();const x=document.querySelector(`[data-d="${id}"]`);if(!x)return id+' none';x.disabled=false;x.click();app.R.render=()=>{};for(let i=0;i<200&&!(app.s?.match?.drill&&app.s.world.ready);i++){app.frame(1/60);await new Promise(r=>setTimeout(r,10))}(document.querySelector('.screen [data-first], .screen .go'))?.click();
+const D=app.s.match?.drill;if(!D)return id+' nodrill';let n=0,off=0;for(let i=0;i<60*40&&D.state!=='done';i++){app.frame(1/60);if(D.state==='live'&&i%4===0){const m=app.s.match.pl[app.s.f.m.hud[0].active];if(!m)continue;const cam=app.s.world.cam;cam.updateMatrixWorld();const v=cam.position.clone().set(m.x,1,m.z).project(cam);n++;if(Math.abs(v.x)>.98||Math.abs(v.y)>.98)off++}}return off?`${id} ${Math.round(100*off/n)}%`:''},[code,id]))}
+console.log(code,w+'x'+h,O.filter(Boolean).join(', ')||'all in');await c.close()}await b.close()})().catch(e=>{console.log(e.message.slice(0,300));process.exit(1)});
