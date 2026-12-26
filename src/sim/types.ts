@@ -73,7 +73,7 @@ export interface Skill { speed: number; react: number; err: number; tackle: numb
 /** The best level in football, where holding on to the ball gives a good player more help than it does in hurling. */
 export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.095, react: .11, err: .45, tackle: 1.8, think: .14, vision: 1.32 };
 /** Medium in football: a shade sharper, so that somebody new wins about half the time. */
-export const MID_FOOTBALL: Partial<Skill> = { react: .42, err: 1.34, tackle: .7, think: .41, vision: .76 };
+export const MID_FOOTBALL: Partial<Skill> = { react: .39, err: 1.18, tackle: .78, think: .37, vision: .82 };
 /** Medium in hurling: a shade kinder, for the same reason. */
 export const MID_HURLING: Partial<Skill> = { err: 1.68, tackle: .64, think: .46 };
 /** Hard in the county games, for somebody who plays well: about six wins in ten. */
