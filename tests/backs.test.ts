@@ -1,6 +1,6 @@
 // A back's day is judged by the man he marks, and a goalkeeper's by his kick-outs as well as his saves.
 import { describe, expect, it } from 'vitest';
-import { newHero, tasksFor } from '../src/game/career';
+import { countsFor, newHero, tasksFor } from '../src/game/career';
 import { mark } from '../src/game/squad';
 import { MARKS } from '../src/sim/brain';
 import { Match } from '../src/sim/match';
@@ -17,4 +17,10 @@ describe('a back and his own man', () => {
   it('counts the kick-outs a goalkeeper sent and found', () => { for (const s of [0, 1] as const) { const k = m.sheets[s].reduce((a, l) => ({ sent: a.sent + l.sent, found: a.found + l.found }), { sent: 0, found: 0 }); expect(k).toEqual({ sent: m.stats[s].koAll, found: m.stats[s].koWon }); } });
   it('marks him higher for a quiet forward than for a busy one', () => { const day = (o: object) => mark({ ...newSheet(), min: 70, back: 70, ...o }, 0); expect(day({ denied: 2 })).toBeGreaterThan(day({})); expect(day({ let: 4 })).toBeLessThan(day({})); });
   it('has a task for it that says how he got on', () => { const h = newHero('Sean Test', 'football', 3, 'c:kerry:fossa'); h.ask = 1; const T = tasksFor(h).find(t => /own man/.test(t.text))!; expect(T.done({ ...newSheet(), let: 1 })).toBe(true); expect(T.done({ ...newSheet(), let: 2 })).toBe(false); expect(T.so({ ...newSheet(), let: 2 })).toBe('your man scored 2 points'); });
+  it('tells him truly what his mark counts', () => {
+    const base = { ...newSheet(), min: 70 }, up = (o: object, b: object = {}) => mark({ ...base, ...b, ...o }, 0) - mark({ ...base, ...b }, 0), say = (slot: number) => countsFor({ slot, code: 'football' });
+    expect(say(0)).toMatch(/saves.*kick-outs.*down for goals/); expect(up({ saves: 2 })).toBeGreaterThan(0); expect(up({ sent: 6, found: 6 })).toBeGreaterThan(0); expect(up({ conceded: 2 })).toBeLessThan(0);
+    expect(say(3)).toMatch(/own man/); expect(up({ tackles: 1 })).toBeGreaterThan(0); expect(up({ denied: 2 }, { back: 70 })).toBeGreaterThan(0); expect(up({ let: 2 }, { back: 70 })).toBeLessThan(0);
+    expect(say(13)).toMatch(/scores first/); expect(up({ points: 1 })).toBeGreaterThan(up({ tackles: 1 })); expect(up({ wides: 1 })).toBeLessThan(0); expect(up({ fouls: 2 })).toBeLessThan(0); expect(up({ catches: 1 })).toBeGreaterThan(0);
+  });
 });

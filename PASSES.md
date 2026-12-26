@@ -782,3 +782,6 @@ Each pass is one look at the running game, one problem found, and one change che
 778. In a career the county manager could want an average mark of 8.0 while you sat on 60 unspent skill points, and nothing linked the two. The page now says what mark would do once they are spent.
 779. An Aussie rules career left you on the bench for 14 rounds with 34 skill points unspent. It now says what you are rated, what you need, and what spending the points would make you.
 780. Kerry's hurlers were at home in Killarney, Dublin's in Croke Park and Waterford's in Dungarvan. They now play where they really do: Austin Stack Park in Tralee and Parnell Park, both new to the game, and Walsh Park.
+781. The advice on the pitch told a back in a career to run at whoever had the ball, which left his own man free. It now says when his own man has it, and to leave the others to the others.
+782. A career gave you a mark out of ten and never said what it counts. The career page now does, for the position you play.
+783. 380 of the made-up club players had the names of real retired players, such as Paul Galvin, and a new career could suggest one. None do now.

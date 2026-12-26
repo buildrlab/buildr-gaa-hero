@@ -1,6 +1,7 @@
 import { lineOf, makePanel, placeOf } from '../src/sim/people';
 import { describe, expect, it } from 'vitest';
-import { CLUBS, club, clubOf, clubPanel, clubsFor, countyMen, countyOf, findClubs } from '../src/data/clubs';
+import { LEGENDS } from '../src/data/legends';
+import { isKnown, CLUBS, club, clubOf, clubPanel, clubsFor, countyMen, countyOf, findClubs } from '../src/data/clubs';
 import { FOOTBALL_CLUBMEN, HURLING_CLUBMEN } from '../src/data/clubmen';
 import { FOOTBALL_PANELS, HURLING_PANELS } from '../src/data/panels';
 import { SURNAMES } from '../src/data/clubnames';
@@ -33,6 +34,9 @@ describe('clubs', () => {
       expect(names(PANELS[code][county]), `${county} ${n}`).toContain(n); const id = clubOf(county, n, code)!; expect(club(id), `${n}: ${part}`).toBeTruthy(); expect(countyMen(id, code)).toContain(n); expect(countyOf(id, n, code)).toBe(county);
     }
     expect(clubOf('kerry', 'David Clifford', 'football')).toBe('c:kerry:fossa'); expect(clubOf('galway', 'Shane Walsh', 'football')).toBe('c:dublin:kilmacud-crokes');
+  });
+  it('never gives a made-up man the name of a player people remember', () => {
+    const L = new Set(LEGENDS.map(fold)); for (const code of CODES) for (const c of clubsFor(code)) { const p = clubPanel(c.id, code), men = new Set(countyMen(c.id, code)); expect([...p.starters, ...p.subs].filter(n => !men.has(n) && L.has(fold(n))), c.id).toEqual([]); } expect(isKnown('Colm Cooper')).toBe(true); expect(isKnown('David Clifford')).toBe(true);
   });
   it('plays county men at their clubs in or beside the line they play in for the county', () => {
     const L = ['gk', 'fb', 'hb', 'mf', 'hf', 'ff'], far: string[] = []; for (const code of CODES) for (const c of clubsFor(code)) { const at = clubPanel(c.id, code).starters; for (const n of countyMen(c.id, code)) { const k = at.indexOf(n), P = makePanel(countyOf(c.id, n, code)!, code), i = P.findIndex(p => p.name === n), was = L.indexOf(lineOf(placeOf(P[i], i))), now = L.indexOf(lineOf(k)); if (k >= 0 && (Math.abs(was - now) > 1 || !was !== !now)) far.push(`${n} at ${c.id}`); } }

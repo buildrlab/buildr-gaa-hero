@@ -86,6 +86,10 @@ export function tasksFor(h: Hero): Task[] {
 }
 export const taskNow = (h: Hero) => { const T = tasksFor(h); return T[h.goal % T.length]; };
 
+/** What moves his mark out of ten, in the place he plays: it has to say what mark() in squad.ts does. */
+export const countsFor = (h: Pick<Hero, 'slot' | 'code'>) => { const L = lineOf(h.slot), ko = h.code === 'hurling' ? 'puck-outs' : 'kick-outs';
+  return `Your mark out of ten goes up for ${L === 'gk' ? `saves, and for ${ko} that your team wins` : h.slot < 7 ? 'tackles, for keeping your own man from scoring, and for shots of his that miss' : L === 'mf' ? 'scores, tackles and balls won in the air' : 'scores first, then for tackles and balls won in the air'}. It goes down for ${L === 'gk' ? 'goals let in' : h.slot < 7 ? 'what your own man scores, and for frees given away' : 'wides and for frees given away'}. Winning helps.`; };
+
 /** How his day went, in a line: what the manager thought, his scores and his mark. The first thing said is about him, not to him. */
 export const dayOf = (said: string[]) => (said.length > 1 ? said.slice(1) : said).join(' ');
 /** The same at half-time, against what the manager asked for. */

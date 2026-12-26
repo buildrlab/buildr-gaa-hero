@@ -5,6 +5,7 @@ import { CLUB_ROWS } from './clublist';
 import { FOOTBALL_CLUBMEN, HURLING_CLUBMEN } from './clubmen';
 import { FOOTBALL_PANELS, HURLING_PANELS } from './panels';
 import { FIRST_NAMES, SURNAMES } from './clubnames';
+import { LEGENDS } from './legends';
 import { startsAt } from './places';
 import { slotOf } from '../sim/people';
 
@@ -71,7 +72,9 @@ export const countyOf = (clubId: string, playerName: string, code: Code): string
 const PANELS: Record<Code, Record<string, string>> = { football: FOOTBALL_PANELS, hurling: HURLING_PANELS, rules: {}, afl: {} };
 const split = (s: string) => s.split('|').map(x => x.split(',').map(n => n.trim()).filter(Boolean));
 let real: Set<string> | undefined;
-const realNames = () => real ??= new Set([...Object.values(FOOTBALL_PANELS), ...Object.values(HURLING_PANELS)].flatMap(s => split(s).flat()).map(fold));
+const realNames = () => real ??= new Set([...Object.values(FOOTBALL_PANELS), ...Object.values(HURLING_PANELS)].flatMap(s => split(s).flat()).concat(LEGENDS).map(fold));
+/** The name of somebody people know, playing now or retired. */
+export const isKnown = (name: string) => realNames().has(fold(name));
 const LINES = [[0], [1, 2, 3], [4, 5, 6], [7, 8], [9, 10, 11], [12, 13, 14]], NEAR = (i: number) => { const l = LINES.findIndex(x => x.includes(i)); return [i, ...LINES[l], ...LINES.map((x, j) => [Math.abs(j - l), x] as const).filter(x => x[0] && x[1][0] !== 0).sort((a, b) => a[0] - b[0]).flatMap(x => x[1])]; };
 /** Fifteen starters and eleven subs, the same every time. Real county players are placed where they play for the county. Everyone else is made up. */
 export function clubPanel(id: string, code: Code): { starters: string[]; subs: string[]; borrowed: boolean } {
