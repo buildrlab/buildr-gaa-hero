@@ -105,10 +105,10 @@ const LONGER: Record<Level, Record<Code, number>> = {
 };
 /** How well the computer plays. A small edge decides few short matches and nearly every long one, so the same level is a little sharper in a longer match, and as hard to beat. */
 /** How far a career man's team mates are towards the next level: when he is a back, a midfielder, and a forward, whose own scores make up for more. */
-const MATES: Partial<Record<Code, Record<'easy' | 'medium', [number, number, number]>>> = { football: { easy: [1.2, 1, .5], medium: [.6, .6, .5] }, hurling: { easy: [1.3, .8, .4], medium: [1.3, .4, .2] } };
+const MATES: Partial<Record<Code, Record<'easy' | 'medium', [number, number, number]>>> = { football: { easy: [1.2, 1, .5], medium: [.6, .6, .5] }, hurling: { easy: [1.3, .8, .4], medium: [1.3, .4, .2] }, afl: { easy: [1.2, .8, 1], medium: [0, 0, 0] } };
 /** How well a career man's own team mates play. On easy and medium they are part of the way to the next level, because somebody new is worth little to a team at first, least of all at the back. */
 export function matesSkill(level: Level, code: Code, halfSecs: number, slot: number): Skill {
-  const a = levelSkill(level, code, halfSecs), L = MATES[code], k = !L || !slot || level !== 'easy' && level !== 'medium' ? 0 : L[level][slot < 7 ? 0 : slot < 9 ? 1 : 2]; if (!k) return a;
+  const a = levelSkill(level, code, halfSecs), L = MATES[code], afl = code === 'afl', k = !L || !slot && !afl || level !== 'easy' && level !== 'medium' ? 0 : L[level][slot < (afl ? 6 : 7) ? 0 : slot < 9 || afl && slot > 14 ? 1 : 2]; if (!k) return a;
   const b = levelSkill(UP[level], code, halfSecs), out = { ...a }; for (const q of Object.keys(a) as (keyof Skill)[]) out[q] = a[q] + (b[q] - a[q]) * k; return out;
 }
 export function levelSkill(level: Level, code: Code, halfSecs: number): Skill {

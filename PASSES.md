@@ -731,3 +731,6 @@ Each pass is one look at the running game, one problem found, and one change che
 727. The warning not to wait in the small rectangle never showed in a real career match, because the advice to call for the ball took its place. It now comes first.
 728. Four challenges were almost out of reach on easy with the full controls: a scripted beginner won one in thirteen of the hardest. They now leave you more time on easy.
 729. On easy with the full controls, letting go of the power bar a little early or late cost as much as it does on advanced. Easy now forgives nearly half of it, except in training. The same beginner wins half or more of every football challenge.
+730. In a career, the press could say a player "did his job" right after the manager or coach had said he wanted more. When you miss what was asked of you, the press now calls it a quiet day.
+731. The buttons that improve a skill in a career broke "2 points" over two lines. They now fit on one.
+732. An Aussie rules career on easy was no easier than on medium: a scripted beginner's team won between a third and half its matches. The players around him are now a little better on easy, and he wins two thirds or more.

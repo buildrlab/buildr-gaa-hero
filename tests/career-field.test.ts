@@ -21,6 +21,6 @@ describe('a career man near their goal', () => {
 describe('the men around him', () => {
   it('are a little better on easy and medium, and exactly level on hard and advanced', () => {
     for (const code of ['football', 'hurling'] as const) { for (const l of ['easy', 'medium'] as Level[]) for (const slot of [3, 8, 13]) expect(matesSkill(l, code, 240, slot).err).toBeLessThan(levelSkill(l, code, 240).err); for (const l of ['hard', 'advanced'] as Level[]) expect(matesSkill(l, code, 240, 3)).toEqual(levelSkill(l, code, 240)); }
-    expect(matesSkill('easy', 'afl', 240, 3)).toEqual(levelSkill('easy', 'afl', 240));
+    expect(matesSkill('easy', 'afl', 240, 3).err).toBeLessThan(levelSkill('easy', 'afl', 240).err); expect(matesSkill('medium', 'afl', 240, 3)).toEqual(levelSkill('medium', 'afl', 240));
   });
 });
