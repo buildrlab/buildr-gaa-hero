@@ -109,11 +109,11 @@ export class Hud {
   /** Five marks a side in the shoot-out: scored, missed or still to come. */
   private pens(P: Session['f']['m']['pens']) { this.put('.pens', P ? [0, 1].map(k => `<div><b>${this.T[k].name}</b>${Array.from({ length: Math.max(5, P.log[0].length, P.log[1].length) }, (_, i) => { const v = P.log[k][i]; return `<i class="${v === undefined ? (k === P.turn && i === P.log[k].length ? 'now' : '') : v ? 'yes' : 'no'}">${v === undefined ? '' : v ? '✓' : '✕'}</i>`; }).join('')}</div>`).join('') : '', true); }
   /** Seconds since he last touched anything, and how long the advice stays out for somebody who seemed lost. */
-  private still = 0; private lost = 0;
+  private still = 0; private lost = 0; private looseT = 0;
   private line = ''; private lineT = 0; private gap = 0;
   /** One plain sentence for the moment, until it has been seen often enough. */
   private coach(m: Session['f']['m'], side: 0 | 1, dt: number, near: boolean) {
-    const E = EASY[this.device], K = (k: 'pass' | 'shoot', name: string = E[k]) => `<kbd>${this.device === 'touch' ? name : E[k]}</kbd>`, own = m.owner >= 0 ? (m.owner < this.s.men ? 0 : 1) : -1, me = m.hud[side].active, S = m.set, hurl = this.s.s.code === 'hurling', ir = this.s.s.code === 'rules', af = this.s.s.code === 'afl', ring = m.hud[side].target >= 0; let k = '', t = '';
+    const E = EASY[this.device], K = (k: 'pass' | 'shoot', name: string = E[k]) => `<kbd>${this.device === 'touch' ? name : E[k]}</kbd>`, own = m.owner >= 0 ? (m.owner < this.s.men ? 0 : 1) : -1, me = m.hud[side].active, S = m.set, hurl = this.s.s.code === 'hurling', ir = this.s.s.code === 'rules', af = this.s.s.code === 'afl'; let k = '', t = ''; this.looseT = own < 0 ? this.looseT + dt : 0;
     // in the first steps the one thing to do stays on the screen until it is done
     const D = this.s.match?.drill, F = D?.s.easy && D.s.id !== 'e-score' ? D : null; if (F) { const run = this.device === 'pad' ? KEYS.pad.move : KEYS.solo.move, does: Record<string, string> = { 'e-run': this.device === 'touch' ? `Put your ${this.s.ctl.lefty ? 'right' : 'left'} thumb down and push towards the bright ring` : `Run to the bright ring with <kbd>${run}</kbd>`, 'e-pass': `Point at the bright ring and press ${K('pass')}`, 'e-shoot': `Press ${K('shoot')}`, 'e-tackle': `Run right up to him and press ${K('shoot', 'Tackle')}` }; this.line = ''; this.put('.coach', F.state !== 'live' || F.shotGone || $(this.root, '.cue').textContent || this.noteT > 0 && (innerHeight <= 520 || innerWidth <= 760) ? '' : does[F.s.id] ?? '', true); return; }
     if (af && !(this.s.s.hero && me % 18 !== 15) && (m.phase === 'play' && m.stop?.up || m.phase === 'throwin' && (m.stop?.kind !== 'centre' || m.half > 1 || total(m.score[0]) + total(m.score[1]) > 0))) { k = 'ruck'; t = `The ball goes up between two men. Press ${K('shoot', 'Jump')} as it drops, and hold a direction to tap it that way`; }
@@ -122,14 +122,14 @@ export class Hud {
     else if (S && S.side === side && this.s.s.hero && S.taker !== me) { if (S.type !== 'penalty') { k = 'space'; t = `Your team's ${S.type === 'kickout' ? hurl ? 'puck-out' : af ? 'kick-in' : 'kick-out' : S.type === 'sideline' ? 'sideline ball' : S.note === 'Mark' ? 'mark' : 'free'}. Get away from your marker so that it comes to you`; } }
     else if (S && S.side === side && S.ready) { if (S.type === 'penalty') { k = 'pen'; t = `Penalty! Lean left or right and press ${K('shoot')}`; } else if (S.type === 'kickout') { k = 'out'; t = `Your ${hurl ? 'puck-out' : af ? 'kick-in' : 'kick-out'}. Press ${K('pass')} to send it to the man in the ring`; } else if (S.shot) { const cut = S.type === 'sideline'; k = S.note === 'Mark' ? 'mark' : cut ? 'cut' : 'free'; t = `Your ${S.note === 'Mark' ? 'mark' : cut ? 'sideline cut' : 'free'}. Press ${K('shoot')} ${af ? 'to kick for goal' : ir ? 'to put it over for three' : 'to go for a point'}, or ${K('pass')} to pass`; } else { k = 'give'; t = af ? `Your ${S.note === 'Mark' ? 'mark' : 'free kick'}. Press ${K('pass')} to kick to the man in the ring, or run on` : `Your ball. Press ${K('pass')} to find the man in the ring`; } }
     else if (S && S.side !== side && S.type === 'penalty') { k = 'dive'; t = 'Hold left or right to dive that way'; }
-    else if (m.phase === 'play' && (own === side && m.owner === me || m.hud[side].due === 1)) { /* a hand pass on its way to him is as good as his already */ if (near) { k = 'shoot'; t = `In range! Press ${K('shoot')} to shoot`; } else { k = 'pass'; t = `Your ball. Run for the goal, or press ${K('pass')} to find ${ring ? 'the man in the ring' : 'a team-mate'}`; } }
+    else if (m.phase === 'play' && (own === side && m.owner === me || m.hud[side].due === 1)) { /* a hand pass on its way to him is as good as his already */ if (near) { k = 'shoot'; t = `In range! Press ${K('shoot')} to shoot`; } else { k = 'pass'; t = `Your ball. Run for the goal, or press ${K('pass')} to pass`; } }
     else if (m.phase === 'play' && own === side && this.s.s.hero && me === this.s.hero() && me % this.s.men) { const w = this.s.match?.call?.p === me ? this.heard(m, me) : ''; k = w ? 'heard' + w : 'call'; t = w || `Get away from your marker, and press ${K('pass', 'Call')} to call for the ball`; }
     else if (m.phase === 'play' && own !== side && !m.shot && this.s.s.hero && me % this.s.men && this.away(me) > 28) { const [z, w] = this.post(me % this.s.men, af); k = 'post' + z; t = w; }
     else if (m.phase === 'play' && own === 1 - side && this.s.s.hero && me % this.s.men === 0 && !af) { k = 'mind'; t = `Let him be and he minds his goal. Press ${K('shoot', 'Tackle')} to dive at a low shot`; }
-    else if (m.phase === 'play' && own === 1 - side) { k = 'tackle'; t = `They have it. Run at the man on the ball and press ${K('shoot', 'Tackle')}${ir || af ? ' to wrap him up' : this.device === 'touch' ? '' : ' to tackle'}`; }
-    else if (this.highBall(m, side)) { k = 'high'; t = `High ball. Get under it, and press ${K('shoot', 'Jump')}${this.device === 'touch' ? '' : ' to jump'} as it comes down`; }
-    else if (m.phase === 'play' && m.hud[side].due) { k = 'due'; t = `It is coming to your man. Press ${K('pass')} now to pass it on first time`; }
-    else if (m.phase === 'play' && own < 0 && !m.shot) { k = 'loose'; t = 'Loose ball. Run to it and your man will pick it up'; }
+    else if (m.phase === 'play' && own === 1 - side) { k = 'tackle'; t = `They have it. Run at him and press ${K('shoot', 'Tackle')}${ir || af ? ' to wrap him up' : this.device === 'touch' ? '' : ' to tackle'}`; }
+    else if (this.highBall(m, side)) { this.looseT = 0; k = 'high'; t = `High ball. Get under it and press ${K('shoot', 'Jump')} as it drops`; }
+    else if (m.phase === 'play' && m.hud[side].due) { this.looseT = 0; k = 'due'; t = `Coming to you. Press ${K('pass')} now to pass it on first time`; }
+    else if (m.phase === 'play' && own < 0 && !m.shot) { k = 'loose'; t = 'Loose ball. Run onto it to pick it up'; if (this.looseT < .9) k = t = ''; /* most passes land before anybody could read it */ }
     if ((ir || af) && k) { if (m.held && m.held.c === me) k = t = ''; else k = (af ? 'af-' : 'ir-') + k; }
     this.say(k, t, dt, 3, !!D);
   }
@@ -146,6 +146,7 @@ export class Hud {
     if (!k.startsWith('heard') && !k.endsWith('way') /* the jerseys and the ends change from match to match */ && (learnt[k] ?? 0) >= times && k !== this.line && this.lost <= 0 && !always) k = t = '';
     /* on a phone the advice and the big caption share one place, and the caption wins */
     if (this.noteT > 0 && !k.endsWith('ruck') && (innerHeight <= 520 || innerWidth <= 760)) { this.put('.coach', '', true); return; }
+    if (!k && this.line && this.lineT < 1.7 && !this.s.f.m.pens && !this.s.f.m.stop?.up && !$(this.root, '.cue').textContent) { this.lineT += dt; return; } /* nothing new to say, so let him finish reading */
     if (k !== this.line) { this.gap += dt; if (this.line && this.lineT < .7 && this.gap < .5) return; if (this.line && this.lineT > (/high$|due$/.test(this.line) ? .8 /* these are over quickly */ : 1.6)) { if (!this.line.startsWith('heard')) learnt[this.line] = (learnt[this.line] ?? 0) + 1; try { localStorage.setItem(LEARN, JSON.stringify(learnt)); } catch { /* private window */ } } this.line = k; this.lineT = 0; } else this.lineT += dt; this.gap = 0; this.put('.coach', $(this.root, '.cue').textContent ? '' : t, true); /* one piece of advice at a time: the big cue wins */
   }
   /** The same for somebody with the full controls: what each button is for, the first few times it matters. Hand, Kick and Shoot are held for longer or let go at a mark, which nobody guesses. */
@@ -190,6 +191,12 @@ export class Hud {
     for (let q = 0; q < n * 2; q++) if ((q < n) !== (me < n) && f[q * PN + 11] <= 0 && at(me, q) < 2.2) return 'You are marked. Get away from your man'; return 'He has seen you. Keep moving';
   }
   private falling = false; private wasY = 0;
+  /** A label only changes once the new one has held for a moment. A pass leaves the hands a frame before anybody is picked to take it, and the buttons used to blink hundreds of times a match. */
+  private readonly shown = [{ now: '', next: '', t: 0 }, { now: '', next: '', t: 0 }];
+  private settle(i: 0 | 1, want: string, dt: number) {
+    const L = this.shown[i]; if (want === L.now) { L.next = want; L.t = 0; return want; } if (want !== L.next) { L.next = want; L.t = 0; } else L.t += dt;
+    if (L.t >= (want ? .1 : .3)) { L.now = want; L.t = 0; } return L.now;
+  }
   /** What the two buttons do just now for one side. Nothing where a button does nothing. */
   /** You are in goal and a low shot is coming: a press dives. */
   private diving(m: Session['f']['m'], side: 0 | 1) { return !!this.s.s.hero && this.s.s.code !== 'afl' && !!m.shot?.low && m.shot.side !== side && m.hud[side].active === side * this.s.men && this.s.hero() === side * this.s.men; }
@@ -219,7 +226,7 @@ export class Hud {
   }
   /** The two buttons, named for what they do just now. */
   private easy(m: Session['f']['m'], side: 0 | 1, dt: number) {
-    const { pass, shoot, near } = this.jobs(m, side); this.coach(m, side, dt, near); if (this.device === 'touch') { for (const [b, n] of [['hand', pass], ['shoot', shoot]]) { const e = $(this.root, `.tb[data-b=${b}]`); if (!e) continue; if (n && e.textContent !== n) e.textContent = n; else if (!n && b === 'shoot' && ['Long ball', 'Jump', 'Dive'].includes(e.textContent ?? '')) e.textContent = 'Shoot'; else if (!e.textContent) e.textContent = b === 'hand' ? 'Pass' : 'Shoot'; const o = n ? '1' : '.4'; if (e.style.opacity !== o) e.style.opacity = o; } this.put('.tips', ''); return; }
+    const J = this.jobs(m, side); this.coach(m, side, dt, J.near); const pass = this.settle(0, J.pass, dt), shoot = this.settle(1, J.shoot, dt); if (this.device === 'touch') { for (const [b, n] of [['hand', pass], ['shoot', shoot]]) { const e = $(this.root, `.tb[data-b=${b}]`); if (!e) continue; if (n && e.textContent !== n) e.textContent = n; else if (!n && b === 'shoot' && ['Long ball', 'Jump', 'Dive'].includes(e.textContent ?? '')) e.textContent = 'Shoot'; else if (!e.textContent) e.textContent = b === 'hand' ? 'Pass' : 'Shoot'; const o = n ? '1' : '.4'; if (e.style.opacity !== o) e.style.opacity = o; } this.put('.tips', ''); return; }
     const E = EASY[this.device]; this.put('.tips', this.line ? '' : [[E.pass, pass], [E.shoot, shoot]].filter(x => x[1]).map(([k, n]) => `<span><kbd>${k}</kbd>${n}</span>`).join(''), true);
   }
   private tips(m: Session['f']['m'], side: 0 | 1, dt: number) {
