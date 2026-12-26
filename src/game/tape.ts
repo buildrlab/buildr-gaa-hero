@@ -7,7 +7,7 @@ import type { Setup } from './session';
 const KEY = 'gaa-hero-tape', STEP = 32, WIDE = STEP * 2 + 1, NONE = -1;
 /** So many ticks with the same buttons on both sides, a change asked for on the bench, the next half, or new settings and tactics. */
 type Entry = [number, number, number] | { ask: [Side, number, number] } | { on: 1 } | { set: Settings };
-interface Settings { human: [boolean, boolean]; plans?: [Plan, Plan]; simple?: [boolean, boolean]; manual: boolean; level?: Level; minded?: boolean }
+interface Settings { human: [boolean, boolean]; plans?: [Plan, Plan]; simple?: [boolean, boolean]; runs?: [boolean, boolean]; manual: boolean; level?: Level; minded?: boolean }
 export interface Saved { v: 1; /** Which season or career it belongs to, or '' for a match of its own. */ id: string; setup: Setup; log: Entry[]; /** How things stood, to be sure that the same match came back. */ mark: string; line: string; /** Where it stood, for when the game has been updated since and plays the same buttons differently. */ at?: Standing | null }
 
 const q = (v: number) => Math.round(Math.max(-1, Math.min(1, v || 0)) * STEP) + STEP;
@@ -15,7 +15,7 @@ const q = (v: number) => Math.round(Math.max(-1, Math.min(1, v || 0)) * STEP) + 
 export const pack = (i: Input) => (q(i.x) * WIDE + q(i.z)) * 64 + (+i.sprint | +i.hand << 1 | +i.kick << 2 | +i.shoot << 3 | +i.low << 4 | +i.act << 5);
 export const unpack = (n: number): Input => { const b = n % 64, s = (n - b) / 64, z = s % WIDE, x = (s - z) / WIDE; return { x: (x - STEP) / STEP, z: (z - STEP) / STEP, sprint: !!(b & 1), hand: !!(b & 2), kick: !!(b & 4), shoot: !!(b & 8), low: !!(b & 16), act: !!(b & 32) }; };
 export const markOf = (m: Match) => [m.tick, m.half, m.phase, m.owner, m.ball.x.toFixed(4), m.ball.z.toFixed(4), JSON.stringify(m.score)].join(' ');
-const settings = (m: Match): Settings => ({ human: [m.o.human[0], m.o.human[1]], plans: m.o.plans, simple: m.o.simple, manual: !!m.o.manualSolo, level: m.o.level, ...(m.o.minded ? { minded: true } : {}) });
+const settings = (m: Match): Settings => ({ human: [m.o.human[0], m.o.human[1]], plans: m.o.plans, simple: m.o.simple, ...(m.o.runs ? { runs: [m.o.runs[0], m.o.runs[1]] as [boolean, boolean] } : {}), manual: !!m.o.manualSolo, level: m.o.level, ...(m.o.minded ? { minded: true } : {}) });
 
 /** `setup` is how the match started: a copy that the match itself can't change. */
 export class Tape {
@@ -52,6 +52,6 @@ export function* playTape(m: Match, log: Entry[], each: () => void = () => {}): 
   for (const e of log) {
     if (Array.isArray(e)) { for (let i = 0; i < e[0]; i++) { m.step(e[1] === NONE ? undefined : [unpack(e[1]), unpack(e[2])]); each(); yield; } continue; }
     if ('ask' in e) m.ask(...e.ask); else if ('on' in e) m.resume();
-    else { const S = e.set, o = m.o; o.human = [S.human[0], S.human[1]]; o.manualSolo = S.manual; o.minded = !!S.minded; if (S.level) m.relevel(S.level); if (S.simple) { if (o.simple) { o.simple[0] = S.simple[0]; o.simple[1] = S.simple[1]; } else o.simple = S.simple; } if (S.plans) { if (o.plans) { o.plans[0] = { ...S.plans[0] }; o.plans[1] = { ...S.plans[1] }; } else o.plans = S.plans; } }
+    else { const S = e.set, o = m.o; o.human = [S.human[0], S.human[1]]; o.manualSolo = S.manual; o.minded = !!S.minded; o.runs = S.runs ? [S.runs[0], S.runs[1]] : undefined; if (S.level) m.relevel(S.level); if (S.simple) { if (o.simple) { o.simple[0] = S.simple[0]; o.simple[1] = S.simple[1]; } else o.simple = S.simple; } if (S.plans) { if (o.plans) { o.plans[0] = { ...S.plans[0] }; o.plans[1] = { ...S.plans[1] }; } else o.plans = S.plans; } }
   }
 }
