@@ -107,7 +107,7 @@ function aimed(m: Match, p: Pl, x: number, z: number, push: number, near: number
 /** From how far out he can score just now: a little further off the ground than on the run. */
 const scoringRange = (m: Match, p: Pl) => m.range(p, m.set?.taker === p.id);
 /** How far off the mark he let go. On easy the power bar forgives nearly half of it, but not in training, where it is what you are there to learn. */
-export const offBy = (m: Match, miss: number) => (m.o.level === 'easy' && !m.drill ? miss * .55 : miss);
+export const offBy = (m: Match, miss: number) => (m.drill ? miss : m.o.level === 'easy' ? miss * .55 : m.o.level === 'medium' ? miss * .8 : miss);
 /** How long the button should be held for this distance: shown as the marked band on the power bar. */
 export const idealFor = (m: Match, p: Pl, d: number) => clamp(.3 + .58 * d / scoringRange(m, p), .34, .95);
 function judge(h: HumanState, miss: number) { h.judged = Math.abs(miss) < .055 ? 2 : Math.abs(miss) < .13 ? 1 : miss < 0 ? -1 : -2; h.judgedT = 1.1; }

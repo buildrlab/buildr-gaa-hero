@@ -740,3 +740,5 @@ Each pass is one look at the running game, one problem found, and one change che
 736. The same offer now comes after a challenge lost on easy.
 737. The best football counties tried about 27 two-pointers a match between them and the weakest about 4, where the real figure is about 12. Good teams now look for a better chance closer in, and the eight pairs I tried run from 4 to 17, with an average of 11.
 738. That made football softer at the top, so hard and advanced were set again: a capable player wins 65 in 100 on hard and 41 on advanced. A beginner wins about 55 in 100 on medium. Compromise and Aussie rules keep their own settings.
+739. Medium with the full controls was a cliff after easy: a beginner won 2 hurling matches in 24. Medium now has the same help with steering and tackling as easy, and a slightly kinder power bar. The beginner wins 24 in 40 in hurling and 21 in 40 in Aussie rules.
+740. Football and compromise rules needed surer tackles there as well: football is now even at 20 in 40, and compromise rules 13 in 40. Hard and advanced still give no help.
