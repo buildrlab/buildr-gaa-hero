@@ -117,4 +117,13 @@ export function pickKits(home: Team, away: Team): { home: Kit; away: Kit; gkHome
   const gk = (c: string, s: Kit): Kit => k(c, '#1a1a1a', 'plain', s.shorts, s.socks, c === '#2a2d36' || c === '#7d3fb0' ? W : '#15161a', { hoop: s.hoop, shortsTrim: s.shortsTrim });
   return { home: h, away: a, gkHome: gk(free[0], h), gkAway: gk(free[1], a) };
 }
+/** A jersey's colour in one or two plain words, for "You are Cork, in red". */
+export function colourName(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo;
+  if (d < .1 || d / hi < .14) return hi > .8 ? 'white' : hi > .35 ? 'grey' : 'black'; if (hi < .16) return 'black';
+  const h = (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+  if (h < 14 || h > 335) return hi < .58 ? 'maroon' : 'red'; if (h < 36) return hi < .5 ? 'brown' : 'orange'; if (h < 66) return 'gold'; if (h < 170) return 'green'; if (h < 262) return hi < .5 ? 'navy' : lo > .3 || h < 212 ? 'light blue' : 'blue'; return 'purple';
+}
+/** What to call a side's jersey when it meets this other one: a second colour when the first is the same, or when the two share the jersey. */
+export const jerseyOf = (k: Kit, other: Kit) => { const a = colourName(k.a), b = colourName(k.b); return b !== a && (a === colourName(other.a) || k.pattern === 'stripes' || k.pattern === 'hoops' || k.pattern === 'halves') ? `${a} and ${b}` : a; };
 export const POSITIONS = ['Goalkeeper', 'Right corner-back', 'Full-back', 'Left corner-back', 'Right half-back', 'Centre half-back', 'Left half-back', 'Midfield', 'Midfield', 'Right half-forward', 'Centre half-forward', 'Left half-forward', 'Right corner-forward', 'Full-forward', 'Left corner-forward'];
