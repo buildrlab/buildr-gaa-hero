@@ -23,7 +23,7 @@ const OVERS = { point: fit('point'), far: fit('far'), free: fit('free') };
 const FINAL = /final/i, opening = (t: Talk): Key => (t.cup ? 'aflCup' : FINAL.test(t.title) ? 'aflFinal' : t.rain ? 'welcomeRain' : 'aflWelcome');
 
 export class Commentary {
-  on = true; /** For the browser's own voices only. */ vol = 1; /** The sound engine, which holds the recorded voices. */ snd: Sound | null = null;
+  on = true; /** Set when the advice is read out loud instead, so that the two never talk over each other. */ aloud: { on: boolean; say(s: string): void } | null = null; /** For the browser's own voices only. */ vol = 1; /** The sound engine, which holds the recorded voices. */ snd: Sound | null = null;
   voice: SpeechSynthesisVoice | null = null; /** The browser's second voice, for the analysis. */ mate: SpeechSynthesisVoice | null = null;
   caption: (s: string, big: boolean) => void = () => {}; seen = new Map<string, number>(); now = 0; busy = 0; pri = 0; lastPlay = 0; idle = 0; talk: Talk | null = null; tally = new Map<number, number>();
   private sideOf(p: number) { return p < (this.talk?.men ?? 15) ? 0 : 1; }
@@ -32,7 +32,7 @@ export class Commentary {
 
   private get gantry() { const g = this.snd?.gantry; return g?.ready ? g : null; }
   /** A line that isn't in the bank, such as what to do in a drill. */
-  say(s: string, pri = 1, excited = 0, second = false) { const g = this.gantry, v = ([1, 0] as const).find(k => g?.knows({ say: s, v: k })); this.speak(v === undefined ? null : [{ say: s, v }], s, pri, excited, second); }
+  say(s: string, pri = 1, excited = 0, second = false) { if (this.aloud?.on) { this.aloud.say(s); this.caption(s, pri > 2); return; } const g = this.gantry, v = ([1, 0] as const).find(k => g?.knows({ say: s, v: k })); this.speak(v === undefined ? null : [{ say: s, v }], s, pri, excited, second); }
   private speak(parts: Part[] | null, text: string, pri: number, x: number, second: boolean): boolean {
     if (this.now < this.busy && pri <= this.pri) return false; this.pri = pri; const g = this.gantry, real = !!parts && !!g && this.on; this.busy = this.now + (real ? g.secs(parts) + .15 : .9 + text.length * .058); this.caption(text, pri > 2); if (!this.on) return true;
     if (real) { try { speechSynthesis.cancel(); } catch { /* none */ } void g.speak(parts, x >= .55, .9); return true; /* the sound engine sets how loud he is */ } g?.hush();

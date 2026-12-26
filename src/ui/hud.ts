@@ -55,6 +55,11 @@ export class Hud {
     zone.onpointerdown = e => { if (id >= 0) return; id = e.pointerId; zone.setPointerCapture(id); e.preventDefault(); const r = st.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2; /* a thumb already on the stick pushes it from where it stands */ if (Math.hypot(e.clientX - mx, e.clientY - my) < 60) { cx = mx; cy = my; } else { cx = e.clientX; cy = e.clientY; } place(); st.classList.add('held'); mv(e); }; zone.onpointermove = e => { if (e.pointerId === id) mv(e); }; zone.onpointerup = zone.onpointercancel = zone.onlostpointercapture = up; zone.oncontextmenu = e => e.preventDefault();
     const two = this.s.s.simple?.[this.s.s.mySide]; T.classList.toggle('two', !!two); T.classList.toggle('lefty', ctl.lefty); const edge = ctl.lefty ? 'left' : 'right'; const B: [Btn, number, number][] = two ? [['hand', 116, 26], ['shoot', 18, 84]] : [['hand', 22, 24], ['shoot', 22, 104], ['kick', 98, 60], ['low', 98, 140], ['act', 174, 24]]; for (const [b, r, bt] of B) { const x = el(`<button class="tb" data-b="${b}" style="${edge}:calc(${r}px + env(safe-area-inset-${edge}));bottom:calc(${bt}px + env(safe-area-inset-bottom))"></button>`); x.onpointerdown = e => { x.setPointerCapture(e.pointerId); ctl.touch[b] = true; x.classList.add('held'); e.preventDefault(); }; x.onpointerup = x.onpointercancel = () => { ctl.touch[b] = false; x.classList.remove('held'); }; x.oncontextmenu = e => e.preventDefault(); T.append(x); }
   }
+  /** What there is to read just now, for a voice to say: the big cue first, then the caption, then the advice. */
+  words(): string {
+    const q = (s: string) => $(this.root, s), up = (e: HTMLElement) => !!e.textContent && !e.classList.contains('hide'), N = q('.note'); if (up(q('.cue'))) return q('.cue').innerHTML;
+    return N.classList.contains('on') && this.noteT > 0 ? N.innerHTML : up(q('.coach')) ? q('.coach').innerHTML : '';
+  }
   private put(sel: string, v: string, html = false) { if (this.cache.get(sel) === v) return; this.cache.set(sel, v); const e = $(this.root, sel); if (html) e.innerHTML = v; else e.textContent = v; }
   /** Takes down what was said about something that has been taken back. */
   hush() { this.capT = 0; $(this.root, '.cap').classList.remove('on'); }
