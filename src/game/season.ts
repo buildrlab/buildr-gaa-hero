@@ -108,8 +108,8 @@ function resolve(t: Tree, won: Map<string, string>): Tree { if (typeof t === 'st
 
 /** Everyone plays everyone once (or twice), one match a week each. */
 export function roundRobin(ids: string[], twice = false): [string, string][][] {
-  const L = ids.length % 2 ? [...ids, ''] : ids.slice(), n = L.length, out: [string, string][][] = [];
-  for (let w = 0; w < n - 1; w++) { const day: [string, string][] = []; for (let i = 0; i < n / 2; i++) { const a = L[i], b = L[n - 1 - i]; if (a && b) day.push((w + i) % 2 ? [a, b] : [b, a]); } out.push(day); L.splice(1, 0, L.pop()!); }
+  const L = ids.length % 2 ? [...ids, ''] : ids.slice(), n = L.length, out: [string, string][][] = [], odd = ids.length % 2; // home matches are shared out: nobody has more than one too many
+  for (let w = 0; w < n - 1; w++) { const day: [string, string][] = []; for (let i = 0; i < n / 2; i++) { const a = L[i], b = L[n - 1 - i]; if (a && b) day.push((odd ? (ids.indexOf(b) - ids.indexOf(a) + n - 1) % (n - 1) : i || w) % 2 ? [a, b] : [b, a]); } out.push(day); L.splice(1, 0, L.pop()!); }
   return twice ? [...out, ...out.map(d => d.map(([a, b]) => [b, a] as [string, string]))] : out;
 }
 const met = (s: Season, a: string, b: string) => [...s.past, s.week].some(w => w.fx.some(f => f.comp !== 'league' && f.comp !== 'leagueFinal' && ((f.a === a && f.b === b) || (f.a === b && f.b === a))));
@@ -227,4 +227,17 @@ export function standing(s: Season): string {
   const top = s.winners[cup]; if (top === s.me) return `${n} are All-Ireland champions!`; const mine = s.honours.filter(h => h.year === s.year).map(h => h.what); return `${n}'s year is over.${mine.length ? ` You won: ${mine.join(', ')}.` : ''} ${top ? `${team(top).name} won the ${clubSeason(s) ? 'All-Ireland club championship' : topCup(s.code)}.` : ''}`;
 }
 export const fixtureName = (s: Season, f: Fixture) => (f.comp === 'league' ? `${f.tag}, round ${s.step + 1}` : f.comp === 'leagueFinal' ? `${f.tag} final` : f.comp === 'county' ? `${team(club(f.a)!.county).name} championship, ${f.tag.startsWith('Group') ? `${f.tag.replace('G', 'g')}, round ${s.step + 1}` : f.tag.toLowerCase()}` : f.comp === 'province' ? `${f.tag} ${clubSeason(s) ? 'club ' : ''}${['final', 'semi-final', 'quarter-final', 'first round', 'preliminary round'][s.step]}` : `${compName(f.comp)}, ${f.tag.replace(/^[A-Z]/, c => c.toLowerCase())}`);
+/** Where a match is, for the team in it: a final in Thurles is nobody's home match. */
+export const venue = (s: Season, f: Fixture): 'home' | 'away' | 'neutral' => (f.ground === home(s.me) ? 'home' : f.ground === home(f.a === s.me ? f.b : f.a) ? 'away' : 'neutral');
+/** What rides on a knock-out match, where the draw doesn't explain itself. */
+export function stakes(s: Season, f: Fixture): string {
+  if (f.comp === 'sam' || f.comp === 'tailteann') return f.tag === 'Round 1' ? 'It takes two defeats to put you out.' : f.tag === 'Round 2A' ? `${f.comp === 'sam' ? 'Win and you go straight to the quarter-finals. ' : ''}Lose and you get one more chance.` : f.tag === 'Round 2B' || f.tag === 'Round 3' ? 'Lose this one and you are out.' : '';
+  if (f.comp === 'province' && s.code === 'football' && !clubSeason(s)) return s.step === 0 ? 'Win or lose, both teams go on to the race for the Sam Maguire.' : 'Reach the final and you are sure of a place in the race for the Sam Maguire. Lose, and your place depends on your league.';
+  return '';
+}
+/** The table that a team has just finished with, once the next stage has begun. */
+export function justDone(s: Season): { name: string; rows: Row[] } | null {
+  const f = s.past.flatMap(w => w.fx).filter(x => x.a === s.me || x.b === s.me).at(-1); /* the weeks since may have been played without him */ if (!f || !(GROUP.includes(f.comp) || f.comp === 'county') || knockout(f) || myFixture(s)?.comp === f.comp && !knockout(myFixture(s)!)) return null;
+  return { name: f.comp === 'league' || f.comp === 'county' ? f.tag : `the ${compName(f.comp)}`, rows: table(s, f.comp, f.comp === 'league' || f.comp === 'county' ? f.tag : '') };
+}
 export const validSeason = (x: unknown): x is Season => { const s = x as Season; return !!s && s.v === 2 && !!s.week && Array.isArray(s.week.fx) && Array.isArray(s.past) && Array.isArray(s.men) && ((isClub(s.me) && canPlay(s.me, s.code)) || teamsFor(s.code).some(t => t.id === s.me) || (s.me === 'dream' && teamsFor(s.code).some(t => t.id === s.takes))); };

@@ -20,6 +20,7 @@ describe('the season on paper', () => {
     for (const code of ['football', 'hurling'] as const) { const L = DIVISIONS[code].flat(); expect(new Set(L).size).toBe(L.length); for (const x of L) expect(team(x), x).toBeTruthy(); }
     const draw = Object.values(DRAW_2027).flatMap(leaves); expect(new Set(draw).size).toBe(draw.length); expect(draw.length).toBe(33); expect(TEAMS.filter(t => !draw.includes(t.id)).map(t => t.id)).toEqual(['kilkenny']); const h = Object.values(HURLING_GROUPS).flat(); expect(new Set(h).size).toBe(17);
   });
+  it('shares out home matches, so that nobody plays a whole league at home', () => { for (const n of [4, 5, 6, 8]) { const ids = [...'abcdefgh'].slice(0, n), all = roundRobin(ids).flat(); for (const x of ids) { const h = all.filter(m => m[0] === x).length, a = all.filter(m => m[1] === x).length; expect(Math.abs(h - a), `${n} ${x}`).toBeLessThan(2); } } });
   it('makes round robins where everyone meets everyone once', () => { for (const n of [4, 5, 6, 7, 8]) { const ids = [...'abcdefgh'].slice(0, n), R = roundRobin(ids), all = R.flat().map(p => p.slice().sort().join('')); expect(new Set(all).size).toBe(n * (n - 1) / 2); expect(all.length).toBe(n * (n - 1) / 2); for (const d of R) expect(new Set(d.flat()).size).toBe(d.length * 2); } });
 });
 describe('a season', () => {

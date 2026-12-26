@@ -99,6 +99,8 @@ export function afterDay(h: Hero, s: Sheet | undefined, margin: number, topOfTea
 export function toBeat(h: Hero): Person { const P = makePanel(h.county, h.code), L = lineOf(h.slot); if (!h.slot) return [P[0], P[15]].filter(Boolean).sort((a, b) => overall(a.at, 0) - overall(b.at, 0))[0]; return P.slice(1).filter((_, i) => lineOf(i + 1) === L || i + 1 > 14).sort((a, b) => overall(a.at, h.slot) - overall(b.at, h.slot))[0]; }
 /** How good he must be for a call. Strong counties take a young man in to learn, and no county takes just anyone. */
 export const barOf = (h: Hero) => clamp(overall(toBeat(h).at, h.slot), 60, 72);
+/** The average mark, over a year, that would bring the call from the county. */
+export const markFor = (h: Hero) => Math.max(5.5, Math.ceil((6.8 + (barOf(h) - ovrOf(h)) / 5) * 10) / 10);
 export const wanted = (h: Hero, avg: number) => ovrOf(h) + (avg - 6.8) * 5 >= barOf(h);
 /** A year older: he fills out until he is 25, and slows down after 30. */
 export function grow(h: Learner) {

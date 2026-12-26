@@ -636,3 +636,10 @@ Each pass is one look at the running game, one problem found, and one change che
 632. "Press Space to hurry this on" changed its wording half a second after it appeared. It now stays the same.
 633. The player of the match in Aussie rules could be a man who never had the ball, in a team with five goals. It now goes to whoever did most, and players are marked for the job they do.
 634. Compromise rules put a caption over the play for every change of players, about ten in a six-minute match. They now come and go quietly, as in Aussie rules.
+635. Every one of Kerry's seven league matches was at home, and other counties never had one. Home matches are now shared out, three or four each, in every league and group.
+636. A final in Thurles or Croke Park said "You are at home" or "You are away". It now says it's a neutral ground, and a knock-out match says what rides on it, such as "Lose and you get one more chance".
+637. When the league or a group was over, nothing said where you had finished. The season page now does.
+638. Skipping a match was close to tossing a coin, because so few minutes leave too much to luck: Kerry beat Cork half the time, and could go down a division. The better side now wins about three times in four, as it does in real life.
+639. A club season or career went on saying "You are 1st in Group C" all the way to the All-Ireland final. It now says once where you finished.
+640. A career told a man he was good enough for the county, and then no call came, with no reason given. It now says what average mark the county manager wants, and how yours compares.
+641. Three club grounds had stray words in their names, such as "Pairc na nGael coordinates =". Mended, after checking all 1,607.

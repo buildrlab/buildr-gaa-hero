@@ -722,7 +722,7 @@ Castlegregory|GYhWG|f49h43|7|Pairc an Caislean|Cumann Lúthchleas Gael Caisléan
 Castleisland Desmonds|WBhBB|f53|7|Moanmore|Oilean Chiarraí Deasúnaigh
 Causeway|MWpWM|h57|7|Causeway|An Tóchar
 Churchill|KGhKK|f49|7|Churchill|Cnoc na hEaglaise
-Clounmacon|KYhKK|f60|7|Pairc na nGael coordinates =|Cluain Meacan
+Clounmacon|KYhKK|f60|7|Páirc na nGael|Cluain Meacan
 Cordal|GYpWG|f47|0
 Cromane|MWpWM|f47|7|Cromane|Cumann Lúchtchleas Gael Réalt na Mara
 Crotta O'Neill's|GRpWG|h55|7|Dromakee|Crotta Uí Néill
@@ -762,7 +762,7 @@ Skellig Rangers|GYhWG|f47|7|Páirc Chill Imeallach
 Sneem|AGpAA|f47|7|Sneem
 Spa|BApBB|f60h43|7|Tullig|Spá CLG
 St Mary's, Cahersiveen|WB/BB|f53|7|Con Keating Park
-St Michael's/Foilmore|GRhWR|f47|7|Páirc Naomh Mhíchíl - Ballinskelligs
+St Michael's/Foilmore|GRhWR|f47|7|Páirc Naomh Mhíchíl, Ballinskelligs
 St Pat's, Blennerville|GYpWG|f47|0
 St Patrick's|KWpKK|h41|7
 St Senan's|BYhBB|f60|7|Jackie Finnerty Park|Naomh Seanáin
@@ -1474,7 +1474,7 @@ St Saviour's|WKhKK|f48h46|7||Naomh Slánaitheoir CLG
 Stradbally|RWpWR|f50h46|7||Sráid Bhaile CLG
 Tallow|BYhBB|f41h59|7|Páirc Eamonn De Paor|CLG Tulach an Iarainn
 The Nire–Fourmilewater|YBpBB|f43h58|7|Millfield|An Uidhir—Caisleán Cuanach
-Tourin–Ballinwillin|RWsWR|f43h46|7|Former Community Field (Historical)|Tourín
+Tourin–Ballinwillin|RWsWR|f43h46|7|Community Field|Tourín
 Tramore|WBpWB|f48h53|7|Michael Mac Craith|Sráid Bhaile CLG`,
   westmeath: `Athlone|SWHBSB|f47h44|7|Páirc Chiarán|Cumann Lúthchleas Gael Baile Atha Luain
 Ballinagore|MWpWM|f47|7|Páirc an Bhodhráin|Cumann lúthchleas Gael Beal Atha na nGabhar

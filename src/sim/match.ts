@@ -63,7 +63,7 @@ export class Match {
     this.panels = [o.squads?.[0] ?? makePanel(o.home, o.code), o.squads?.[1] ?? makePanel(o.away, o.code)]; this.sheets = this.panels.map(P => P.map(newSheet)) as [Sheet[], Sheet[]]; const xi = [...Array(this.n).keys()]; this.line = [xi.slice(), xi.slice()]; this.bench = [0, 1].map(s => this.panels[s].map((_, i) => i).slice(this.n)) as [number[], number[]];
     this.skill = this.skills(); this.hs = [this.newcomer(0), this.newcomer(1)];
     // a small edge in every skill at once adds up to a rout, so on the field the two sides meet part of the way. The better side is still the better side
-    if ((this.foot || this.hurl)) { const [a, b] = this.panels.map(strengthOf), by = (a - b) / 200 * CLOSER; this.even = [-by, by]; }
+    if ((this.foot || this.hurl)) { const [a, b] = this.panels.map(strengthOf), by = (a - b) / 200 * (this.o.skipped ? 1 - (1 - CLOSER) * Math.min(2.4, Math.sqrt(900 / this.o.halfSecs)) /* in a few minutes luck beats class far too often */ : CLOSER); this.even = [-by, by]; }
     for (let i = 0; i < this.n * 2; i++) this.pl.push(this.fresh(i)); this.toThrowIn();
   }
   fresh(i: number): Pl {
