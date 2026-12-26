@@ -6,6 +6,8 @@ import { toPitch } from '../src/game/input';
 import { Match } from '../src/sim/match';
 import { angDiff } from '../src/sim/rng';
 import { noInput } from '../src/sim/types';
+import { startMatch } from '../src/afl/match';
+import { rehearse, teacher } from '../src/sim/teacher';
 
 describe('training', () => {
   for (const code of ['football', 'hurling', 'rules'] as const) {
@@ -33,5 +35,13 @@ describe('the two simple buttons', () => {
   it('asks for a little less after two failed goes, but never for nothing', () => {
     for (const c of ['football', 'hurling', 'rules', 'afl'] as const) for (const s of drillsFor(c)) { expect(needOf(s, 1)).toBe(s.need); expect(needOf(s, 2)).toBe(Math.max(1, s.need - 1)); expect(needOf(s, 9)).toBeGreaterThanOrEqual(1); }
     const s = drillsFor('football').find(x => x.id === 'pen')!, m = drillMatch('football', 5), d = m.drill = new Drill(m, s, 2); expect(d.need).toBe(s.need - 1); expect(d.astray).toBe(2);
+  });
+});
+
+describe('Show me', () => {
+  it('does every drill right at the first go, in all four games', () => {
+    const bad: string[] = [];
+    for (const code of ['football', 'hurling', 'rules', 'afl'] as const) for (const s of [...firstSteps(code), ...drillsFor(code)]) { const o = { ...drillMatch(code, 40).o, level: s.easy ? 'easy' as const : 'medium' as const, simple: s.easy ? [true, false] as [boolean, boolean] : undefined }, m = startMatch({ ...o, seed: rehearse(o, s), human: [true, false] }), d = m.drill = new Drill(m, s), T = teacher(d, 5); let t = 0; while (!d.log.length && t++ < 1500) m.step([T.read(m), noInput()]); if (!d.hits) bad.push(`${code} ${s.id}`); }
+    expect(bad).toEqual([]);
   });
 });

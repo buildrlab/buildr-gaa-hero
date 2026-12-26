@@ -47,7 +47,10 @@ export class Session {
   setCam(m: CamMode) { if (m !== this.world.mode) this.world.turned(); this.world.mode = m; }
 
   /** Which way is "up" for this seat right now. */
-  private input(seat: 0 | 1, side: 0 | 1): Input { const raw = this.ctl.read(seat, this.s.mode === 'local', !!this.s.simple?.[side]), m = this.f.m; const S = m?.set, shot = !!(S && S.shot && (S.side === side || S.type === 'penalty' || m!.pens)), ko = this.world.koT > 0, behind = shot || ko || this.world.mode === 'behind'; const dir = ko ? this.world.koDir : shot ? m.dir[S!.side] : this.world.mode === 'behind' ? m?.dir[this.focus] ?? 1 : m?.dir[side] ?? 1; /* the camera stands behind whoever is taking it, also when you are the goalkeeper */ return toPitch(raw, behind, dir); }
+  /** Which way the stick or the arrows are being pushed on the screen, by whoever has the controls: across and down. */
+  pushed(): [number, number] { const { behind, dir } = this.view(this.s.mySide), i = this.mine; return behind ? [i.z * dir, -i.x * dir] : [i.x, i.z]; }
+  private view(side: 0 | 1) { const m = this.f.m, S = m?.set, shot = !!(S && S.shot && (S.side === side || S.type === 'penalty' || m!.pens)), ko = this.world.koT > 0; return { behind: shot || ko || this.world.mode === 'behind', dir: ko ? this.world.koDir : shot ? m.dir[S!.side] : this.world.mode === 'behind' ? m?.dir[this.focus] ?? 1 : m?.dir[side] ?? 1 }; /* the camera stands behind whoever is taking it, also when you are the goalkeeper */ }
+  private input(seat: 0 | 1, side: 0 | 1): Input { const raw = this.ctl.read(seat, this.s.mode === 'local', !!this.s.simple?.[side]), { behind, dir } = this.view(side); return toPitch(raw, behind, dir); }
 
   update(dt: number) {
     this.world.drilling = !!this.s.drill; this.world.ahead = Session.AHEAD[this.s.drill ?? ''] ?? 0; this.world.room = ['hand', 'quick'].includes(this.s.drill ?? '') ? 7.6 : 0; this.world.find = ['kick', 'mark'].includes(this.s.drill ?? '') && this.match?.drill?.state === 'live' ? this.match.drill.want : -1;
