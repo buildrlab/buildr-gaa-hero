@@ -719,3 +719,5 @@ Each pass is one look at the running game, one problem found, and one change che
 715. In the friends' cup on a phone, only one person can play at a time, but three or four friends were drawn against each other from the start, so somebody sat out while the computer played for them. They now go into a draw of eight, and each starts with a match of their own.
 716. The list of injured and suspended men in a season now says beside it that the game makes them up.
 717. Panel form was a table of blanks before the first match. It now says when the figures will come.
+718. With the full controls, somebody who never found the sprint button jogged through the whole match, and nothing said so. After a few seconds of jogging the advice now says how to sprint, and it stops once you have done it.
+719. With the full controls, the advice when you win the ball now also says which way to run.

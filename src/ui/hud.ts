@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { WORDS, type Word } from './tactics';
 import { jerseyOf, mapColours, team } from '../data/teams';
-import { PN } from '../game/frame';
+import { PF, PN } from '../game/frame';
 import { EASY, KEYS, type Btn, type Controls } from '../game/input';
 import type { Session } from '../game/session';
 import { AFL, STAGE } from '../sim/pitch';
@@ -154,6 +154,14 @@ export class Hud {
     const m = this.s.f.m, side = this.s.s.mySide; if (m.half !== this.endsOf) { this.endsOf = m.half; this.endsT = 5; } if (this.endsT <= 0 || m.pens || this.s.world.mode === 'behind' || m.phase !== 'throwin' && m.phase !== 'play') return '';
     this.endsT -= dt; return `The teams have changed ends. Attack ${m.dir[side] > 0 ? 'to the right' : 'to the left'} now`;
   }
+  private slow = 0;
+  /** With the full controls nobody sprints for you, and somebody who has not found out jogs through the whole match. True after a while of running without it, until he has done it once or been told twice. */
+  private jogging(m: Session['f']['m'], me: number, dt: number) {
+    const i = this.s.mine; if ((learnt.sprint ?? 0) > 1 || m.phase !== 'play' || me < 0) { this.slow = 0; return false; }
+    if (i.sprint) { this.slow = 0; if ((this.dash += dt) > 1) learnt.sprint = 2; return false; }
+    if (Math.hypot(i.x, i.z) > .4 && this.s.f.p[me * PN + PF.stam] > .4) this.slow += dt; const told = this.slow > 6.5; if (told) { this.slow = -20; learnt.sprint = (learnt.sprint ?? 0) + 1; } return this.slow > 2.5;
+  }
+  private dash = 0;
   private opening: { k: string; t: string; /** For how long it has been in view: not during the build-up. */ seen: number } | null = null;
   private say(k: string, t: string, dt: number, times: number, always = false) {
     if (this.s.f.m.pens && this.s.f.m.phase === 'play') k = t = ''; /* in a shoot-out there is nothing to do once it is struck */ const M = this.s.f.m, up = k.endsWith('ruck'); if (this.endsT < 4.4 && (up || M.stop?.up)) this.endsT = 0; /* told already, so it doesn't come back after the ball goes up */ if (!up || M.phase === 'throwin' && !M.stop?.up) { const e = this.ends(dt); if (e) { k = 'ends-way'; t = e; } }
@@ -179,9 +187,10 @@ export class Hud {
       else if (S.shot) { k = 'free'; t = `Your ${S.note === 'Mark' ? 'mark' : S.type === 'sideline' ? 'sideline ball' : 'free'}. Hold ${K('shoot', 'Shoot')} and let go at the mark, or press ${K('kick', 'Pass')} to pass`; }
       else { k = 'give'; t = `Your ball. Point at a man, and press ${kick} when the ring is on him`; }
     }
+    else if (this.jogging(m, me, dt) && (m.owner === me || own !== side && this.away(me) > 6)) { k = 'sprint'; t = touch ? 'You are only jogging. Push the stick all the way to sprint' : `You are only jogging. Hold ${K('sprint', '')} to sprint, and let go to get your breath back`; }
     else if (m.phase === 'play' && own === side && m.owner === me) {
       if (Math.hypot(m.dir[side] * STAGE.hl - f.p[me * PN], f.p[me * PN + 1]) < (hurl ? 48 : af ? 38 : 30)) { k = 'shoot'; t = af || code === 'rules' ? `In range. Hold ${shoot} and let go when the bar reaches the mark` : `In range. Hold ${shoot} for a point or ${low} for a goal, and let go at the mark`; }
-      else { k = 'pass'; t = `Your ball. Press ${hand} for a short pass. Hold ${kick} for a longer one`; }
+      else { k = 'pass'; t = `Your ball. Run ${s.world.mode === 'behind' ? 'up the screen' : m.dir[side] > 0 ? 'right' : 'left'}, press ${hand} for a short pass, or hold ${kick} for a longer one`; }
     }
     else if (S && S.side === side && hero && S.taker !== me && S.type !== 'penalty' && !this.inGoal(me)) { k = 'space'; t = 'Your team has a free ball. Get away from your marker so that it comes to you'; }
     else if (m.phase === 'play' && this.ours(m, side, me) && outfield) { const w = s.match?.call?.p === me ? this.heard(m, me) : ''; k = w ? 'heard' + w : 'call'; t = w || `Get away from your marker, and press ${K('hand', 'Call')} to call for the ball`; }
