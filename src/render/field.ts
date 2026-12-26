@@ -23,7 +23,7 @@ const TURF = `
         float L = 0.; float iz = bx(p.y, HW, fw), ix = bx(p.x, HL, fw); L = max(L, ln(abs(p.x) - HL, fw) * iz); L = max(L, ln(abs(p.y) - HW, fw) * ix); L = max(L, ln(ax - 13., fw) * iz); L = max(L, ln(ax - 20., fw) * iz); L = max(L, ln(ax - 45., fw) * iz); if (uHurl > .5) L = max(L, ln(ax - 65., fw) * iz);
         L = max(L, ln(p.x, fw) * smoothstep(5. + fw, 5., abs(p.y)));
         L = max(L, ln(ax - 4.5, fw) * bx(p.y, 7., fw)); L = max(L, ln(abs(p.y) - 7., fw) * step(ax, 4.5) * step(0., ax)); L = max(L, ln(ax - 13., fw) * bx(p.y, 9.5, fw)); L = max(L, ln(abs(p.y) - 9.5, fw) * step(ax, 13.) * step(0., ax));
-        float dg = length(vec2(ax, p.y)); if (uHurl < .2) L = max(L, ln(dg - 40., fw) * step(20., ax)); float dd = length(vec2(ax - 20., p.y)); L = max(L, ln(dd - 13., fw) * step(20., ax)); if (uHurl < .5) L = max(L, (1. - smoothstep(.1, .1 + fw, length(vec2(ax - 11., p.y)))));
+        float dg = length(vec2(ax, p.y)); if (uHurl < .2) L = max(L, ln(dg - 40., fw) * step(uHurl > .05 ? 0. : 20., ax)); float dd = length(vec2(ax - 20., p.y)); L = max(L, ln(dd - 13., fw) * step(20., ax)); if (uHurl < .5) L = max(L, (1. - smoothstep(.1, .1 + fw, length(vec2(ax - 11., p.y)))));
         float worn = mix(1., .62 + .5 * fine, midK); c = mix(c, vec3(.86,.88,.84), clamp(L * worn, 0., 1.) * .93);
         return c;
       }`;
@@ -41,7 +41,7 @@ const turfFor = (lines: number) => (lines === LINED.afl ? OVAL : TURF);
 const ovalNow = () => ({ uOval: { value: new THREE.Vector3(STAGE.hl, STAGE.hw, STAGE.oval ? reach(STAGE) : STAGE.hl) } });
 
 /** Which lines are painted for each game. */
-export const LINED = { football: 0, rules: .4, hurling: 1, afl: 2 } as const;
+export const LINED = { football: 0, /** football with the arc run out to the end line */ trial: .1, rules: .4, hurling: 1, afl: 2 } as const;
 export function grassMaterial(lines: number, wet: number, seed: number, shade: SunShade | null = null) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 - wet * .35 }); const u = { /** Whose lines: 0 football, .4 compromise rules, 1 hurling. */ uHurl: { value: lines }, uWetG: { value: wet }, uSeed: { value: seed % 10 }, uAim: { value: new THREE.Vector4(0, 0, 0, 0) }, uAimC: { value: new THREE.Color(1, 1, 1) }, uArcHi: { value: new THREE.Vector2(0, 0) }, uTg: { value: 0 }, uMow: { value: .1 }, uSheen: { value: new THREE.Color(0, 0, 0) }, ...ovalNow() }; m.userData.u = u; m.customProgramCacheKey = () => (lines === LINED.afl ? 'turf-oval' : 'turf') + (shade ? 's' : '');
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = vec2(position.x, position.z);');
@@ -51,7 +51,7 @@ ${turfFor(lines)}`)
       .replace('#include <map_fragment>', `{
         vec2 p = vP; float HL = ${PITCH.hl.toFixed(1)}, fw = max(fwidth(p.x), fwidth(p.y)); vec3 c = turf(p, fw, 1.); float mid = fb(p * .5 + uSeed * 3.);
         // the arc glows when a two-pointer is on, and an aiming ring shows where to stand or who gets the pass
-        if (uArcHi.x > 0.) { float e = HL - p.x * uArcHi.y; float r = length(vec2(e, p.y)); c += vec3(1.,.55,.1) * (1. - smoothstep(0., .5, abs(r - 40.))) * step(20., e) * .55 * uArcHi.x * (.7 + .3 * sin(uTg * 5. + p.y * .4)); }
+        if (uArcHi.x > 0.) { float e = HL - p.x * uArcHi.y; float r = length(vec2(e, p.y)); c += vec3(1.,.55,.1) * (1. - smoothstep(0., .5, abs(r - 40.))) * step(uHurl > .05 ? 0. : 20., e) * .55 * uArcHi.x * (.7 + .3 * sin(uTg * 5. + p.y * .4)); }
         if (uAim.z > 0.) { float r = length(p - uAim.xy); float ring = (1. - smoothstep(.0, .09 + fw, abs(r - uAim.z))) + .25 * (1. - smoothstep(0., uAim.z, r)); c = mix(c, uAimC, clamp(ring, 0., 1.) * uAim.w); }
         c *= 1. - uWetG * .3; gR = mix(.95, .62, uWetG * smoothstep(.3,.7,mid)); diffuseColor.rgb = c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;')

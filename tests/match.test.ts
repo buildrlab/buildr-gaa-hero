@@ -1,3 +1,4 @@
+import { outsideArc } from '../src/sim/pitch';
 import { clubsFor } from '../src/data/clubs';
 import { describe, expect, it } from 'vitest';
 import { Match } from '../src/sim/match';
@@ -117,4 +118,13 @@ describe('hurling rule 5.45: stopping a goal chance with a foul', () => {
   it('is a penalty, a black card and ten minutes off between counties', () => { const { m, d, set } = drag({}); expect(set.type).toBe('penalty'); expect(m.cards.at(-1)!.kind).toBe('black'); expect(d.off).toBeGreaterThan(0); expect(d.off).toBeLessThan(Infinity); });
   it('sends off a man who already had a yellow', () => { const { d } = drag({}); expect(d.off).not.toBe(Infinity); const m = drag({}).m; const c = m.pl[13], e = m.pl[19]; e.yellow = 1; e.x = c.x - m.dir[0]; e.z = c.z; m.foul(e, c, 'pull'); expect(e.off).toBe(Infinity); });
   it('is only a free further out, or with men back, or in a club match', () => { expect(drag({ out: 45 }).set.type).toBe('free'); expect(drag({ cover: 3 }).set.type).toBe('free'); const C = clubsFor('hurling', 'cork'); expect(drag({ home: C[0].id, away: C[1].id }).set.type).toBe('free'); });
+});
+
+describe('the football league of 2027 tries out new rules', () => {
+  const start = (trial2027: boolean) => { const m = new Match({ code: 'football', home: 'kerry', away: 'mayo', seed: 3, halfSecs: 300, level: 'medium', human: [false, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false, trial2027 }); while (m.phase !== 'play') m.step(); return m; };
+  it('runs the arc out to the end line, so a kick from near the corner is worth two', () => { for (const t of [true, false]) { const m = start(t), x = m.pitch.hl - 8; expect(outsideArc(m.pitch, x, 42, 1)).toBe(t); expect(outsideArc(m.pitch, x, 30, 1)).toBe(false); expect(outsideArc(m.pitch, m.pitch.hl - 41, 0, 1)).toBe(true); } });
+  it('makes a rough foul that stops a goal chance a penalty and a black card', () => {
+    const push = (trial: boolean, cover = 0) => { const m = start(trial), s = m.dir[0], c = m.pl[13], d = m.pl[18]; for (const p of m.pl) if (p.side === 1 && p.slot) p.x = -s * 20; c.x = s * (m.pitch.hl - 16); c.z = 2; d.x = c.x - s; d.z = 2; for (let i = 0; i < cover; i++) { m.pl[21 + i].x = s * (m.pitch.hl - 8); m.pl[21 + i].z = i; } m.foul(d, c, 'push'); return { type: (m.next as { type: string } | null)?.type, off: d.off }; };
+    expect(push(true).type).toBe('penalty'); expect(push(true).off).toBeGreaterThan(0); expect(push(false).type).not.toBe('penalty'); expect(push(true, 3).type).not.toBe('penalty');
+  });
 });

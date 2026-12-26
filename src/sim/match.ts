@@ -6,7 +6,7 @@ import type { Drill } from './drills';
 import { humanControl, type HumanState, newHuman } from './human';
 import { lineOf, makePanel, strengthOf } from './people';
 import { isClub } from '../data/clubs';
-import { BEHIND, GOAL, LINES, PITCH, RULES_PITCH, goalDist, inLarge, inSmall, outsideArc, type Pitch } from './pitch';
+import { BEHIND, GOAL, LINES, PITCH, RULES_PITCH, TRIAL_PITCH, goalDist, inLarge, inSmall, outsideArc, type Pitch } from './pitch';
 import { LAWS, type Laws } from './laws';
 import { Rng, angDiff, clamp, hash, lerp } from './rng';
 import { type Attr, ACT, COUNTY, levelSkill, matesSkill, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type Level, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type Scorer, type ShotMark, type Skill, type Standing, type Stats } from './types';
@@ -64,7 +64,7 @@ export class Match {
   /** The computer plays on for somebody who had to go. */
   takeOver(s: Side) { this.o.human = [this.o.human[0] && s !== 0, this.o.human[1] && s !== 1]; this.skill = this.skills(); this.hs[s] = this.newcomer(s); this.inputs[s] = noInput(); }
   constructor(o: MatchOpts) {
-    this.o = o; this.code = o.code; this.law = LAWS[o.code]; this.afl = o.code === 'afl'; this.n = this.law.men; this.fed = new Float32Array(this.n * 2); if (o.pitch) this.pitch = o.pitch; this.hurl = o.code === 'hurling'; this.foot = o.code === 'football'; this.ir = o.code === 'rules'; if (this.afl) for (const s of this.score) s.six = true; if (this.ir) { this.pitch = RULES_PITCH; for (const s of this.score) s.o = 0; } this.kind = this.hurl ? SLIOTAR : FOOTBALL; this.r = new Rng(o.seed);
+    this.o = o; this.code = o.code; this.law = LAWS[o.code]; this.afl = o.code === 'afl'; this.n = this.law.men; this.fed = new Float32Array(this.n * 2); if (o.pitch) this.pitch = o.pitch; this.hurl = o.code === 'hurling'; this.foot = o.code === 'football'; if (this.foot && o.trial2027) this.pitch = TRIAL_PITCH; this.ir = o.code === 'rules'; if (this.afl) for (const s of this.score) s.six = true; if (this.ir) { this.pitch = RULES_PITCH; for (const s of this.score) s.o = 0; } this.kind = this.hurl ? SLIOTAR : FOOTBALL; this.r = new Rng(o.seed);
     this.panels = [o.squads?.[0] ?? makePanel(o.home, o.code), o.squads?.[1] ?? makePanel(o.away, o.code)]; this.sheets = this.panels.map(P => P.map(newSheet)) as [Sheet[], Sheet[]]; const xi = [...Array(this.n).keys()]; this.line = [xi.slice(), xi.slice()]; this.bench = [0, 1].map(s => this.panels[s].map((_, i) => i).slice(this.n)) as [number[], number[]];
     this.skill = this.skills(); this.hs = [this.newcomer(0), this.newcomer(1)];
     // a small edge in every skill at once adds up to a rout, so on the field the two sides meet part of the way. The better side is still the better side
@@ -448,7 +448,9 @@ export class Match {
   foul(d: Pl, c: Pl, how: 'tackle' | 'pull' | 'push' | 'charge' | 'steps' | 'high' | 'trip', hard = false) {
     const goalside = this.pl.filter(q => q.side === d.side && q.off <= 0 && q.id !== d.id && this.gd(c.side, q.x, q.z) < this.gd(c.side, c.x, c.z)).length, u = this.u(c.side, c.x), spd = Math.hypot(c.vx, c.vz), s = this.dir[c.side];
     // rule 5.45, county hurling only: pulling down, tripping or a careless hurley on a man with a goal chance, inside the 20 metre line or the arc on it
-    const near = this.pitch.hl - u <= LINES.l20 || Math.hypot(this.pitch.hl - LINES.l20 - u, c.z) <= LINES.dee, denied = this.hurl && !isClub(this.o.home) && !isClub(this.o.away) && near && Math.abs(c.z) < 16 && goalside <= 1 && (how === 'pull' || how === 'trip' || (how === 'tackle' && this.r.chance(.13)));
+    const near = this.pitch.hl - u <= LINES.l20 || Math.hypot(this.pitch.hl - LINES.l20 - u, c.z) <= LINES.dee, denied = this.hurl && !isClub(this.o.home) && !isClub(this.o.away) && near && Math.abs(c.z) < 16 && goalside <= 1 && (how === 'pull' || how === 'trip' || (how === 'tackle' && this.r.chance(.13)))
+      // on trial in the 2027 football league: any aggressive foul that stops a goal chance, and not only a pull-down or a trip
+      || !!this.pitch.arcOut && near && Math.abs(c.z) < 16 && goalside <= 1 && (how !== 'tackle' && how !== 'steps' || hard);
     const cyn = this.foot && how === 'pull' && u > 0 && spd > 4 && goalside <= 5, x = this.r.next(); let card = '';
     // A sending-off is rare: four in 99 matches in the 2025 football championship, and rather more in hurling. A referee also thinks twice before a second yellow
     const again = d.yellow > 0 ? .35 : 1, wild = this.hurl ? 2 : 1; if (x < .0006 * wild || (hard && x < .005 * wild)) card = 'red'; else if (denied || (cyn && x < .2 * again)) card = 'black'; else if (x < (hard ? .4 : how === 'pull' ? .22 : .1) * again) card = 'yellow';

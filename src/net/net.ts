@@ -2,7 +2,7 @@
 import Peer, { type DataConnection } from 'peerjs';
 export type NetMsg = { t: string; [k: string]: unknown };
 /** Raise this whenever a frame or a message changes, so that an old copy of the page is not matched with a new one. */
-export const VERSION = 23;
+export const VERSION = 24;
 const PRE = 'gaa-hero-2026-', AB = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const opts = () => { const h = new URLSearchParams(location.search).get('broker'); const iceServers = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }]; if (h) { const [host, port] = h.split(':'); return { host, port: +port, path: '/', secure: false, config: { iceServers: [] } }; } return { config: { iceServers } }; };
 /** How long to look for a friend whose connection has dropped. */

@@ -3,7 +3,7 @@
 Checked on 24 December 2026. The competitions are in `src/data/formats.ts` and the rules that run them are in `src/game/season.ts`.
 
 ## Football
-- **League:** four divisions of eight for 2027, seven rounds, two up and two down, and a final in each division. The 2027 league tries out some rules: six substitutes, and a 13 m free when a team breaks the four-back, three-forward rule. The game uses those two in league matches only.
+- **League:** four divisions of eight for 2027, seven rounds, two up and two down, and a final in each division. The 2027 league tries out some rules: six substitutes, and a 13 m free when a team breaks the four-back, three-forward rule. The 40 metre arc also runs on to the end line, and any aggressive foul that denies a goal chance is a penalty and a black card. The game uses those four in league matches only. The other two, a foot on the line for sideline kicks and goal chances for a man without the ball, make no difference you would see here.
 - **Championship:** the four provinces follow the real 2027 draw. After that the sixteen counties for Sam Maguire are the provincial finalists, the Tailteann Cup holders (Wicklow in 2026) and the best of the league. A county has to lose twice to go out before the quarter-finals. Everyone else is in the Tailteann Cup.
 - After the first year the provincial draws are made by the game.
 
@@ -20,5 +20,5 @@ A straight red card is a one-match ban, and sometimes two, with one more for a r
 ## Sources
 - Wikipedia: 2026 National Football League, 2026 All-Ireland Senior Football Championship, 2026 National Hurling League, 2026 All-Ireland Senior Hurling Championship, Joe McDonagh Cup and Christy Ring Cup.
 - The Irish News: the 2027 provincial football draws.
-- The42.ie and Balls.ie: the rules on trial in the 2027 league.
+- [GAA.ie](https://www.gaa.ie/article/an-coiste-bainistiochta-ard-chomhairle-bulletin-x6822), The42.ie and Balls.ie: the rules on trial in the 2027 league.
 - GAA.ie: decisions of Central Council and the hearings committees.
