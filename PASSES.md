@@ -701,3 +701,6 @@ Each pass is one look at the running game, one problem found, and one change che
 697. After a lost challenge or match of the day there was no help, only Try again. It now says one thing to do differently, from what was asked and what happened, and on the harder levels it offers the level below.
 698. With the two simple buttons, a shot from close in front goes for the net, but nothing said so. The game now says it at the moment he is close enough, and so does How to play.
 699. Somebody who kept failing a drill met the same wall every time, with only the last mistake to go on. The page now repeats the tip, drills that get kinder after a miss no longer start again from the hardest, and after two failed goes one fewer success is enough.
+700. A career match opened with "You are Kerry" and never said which man you were. It now gives his name, and says he is the man under the gold arrow.
+701. After a call for the ball in a career, the advice jumped between "You are marked" and "He has seen you" every second. He now has to get well clear before it changes.
+702. On a phone held sideways, your career man could be behind the advice at the throw-in and at frees, or off the screen when the ball went dead. The camera now keeps him in the open then too.
