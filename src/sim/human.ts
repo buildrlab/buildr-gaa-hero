@@ -16,11 +16,11 @@ function simplify(m: Match, h: HumanState, i: Input): Input {
 /** The best man to give it to: where the stick points, or with no direction held, whoever is free and nearest to goal. */
 export function easyPass(m: Match, p: Pl, x: number, z: number, push: number): Pl | null {
   // The ring holds still while the stick does, so that the ball goes to the man he saw in it. Point somewhere else and it gives way at once.
-  const h = m.hs[p.side], a = Math.atan2(z, x), way = push > .2 ? a : null, steady = h.ring === null || way === null ? h.ring === way : Math.abs(angDiff(way, h.ring)) < .35; if (!steady) h.ring = way; const far = Math.min(40, m.range(p) * .9); let best: Pl | null = null, bv = -9, any: Pl | null = null, av = -9; // `any` is for when nobody is that way
+  const h = m.hs[p.side], a = Math.atan2(z, x), way = push > .2 ? a : null, steady = h.ring === null || way === null ? h.ring === way : Math.abs(angDiff(way, h.ring)) < .35; if (!steady) h.ring = way; const far = Math.min(m.afl ? 47 : 40, (m.afl ? m.reach(p) : m.range(p)) * .9), up = m.afl ? .05 : .02 /* an Aussie rules ground is long: the pass that gains ground first */; let best: Pl | null = null, bv = -9, any: Pl | null = null, av = -9; // `any` is for when nobody is that way
   for (let k = p.side * m.n; k < (p.side + 1) * m.n; k++) {
     const q = m.pl[k]; if (q === p || q.off > 0 || q.act === ACT.fall || (m.gk(q) && !m.hurl)) continue; const D = m.dist(p, q); if (D < 4 || D > far) continue;
     const c = Math.cos(angDiff(Math.atan2(q.z + q.vz * .4 - p.z, q.x + q.vx * .4 - p.x), a)); if (push > .2 && c < .25) { if (D < 24 && lane(m, p, q, D > 21) > .5) { const u = c - D * .02; if (u > av) { av = u; any = q; } } continue; }
-    const v = lane(m, p, q, D > 21) * 2.2 + Math.min(6, roomOf(m, q)) * .12 + (q.x - p.x) * m.dir[p.side] * .02 - D * .014 + (push > .2 ? c * 3 : 0) + (q.id === m.hs[p.side].target ? steady ? 1 : .25 : 0); if (v > bv) { bv = v; best = q; }
+    const v = lane(m, p, q, D > 21) * 2.2 + Math.min(6, roomOf(m, q)) * .12 + (q.x - p.x) * m.dir[p.side] * up - D * .014 + (push > .2 ? c * 3 : 0) + (q.id === m.hs[p.side].target ? steady ? 1 : .25 : 0); if (v > bv) { bv = v; best = q; }
   } return best ?? any;
 }
 /** How true a one-press shot is: always short of what good timing gives with the full controls, and less forgiving on the harder levels. */

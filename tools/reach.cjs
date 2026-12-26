@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const url = process.argv[2] ?? 'http://127.0.0.1:5198/', b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0, seen = 0;
-  const jobs = []; for (const [w, h] of [[390, 844], [667, 375], [360, 640], [844, 390]]) for (const lefty of [false, true]) for (const simple of [true, false]) jobs.push([w, h, lefty, simple]);
+  const jobs = []; for (const [w, h] of [[390, 844], [667, 375], [360, 640], [844, 390], [768, 1024], [1024, 768]]) for (const lefty of [false, true]) for (const simple of [true, false]) jobs.push([w, h, lefty, simple]);
   const one = async () => { for (let j; (j = jobs.shift());) {
     const [w, h, lefty, simple] = j, p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }); p.on('pageerror', e => console.log('ERR', e.message)); await p.goto(url); await p.waitForFunction(() => window.__ready);
     const r = await p.evaluate(async ([lefty, simple]) => {
