@@ -144,8 +144,8 @@ export class Hud {
     if (this.s.f.m.pens && this.s.f.m.phase === 'play') k = t = ''; /* in a shoot-out there is nothing to do once it is struck */ if (!k.endsWith('ruck')) { const e = this.ends(dt); if (e) { k = 'ends-way'; t = e; } }
     /* seen often enough, unless he has stopped and looks lost */ const i = this.s.mine; if (Math.hypot(i.x, i.z) > .2 || i.hand || i.shoot || i.kick || i.low || i.act) this.still = 0; else if ((this.still += dt) > 6) this.lost = 15; this.lost -= dt;
     if (!k.startsWith('heard') && !k.endsWith('way') /* the jerseys and the ends change from match to match */ && (learnt[k] ?? 0) >= times && k !== this.line && this.lost <= 0 && !always) k = t = '';
-    /* on a phone the advice and the big caption share one place, and the caption wins */
-    if (this.noteT > 0 && !k.endsWith('ruck') && (innerHeight <= 520 || innerWidth <= 760)) { this.put('.coach', '', true); return; }
+    /* on a phone, and everywhere at a free, the advice and the big caption share one place, and the caption wins */
+    if (this.noteT > 0 && !k.endsWith('ruck') && (innerHeight <= 520 || innerWidth <= 760 || this.s.f.m.phase === 'set')) { this.put('.coach', '', true); return; }
     if (!k && this.line && this.lineT < 1.7 && !this.s.f.m.pens && !this.s.f.m.stop?.up && !$(this.root, '.cue').textContent) { this.lineT += dt; return; } /* nothing new to say, so let him finish reading */
     if (k !== this.line) { this.gap += dt; if (this.line && this.lineT < .7 && this.gap < .5) return; if (this.line && this.lineT > (/high$|due$/.test(this.line) ? .8 /* these are over quickly */ : 1.6)) { if (!this.line.startsWith('heard')) learnt[this.line] = (learnt[this.line] ?? 0) + 1; try { localStorage.setItem(LEARN, JSON.stringify(learnt)); } catch { /* private window */ } } this.line = k; this.lineT = 0; } else this.lineT += dt; this.gap = 0; this.put('.coach', $(this.root, '.cue').textContent ? '' : t, true); /* one piece of advice at a time: the big cue wins */
   }
@@ -226,8 +226,8 @@ export class Hud {
   }
   /** The two buttons, named for what they do just now. */
   private easy(m: Session['f']['m'], side: 0 | 1, dt: number) {
-    const J = this.jobs(m, side); this.coach(m, side, dt, J.near); const pass = this.settle(0, J.pass, dt), shoot = this.settle(1, J.shoot, dt); if (this.device === 'touch') { for (const [b, n] of [['hand', pass], ['shoot', shoot]]) { const e = $(this.root, `.tb[data-b=${b}]`); if (!e) continue; if (n && e.textContent !== n) e.textContent = n; else if (!n && b === 'shoot' && ['Long ball', 'Jump', 'Dive'].includes(e.textContent ?? '')) e.textContent = 'Shoot'; else if (!e.textContent) e.textContent = b === 'hand' ? 'Pass' : 'Shoot'; const o = n ? '1' : '.4'; if (e.style.opacity !== o) e.style.opacity = o; } this.put('.tips', ''); return; }
-    const E = EASY[this.device]; this.put('.tips', this.line ? '' : [[E.pass, pass], [E.shoot, shoot]].filter(x => x[1]).map(([k, n]) => `<span><kbd>${k}</kbd>${n}</span>`).join(''), true);
+    this.root.classList.toggle('setpiece', m.phase === 'set'); const J = this.jobs(m, side); this.coach(m, side, dt, J.near); const pass = this.settle(0, J.pass, dt), shoot = this.settle(1, J.shoot, dt); if (this.device === 'touch') { for (const [b, n] of [['hand', pass], ['shoot', shoot]]) { const e = $(this.root, `.tb[data-b=${b}]`); if (!e) continue; if (n && e.textContent !== n) e.textContent = n; else if (!n && b === 'shoot' && ['Long ball', 'Jump', 'Dive'].includes(e.textContent ?? '')) e.textContent = 'Shoot'; else if (!e.textContent) e.textContent = b === 'hand' ? 'Pass' : 'Shoot'; const o = n ? '1' : '.4'; if (e.style.opacity !== o) e.style.opacity = o; } this.put('.tips', ''); return; }
+    const E = EASY[this.device]; this.put('.tips', this.line || m.phase === 'set' && this.noteT > 0 ? '' : [[E.pass, pass], [E.shoot, shoot]].filter(x => x[1]).map(([k, n]) => `<span><kbd>${k}</kbd>${n}</span>`).join(''), true);
   }
   private tips(m: Session['f']['m'], side: 0 | 1, dt: number) {
     if (this.bench) { this.put('.tips', ''); this.put('.coach', '', true); return; }

@@ -255,3 +255,8 @@ table.lg caption { caption-side: bottom; text-align: left; padding-top: 7px; fon
 .coach { text-wrap: balance; }
 .workshop > .lead, .workshop > .quick { max-width: 1120px; margin-inline: auto; } .workshop > .quick { margin-block: 12px 0; }
 @media (max-width: 1000px) and (max-height: 520px) { .field { aspect-ratio: 1 / 1.45; } .spot { font-size: 13px; } .spot i { width: 32px; height: 32px; font-size: 16px; line-height: 28px; } }
+
+/* At a free or a kick-out the camera stands behind the taker, and he and the ball are low in the middle of the picture. So the words go up over the crowd. */
+@media (min-width: 761px) and (min-height: 521px) { .setpiece .coach, .setpiece .tips { bottom: auto; top: calc(76px + env(safe-area-inset-top)); } }
+@media (max-width: 760px) and (orientation: portrait) { .setpiece .coach, .playing-touch .setpiece .coach, .setpiece .cap { bottom: auto !important; top: calc(226px + env(safe-area-inset-top)); } }
+@media (max-width: 760px) and (orientation: portrait) { .setpiece:has(.touch.two) .coach, .setpiece:has(.touch.two) .cap { top: calc(108px + env(safe-area-inset-top)); left: 12px; right: 140px; width: auto; max-width: none; transform: none; font-size: 17px; } } /* beside the little map, clear of the posts */
