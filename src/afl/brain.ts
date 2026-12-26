@@ -114,7 +114,7 @@ function carrier(m: AflMatch, p: Pl, dt: number) {
   const pass = bestPass(m, p, p.x, p.z, press_, false), room = m.clear(p), shot = c * (facing > -.2 ? 1 : .6) + (d < 20 ? .05 : 0) + hurry * (lead >= -1 ? .25 : .05);
   if (c > 0 && got > .25 && shot > bold(m, s, sk.err) * Math.max(.56 - press_ * .1 - Math.min(.1, got * .02), pass.v * .96) && !(room > 7 && d > 18 && ang < .9 && got < 3)) { if (press_ > .55 || facing < .3 || ang > 1) m.shootLow(p, 0); else m.shoot(p); return; }
   const here = spotWorth(m, s, p.x, p.z) + (room > 6 ? .05 : room > 3.5 ? .01 : -.05), gain = pass.v - here + (press_ > .5 ? .05 : 0) + clamp((got - 1.8) * .1, 0, .5) + late * .01 + (p.hops ? .25 : 0) * (room > 8.5 ? .5 : 1); // a second bounce is for a man with nobody near him
-  if (pass.q && got > (press_ > .6 ? .45 : room > 6 ? 1.7 : 1) && gain > (m.call?.p === pass.q.id ? -.5 : .03 - m.keen(pass.q.id) * .8)) { m.fed[pass.q.id]++; if (pass.kick) m.kickpass(p, pass.q); else m.handpass(p, pass.q); return; }
+  if (pass.q && got > (press_ > .6 ? .68 /* a man with somebody on him takes a moment to find a team mate */ : room > 6 ? 1.7 : 1) && gain > (m.call?.p === pass.q.id ? -.5 : .03 - m.keen(pass.q.id) * .8)) { m.fed[pass.q.id]++; if (pass.kick) m.kickpass(p, pass.q); else m.handpass(p, pass.q); return; }
   if (press_ > .75 && got > .4) m.kickpass(p, null, p.x + dir * m.range(p) * .8, p.z + Math.sign(p.z || 1) * m.r.range(6, 26)); // nobody free: long down the line
 }
 /** Runs into whatever grass there is, on the way to goal. */
