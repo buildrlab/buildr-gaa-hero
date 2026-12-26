@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { Commentary, type Talk } from '../src/audio/commentary';
+import { Commentary, type Talk, timely } from '../src/audio/commentary';
 import { countySlug, slug } from '../src/audio/gantry';
 import { bits, BLANK, COMMON, COUNT, count, GAELIC, GOALS, HUNDRED, idOf, type Key, LINES, NATIONS, packOf, POINTS, type Say, SIXES, welcomeTo } from '../src/audio/lines';
 import { AFL_CLUBS } from '../src/afl/clubs';
@@ -18,6 +18,10 @@ const dir = new URL('../public/audio/', import.meta.url), V = JSON.parse(readFil
 const lines = Object.entries(LINES).flatMap(([k, L]) => (L as Say).t.map(t => ({ k, v: (L as Say).v, t })));
 describe('the commentary', () => {
   it('has something to say about anybody, named or not', () => { for (const [k, L] of Object.entries(LINES)) if (!['has', 'leadBy'].includes(k)) expect((L as Say).t.some(t => !t.includes('{')), k).toBe(true); });
+  it('keeps some lines for the right moment', () => {
+    const at = (half: number, min: number, lead: number, o: object = {}) => ({ half: () => half, min: () => min, lead: () => lead, ...o }) as unknown as Talk, wins = LINES.mGoal.t.find(l => /wins the match/.test(l))!, ground = Object.values(LINES).flatMap(L => (L as Say).t).find(l => /ground today/.test(l))!, q4 = LINES.aflS4.t.find(l => /decide it/.test(l))!;
+    expect(timely(wins, at(1, 2, 3))).toBe(false); expect(timely(wins, at(2, 30, 9))).toBe(false); expect(timely(wins, at(2, 30, 1))).toBe(true); expect(timely(ground, at(1, 3, 0))).toBe(false); expect(timely(ground, at(2, 3, 0))).toBe(true); expect(timely(q4, at(4, 0, 60, { afl: true }))).toBe(false); expect(timely(q4, at(4, 0, 6, { afl: true }))).toBe(true); expect(timely('Patient stuff.', at(1, 0, 0))).toBe(true);
+  });
   it('leaves names as a breath of their own', () => { for (const { t } of lines) for (const m of t.matchAll(/\{[PCO]\}(.?)/g)) expect('.!,', t).toContain(m[1] || '.'); });
   it('has every line recorded', () => { const lost: string[] = []; for (const { k, v, t } of lines) if (!packOf(k)) for (const c of t.includes('{K}') ? TEAMS.map(q => q.name) : ['']) for (const b of bits(t.replace('{K}', c))) if ('say' in b && !V.say[idOf(v, b.say)]) lost.push(b.say); for (const s of [...GOALS.slice(1), ...POINTS.slice(0, COMMON + 1)]) if (!V.say[idOf(0, s)]) lost.push(s); expect(lost).toEqual([]); });
   it('knows every county, and nearly every county player', () => { const has = (k: string) => !!V.who[V.same[k] ?? k]; for (const t of TEAMS) expect(has(countySlug(t.name)), t.name).toBe(true); const all = [FOOTBALL_PANELS, HURLING_PANELS].flatMap(P => Object.values(P)).flatMap(v => v.split(/[,|]/)).map(s => s.trim()).filter(Boolean).map(n => slug(n.split(' ').slice(1).join(' ').replace(/^(Óg|Bán|Aodh|Michael|C) (?=\S)/, ''))), lost = [...new Set(all.filter(k => !has(k)))]; expect(lost.length, lost.join(' ')).toBeLessThan(all.length * .03); });

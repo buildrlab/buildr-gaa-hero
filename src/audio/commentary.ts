@@ -15,6 +15,8 @@ const surname = (n: string) => n.split(' ').slice(1).join(' ').replace(/^(Ã“g|BÃ
 const late = (t: Talk, m: number) => (t.ir ? t.half() === 4 && t.min() > 18 - m * .7 : t.afl ? t.half() > 4 || t.half() === 4 && t.min() > 20 - m * .7 : t.half() % 2 === 0 && t.min() > 35 - m);
 
 /** Compromise rules shares the calls for a ball over the bar, but not those that speak of a point or a white flag. */
+/** A few lines only make sense at some point of a match: nobody has covered much ground after two minutes, and no score wins a match before the end is near. */
+export const timely = (line: string, t: Talk) => /wins the match/.test(line) ? late(t, 14) && Math.abs(t.lead()) <= 4 : /Three-quarter time, and|This will decide it/.test(line) ? Math.abs(t.lead()) <= 24 : /some ground today/.test(line) ? t.half() > 1 || t.min() >= 20 : true;
 const fit = (k: 'point' | 'far' | 'free'): [Key, number][] => LINES[k].t.map((l, i) => [l, i] as const).filter(([l]) => !/point|white flag/i.test(l)).map(([, i]) => [k, i]);
 const OVERS = { point: fit('point'), far: fit('far'), free: fit('free') };
 
@@ -40,7 +42,7 @@ export class Commentary {
   private call(key: Key, who: Whom = {}, n = -1, pri = LINES[key].pri): boolean {
     const L: Say = LINES[key], t = this.talk!; if (!t && (who.p !== undefined || who.side !== undefined) || this.now < this.busy && pri <= this.pri) return false; const side = who.side ?? (who.p !== undefined && who.p >= 0 ? this.sideOf(who.p) : -1);
     const fill = (raw: string, g = this.gantry): [string, Part[], boolean] | null => {
-      if (raw.includes('{K}') && (side < 0 || t.afl) || t?.afl && !key.startsWith('afl') && GAELIC.test(raw)) return null; const line = raw.replace('{K}', () => t.county(side)), P: Part[] = []; let named = false; for (const b of bits(line)) { if ('say' in b) { const q: Part = { say: b.say, v: L.v }; if (g && !g.knows(q)) return null; P.push(q); continue; } const s = b.who === 'P' ? (who.p !== undefined && who.p >= 0 ? slug(surname(t.name(who.p))) : '') : side < 0 ? '' : countySlug(t.county(b.who === 'C' ? side : 1 - side)); if (!s || (g && !g.knows({ who: s }))) return null; if (b.who === 'P') named = true; P.push({ who: s }); }
+      if (raw.includes('{K}') && (side < 0 || t.afl) || t?.afl && !key.startsWith('afl') && GAELIC.test(raw)) return null; if (t && !timely(raw, t)) return null; const line = raw.replace('{K}', () => t.county(side)), P: Part[] = []; let named = false; for (const b of bits(line)) { if ('say' in b) { const q: Part = { say: b.say, v: L.v }; if (g && !g.knows(q)) return null; P.push(q); continue; } const s = b.who === 'P' ? (who.p !== undefined && who.p >= 0 ? slug(surname(t.name(who.p))) : '') : side < 0 ? '' : countySlug(t.county(b.who === 'C' ? side : 1 - side)); if (!s || (g && !g.knows({ who: s }))) return null; if (b.who === 'P') named = true; P.push({ who: s }); }
       return [line.replace('{P}', () => surname(t.name(who.p!))).replace('{C}', () => t.county(side)).replace('{O}', () => t.county(1 - side)), P, named];
     };
     const some = (g = this.gantry) => (n >= 0 ? [L.t[n]] : L.t).map(l => [l, fill(l, g)] as const).filter((q): q is [string, [string, Part[], boolean]] => !!q[1]);

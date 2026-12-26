@@ -686,3 +686,6 @@ Each pass is one look at the running game, one problem found, and one change che
 682. On a network that blocks online play, "Getting a code" could stay on the screen for ever. After fifteen seconds it now says what is wrong and what to do.
 683. The messages when online play can't connect spoke of an "introduction server", in small grey writing. They now stand out and are in plain words.
 684. Pressing Start a match twice asked for two codes, and Enter did nothing in the code box. Both are put right.
+685. On a tablet or a laptop your man could still run out of the picture for a few percent of a match, most of all in hurling. The camera now turns and opens a little to hold him as well, as long as the ball stays in view, and it is no more restless than before.
+686. "That could be the score that wins the match" was said about a goal in the second minute. It now waits for the last quarter of an hour of a close match.
+687. A man had "covered some ground today" before he could have, and in Aussie rules it was "all to play for" however big the lead was. Both now wait for the right moment. New tool: tools/transcript.ts writes out everything the commentators say in one match.
