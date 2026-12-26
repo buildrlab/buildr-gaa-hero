@@ -632,3 +632,7 @@ Each pass is one look at the running game, one problem found, and one change che
 628. In open play the man your pass would go to is often further away than the picture reaches. A green arrow at the edge of the screen now points to him, with his name.
 629. A beginner's first shot in Aussie rules took a minute and a half, against half a minute in the other games, because the man offered for a pass was often no nearer the goal on so long a field. Passes there now look further up the ground, and the first shot comes in under a minute.
 630. At a free the kicker's legs were cut off at the foot of a wide screen, and on phones and tablets the Shoot button lay over him. The camera now shows all of him, the ball and the posts, clear of the buttons. On a tablet held upright the advice no longer runs over the little map.
+631. Advice a beginner had already learned kept coming back after every score, because waiting for a kick-out was taken for being lost. Reading a whole first match line by line, 68 such lines came down to 24.
+632. "Press Space to hurry this on" changed its wording half a second after it appeared. It now stays the same.
+633. The player of the match in Aussie rules could be a man who never had the ball, in a team with five goals. It now goes to whoever did most, and players are marked for the job they do.
+634. Compromise rules put a caption over the play for every change of players, about ten in a six-minute match. They now come and go quietly, as in Aussie rules.

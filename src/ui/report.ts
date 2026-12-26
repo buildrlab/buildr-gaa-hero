@@ -2,6 +2,7 @@
 import type { Meta } from '../game/frame';
 import type { Code } from '../data/teams';
 import { mark } from '../game/squad';
+import { marksOf } from '../afl/season';
 import { leadOf, total, type ShotMark, type Stats } from '../sim/types';
 import { AFL, PITCH, STAGE } from '../sim/pitch';
 import { LAWS } from '../sim/laws';
@@ -59,13 +60,14 @@ export function verdict(S: [Stats, Stats], M: Meta, code: Code, names: [string, 
 }
 type Took = [goals: number, points: number, behinds: number];
 const scoreText = ([g, p, b]: Took, ir: boolean, af = false) => (af ? `${g}.${b}` : ir ? `${g}.${p}.${b}` : `${g}-${String(p).padStart(2, '0')}`);
-export interface Who { home: string; away: string; colours: [string, string]; people: { name: string }[][] }
+export interface Who { home: string; away: string; colours: [string, string]; people: { name: string; role?: string }[][] }
 /** The body of the review, for the half-time and full-time panels. */
 export function analysis(M: Meta, code: Code, who: Who, final: boolean): HTMLElement {
   const S = M.stats, af = code === 'afl', ir = code === 'rules' || af, worth = ([g, p, b]: Took) => (ir ? g * 6 + p * 3 + b : g * 3 + p), d = leadOf(M), names: [string, string] = [who.home, who.away], root = el('<div class="report"></div>'); if (!S) return root;
   const tally = [0, 1].map(k => { const m = new Map<string, Took>(); for (const q of M.scorers ?? []) if (q.side === k) { const v = m.get(q.p) ?? [0, 0, 0]; if (q.kind === 'goal') v[0]++; else if (q.kind === 'behind') v[2]++; else v[1] += q.kind === 'two' ? 2 : 1; m.set(q.p, v); } return [...m].sort((a, b) => worth(b[1]) - worth(a[1])).slice(0, 7).map(([n, v]) => `<li>${esc(n)}<b>${scoreText(v, ir, af)}</b></li>`).join(''); });
   const cards = (M.cards ?? []).map(c => `<li><i class="cd ${c.kind}"></i>${esc(c.p)}<span>${names[c.side]}, ${clockAt(c.half, c.min, code)}</span></li>`), hurt = (M.sheets ?? []).flatMap((L, s) => L.map((l, i) => (l.hurt ? `<li><i class="cd hurt"></i>${esc(who.people[s][i].name)}<span>${names[s]}, injured</span></li>` : ''))).filter(Boolean);
-  const best = (M.sheets ?? []).flatMap((L, s) => L.map((l, i) => ({ s, i, l, v: mark(l, d * (s ? -1 : 1)) }))).filter(x => x.v).sort((a, b) => b.v - a.v || b.l.points - a.l.points), top = best[0], did = top ? [af ? `${top.l.kicks + top.l.hands} disposals` : '', af && top.l.marks ? `${top.l.marks} mark${top.l.marks > 1 ? 's' : ''}` : '', af && top.l.taps > 5 ? `${top.l.taps} hit-outs` : '', top.l.goals || top.l.points ? af ? `${top.l.goals} goal${top.l.goals > 1 ? 's' : ''}` : scoreText([top.l.goals, top.l.points, top.l.behinds], ir) : '', top.l.tackles ? `${top.l.tackles} tackle${top.l.tackles > 1 ? 's' : ''}${af ? '' : ' won'}` : '', top.l.saves ? `${top.l.saves} save${top.l.saves > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') : '';
+  const rate = [0, 1].map(s => (af && M.sheets ? marksOf(M.sheets[s], M.sheets[s].map((_, i) => who.people[s][i]?.role ?? 'M')) : mark)), won = (l: import('../sim/types').Sheet) => l.goals * 12 + l.behinds * 2 + l.kicks * 3 + l.hands * 2 + l.marks * 3 + l.tackles * 3 + l.taps; // in Aussie rules the best on the ground is whoever did most, whatever his job
+  const best = (M.sheets ?? []).flatMap((L, s) => L.map((l, i) => ({ s, i, l, v: rate[s](l, d * (s ? -1 : 1)) }))).filter(x => x.v).sort((a, b) => b.v - a.v || b.l.points - a.l.points), top = af ? [...best].sort((a, b) => won(b.l) - won(a.l))[0] : best[0], did = top ? [af ? `${top.l.kicks + top.l.hands} disposals` : '', af && top.l.marks ? `${top.l.marks} mark${top.l.marks > 1 ? 's' : ''}` : '', af && top.l.taps > 5 ? `${top.l.taps} hit-outs` : '', top.l.goals || top.l.points ? af ? `${top.l.goals} goal${top.l.goals > 1 ? 's' : ''}` : scoreText([top.l.goals, top.l.points, top.l.behinds], ir) : '', top.l.tackles ? `${top.l.tackles} tackle${top.l.tackles > 1 ? 's' : ''}${af ? '' : ' won'}` : '', top.l.saves ? `${top.l.saves} save${top.l.saves > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') : '';
   const bars = numbers(S, M, code).map(([n, a, b, x, y]) => { const t = a + b; return `<div class="cmp"><b>${x ?? a}</b><span>${n}</span><b>${y ?? b}</b>${t ? `<i><u style="width:${a / t * 100}%;background:${who.colours[0]}"></u><u style="width:${b / t * 100}%;background:${who.colours[1]}"></u></i>` : ''}</div>`; }).join('');
   const say = verdict(S, M, code, names, final), shots = M.shots ?? [];
   const pages: [string, string][] = [['Match', `<p class="pundit">${say.map(esc).join(' ')}</p><div class="cmps">${bars}</div>${top ? `<p class="motm"><b>${final ? 'Player of the match' : 'Best so far'}</b> ${esc(who.people[top.s][top.i].name)}, ${names[top.s]}, ${top.v.toFixed(1)}${did ? ` (${did})` : ''}</p>` : ''}`],
