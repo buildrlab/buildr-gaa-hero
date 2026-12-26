@@ -710,3 +710,6 @@ Each pass is one look at the running game, one problem found, and one change che
 706. For the first half second of a career match the advice could name the wrong man as you. It now waits for the right one.
 707. After a career match the account of how you played was below the whole list of skills, where few would find it on a phone. Your scores, your mark and what the manager thought are now at the top of the career page and on the full-time page.
 708. At half-time in a career, the page now says what the manager wants from you and how far you have got. The team of the year also says whether you made it, instead of talking about "your men".
+709. A career match opened with how scoring works and never said what the manager had asked for. The first line now ends with the manager's request.
+710. A career defender with the ball beside his own goal was told to run for the goal. He is now told to carry it up the field or pass to a man in front of him.
+711. The first line of a match, which says who you are and which way to attack, was gone after two seconds, too soon to read. It now stays for five, unless something needs doing sooner, such as a high ball over your man.

@@ -53,7 +53,7 @@ export class AflCareerUI extends AflSeasonUI {
   // ---------- who plays
   /** The coach picks on merit each week. A fit man of his age is always worth a place on the bench. */
   protected side() { const s = this.s!, k = aflAt(s.men, this.h); s.men[k].who = aflPerson(this.h); const P = folkOf(s); s.pick = withHero(pickAfl(s.men, P), k, available(s.men[k]), P); return s.pick; }
-  protected setupFor(f: Fix): Setup { const o = super.setupFor(f), s = this.s!, at = s.pick.indexOf(aflAt(s.men, this.h)); if (at >= 0) o.hero = { side: o.mySide, name: this.h.name, slot: at }; return o; }
+  protected setupFor(f: Fix): Setup { const o = super.setupFor(f), s = this.s!, at = s.pick.indexOf(aflAt(s.men, this.h)); if (at >= 0) o.hero = { side: o.mySide, name: this.h.name, slot: at, want: `The coach wants: ${aflTask(this.h, s.half).text}` }; return o; }
   /** From the bench: the first quarter goes by with only the score to look at. */
   protected play(f: Fix): boolean {
     const s = this.s!; if (super.play(f)) return true; if (s.pick.indexOf(aflAt(s.men, this.h)) < 18) return false; const a = this.app, q = a.s!;

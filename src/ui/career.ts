@@ -46,7 +46,7 @@ export class CareerUI extends SeasonUI {
   protected sheetNow() {
     const s = this.s!, h = this.h, k = heroAt(s.men, h); s.men[k].who = personOf(h); const pick = bestPick(s.men, this.folk()); if (available(s.men[k])) { const at = pick.indexOf(k), club = h.stage === 'club'; if (club && at !== h.slot) { const was = pick[h.slot]; if (at >= 0) pick[at] = was; else if (pick.length > 25) pick[25] = was; else pick.push(was); pick[h.slot] = k; } else if (at < 0) { if (pick.length > 25) pick[25] = k; else pick.push(k); } } s.pick = pick; return pick;
   }
-  protected setupFor(f: Fixture): Setup { const o = super.setupFor(f), s = this.s!, k = heroAt(s.men, this.h); if (s.pick.includes(k)) o.hero = { side: o.mySide, name: this.h.name, slot: this.h.slot }; return o; }
+  protected setupFor(f: Fixture): Setup { const o = super.setupFor(f), s = this.s!, k = heroAt(s.men, this.h); if (s.pick.includes(k)) o.hero = { side: o.mySide, name: this.h.name, slot: this.h.slot, want: `The manager wants: ${taskNow(this.h).text}` }; return o; }
   /** From the bench: the first half goes by with only the score to look at. */
   protected play(f: Fixture): boolean {
     const s = this.s!; if (super.play(f)) return true; if (s.pick.indexOf(heroAt(s.men, this.h)) < 15) return false; const a = this.app, q = a.s!, H = team(f.a), A = team(f.b);
