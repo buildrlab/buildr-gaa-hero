@@ -1,7 +1,7 @@
 // The friends' cup: who is in it, the draw, and on to each match in turn.
 import { ground, homeOf } from '../data/grounds';
 import { canPlay, pickKits, team, teamsFor, type Code } from '../data/teams';
-import { MOST_FRIENDS, champion, draw, enter, nextTie, roundName, shuffled, sizeFor, validCup, type Entry, type FriendsCup, type Next } from '../game/friends';
+import { MOST_FRIENDS, champion, draw, enter, nextTie, roundName, shuffled, sizeFor, validCup, wordFor, type Entry, type FriendsCup, type Next } from '../game/friends';
 import type { Session, Setup } from '../game/session';
 import { collect } from '../game/trophies';
 import { startMatch } from '../afl/match';
@@ -18,7 +18,7 @@ const CODES: [Code, string][] = [['football', 'Football'], ['hurling', 'Hurling'
 type End = { score: [Score, Score]; pens?: Match['pens'] };
 
 export class FriendsUI {
-  s: FriendsCup | null = null; /** The match on the field now belongs to the cup. */ live = false; private who: Entry[] = []; private even = true;
+  s: FriendsCup | null = null; /** The match on the field now belongs to the cup. */ live = false; /** What the last match meant, for the page after it. */ word = ''; private who: Entry[] = []; private even = true;
   constructor(public app: App) { this.read(); }
   read() { this.s = null; try { const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as unknown; if (validCup(x)) this.s = x; } catch { /* starts afresh */ } }
   private keep() { try { if (this.s) localStorage.setItem(KEY, JSON.stringify(this.s)); else localStorage.removeItem(KEY); } catch { /* private window */ } }
@@ -75,7 +75,7 @@ export class FriendsUI {
     const b = e.querySelector<HTMLButtonElement>('[data-a=sim]')!; b.disabled = true; b.textContent = 'Playing it'; const o = this.setupFor(n, 'cpu', 0), q = { ...o, halfSecs: Math.min(o.halfSecs, 360), human: [false, false] as [boolean, boolean], hawkeye: false }, m: Match = o.code === 'afl' ? startMatch(q) : new Match(q); let k = 0;
     const go = () => { if (this.app.screen !== e) return; const t = performance.now(); while (m.phase !== 'full' && performance.now() - t < 24 && k++ < 9e5) { if (m.phase === 'break') m.resume(); m.step(); } if (m.phase !== 'full' && k < 9e5) return void setTimeout(go); this.settle(n, m); this.hub(); }; setTimeout(go);
   }
-  finished(q: Session) { if (!this.live || !this.s) return false; this.live = false; const n = nextTie(this.s); if (!n) return false; this.settle(n, q.statsF?.m ?? q.b.m); return true; }
+  finished(q: Session) { if (!this.live || !this.s) return false; this.live = false; const n = nextTie(this.s); if (!n) return false; this.settle(n, q.statsF?.m ?? q.b.m); this.word = wordFor(this.s, n); return true; }
   private settle(n: Next, m: End) {
     const s = this.s!, g = m.pens ? penGoals(m.pens) : null, d = g ? g[0] - g[1] : total(m.score[0]) - total(m.score[1]); enter(s, n, m.score.map(scoreline) as [string, string], d > 0 ? 0 : d < 0 ? 1 : (s.seed + n.at) % 2 as 0 | 1, !!g);
     const W = champion(s); if (W?.name) collect(localStorage, { me: W.team, code: s.code, seed: s.seed, honours: [{ year: new Date().getFullYear(), what: 'Friends’ cup' }], hero: { name: W.name }, once: true }); this.keep();

@@ -119,5 +119,9 @@ export function turnYear(h: Hero, m: Man | undefined, year: number, teamId: stri
   if (h.age > LAST_AGE) return 'retire';
   const said = avg || 6.5, /* a year lost to injury is not held against him */ ok = wanted(h, said); if (h.stage === 'club' && ok) { h.stage = 'county'; return 'up'; } if (h.stage === 'county' && !ok && said < 6.2) { h.stage = 'club'; return 'down'; } return 'stay';
 }
+/** A few words for a man who has played his last match, going by what he did. */
+export function farewell(apps: number, medals: number, years: number): string {
+  const n = (k: number, one: string) => `${k} ${one}${k === 1 ? '' : 's'}`, did = `${n(years, 'year')}, ${n(apps, 'match').replace('matchs', 'matches')}`; return medals ? `${did} and ${n(medals, 'medal')}. ${medals >= 10 ? 'One of the greats.' : medals >= 4 ? 'They will talk about you for years.' : 'Nobody can take that from you.'}` : apps ? `${did}, and never a medal. You gave them everything.` : 'You never got your chance.';
+}
 export const totals = (h: Hero, m?: Man) => h.log.reduce((a, l) => ({ apps: a.apps + l.apps, goals: a.goals + l.goals, points: a.points + l.points }), { apps: m?.apps ?? 0, goals: m?.goals ?? 0, points: m?.points ?? 0 });
 export const validHero = (x: unknown): x is Hero => { const h = x as Hero; return !!h && typeof h.name === 'string' && !!h.at && !!club(h.club) && Array.isArray(h.log) && h.slot >= 0 && h.slot < 15; };

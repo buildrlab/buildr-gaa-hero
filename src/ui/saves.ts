@@ -1,5 +1,7 @@
 // Every season or career that is going on, to change between them, start another or give one up.
 import { SHELF, drop, roomOn, shelved, swap } from '../game/backup';
+import type { YearLog } from '../game/career';
+import { remember } from '../game/trophies';
 import { loadDream } from '../game/custom';
 import { team, type Code } from '../data/teams';
 import type { App } from './app';
@@ -7,7 +9,7 @@ import { el, esc } from './hud';
 
 /** What a season or a career has to be able to do to be kept on the shelf. */
 export interface Desk { readonly key: string; valid(x: unknown): boolean; read(): void; keep(): void; open(): void; fresh(): void; s: unknown }
-type Any = { me: string; year: number; code?: Code; past: { fx: { a: string; b: string }[] }[]; hero?: { name: string; age: number } };
+type Any = { me: string; year: number; code?: Code; past: { fx: { a: string; b: string }[] }[]; hero?: { name: string; age: number; log?: YearLog[] }; men?: { name: string; apps: number; goals: number; points: number }[]; honours?: unknown[] };
 
 const GAME: Record<string, string> = { football: 'Gaelic football', hurling: 'Hurling' };
 const side = (id: string) => { try { return id === 'dream' ? loadDream().name : team(id).name; } catch { return 'A team'; } };
@@ -27,7 +29,7 @@ export class Saves {
     const full = () => a.toast('This browser has no room left for another one. Give one up first, or save a backup file in Settings.');
     for (const b of e.querySelectorAll<HTMLElement>('[data-go]')) b.onclick = () => { const r = rows[+b.dataset.go!], d = D[r.k]; if (r.i) { d.keep(); if (!swap(localStorage, d.key, r.i)) return full(); d.read(); } a.p.code = r.k ? 'afl' : r.x.code ?? 'football'; a.save(); d.open(); };
     for (const b of e.querySelectorAll<HTMLElement>('[data-new]')) b.onclick = () => { const d = D[+b.dataset.new!]; if (d.s) { d.keep(); const i = roomOn(localStorage, d.key); if (!i || !swap(localStorage, d.key, i)) return full(); d.read(); } a.p.code = +b.dataset.new! ? 'afl' : a.p.code === 'hurling' ? 'hurling' : 'football'; a.save(); d.fresh(); };
-    for (const b of e.querySelectorAll<HTMLElement>('[data-drop]')) b.onclick = () => { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again'; return; } const r = rows[+b.dataset.drop!], d = D[r.k]; drop(localStorage, d.key, r.i); if (!r.i) d.read(); this.open(kind, back); };
+    for (const b of e.querySelectorAll<HTMLElement>('[data-drop]')) b.onclick = () => { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again'; return; } const r = rows[+b.dataset.drop!], d = D[r.k], H = r.x.hero, m = H && r.x.men?.find(q => q.name === H.name); if (H) remember(localStorage, { name: H.name, log: [...(H.log ?? []), ...(m ? [{ year: r.x.year, team: r.x.me, apps: m.apps, goals: m.goals, points: r.k ? 0 : m.points }] : [])] }, r.k ? 'afl' : r.x.code ?? 'football', r.x.honours?.length ?? 0); drop(localStorage, d.key, r.i); if (!r.i) d.read(); this.open(kind, back); };
     a.on(e, { back }); a.show(e);
   }
 }

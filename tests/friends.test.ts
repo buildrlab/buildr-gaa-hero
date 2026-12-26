@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { champion, draw, enter, nextTie, roundName, validCup } from '../src/game/friends';
+import { champion, draw, enter, nextTie, roundName, validCup, wordFor } from '../src/game/friends';
 
 const base = { code: 'football' as const, level: 'medium' as const, half: 4, even: true }, spare = 'kerry mayo galway dublin tyrone cork meath derry'.split(' ');
 const mates = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `P${i + 1}`, team: spare[i] }));
@@ -14,6 +14,11 @@ describe('the friends’ cup', () => {
   it('runs from the first round to a champion, and counts each match once', () => {
     const c = draw({ ...base, seed: 5 }, mates(5), [...spare, 'clare', 'sligo']); let n = 0, x; const names: string[] = []; while ((x = nextTie(c))) { expect(Math.min(x.tie.a, x.tie.b)).toBeGreaterThanOrEqual(0); names.push(roundName(c, x.round)); enter(c, x, ['1-10', '0-12'], n % 2 as 0 | 1); enter(c, x, ['0-00', '9-00'], 1); n++; }
     expect(n).toBe(7); expect(names).toEqual([...Array(4).fill('Quarter-final'), 'Semi-final', 'Semi-final', 'Final']); expect(champion(c)).toBe(c.entries[c.rounds[2][0].win!]);
+  });
+  it('says by name what each result means', () => {
+    const c = draw({ ...base, seed: 5 }, mates(3), [...spare, 'clare', 'sligo']); let x; const said: string[] = [];
+    while ((x = nextTie(c))) { const n = x, a = c.entries[n.tie.a].name, b = c.entries[n.tie.b].name; expect(wordFor(c, n)).toBe(''); enter(c, n, ['1-10', '0-12'], a ? 0 : 1); const w = wordFor(c, n); said.push(w); for (const y of [a, b]) if (y) expect(w).toContain(y); expect(w).toMatch(n.round ? /wins the cup/ : /goes through to the final/); expect(w).not.toMatch(/undefined|, and  /); }
+    expect(said).toHaveLength(3); const d = draw({ ...base, seed: 5 }, mates(2), spare), n = nextTie(d)!, me = d.entries[n.tie.a].name ? 0 : 1; enter(d, n, ['0-01', '0-02'], me ? 0 : 1); expect(wordFor(d, n)).toMatch(/^P\d is out of the cup\.$/);
   });
   it('turns away what it can’t use', () => { for (const x of [null, {}, { v: 1 }, { ...draw({ ...base, seed: 1 }, mates(2), spare), rounds: [] }, { ...draw({ ...base, seed: 1 }, mates(2), spare), code: 'rules' }]) expect(validCup(x)).toBe(false); });
 });

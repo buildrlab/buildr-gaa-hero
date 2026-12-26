@@ -34,3 +34,9 @@ export function validCup(x: unknown): x is FriendsCup {
   const c = x as FriendsCup; if (!c || c.v !== 1 || !['football', 'hurling', 'afl'].includes(c.code) || !['easy', 'medium', 'hard', 'advanced'].includes(c.level) || !Number.isFinite(c.half) || !Number.isFinite(c.seed) || !Array.isArray(c.entries) || !Array.isArray(c.rounds)) return false; const n = c.entries.length;
   return (n === 4 || n === 8) && c.entries.every(e => e && typeof e.name === 'string' && typeof e.team === 'string') && c.rounds.length === (n === 8 ? 3 : 2) && c.rounds.every((R, r) => Array.isArray(R) && R.length === n / 2 ** (r + 1) && R.every(t => t && [t.a, t.b].every(k => Number.isInteger(k) && k >= -1 && k < n)));
 }
+/** What a match that has just been played means for the people in it, by name. */
+export function wordFor(c: FriendsCup, n: Next): string {
+  const t = c.rounds[n.round][n.at]; if (t.win === undefined) return ''; const won = c.entries[t.win].name, lost = c.entries[t.win === t.a ? t.b : t.a].name;
+  if (n.round === c.rounds.length - 1) return won ? `${won} wins the cup${lost ? `, and ${lost} is the runner-up` : ''}.` : `${lost} is the runner-up. The computer takes the cup.`;
+  const on = `the ${roundName(c, n.round + 1).toLowerCase()}${c.rounds[n.round + 1].length > 1 ? 's' : ''}`; return won ? `${won} goes through to ${on}${lost ? `, and ${lost} is out` : ''}.` : `${lost} is out of the cup.`;
+}

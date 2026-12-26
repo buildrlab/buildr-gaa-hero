@@ -9,6 +9,7 @@ test('half-time advice picks the biggest fault, and names the buttons in hand', 
   expect(tryThis(st({ shots: 3, scores: 2 }), st({ shots: 10 }), 'afl', -20, null)).toMatch(/have the ball, change to a player/);
   expect(tryThis(st({ frees: 7 }), st({ frees: 1 }), 'football', 0, null)).toMatch(/gave away 7 frees/);
   expect(tryThis(st({ shots: 6, scores: 5 }), st({ shots: 2 }), 'football', 5, B)).toBe('');
+  expect(tryThis(st({ shots: 7, scores: 4 }), st({ shots: 12 }), 'football', 8, B)).toBe(''); expect(tryThis(st({ shots: 7, scores: 4 }), st({ shots: 12 }), 'football', 2, B)).toMatch(/They had 12 shots/);
 });
 test('a manager is told which change to make, and only one he has not made', () => {
   const even = { attack: 0, defence: 0, kickouts: 0 } as const;
