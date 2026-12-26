@@ -14,6 +14,7 @@ test('a manager is told which change to make, and only one he has not made', () 
   const even = { attack: 0, defence: 0, kickouts: 0 } as const;
   expect(fromTheLine(st({}), st({ goalTry: 3 }), 'football', -1, even)).toMatch(/Sit back/);
   expect(fromTheLine(st({}), st({ goalTry: 3 }), 'football', -1, { ...even, defence: -1 })).toMatch(/Substitutions/);
+  expect(fromTheLine(st({ shots: 2 }), st({ shots: 6 }), 'football', -1, even)).toMatch(/Patient/); expect(fromTheLine(st({ shots: 2 }), st({ shots: 6 }), 'hurling', -1, even)).toMatch(/Direct to get/);
   expect(fromTheLine(st({ shots: 4 }), st({ shots: 4 }), 'hurling', -9, even)).toMatch(/Direct and Press high/);
   expect(fromTheLine(st({ koAll: 5, koWon: 1 }), st({}), 'hurling', 0, even)).toMatch(/1 of your 5 puck-outs.*Short/);
 });

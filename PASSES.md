@@ -657,3 +657,4 @@ Each pass is one look at the running game, one problem found, and one change che
 653. The end of a career year said "The year is over" twice, and "Dr Crokes's year". It now leads with what happens to you: another year with your club, or that you keep your place.
 654. "Sit back" hardly changed a match: a team told to do it dropped off no more than any other. Now men really drop in front of their goal and a second man helps sooner, and over 90 matches a side the other team had about a quarter fewer goal chances. When you manage from the sideline, half-time now also suggests one change to make.
 655. At three-quarter time in Aussie rules the commentator could say that the match was a long way from over. That line is now kept for half-time.
+656. The half-time advice for managers now rests on 480 measured matches: keeping the ball patiently suits football best, and getting it forward early suits hurling. It says which, when the other side is getting more shots.

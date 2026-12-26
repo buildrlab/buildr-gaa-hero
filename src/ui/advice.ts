@@ -21,6 +21,8 @@ export function fromTheLine(me: Stats, them: Stats, code: Code, margin: number, 
   const L: [number, string][] = [
     [margin <= -far && (plan.attack < 1 || plan.defence < 1) ? .3 - margin / far * .1 : 0, 'You have to chase this one. Press Tactics, and choose Direct and Press high.'],
     [code !== 'afl' && plan.defence > -1 && them.goalTry >= 2 ? .2 + them.goalTry * .06 : 0, `They have gone for goal ${them.goalTry} times. Press Tactics, and choose Sit back to crowd the space in front of your own.`],
+    [code === 'football' && plan.attack > -1 && me.shots < them.shots ? (them.shots - me.shots) / 9 : 0, `They had ${them.shots} shot${them.shots === 1 ? '' : 's'} and you had ${me.shots || 'none'}. Press Tactics, and choose Patient. If you have the ball, they can’t shoot.`],
+    [code === 'hurling' && plan.attack < 1 && me.shots < them.shots ? (them.shots - me.shots) / 9 : 0, `They had ${them.shots} shot${them.shots === 1 ? '' : 's'} and you had ${me.shots || 'none'}. Press Tactics, and choose Direct to get the ball to your forwards early.`],
     [code !== 'afl' && plan.kickouts > -1 && me.koAll >= 3 && me.koWon * 2 < me.koAll ? .5 - me.koWon / me.koAll + .1 : 0, `Your team won ${me.koWon || 'none'} of your ${me.koAll} ${kick}. Press Tactics, and choose Short for ${title}.`],
   ];
   const [v, t] = L.sort((a, b) => b[0] - a[0])[0]; return v >= .12 ? t : `Tired men lose the ball. Press ${code === 'afl' ? 'Interchange' : 'Substitutions'} to see who needs a rest.`;
