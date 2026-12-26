@@ -198,6 +198,7 @@ input[type=range] { height: 36px; }
 @media (max-height: 520px) { .playing-touch:has(.touch.on:not(.two)) .bench-call { right: auto; left: max(16px, env(safe-area-inset-left)); top: 128px; } .playing-touch:has(.touch.on.lefty:not(.two)) .bench-call { left: auto; right: max(16px, env(safe-area-inset-right)); top: 140px; } }
 .playing-touch .bench-call::after { content: " \21C5"; }
 .over .bench-call { visibility: hidden; }
+.playing-touch .bench-call.onward::after { content: none; } .bench-call.onward kbd { margin-left: 5px; } .bench-call.onward.going { background: var(--gold); color: #17130a; }
 .boss { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; } .boss .seg { background: rgba(4, 14, 9, .8); } .boss .seg button { min-height: 44px; } .boss .btn { background: rgba(4, 14, 9, .8); min-height: 44px; font-variant-numeric: tabular-nums; }
 .managing .cap { bottom: calc(76px + env(safe-area-inset-bottom)); }
 @media (max-width: 760px) { .boss { right: max(16px, env(safe-area-inset-right)); } .boss .seg { flex: 1 1 100%; } .boss .btn { flex: 1; } }

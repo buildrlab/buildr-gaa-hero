@@ -57,8 +57,8 @@ export class Session {
     const holding = this.paused || this.waiting || this.still || this.awaited || this.intro > 0 || !this.world.ready /* the ground is still being got ready */; if (!holding) { this.mine = this.bot && M ? this.bot.read(M) : this.input(0, this.s.mode === 'local' ? 0 : this.s.mySide); }
     if (M) {
       if (!holding || this.s.mode === 'host' && !this.waiting && !this.still && !this.awaited) {
-        const slow = this.slow > 0 ? .45 : 1; this.slow -= dt; this.hurry(dt); const quick = this.speed * (this.rush ? 3 : 1); this.acc += Math.min(dt, .1) * slow * quick; const inp: [Input, Input] = this.s.mode === 'local' ? [this.mine, this.second = this.input(1, 1)] : this.s.mode === 'host' ? (this.s.mySide === 0 ? [this.mine, this.friendIn()] : [this.friendIn(), this.mine]) : this.s.mySide === 0 ? [this.mine, noInput()] : [noInput(), this.mine];
-        if (this.intro > 0) this.acc = 0; let n = 0; while (this.acc >= 1 / 60 && n++ < 8 * quick) { this.acc -= 1 / 60; copyFrame(this.b, this.a); M.step(inp); capture(M, this.b, M.tick % 30 === 0 || M.phase === 'break' || M.phase === 'full'); if (this.b.m.stats) this.statsF = { ...this.b }; this.events(M.evs.filter(e => e.n > this.seen)); if (M.tick % 2 === 0) this.remember(this.b); if (this.net?.host && M.tick % 2 === 0) { this.b.evs = M.evs.slice(-14); this.net.frame(encode(this.b)); } }
+        const slow = this.slow > 0 ? .45 : 1; this.slow -= dt; this.hurry(dt); const quick = this.speed * (this.ahead ? 5 : this.rush ? 3 : 1); this.lookAhead(dt); this.acc += Math.min(dt, .1) * slow * quick; const inp: [Input, Input] = this.s.mode === 'local' ? [this.mine, this.second = this.input(1, 1)] : this.s.mode === 'host' ? (this.s.mySide === 0 ? [this.mine, this.friendIn()] : [this.friendIn(), this.mine]) : this.s.mySide === 0 ? [this.mine, noInput()] : [noInput(), this.mine];
+        if (this.intro > 0) this.acc = 0; let n = 0; while (this.acc >= 1 / 60 && n++ < 8 * quick) { this.acc -= 1 / 60; copyFrame(this.b, this.a); M.step(inp); if (this.ahead && this.nearNow()) this.stopAhead(); capture(M, this.b, M.tick % 30 === 0 || M.phase === 'break' || M.phase === 'full'); if (this.b.m.stats) this.statsF = { ...this.b }; this.events(M.evs.filter(e => e.n > this.seen)); if (M.tick % 2 === 0) this.remember(this.b); if (this.net?.host && M.tick % 2 === 0) { this.b.evs = M.evs.slice(-14); this.net.frame(encode(this.b)); } }
         if (n >= 8 * quick) this.acc = 0;
       } else if ((this.awaited || this.still) && this.net && (this.netT += dt) > .2) { this.netT = 0; this.b.evs = []; this.net.frame(encode(this.b)); /* a still picture: their ground only begins to load once there is something to show */ }
       lerpFrame(this.a, this.b, Math.min(1, this.acc * 60), this.f);
@@ -72,6 +72,19 @@ export class Session {
   /** The pass button hurries a wait along, until there is something to do again. */
   rush = false; private idleT = 0; get dull() { return this.idle && !this.rush && this.idleT > 1.2; } private wasHand = false;
   private hurry(dt: number) { const hand = this.mine.hand; if (!this.idle) { this.rush = false; this.idleT = 0; } else if ((this.idleT += dt) > .5 && hand && !this.wasHand) this.rush = true; this.wasHand = hand; }
+  /** In a career: the match runs on, with the computer minding his place, until the play comes near him again. */
+  ahead = false; private aheadT = 0; private seenKey = false; /** Counts the times it has brought him back into play. */ backs = 0;
+  private get him() { const M = this.match, h = this.s.hero; return M && h && this.s.mode === 'cpu' && !this.s.drill && this.men > 0 && M.half > 0 && !M.pens ? M.hero(h.side) : -1; }
+  /** Whether there is something for him to do: the ball in his hands, coming to him or close by, or a ball that is his to take. */
+  private nearNow(room = 0) {
+    const M = this.match!, i = this.him; if (i < 0 || M.phase === 'break' || M.phase === 'full' || M.phase === 'throwin') return true; const p = M.pl[i], S = M.set, b = M.ball; if (M.owner === i || S?.taker === i || M.owner < 0 && M.intended === i) return true; if (M.phase !== 'play') return false;
+    const keeper = !p.slot && M.law.keeper, far = Math.hypot(b.x + b.vx * (M.owner < 0 ? .8 : 0) - p.x, b.z + b.vz * (M.owner < 0 ? .8 : 0) - p.z); return far < (keeper ? M.poss === p.side && M.owner >= 0 ? 12 : 38 : 24) + room;
+  }
+  /** Offered while the play is well away from him. */
+  get canAhead() { return !this.ahead && !this.paused && !this.replay && !this.hawk && this.intro <= 0 && this.him >= 0 && this.match!.phase !== 'hawk' && !this.nearNow(9); }
+  goAhead() { if (!this.canAhead) return false; this.ahead = true; this.aheadT = 0; this.seenKey = true; return true; }
+  stopAhead() { if (!this.ahead) return; this.ahead = false; this.backs++; this.acc = 0; if (this.match) this.match.o.minded = false; }
+  private lookAhead(dt: number) { const M = this.match; if (!M || !this.s.hero) return; if (this.ahead) { const i = this.mine, any = i.hand || i.shoot || i.kick || i.low || i.act || Math.hypot(i.x, i.z) > .5; this.aheadT += dt; if (!any) this.seenKey = false; if (any && !this.seenKey || this.aheadT > 14 || this.him < 0) this.stopAhead(); } M.o.minded = this.ahead; }
   /** The sheets as they stand now: who is on, who is on the bench, and what each man has done. */
   sheetsNow() { if (this.match) { const f = newFrame(this.men); capture(this.match, f, true); this.statsF = f; } return this.statsF?.m; }
   /** The first half goes by quickly, with both sides thinking for themselves, while a career man watches from the bench. Call until it returns true. */

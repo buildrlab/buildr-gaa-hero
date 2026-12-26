@@ -106,9 +106,11 @@ export class Match {
   private star = -1; private starT = 0; keen(id: number) { return id === this.star && !this.o.human.every(Boolean) ? clamp((this.starT - 5) * .05, 0, this.pl[id].slot > 6 ? 1 : .35) : 0; }
   hero(s: Side) { const H = this.o.hero; if (!H || H.side !== s || !this.o.human[s]) return -1; const p = this.pl.find(q => q.side === s && q.who.name === H.name); return p && p.off <= 0 ? p.id : -1; }
   /** Whether this man waits for a person's buttons. */
-  mine(p: number) { const s = this.pl[p].side; if (!this.o.human[s]) return false; const h = this.hero(s); return h < 0 || h === p; }
+  mine(p: number) { const s = this.pl[p].side; if (!this.o.human[s] || this.minded(s)) return false; const h = this.hero(s); return h < 0 || h === p; }
   /** The man shouting for a pass. */ call: { p: number; t: number } | null = null;
-  isHuman(p: number) { const s = this.pl[p].side; return this.o.human[s] && this.hs[s].active === p; }
+  isHuman(p: number) { const s = this.pl[p].side; return this.o.human[s] && this.hs[s].active === p && !this.minded(s); }
+  /** A career man whose place the computer is minding. */
+  private minded(s: Side) { return !!this.o.minded && this.o.hero?.side === s; }
   top(p: Pl) { const s = (6.9 + 2.1 * p.at.spd) * (p.hurt ? .65 : 1); return s * this.skill[p.side].speed * (.84 + .16 * Math.min(1, p.stam * 1.7)) * (1 + .12 * this.fresher(p)); }
 
   /** How much is left in the legs of the men on the field, taken together. */
@@ -170,7 +172,7 @@ export class Match {
     if (this.phase === 'set') this.setStep(dt);
     if (this.owner < 0 && ++this.pathAge > 5) { predict(this.ball, this.kind, this.o.wind, 0, this.path); this.pathAge = 0; }
     this.minds(dt);
-    for (const s of [0, 1] as Side[]) if (this.o.human[s]) this.person(s, this.inputs[s], dt);
+    for (const s of [0, 1] as Side[]) if (this.o.human[s] && !this.minded(s)) this.person(s, this.inputs[s], dt);
     for (const p of this.pl) { this.action(p, dt); this.move(p, dt); }
     this.bump(dt); if (this.held) this.holdStep(dt); this.carryStep(dt);
     if (this.owner < 0) this.freeBall(dt);
