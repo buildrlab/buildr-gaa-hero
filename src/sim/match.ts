@@ -35,6 +35,8 @@ const lean = (p: Pl, x: number, z: number) => .2 * clamp((Math.cos(p.face) * x +
 const WEAR = .17, EDGE = .25;
 /** How often men of both sides arriving together on a ball on the ground turns into a ruck. Real hurling has about 12 a match (GAA, 2026). */
 const RUCK = .6;
+/** In the games where a man can be wrapped up, how keenly the computer tackles its own kind on every level. It is only gentle with the person playing. */
+const WRAP = 1.6;
 export class Match {
   o: MatchOpts; code: Code; /** What this game's rule book says. */ law: Laws; r: Rng; pitch: Pitch = PITCH; kind: BallKind; hurl: boolean; /** Men on each side: fifteen, or eighteen in Aussie rules. */ n: number; /** Aussie rules, which is played by AflMatch. */ afl: boolean; /** Gaelic football, with the rules that only it has. */ foot: boolean; /** Compromise rules. */ ir: boolean;
   tick = 0; phase: Phase = 'throwin'; pt = 0; half = 1; clock = 0; /** Time is up, and the referee ends it at the next chance. */ hooter = false; /** Minutes added for stoppages, once the referee has shown them, where he keeps the time himself. */ added = 0; private stops = 0; live = false;
@@ -373,7 +375,7 @@ export class Match {
     if (H.t < H.left) return; this.held = null; this.stats[c.side].turnovers++; this.stats[c.side].frees++; this.ev('foul', c.side, c.id, 0, 'holding', d.id); this.start(c, ACT.fall); this.awardFree(d.side, c.x, c.z, 'Holding the ball', d.id);
   }
   /** How much oftener the computer goes for the ball than its level alone would have it, when it plays against a person. It wins no more of it for that, but he feels a man on him, and wins his share of frees. */
-  nerve(s: number) { const o = this.o.human; return this.law.wrap || o[s] || !o[1 - s] || this.o.hero ? 1 : Math.max(1, 2.2 / this.skill[s].tackle); }
+  nerve(s: number, c?: Pl) { const o = this.o.human; if (this.law.wrap && c && (o[0] || o[1]) && !this.isHuman(c.id)) return Math.max(1, WRAP / this.skill[s].tackle); return this.law.wrap || o[s] || !o[1 - s] || this.o.hero ? 1 : Math.max(1, 2.2 / this.skill[s].tackle); }
   tackleHit(d: Pl) { if (this.law.wrap) return this.grab(d);
     const c = this.owner >= 0 ? this.pl[this.owner] : null; if (!c || c.side === d.side || this.phase !== 'play') return; const D = this.dist(c, d); if (D > 1.6) { if (D < 5) this.tell(d, 1); return; }
     if (this.immune === c.id) { if (D < 1.3) this.advance(d, c); return; }

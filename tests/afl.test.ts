@@ -52,3 +52,10 @@ describe('Aussie rules training', () => {
   it('is not passed by doing nothing, and explains every miss', () => { for (const s of drillsFor('afl')) { const r = attempt(s, 'afl', 5, 0, 'still'); expect(r.stuck, s.id).toBe(false); expect(r.passed, s.id).toBe(false); for (const n of r.notes) expect(n.length).toBeGreaterThan(5); } });
   it('never speaks of the other games', () => { for (const s of drillsFor('afl')) expect([s.name, s.goal(false, false), s.tip?.(false, false) ?? '', ...s.how(false, false).map(x => x[1])].join(' '), s.id).not.toMatch(/goalkeeper|solo|hop\b|hurl|puck|referee|over the bar|hand pass/i); });
 });
+it('has the computer\'s men tackling one another in an easy career match, though it is gentle with the person playing', () => {
+  let n = 0; for (const seed of [3, 4]) {
+    const m = startMatch({ code: 'afl', home: 'afl:geelong', away: 'afl:sydney', seed, halfSecs: 120, level: 'easy', human: [true, false], simple: [true, false], hero: { side: 0, name: '', slot: 11 }, wind: { x: 0, z: 0 }, wet: 0 } as unknown as Parameters<typeof startMatch>[0]);
+    while (m.phase !== 'full') { if (m.phase === 'break') m.resume(); m.step([noInput(), noInput()]); } n += m.stats[0].tackles + m.stats[1].tackles;
+  }
+  expect(n).toBeGreaterThan(5);
+}, 60000);
