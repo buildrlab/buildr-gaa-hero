@@ -149,7 +149,7 @@ export class AflMatch extends Match {
   touches(): boolean { if (this.contest) { this.tap(); return false; } return super.touches(); }
   protected cleanly(p: Pl, clean: number, high: boolean, contested: boolean) {
     if (!high || this.drill) return clean; let D = 9; for (const q of this.pl) if (q.side !== p.side && q.off <= 0) D = Math.min(D, this.dist(p, q)); if (D > 1.7) return this.flightKick ? Math.min(.97, clean + .03) : clean;
-    return clean * (p.id === this.intended ? lerp(.1, .8, clamp(D - .7, 0, 1)) : .08) * (.5 + .6 * p.at.hands) * (contested ? .9 : 1); // the man it was kicked to has the front position; anybody else has to climb over him
+    return clean * (p.id === this.intended ? lerp(.1, .8, clamp(D - .7, 0, 1)) : .08) * (this.gd(p.side, p.x, p.z) < 50 ? .6 /* a crowd in front of goal is hard to mark in */ : 1) * (.5 + .6 * p.at.hands) * (contested ? .9 : 1); // the man it was kicked to has the front position; anybody else has to climb over him
   }
   /** In a pack somebody gets a fist to it. */
   protected spilled(p: Pl, sp: number, high: boolean, contested: boolean) {
