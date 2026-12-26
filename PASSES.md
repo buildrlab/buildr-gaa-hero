@@ -847,3 +847,5 @@ Each pass is one look at the running game, one problem found, and one change che
 843. Nobody wore gloves. Most footballers and every football goalkeeper now do, with a strap at the wrist and ribs over the knuckles, and a few hurlers wear one on the catching hand.
 844. A shaved head ended in a hard painted edge, like a swimming cap. The hair now thins into the forehead and temples.
 845. In a high catch the ball sat between his wrists with his hands above it. His hands now meet the ball itself.
+846. The pause menu's replay could only look at the ball. Press any player in the picture, or Player, to go up close to him. The camera picks a side from which nobody stands in the way, and it can go right up to his face. The menu now calls it Replay and pictures, because few would have guessed that a picture could be saved there.
+847. The replay's buttons sat in uneven rows on an upright phone, and a phone on its side never showed whom you were looking at.
