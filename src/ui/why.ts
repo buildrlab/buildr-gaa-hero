@@ -3,7 +3,7 @@ import type { Code } from '../data/teams';
 type Table = Record<string, string>;
 const GAELIC: Table = {
   'foul:steps': 'Four steps is the most, and then he has to play the ball', 'foul:pull': 'He held his man', 'foul:push': 'A push is a foul, but a shoulder to the side is not', 'foul:charge': 'Only a shoulder to the side is allowed',
-  adv: 'A foul, but the game goes on while that helps them', advback: 'That came to nothing, so they get the free after all', 'card:yellow': 'A second yellow card puts him off', 'card:red': 'He is off, and nobody comes on for him',
+  'foul:square': 'He was in the small rectangle in front of goal before the ball was', adv: 'A foul, but the game goes on while that helps them', advback: 'That came to nothing, so they get the free after all', 'card:yellow': 'A second yellow card puts him off', 'card:red': 'He is off, and nobody comes on for him',
   penalty: 'One kick, with only the goalkeeper to beat',
 };
 const WHY: Record<Code, Table> = {

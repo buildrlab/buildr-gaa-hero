@@ -94,7 +94,7 @@ function pickTakerLite(m: Match, S: SetPiece) { if (S.taker >= 0) return S.taker
 /** The closing minutes of the match: how late it is, from 0 to 1, and how far in front this side is. */
 /** How far football teams play like county sides without the ball and near goal: hardly at all on easy and medium against a person, for either team, and fully on the harder levels and between counties. */
 /** A poor side backs itself all the same: it takes shots on that it will often miss, where weighing them up fairly would have it pass for ever. */
-export const bold = (m: Match, s: Side, err: number) => m.o.human[s] ? 1 : m.afl ? 1 - .7 * clamp((err - 2) / 1.2, 0, 1) : 1 - (m.hurl ? .25 : m.ir ? .6 : .65) * clamp((err - 1.7) / (m.foot ? .6 : 1.5), 0, 1);
+export const bold = (m: Match, s: Side, err: number) => m.o.human[s] && !m.o.hero ? 1 : m.afl ? 1 - .7 * clamp((err - 2) / 1.2, 0, 1) : 1 - (m.hurl ? .25 : m.ir ? .6 : .65) * clamp((err - 1.7) / (m.foot ? .6 : 1.5), 0, 1);
 const savvy = (m: Match) => m.foot ? clamp((Math.min(m.skill[0].vision, m.skill[1].vision) - .75) / .25, 0, 1) : 0;
 export function endgame(m: Match, s: Side) {
   const late = m.hooter ? 1 : m.last ? clamp((m.clock / m.halfSecs - .9) * 10, 0, 1) : 0, gap = total(m.score[s]) - total(m.score[(1 - s) as Side]) + (m.o.ahead ?? 0) * (s ? -1 : 1), lead = m.ir ? Math.trunc(gap / 3 + Math.sign(gap) * .67) : gap; // in compromise rules, counted in overs
@@ -106,9 +106,9 @@ const planOf = (m: Match, s: Side) => m.o.plans?.[s] ?? EVEN;
 
 // ---------- in possession
 function attack(m: Match, s: Side, dt: number) {
-  const dir = m.dir[s], own = m.owner >= 0 && m.pl[m.owner].side === s ? m.pl[m.owner] : null, S = m.set, bx = S ? S.x : own ? own.x : m.ball.x, bz = S ? S.z : own ? own.z : m.ball.z, bu = bx * dir, sk = m.skill[s], bzz = bz * dir, { chase } = endgame(m, s), push = planOf(m, s).attack * 4;
+  const dir = m.dir[s], own = m.owner >= 0 && m.pl[m.owner].side === s ? m.pl[m.owner] : null, S = m.set, bx = S ? S.x : own ? own.x : m.ball.x, bz = S ? S.z : own ? own.z : m.ball.z, bu = bx * dir, sk = m.skill[s], bzz = bz * dir, { chase } = endgame(m, s), push = planOf(m, s).attack * 4, L = loner(m, s);
   for (let i = s * m.n; i < (s + 1) * m.n; i++) {
-    const p = m.pl[i]; if (p.off > 0) continue; if (p === own) { carrier(m, p, dt); continue; } if (p.slot === 0 && m.u(s, p.x) < 0) continue;
+    const p = m.pl[i]; if (p.off > 0) continue; if (p === own) { carrier(m, p, dt); continue; } if (L && L.by === i) { p.run = null; p.look = Math.atan2(bz - p.z, bx - p.x); go(p, L.x, L.z, m.top(p) * (Math.hypot(L.x - p.x, L.z - p.z) > 3 ? .85 : .5), 1); continue; } if (p.slot === 0 && m.u(s, p.x) < 0) continue;
     let [u, z] = shape(m, swap(m, p.slot, s), bu, bzz); let speed = m.top(p) * (.62 + .24 * chase); p.think -= dt;
     // little shifts so nobody is ever a statue
     m.fed[p.id] *= 1 - dt * .012; const w = m.tick / 60 + p.id * 1.7; u += Math.sin(w * .5) * 1.8 + (p.slot > 6 ? push : 0); z += Math.cos(w * .37) * 2.6;
@@ -120,7 +120,7 @@ function attack(m: Match, s: Side, dt: number) {
     // keep clear of the carrier and of each other
     let x = u * dir, zz = z * dir; if (own) { const D = Math.hypot(x - own.x, zz - own.z); if (D < 6.5) { x = own.x + (x - own.x) / (D || 1) * 6.5; zz = own.z + ((zz - own.z) / (D || 1)) * 6.5; } }
     for (let j = s * m.n; j < (s + 1) * m.n; j++) { const q = m.pl[j]; if (q === p || q === own || q.off > 0) continue; const dx = p.x - q.x, dz = p.z - q.z, D = Math.hypot(dx, dz); if (D < 6 && D > .01) { x += dx / D * (6 - D) * .8; zz += dz / D * (6 - D) * .8; } }
-    const far = Math.hypot(x - p.x, zz - p.z); if (far > 14) speed = Math.max(speed, m.top(p) * (m.live ? .9 : .78)); if (m.foot) keepShape(m, p, s, true, (nx) => { x = nx; }, x);
+    const far = Math.hypot(x - p.x, zz - p.z); if (far > 14) speed = Math.max(speed, m.top(p) * (m.live ? .9 : .78)); if (m.foot) keepShape(m, p, s, true, (nx) => { x = nx; }, x); if (x * dir > m.pitch.hl - 5.3 && Math.abs(zz) < 7.8 && !m.ir) x = (m.pitch.hl - 5.3) * dir; // out of the small rectangle until the ball is in it
     p.look = Math.atan2(bz - p.z, bx - p.x); go(p, clamp(x, -m.pitch.hl + 1, m.pitch.hl - 3), clamp(zz, -m.pitch.hw + 2, m.pitch.hw - 2), speed * (.9 + .1 * sk.speed), 1);
   }
 }
@@ -185,10 +185,11 @@ function defend(m: Match, s: Side, dt: number) {
   const me = m.hero(s); let first: Pl | null = null, second: Pl | null = null; if (own && m.phase === 'play') { let a = 1e9, b = 1e9; for (let i = s * m.n + 1; i < (s + 1) * m.n; i++) { const p = m.pl[i]; if (p.off > 0 || p.act === ACT.fall || (i === me && m.dist(p, own) > 1.8)) continue; if (m.foot && p.slot >= 12 && m.u(s, own.x) < -2) continue; const gs = m.gd(o, p.x, p.z) < m.gd(o, own.x, own.z) ? 0 : 3.5, D = m.dist(p, own) + gs - (p.tx === own.id ? 1.2 : 0); if (D < a) { second = first; b = a; first = p; a = D; } else if (D < b) { second = p; b = D; } } }
   const danger = own ? m.gd(o, own.x, own.z) : 99, lag = Math.min(1, dt / (.12 + sk.react * .55)), hunt = planOf(m, s).defence, chase = Math.max(endgame(m, s).chase, hunt > 0 ? .4 : 0);
   // a career man who has gone after the ball leaves somebody free: the team mate with the least to do takes that man over
-  const H = me, left = H >= 0 && m.pl[H].slot ? m.pl[o * 15 + MARKS[m.pl[H].slot]] : null; let cover = -1; if (left && left !== own && left.off <= 0 && m.dist(m.pl[H], left) > 6 && m.gd(o, left.x, left.z) < 60) { let b = 1e9; for (let i = s * m.n + 1; i < (s + 1) * m.n; i++) { const p = m.pl[i]; if (i === H || p.off > 0 || p === first || p === second) continue; const q = m.pl[o * 15 + MARKS[p.slot]], v = m.dist(p, left) - Math.min(70, q.off > 0 ? 70 : m.gd(o, q.x, q.z)) * .8 - (m.covers[s] === i ? 6 : 0); if (v < b) { b = v; cover = i; } } } m.covers[s] = cover;
+  const H = me, left = H >= 0 && m.pl[H].slot ? m.pl[o * 15 + MARKS[m.pl[H].slot]] : null; let cover = -1; if (left && left !== own && left.off <= 0 && m.dist(m.pl[H], left) > 6 && m.gd(o, left.x, left.z) < 60) { let b = 1e9; for (let i = s * m.n + 1; i < (s + 1) * m.n; i++) { const p = m.pl[i]; if (i === H || p.off > 0 || p === first || p === second) continue; const q = m.pl[o * 15 + MARKS[p.slot]], v = m.dist(p, left) - Math.min(70, q.off > 0 ? 70 : m.gd(o, q.x, q.z)) * .8 - (m.covers[s] === i ? 6 : 0); if (v < b) { b = v; cover = i; } } } m.covers[s] = cover; const L = loner(m, s);
   for (let i = s * m.n + 1; i < (s + 1) * m.n; i++) {
     const p = m.pl[i]; if (p.off > 0) continue; const top = m.top(p); p.run = null;
     if (own && (p === first || (p === second && (m.dist(p, own) < (hunt < 0 ? 11 : 5) && danger < (hunt < 0 ? 38 : 45) || m.dist(p, own) < 16 * chase || (own.idle > 1.5 && m.dist(p, own) < 22))))) { p.tx = own.id; press(m, p, own, p === second, dt); continue; } p.tx = -1;
+    if (L && L.by === i) { p.lagX = m.pl[m.hero(o)].x; p.lagZ = m.pl[m.hero(o)].z; p.look = Math.atan2(bz - p.z, bx - p.x); go(p, L.x, L.z, top * (Math.hypot(L.x - p.x, L.z - p.z) > 3 ? .95 : .6), .5); continue; }
     const man = i === cover ? left! : m.pl[o * 15 + MARKS[p.slot]]; let mx = man.x, mz = man.z; p.lagX += (mx - p.lagX) * lag; p.lagZ += (mz - p.lagZ) * lag; if (man.off > 0 || (man === own)) { const [u, z] = shape(m, 6, -bu, 0); p.lagX = lerp(p.lagX, (bx + gx) / 2, .05); p.lagZ = lerp(p.lagZ, bz * .4, .05); void u; void z; }
     const Dg = Math.hypot(gx - p.lagX, p.lagZ) || 1, Db = Math.hypot(bx - p.lagX, bz - p.lagZ), goalSide = clamp(1 + Db * .085, 1, 4.2) * (m.hurl ? .8 : 1) * (hunt < 0 && Db > 6 ? 1.4 : 1); let x = p.lagX + (gx - p.lagX) / Dg * goalSide, z = p.lagZ + (-p.lagZ / Dg) * goalSide; const lean = clamp(.9 / Math.max(3, Db), 0, .3); x += (bx - x) * lean * .6; z += (bz - z) * lean;
     // drop off men who are too far out to hurt you and crowd the scoring zone. Football teams all but give up the outfield and wait on their own 45
@@ -196,6 +197,12 @@ function defend(m: Match, s: Side, dt: number) {
     if (S && S.type !== 'kickout') { const d = Math.hypot(x - S.x, z - S.z); if (d < 14) { x = S.x + (x - S.x) / (d || 1) * 14; z = S.z + (z - S.z) / (d || 1) * 14; } }
     if (m.foot) keepShape(m, p, s, false, nx => { x = nx; }, x); const far = Math.hypot(x - p.x, z - p.z); p.look = Math.atan2(bz - p.z, bx - p.x); go(p, x, z, top * (far > 9 ? .96 : far > 3 ? .8 : .55), .5);
   }
+}
+/** A career man left on his own near the goal: the nearest spare defender goes to him, because the man who should be marking him is a whole pitch away. */
+function loner(m: Match, s: Side): { by: number; x: number; z: number } | null {
+  const o = (1 - s) as Side, H = m.hero(o); if (H < 0 || H === m.owner) return null; const h = m.pl[H], mark = m.pl[s * 15 + MARKS[h.slot]]; if (!h.slot || m.gd(o, h.x, h.z) > 45 || mark.off <= 0 && m.dist(mark, h) < 7) { m.minder[s] = -1; return null; }
+  let by = -1, b = 1e9; for (let k = 1; k <= 6; k++) { const p = m.pl[s * 15 + k]; if (p.off > 0 || p.id === m.owner || p.act === ACT.fall) continue; const v = m.dist(p, h) - (m.minder[s] === p.id ? 8 : 0) + (k > 3 ? 4 : 0); if (v < b) { b = v; by = p.id; } } m.minder[s] = by;
+  const gx = -m.pitch.hl * m.dir[s], D = Math.hypot(gx - h.x, h.z) || 1; return { by, x: h.x + (gx - h.x) / D * Math.min(1.3, D * .4), z: h.z - h.z / D * Math.min(1.3, D * .4) };
 }
 export function press(m: Match, d: Pl, c: Pl, helper: boolean, dt: number) {
   const s = d.side, sk = m.skill[s], gx = m.pitch.hl * m.dir[c.side], gd = Math.hypot(gx - c.x, c.z) || 1, D = m.dist(d, c), lead = .22; const imm = m.immune === c.id, gap = imm ? 4.6 : helper ? 1.5 : D > 5 ? .9 : .95; const px = c.x + c.vx * lead, pz = c.z + c.vz * lead; let x = px + (gx - c.x) / gd * gap, z = pz + (-c.z / gd) * gap; if (helper) { x += -c.vz * .12; z += c.vx * .12; }

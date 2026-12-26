@@ -77,7 +77,7 @@ export class Sound {
       case 'spoil': hit('slap', .6, { rate: .9 }); hit('body', .5, { at: .03 }); if (Math.random() < .5) hit('fall', .35, { at: .5 }); break; case 'tap': hit('slap', .5); hit('body', .35, { at: .03 }); break; case 'mark': if (e.v === 1) { hit('body', .6, { at: .02 }); hit('fall', .4, { at: .55 }); } break;
       case 'held': hit('body', .75); hit('slap', .3, { at: .02 }); if (Math.random() < .5) hit('grunt', .35, { at: .06 }); break;
       case 'tackle': case 'steal': if (h) { hit('clash', .6); hit('body', .35); } else { hit('slap', .45); hit('body', .45, { at: .015 }); } break;
-      case 'foul': if (e.s !== 'steps' && e.p >= 0) { hit('body', .6); hit('fall', .5, { at: .3 }); if (Math.random() < .6) hit('grunt', .42, { at: .05 }); if (h) hit('clash', .45); } break;
+      case 'foul': if (e.s !== 'steps' && e.s !== 'square' && e.p >= 0) { hit('body', .6); hit('fall', .5, { at: .3 }); if (Math.random() < .6) hit('grunt', .42, { at: .05 }); if (h) hit('clash', .45); } break;
       case 'injury': hit('grunt', .5); break;
       case 'block': if (h || e.s === 'hook') hit('clash', .85); else hit('slap', .8, { rate: .85 }); hit('body', .4, { at: .04 }); break;
       case 'save': if (h) hit('hurl', .5, { rate: .8 }); else hit('catch', .9, { rate: .85 }); hit('fall', .6, { at: .28 }); break;
