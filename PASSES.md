@@ -682,3 +682,7 @@ Each pass is one look at the running game, one problem found, and one change che
 678. At half-time, Escape and the back button on a controller did nothing on the Substitutions and Tactics pages. They now lead back to the half-time page.
 679. On a phone held sideways, the shot map at half-time was squeezed to a strip a few millimetres high. It now has most of the screen, and the buttons fit on one line.
 680. The Substitutions page showed a bar and a number beside every man and never said what they meant. It does now.
+681. Pasting the whole link into the box for a friend's code didn't work, because the box cut it off after eight letters. It now takes the code or the link, in any mix of capitals and spaces.
+682. On a network that blocks online play, "Getting a code" could stay on the screen for ever. After fifteen seconds it now says what is wrong and what to do.
+683. The messages when online play can't connect spoke of an "introduction server", in small grey writing. They now stand out and are in plain words.
+684. Pressing Start a match twice asked for two codes, and Enter did nothing in the code box. Both are put right.
