@@ -107,7 +107,7 @@ const TUNED: Record<Level, Partial<Record<Code, Partial<Skill>>>> = {
 const UP: Record<Level, Level> = { easy: 'medium', medium: 'hard', hard: 'advanced', advanced: 'advanced' };
 /** How much sharper the computer gets, as a share of the step to the next level, each time a match is twice as long. */
 const LONGER: Record<Level, Record<Code, number>> = {
-  easy: { football: 0, hurling: 0, rules: 0, afl: 0 }, medium: { football: .09, hurling: .13, rules: .33, afl: .15 }, hard: { football: .45, hurling: .6, rules: .25, afl: .4 }, advanced: { football: .23, hurling: .3, rules: 0, afl: 0 },
+  easy: { football: 0, hurling: 0, rules: 0, afl: 0 }, medium: { football: .17, hurling: .13, rules: .18, afl: .15 }, hard: { football: .35, hurling: .6, rules: .25, afl: .4 }, advanced: { football: .08, hurling: .3, rules: 0, afl: 0 },
 };
 /** How well the computer plays. A small edge decides few short matches and nearly every long one, so the same level is a little sharper in a longer match, and as hard to beat. */
 /** How far a career man's team mates are towards the next level: when he is a back, a midfielder, and a forward, whose own scores make up for more. */
