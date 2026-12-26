@@ -132,7 +132,14 @@ export class Hud {
     this.say(k, t, dt, 3, !!D);
   }
   /** Put a piece of advice up, unless he has seen it `times` times, and count it once it has been read. */
+  /** The ends change at every break. From the side you would never notice, and you would run at your own goal. A camera behind play turns round with you. */
+  private endsOf = 1; private endsT = 0;
+  private ends(dt: number): string {
+    const m = this.s.f.m, side = this.s.s.mySide; if (m.half !== this.endsOf) { this.endsOf = m.half; this.endsT = 5; } if (this.endsT <= 0 || m.pens || this.s.world.mode === 'behind' || m.phase !== 'throwin' && m.phase !== 'play') return '';
+    this.endsT -= dt; return `The teams have changed ends. Attack ${m.dir[side] > 0 ? 'to the right' : 'to the left'} now`;
+  }
   private say(k: string, t: string, dt: number, times: number, always = false) {
+    if (!k.endsWith('ruck')) { const e = this.ends(dt); if (e) { k = 'ends-way'; t = e; } }
     /* seen often enough, unless he has stopped and looks lost */ const i = this.s.mine; if (Math.hypot(i.x, i.z) > .2 || i.hand || i.shoot || i.kick || i.low || i.act) this.still = 0; else if ((this.still += dt) > 6) this.lost = 15; this.lost -= dt;
     if (!k.startsWith('heard') && !k.endsWith('way') /* the jerseys and the ends change from match to match */ && (learnt[k] ?? 0) >= times && k !== this.line && this.lost <= 0 && !always) k = t = '';
     /* on a phone the advice and the big caption share one place, and the caption wins */
@@ -200,7 +207,7 @@ export class Hud {
       else if (S && S.side === side) { if (S.shot) L.push([K.shoot, 'Shoot']); if (S.type !== 'penalty') L.push([K.kick, hurl ? S.type === 'kickout' ? 'Puck' : 'Strike' : 'Kick']); }
       else if (shoot === 'Jump') L.push([K.act, 'Jump']);
       else if (m.phase === 'play' && own === side) L.push([K.hand, 'Hand'], [K.kick, hurl ? 'Strike' : 'Kick'], [K.shoot, af ? 'Goal' : this.s.s.code === 'rules' ? 'Over' : 'Point'], [K.low, af ? 'Snap' : 'Goal']);
-      else if (m.phase === 'play') { L.push([K.hand, 'Switch']); if (own >= 0) L.push([K.shoot, 'Tackle'], [K.low, af ? 'Bump' : 'Shoulder']); }
+      else if (m.phase === 'play') { L.push([K.hand, 'Switch']); if (own >= 0) L.push([K.shoot, 'Tackle'], [K.low, af ? 'Bump' : 'Shoulder']); else if (hurl && this.s.f.ball[1] < .7 && this.away(m.hud[side].active) < 7) L.push([K.kick, 'Pull'], [K.low, 'Pull for goal']); }
       /* whose side he is on and which way to go before every throw-in, and how to move if he is standing there */
       const i = side ? this.s.second : this.s.mine, start = this.wayT > 0, right = m.dir[side] > 0, up = this.s.world.mode === 'behind'; this.idleFor[side] = Math.hypot(i.x, i.z) > .2 ? 0 : this.idleFor[side] + (m.phase === 'play' ? dt : 0);
       if (start && m.half === 1 || this.idleFor[side] > 5 && m.phase === 'play') L.unshift([K.move, 'Move']); const way = start ? `<span class="way">${esc(this.s.s.names?.[side] || this.T[side].name)}, in ${this.wears(side)}: attack ${up ? (side === this.s.s.mySide ? 'up the screen' : 'down the screen') : right ? 'to the right' : 'to the left'}</span>` : '';
