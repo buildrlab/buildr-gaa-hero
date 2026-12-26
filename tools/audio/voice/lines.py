@@ -2,7 +2,7 @@
 stand and the field. The odd word is spelt the way it sounds. Run in the folder the voices are made in."""
 import hashlib, json, re
 key = lambda k: hashlib.md5(k.encode()).hexdigest()[:10]
-SAY = {"Páirc Uí Chaoimh": "Pawrk Ee Keeve", "St Tiernach's": "Saint Teernock's", "MacCumhaill": "MacCool", "Páirc Esler": "Pawrk Esler", "St Conleth's": "Saint Conlith's", "Páirc Seán Mac Diarmada": "Pawrk Shawn Mac Dermada", "Páirc Tailteann": "Pawrk Talchin", "Dr Hyde": "Doctor Hyde", "Markievicz": "Marka-vitch", "Aughrim": "Awk-rim", "sliotar": "slitter", "sideline": "side line", "Laois": "Leesh", "Offaly": "Offally", "Louth": "Lowth", "Meath": "Meeth", "Monaghan": "Monahan", "Tá!": "Taw!", "Níl!": "Neel!", "’": "'", "Kardinia": "Kar-dinnia", "Carrara": "Ka-rara", "Bellerive": "Bell-reev", "Manuka": "Mannicka", "Marrara": "Ma-rara", "Traeger": "Trayger"}
+SAY = {"Páirc Uí Chaoimh": "Pawrk Ee Keeve", "St Tiernach's": "Saint Teernock's", "MacCumhaill": "MacCool", "Páirc Esler": "Pawrk Esler", "St Conleth's": "Saint Conlith's", "Páirc Seán Mac Diarmada": "Pawrk Shawn Mac Dermada", "Páirc Tailteann": "Pawrk Talchin", "Dr Hyde": "Doctor Hyde", "Markievicz": "Marka-vitch", "Aughrim": "Awk-rim", "Parnell": "Par-nell", "sliotar": "slitter", "sideline": "side line", "Laois": "Leesh", "Offaly": "Offally", "Louth": "Lowth", "Meath": "Meeth", "Monaghan": "Monahan", "Tá!": "Taw!", "Níl!": "Neel!", "’": "'", "Kardinia": "Kar-dinnia", "Carrara": "Ka-rara", "Bellerive": "Bell-reev", "Manuka": "Mannicka", "Marrara": "Ma-rara", "Traeger": "Trayger"}
 
 
 def spoken(s):
