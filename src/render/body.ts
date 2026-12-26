@@ -21,6 +21,18 @@ export class People {
   }
   arr(a: Arr, k: string) { const [o, n, t] = a[k]; return new TYPES[t](this.buf, o, n); }
 
+  /** How the jersey follows the bones round the neck and shoulders, evened out from point to point. As it came, one point of the collar went with the neck and the next with the shoulder, and a turned head pulled the edge into teeth. */
+  private smooth: [number, number[], number[]][] | null = null;
+  private get yoke() {
+    if (this.smooth) return this.smooth; const a = this.head.arrays, P = this.arr(a, 'pos'), R = this.arr(a, 'region'), T = this.arr(a, 'tri'), si = this.arr(a, 'si'), sw = this.arr(a, 'sw'), B = this.head.bones.length;
+    const spot = new Map<string, number>(), at = new Map<number, number>(), to: Set<number>[] = []; let W: Float32Array[] = [];
+    const id = (i: number) => { let k = at.get(i); if (k !== undefined) return k; const q = [0, 1, 2].map(j => Math.round(P[i * 3 + j] / 8)).join(); k = spot.get(q); if (k === undefined) { spot.set(q, k = to.length); to.push(new Set()); const w = new Float32Array(B); let n = 0; for (let j = 0; j < 4; j++) { w[si[i * 4 + j]] += sw[i * 4 + j]; n += sw[i * 4 + j]; } for (let j = 0; j < B; j++) w[j] /= n; W.push(w); } at.set(i, k); return k; };
+    for (let t = 0; t < T.length; t += 3) { if (R[T[t]] !== 1 || [0, 1, 2].every(j => P[T[t + j] * 3 + 1] < 1.4 * 16000)) continue; const q = [0, 1, 2].map(j => id(T[t + j])); for (let j = 0; j < 3; j++) { to[q[j]].add(q[(j + 1) % 3]); to[q[(j + 1) % 3]].add(q[j]); } }
+    const low = new Set<number>(); for (const [i, k] of at) if (P[i * 3 + 1] < 1.4 * 16000) low.add(k); // the lowest row stays, to meet the rest of the jersey
+    for (let r = 0; r < 14; r++) W = W.map((w, k) => { if (low.has(k)) return w; const o = w.map(x => x * .4); for (const n of to[k]) for (let j = 0; j < B; j++) o[j] += W[n][j] * .6 / to[k].size; return o; });
+    return this.smooth = [...at].filter(([, k]) => !low.has(k)).map(([i, k]) => { const best = [...W[k].keys()].sort((x, y) => W[k][y] - W[k][x]).slice(0, 4), n = best.reduce((x, j) => x + W[k][j], 0), w = best.map(j => Math.round(W[k][j] / n * 255)); w[0] += 255 - w.reduce((x, y) => x + y, 0); return [i, best, w]; });
+  }
+
   /** One player's geometry. face 0..7, bulk 0..1; hair < 0 for a shaved head. */
   geometry(face: number, bulk: number, hair: number, lod = 0): THREE.BufferGeometry {
     const H = this.head, a = H.arrays, base = this.arr(a, 'pos'), bd = this.arr(a, 'bulk');
@@ -34,6 +46,7 @@ export class People {
     uv.set(this.arr(a, 'uv')); reg.set(this.arr(a, 'region')); si.set(this.arr(a, 'si')); sw.set(this.arr(a, 'sw'));
     // weights must add up exactly, or a player far from the centre of the pitch is pulled apart
     for (let i = 0; i < n0; i++) { const o = i * 4, d = 255 - sw[o] - sw[o + 1] - sw[o + 2] - sw[o + 3]; if (d) { let b = 0; for (let k = 1; k < 4; k++) if (sw[o + k] > sw[o + b]) b = k; sw[o + b] += d; } }
+    for (const [i, o, w] of this.yoke) { si.set(o, i * 4); sw.set(w, i * 4); }
     // skin and shorts lying under the jersey are drawn in a little, so that they never show through it when the body twists
     for (let i = 0; i < n0 * 3; i++) slim[i] = base[i] / 16000; // where the collar sits is worked out on the slimmest build
     for (let i = 0; i < n0; i++) if (reg[i] < 2) neck[i] = collar(slim[i * 3], slim[i * 3 + 1], slim[i * 3 + 2]);
@@ -78,7 +91,8 @@ export class DirectSkeleton extends THREE.Skeleton {
 export interface Look { skin: THREE.Color; hair: THREE.Color; boots: THREE.Color; stubble: number; buzz: number; /** Gloves, and which hands: 0 neither, 1 both, 2 the catching hand only. */ glove?: THREE.Color; hands?: number }
 
 /** How far down the cloth a point lies from the collar, in metres: below 0 is the opening. An egg-shaped ring seen from above, tilted down at the front. */
-const collar = (x: number, y: number, z: number) => (Math.hypot(x / (.1009 - .12 * z), (z - .0405) / .0625) - 1) * .08 + Math.max(0, 1.588 - 1.11 * z - y) * .7;
+/** How far a point is outside the neck of the jersey, in metres. Round the front and the sides it is an oval seen from above. Down the back of the neck the cloth stands upright, so there it goes by height. */
+const collar = (x: number, y: number, z: number) => { const t = Math.min(1, Math.max(0, (.006 - z) / .02)), k = t * t * (3 - 2 * t), oval = (Math.hypot(x / (.1009 - .12 * z), (z - .0405) / .0625) - 1) * .08 + Math.max(0, 1.572 - 1.11 * z - y) * .7; return oval + ((1.59 - 1.2 * z - y) * .8 - oval) * k; };
 
 const CLASP = `
 uniform vec2 uFist;
@@ -108,7 +122,7 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
     s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nif (region < .5) transformed = clasp(position, transformed, 1.);\nif (uShout > .01 && region < .5) { float jaw = smoothstep(1.6425, 1.6385, position.y) * smoothstep(1.552, 1.592, position.y) * smoothstep(.0, .06, position.z) * (1. - .75 * smoothstep(.018, .062, abs(position.x))) * mix(1. - .92 * smoothstep(.003, .025, abs(position.x)), 1., smoothstep(1.638, 1.618, position.y)) * uShout; transformed.y -= jaw * .024; transformed.z -= jaw * .006; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying float vReg; varying vec3 vSlim; varying vec2 vU;
-      float collar(vec3 p){ return (length(vec2(p.x / (.1009 - .12 * p.z), (p.z - .0405) / .0625)) - 1.) * .08 + max(0., 1.588 - 1.11 * p.z - p.y) * .7; } varying vec3 vRest;
+      float collar(vec3 p){ return mix((length(vec2(p.x / (.1009 - .12 * p.z), (p.z - .0405) / .0625)) - 1.) * .08 + max(0., 1.572 - 1.11 * p.z - p.y) * .7, (1.59 - 1.2 * p.z - p.y) * .8, smoothstep(0., 1., (.006 - p.z) / .02)); } varying vec3 vRest;
       uniform sampler2D uSkin, uHairMap, uKit; uniform vec3 uSkinTint, uHair, uBoots; uniform float uStubble, uBuzz, uMud, uWet, uLong, uShout, uBare; uniform vec3 uSleeve, uLegs, uGlove; uniform float uHands; uniform vec2 uFlex;
       float gRough, gH, gEdge = 1.;
       /** A sleeveless jersey is cut round the arm here: outside it, in metres, there is skin. */
@@ -146,6 +160,10 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
           c = mix(c, uHair * .7 + .02, brow * .75 * (.6 + .6 * n3(vRest * vec3(500., 1400., 500.))));
           float line = 1.708 + vRest.z * (vRest.z > 0. ? .80 : 1.0) - smoothstep(.05, .075, ax) * .012;
           float bald = step(uBuzz, .8), scalp = smoothstep(mix(-.012, -.016, bald), mix(.008, .034, bald), vRest.y - line + (n3(vRest * 260.) - .5) * mix(.014, .022, bald)) * mix(step(ax, .083), smoothstep(.086, .074, ax), bald); c = mix(c, c * mix(.22, .42, bald) + uHair * (.45 + .5 * n3(vRest * 700.)) * mix(1., .55, bald), scalp * uBuzz); // a shaved head thins into the forehead
+          if (bald < .5 && vRest.y > 1.6) { // under the hair, cut short at the sides and the back: dense at the top, thinning to nothing at the edge
+            float dd = vRest.y - line, grain = n3(vRest * vec3(900., 380., 900.)), sideways = smoothstep(.052, .068, ax), temple = smoothstep(.006, -.012, vRest.z - .052 - (vRest.y - 1.705) * .5 + (n3(vRest * 240.) - .5) * .012);
+            float shorn = max(smoothstep(-.055, -.004, dd) * temple * sideways, smoothstep(-.036, .004, dd) * smoothstep(.025, -.005, vRest.z)); shorn *= smoothstep(.092, .084, ax) * (.6 + .4 * grain);
+            c = mix(c, c * .14 + uHair * (.6 + .6 * grain), shorn * .94); }
           if (uHands > .5 && ax > .3 && (uHands < 1.5 || vRest.x > 0.)) { float w = dot(vec3(ax, vRest.yz) - vec3(.53, 1.13, .22), vec3(.498, -.498, .71)) + .022, on = clamp(w / max(fwidth(w), .0002) + .5, 0., 1.); if (on > 0.) { // gloves: a strap at the wrist, ribs over the knuckles, stitching on the fingers
             float lum = dot(uGlove, vec3(.33)); vec3 g = uGlove * (.86 + .22 * n3(vRest * 420.)), trim = lum > .4 ? vec3(.06) : vec3(.72); float strap = smoothstep(.0, .001, w) * smoothstep(.021, .020, w), rib = smoothstep(.062, .064, w) * smoothstep(.092, .090, w) * smoothstep(-.2, .3, sin(w * 1100.)); g = mix(g, trim, max(strap * .9, rib * .5)); g *= 1. - .35 * smoothstep(.0012, .0, abs(w - .0215)); c = mix(c, g, on); gRough = mix(gRough, .78, on); gH += (strap * .0012 + rib * .0006 + n3(vRest * 300.) * .0004) * on; } }
           // Tracksuit bottoms and long sleeves, for managers, medics and umpires.
@@ -161,10 +179,11 @@ export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, k
         else if (r == 3) { c = texture2D(uKit, vec2(.25, .01 + clamp(1. - vU.y, 0., 1.) * .23)).rgb; gRough = .9; float rib = sin(atan(vRest.z - .015, abs(vRest.x) - .18) * 58.); gH = rib * .00016 + rdg(vec3(vRest.x * 9., vRest.y * 34., vRest.z * 9.) + 3.) * .0022 * smoothstep(.3, .1, vRest.y); c *= .97 + .035 * rib; }
         else if (r == 4) { c = uBoots; float sole = smoothstep(.022, .014, vRest.y); c = mix(c, vec3(.9), sole * .8); float lace = smoothstep(.004,.0,abs(abs(vRest.x) - .118) - .012) * smoothstep(.05, .06, vRest.y) * step(.35, fract(vRest.z * 70.)) * step(.02, vRest.z); c = mix(c, vec3(.92), lace * .85); float ax2 = abs(abs(vRest.x) - .2); float cut = smoothstep(.004, 0., abs(vRest.y - .052 - .22 * vRest.z) - .004) * step(.03, ax2) * step(vRest.z, .1); c = mix(c, mix(vec3(.93), vec3(.05), step(.45, dot(uBoots, vec3(.33)))), cut * .8); c *= .82 + .25 * n3(vRest * vec3(70., 40., 26.)); gH = rdg(vec3(vRest.x * 30., vRest.y * 30., vRest.z * 60.)) * .001 * smoothstep(.02, .12, vRest.z); gRough = .46; }
         else if (r == 5) { vec2 p = vU - .5; float d = length(p); c = vec3(.78,.75,.72); vec3 iris = mix(vec3(.13,.18,.23), vec3(.15,.1,.055), step(.5, uStubble)); c *= mix(.62, 1., smoothstep(.42, .1, d)); c = mix(iris * (.7 + 1.3 * smoothstep(.1, .27, d)), c, smoothstep(.27, .31, d)); c = mix(vec3(.01), c, smoothstep(.12, .14, d)); c *= .42 + .58 * smoothstep(.32, -.12, p.y); gRough = .15; if (vU.x == 0.) c = vec3(.4); }
-        else { vec4 t = texture2D(uHairMap, vU); float ax = abs(vRest.x), front = 1.708 + vRest.z * (vRest.z > 0. ? .80 : 1.0) - smoothstep(.05, .075, ax) * .012;
-          // cut close at the sides and thinning into the hairline, so that it grows out of the scalp and doesn't sit on it
-          float thin = max(smoothstep(.016, -.006, vRest.y - front) * step(vU.y, .5) /* the two longer cuts fall over the forehead */, smoothstep(1.735, 1.69, vRest.y) * smoothstep(.055, .072, ax) * .8), strand = t.r * .5 + n3(vRest * vec3(1500., 330., 1500.)) * .6;
-          float a = t.a - thin * (1.05 - strand); soft((a - .42) / max(fwidth(a), .04) + .5); float lock = n3(vRest * vec3(70., 40., 70.));
+        else { if (!gl_FrontFacing) discard; /* its inside only showed as black specks round the head */ vec4 t = texture2D(uHairMap, vU); float ax = abs(vRest.x), front = 1.708 + vRest.z * (vRest.z > 0. ? .80 : 1.0) - smoothstep(.05, .075, ax) * .012;
+          // cut close at the sides and the back, where the short hair painted on the scalp takes over, and falling in strands over the forehead
+          float dd = vRest.y - front, sides = max(smoothstep(.05, .07, ax), smoothstep(.025, -.005, vRest.z)), strand = n3(vRest * vec3(430., 36., 430.)) * .65 + n3(vRest * vec3(1100., 90., 1100.)) * .35;
+          float edge = mix(-.022, .016 - .024 * uStubble, sides) + (strand - .5) * mix(.034, .02, sides) - .010 * n3(vec3(vRest.x * 55., 2., 7.)) * (1. - sides), thin = smoothstep(edge + .005, edge - .005, dd);
+          float a = t.a - thin; soft((a - .42) / max(fwidth(a), .04) + .5); float lock = n3(vRest * vec3(70., 40., 70.));
           c = uHair * (.34 + 1.5 * t.r * t.r + .35 * lock) + uHair * vec3(1.25, 1., .75) * smoothstep(.62, 1., t.r) * .55; gH = t.r * .0011 + lock * .0009; gRough = .74; }
         float up = smoothstep(.5 + uMud * 1.15, .05, vRest.y), mud = smoothstep(0., .25, uMud) * smoothstep(.03, .22, up) * smoothstep(.78 - .5 * uMud * (.4 + .6 * up), .92 - .36 * uMud, n3(vRest * 9.) * .5 + n3(vRest * 31.) * .3 + n3(vRest * 90.) * .1 + up * .22);
         if (r > 0 && r < 5) c = mix(c, vec3(.16,.11,.06), mud * .85); else if (r == 0) c = mix(c, vec3(.2,.13,.08), mud * .6);

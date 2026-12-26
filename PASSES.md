@@ -851,3 +851,6 @@ Each pass is one look at the running game, one problem found, and one change che
 847. The replay's buttons sat in uneven rows on an upright phone, and a phone on its side never showed whom you were looking at.
 848. A hurler's hand hardly held his hurley: the thumb stuck out straight and the fingers folded like a mitten. The code had the palm facing about 34 degrees the wrong way. Fingers now bend at every joint, the thumb wraps over, and the hurley lies across the palm.
 849. The sliotar and the football now rest in curved fingers instead of against a flat hand.
+850. New: a county map. Each county has a square, laid out like Ireland, that fills in with their colours when you win with them or beat them, with dots for the level. Press a county to play as them or against them, and the result page says when a new one is filled in.
+851. Players' hair sat on their heads like a cap, with a hard straight edge across the forehead and temples. It is now cut short at the sides and the back, fading into the skin, and falls in strands at the front. How high the sides are cut differs from man to man.
+852. The edge of the collar ran in teeth round the sides and the back of the neck, because one point of it followed the neck and the next the shoulder. It is now a smooth band all the way round.
