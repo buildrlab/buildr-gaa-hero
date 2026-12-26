@@ -53,11 +53,12 @@ export const aflTask = (h: AflHero, q: number) => { const T = aflTasks(h.role, q
 
 /** Settle his day: the points to spend, and what people said. `v` is his mark out of ten. */
 export function afterAflDay(h: AflHero, s: Sheet | undefined, v: number, margin: number, topOfTeam: boolean, q: number, seed: number) {
-  const r = new Rng(hash(`aflcareer${seed}${h.name}`)), T = aflTask(h, q); h.goal = Math.floor(r.next() * 997); h.said = []; if (!s || s.min < 1) { h.said.push('He did not play in this one.'); return; }
+  const r = new Rng(hash(`aflcareer${seed}${h.name}`)), T = aflTask(h, q); h.goal = Math.floor(r.next() * 997); h.said = []; if (!s || s.min < 1) { h.said.push('You did not play in this one.'); return; }
   const met = T.done(s), last = h.name.split(' ').slice(1).join(' '), star = topOfTeam && margin > 0, pick = (a: string[]) => a[Math.floor(r.next() * a.length)]; let got = v ? clamp(Math.round((v - 4.8) * 1.2), 1, 6) : 1; if (met) got += 2; if (star) { got += 2; h.potm++; }
   h.xp += got; h.earned += got; h.best = Math.max(h.best, v);
   h.said.push(star ? pick([`${last} was the best player on the ground.`, `Nobody could live with ${last}.`]) : v >= 7.6 ? pick([`A big day for ${last}.`, `${last} will be hard to leave out after that.`]) : v >= 6.2 ? pick([`${last} did his job.`, `A steady game from ${last}.`]) : pick([`${last} never got into it.`, `A day for ${last} to forget.`]));
-  h.said.push(met ? 'You did what the coach asked: 2 extra skill points.' : `The coach wanted more: ${T.so(s)}.`, `${n(touches(s), 'disposal')}, ${n(s.marks, 'mark')}${s.taps ? `, ${n(s.taps, 'hit-out')}` : ''}${s.goals + s.behinds ? `, ${[s.goals ? n(s.goals, 'goal') : '', s.behinds ? n(s.behinds, 'behind') : ''].filter(Boolean).join(' and ')}` : ''}.`, `${v ? `Your mark was ${v.toFixed(1)}. ` : ''}You have earned ${n(got, 'skill point')}.`);
+  const did = `${n(touches(s), 'disposal')}, ${n(s.marks, 'mark')}${s.taps ? `, ${n(s.taps, 'hit-out')}` : ''}${s.goals + s.behinds ? `, ${[s.goals ? n(s.goals, 'goal') : '', s.behinds ? n(s.behinds, 'behind') : ''].filter(Boolean).join(' and ')}` : ''}.`, so = T.so(s);
+  h.said.push(met ? 'You did what the coach asked: 2 extra skill points.' : did.includes(so) ? 'The coach wanted more.' : `The coach wanted more: ${so}.`, did, `${v ? `Your mark was ${v.toFixed(1)}. ` : ''}You have earned ${n(got, 'skill point')}.`);
 }
 
 // ---------- year to year

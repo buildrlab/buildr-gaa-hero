@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clubsFor } from '../src/data/clubs';
-import { LAST_AGE, afterDay, barOf, heroAt, heroMan, improve, nameProblem, newHero, ovrOf, skillsFor, spendAll, suggestName, taskNow, tasksFor, turnYear, validHero, wanted } from '../src/game/career';
+import { LAST_AGE, afterDay, barOf, dayOf, soFar, heroAt, heroMan, improve, nameProblem, newHero, ovrOf, skillsFor, spendAll, suggestName, taskNow, tasksFor, turnYear, validHero, wanted } from '../src/game/career';
 import { everyone } from '../src/game/custom';
 import { newSeason, nextYear } from '../src/game/season';
 import { Match } from '../src/sim/match';
@@ -65,5 +65,17 @@ describe('why the manager was not happy', () => {
 describe('points spent for you', () => {
   it('spends every one, on more than one skill, and makes him better where he plays', () => {
     for (const slot of [0, 2, 7, 13]) { const h = newHero('Tomas Test', 'football', slot, CLUB); h.xp = 20; const was = ovrOf(h), got = spendAll(h, skillsFor(h), ovrOf); expect(h.xp).toBe(0); expect(got.length).toBeGreaterThan(1); expect(ovrOf(h)).toBeGreaterThan(was); if (slot === 2) expect(got).toContain('tackle'); if (slot === 0) expect(got).toContain('save'); }
+  });
+});
+
+describe('how his day went', () => {
+  const sheet = (o: Partial<Sheet>) => ({ min: 60, goals: 0, points: 0, tackles: 0, fouls: 0, wides: 0, saves: 0, conceded: 0, catches: 0, ...o }) as Sheet;
+  it('says at half-time what the manager wants and how far he has got', () => {
+    const T = tasksFor(newHero('Tomas Test', 'football', 13, CLUB))[0];
+    expect(soFar(T, sheet({}))).toBe('The manager wants: Score 1 point or more. A goal counts as three. So far: 0 points.'); expect(soFar(T, sheet({ points: 1 }))).toMatch(/So far you have done it\.$/); expect(soFar(T, sheet({ min: 0 }))).toMatch(/You come on now\.$/);
+  });
+  it('tells him his mark and his points to spend at the end, and nothing twice', () => {
+    const h = newHero('Tomas Test', 'football', 13, CLUB); afterDay(h, sheet({ points: 2 }), 3, false, 1); const line = dayOf(h.said);
+    expect(line).toMatch(/^You did what the manager asked/); expect(line).toContain('You scored 0-02.'); expect(line).toMatch(/Your mark was \d/); expect(line).not.toContain(h.said[0]); afterDay(h, undefined, 0, false, 1); expect(dayOf(h.said)).toBe('You did not play in this one.');
   });
 });

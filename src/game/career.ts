@@ -85,9 +85,14 @@ export function tasksFor(h: Hero): Task[] {
 }
 export const taskNow = (h: Hero) => { const T = tasksFor(h); return T[h.goal % T.length]; };
 
+/** How his day went, in a line: what the manager thought, his scores and his mark. The first thing said is about him, not to him. */
+export const dayOf = (said: string[]) => (said.length > 1 ? said.slice(1) : said).join(' ');
+/** The same at half-time, against what the manager asked for. */
+export const soFar = (T: { text: string; done: (s: Sheet) => boolean; so: (s: Sheet) => string }, s: Sheet | undefined, boss = 'manager') => `The ${boss} wants: ${T.text} ${!s || s.min < 1 ? 'You come on now.' : T.done(s) ? 'So far you have done it.' : `So far: ${T.so(s)}.`}`;
+
 /** Settle his day: the mark, the points to spend, and what people said. Returns the mark. */
 export function afterDay(h: Hero, s: Sheet | undefined, margin: number, topOfTeam: boolean, seed: number): number {
-  const r = new Rng(hash(`career${seed}${h.name}`)), T = taskNow(h); h.goal = Math.floor(r.next() * 997); h.said = []; if (!s || s.min < 1) { h.said.push('He did not play in this one.'); return 0; }
+  const r = new Rng(hash(`career${seed}${h.name}`)), T = taskNow(h); h.goal = Math.floor(r.next() * 997); h.said = []; if (!s || s.min < 1) { h.said.push('You did not play in this one.'); return 0; }
   const v = mark(s, margin) || 6, met = T.done(s), extra = 2 + Math.max(1, askOf(h)), last = h.name.split(' ').slice(1).join(' '); let got = clamp(Math.round((v - 4.6) * 1.5), 1, 9); if (met) got += extra; h.ask = clamp((h.ask ?? askOf(h)) + (met ? .75 : -.5), 0, 3); const star = topOfTeam && margin > 0; if (star) { got += 2; h.potm++; }
   h.xp += got; h.earned += got; h.best = Math.max(h.best, v); const pts = s.goals * 3 + s.points, pick = (a: string[]) => a[Math.floor(r.next() * a.length)];
   h.said.push(star ? pick([`${last} was the best man on the field.`, `Nobody could live with ${last}.`]) : v >= 7.6 ? pick([`A big day for ${last}.`, `${last} will be hard to leave out after that.`]) : v >= 6.4 ? pick([`${last} did his job.`, `A steady hour from ${last}.`]) : pick([`${last} never got into it.`, `A day for ${last} to forget.`]));

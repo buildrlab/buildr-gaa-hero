@@ -217,7 +217,7 @@ input[type=range] { height: 36px; }
 .course { margin: 18px 0 26px; } .course h3 { margin: 0 0 4px; font-size: 26px; } .course > p { margin: 0 0 12px; color: var(--dim); }
 .need { margin: 6px 0 18px; padding: 16px 18px; border: 1px solid var(--gold); border-radius: 10px; background: rgba(255, 201, 60, .08); } .need p { margin: 0 0 12px; } .need .status { margin: 12px 0 0; text-align: left; }
 @media (max-height: 520px) { .drilling .coach { top: calc(76px + env(safe-area-inset-top)); } }
-.lead { margin: 0 0 16px; color: var(--dim); max-width: 70ch; }
+.lead { margin: 0 0 16px; color: var(--dim); max-width: 70ch; } .lead.you { margin-top: -8px; } .you b { color: var(--gold, #ffc93c); font-weight: 700; margin-right: 4px; }
 .touch.lefty .stick { left: auto; right: max(22px, env(safe-area-inset-right)); } .touch.lefty .zone { left: 50%; }
 @media (max-width: 480px) and (orientation: portrait) { .touch.lefty:not(.two) .tb[data-b=act] { right: auto !important; left: calc(22px + env(safe-area-inset-left)) !important; } }
 @media (max-height: 520px) and (orientation: landscape) { .playing-touch:has(.touch.two.lefty) .cap { left: calc(216px + env(safe-area-inset-left)); right: calc(162px + env(safe-area-inset-right)); } }

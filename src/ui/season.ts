@@ -128,9 +128,10 @@ export class SeasonUI {
   /** The team of the year, with your own men picked out. */
   /** What a team is worth this year: rivals rise and fall, and your own panel changes. */
   protected rate(id: string) { const s = this.s!; return id === s.me ? worth(this.folk(), s.pick, makePanel(id, s.code), rating(team(id), s.code)) : Math.round(rating(team(id), s.code) + tide(s, id)); }
+  protected made(mine: string[]) { return mine.length ? `${mine.length} of your men made it.` : 'None of your men made it this time.'; }
   protected honoursList(): string {
-    const s = this.s!, A = awards(s); if (!A) return ''; const n = A.team.filter(x => x.mine).length, what = s.code === 'football' ? 'Footballer' : 'Hurler';
-    return `<section class="xv"><h3>Team of the year</h3><p class="status" style="text-align:left">${n ? `${n} of your men made it.` : 'None of your men made it this time.'}${A.close.length ? ` ${A.close.slice(0, 2).map(x => esc(x.name)).join(' and ')} just missed out.` : ''} Picked by the game.</p><ol class="who">${A.team.map(x => `<li class="${x.mine ? 'me' : ''}"><span>${x.slot + 1}</span> ${esc(x.name)}<b>${nameOf(x.team)}</b></li>`).join('')}<li>${what} of the year<b>${esc(A.best.name)}</b></li></ol></section>`;
+    const s = this.s!, A = awards(s); if (!A) return ''; const what = s.code === 'football' ? 'Footballer' : 'Hurler';
+    return `<section class="xv"><h3>Team of the year</h3><p class="status" style="text-align:left">${this.made(A.team.filter(x => x.mine).map(x => x.name))}${A.close.length ? ` ${A.close.slice(0, 2).map(x => esc(x.name)).join(' and ')} just missed out.` : ''} Picked by the game.</p><ol class="who">${A.team.map(x => `<li class="${x.mine ? 'me' : ''}"><span>${x.slot + 1}</span> ${esc(x.name)}<b>${nameOf(x.team)}</b></li>`).join('')}<li>${what} of the year<b>${esc(A.best.name)}</b></li></ol></section>`;
   }
   protected yearEnd() {
     const s = this.s!, a = this.app, P = this.folk(), cup = topKey(s), mine = s.winners[cup] === s.me, year = s.honours.filter(h => h.year === s.year), avg = (m: Man) => (m.rated.length >= 3 ? m.rated.reduce((x, y) => x + y, 0) / m.rated.length : 0), best = s.men.map((m, k) => ({ m, k })).sort((x, y) => avg(y.m) - avg(x.m))[0], top = s.men.map((m, k) => ({ m, k })).sort((x, y) => y.m.goals * 3 + y.m.points - x.m.goals * 3 - x.m.points)[0], my = s.past.flatMap(w => w.fx).filter(f => f.a === s.me || f.b === s.me), w = my.filter(f => f.win === s.me).length, d = my.filter(f => f.win === 'draw').length;
