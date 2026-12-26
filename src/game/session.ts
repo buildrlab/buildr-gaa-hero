@@ -43,7 +43,7 @@ export class Session {
   ovr(i: number) { const s = i < this.men ? 0 : 1, l = this.b.m?.line?.[s]; return this.panels[s][l ? l[i % this.men] : i % this.men]; }
   get focus(): 0 | 1 { return this.s.mode === 'cpu' || this.s.mode === 'host' || this.s.mode === 'guest' ? this.s.mySide : this.f.m?.poss ?? 0; }
   /** How far up the field the picture looks in the drills about kicking, so that what you aim at is in it. */
-  private static AHEAD: Record<string, number> = { kick: 12, mark: 12, point: 11, two: 11, goal: 11, running: 11, snap: 8 };
+  private static AHEAD: Record<string, number> = { kick: 12, mark: 12, point: 11, two: 11, goal: 14, running: 11, snap: 8, dive: 8, step: 7, go: 7 };
   setCam(m: CamMode) { if (m !== this.world.mode) this.world.turned(); this.world.mode = m; }
 
   /** Which way is "up" for this seat right now. */
