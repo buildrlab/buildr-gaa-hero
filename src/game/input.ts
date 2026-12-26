@@ -38,7 +38,7 @@ function nearHand(arrows: boolean) { EASY.keys.shoot = arrows && SOLO.shoot[0] =
 /** In a list or a box to type in, the arrows still move on and Escape still goes back. Letters, and left and right in a word, belong to the box, and everything belongs to a list that is open. */
 export function leavesField(t: Element, code: string): boolean {
   let open = false; try { open = t.matches(':open'); } catch { /* an older browser doesn't know the word */ } if (open || t.tagName === 'TEXTAREA') return false;
-  if (code === 'Escape' || code === 'ArrowUp' || code === 'ArrowDown') return true; return /^Arrow/.test(code) && (t.tagName === 'SELECT' || (t as HTMLInputElement).type === 'range');
+  if (code === 'Escape' || code === 'ArrowUp' || code === 'ArrowDown') return true; return /^Arrow/.test(code) && (t.tagName === 'SELECT' || ['range', 'color', 'checkbox'].includes((t as HTMLInputElement).type));
 }
 export class Controls {
   down = new Set<string>(); /** The next key pressed goes here instead, while keys are being chosen. */ capture: ((code: string) => void) | null = null; touch: Input = noInput(); touchOn = false; /** For left-handed people: the stick under the right thumb and the buttons under the left. */ lefty = false; onKey: (code: string, e: KeyboardEvent) => boolean | void = () => {}; lastPad = [0, 0]; padSeen = 0; live = false;
