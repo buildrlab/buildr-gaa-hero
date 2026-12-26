@@ -18,7 +18,7 @@ import { ground, homeOf } from '../data/grounds';
 import { World, type Assets, type CamMode, type WorldOpts } from '../render/world';
 import { HawkView } from '../render/hawk';
 import { PN, capture, copyFrame, encode, lerpFrame, newFrame, type Frame } from './frame';
-import { ANTHEM, frontOf, lineCam, lineUp, march, marchCam, PARADE } from './lineup';
+import { ANTHEM, frontOf, lineCam, lineUp, march, marchCam, PARADE, present } from './lineup';
 import { toPitch, type Controls } from './input';
 import type { Sound } from '../audio/sound';
 import type { Commentary, Talk } from '../audio/commentary';
@@ -183,6 +183,7 @@ export class Session {
   /** After the last whistle the camera goes down to the winners. */
   private finale(dt: number) {
     const W = this.world, d = leadOf(this.f.m) + (this.s.trophy ? this.s.ahead ?? 0 : 0); this.fin += dt; if (!d || this.fin < 1.6) return; const i = (d > 0 ? 0 : this.men) + this.captain(d > 0 ? 0 : 1), t = this.fin - 1.6; W.cup = this.s.trophy && t > 1.2 ? i : -1; W.joyH = Math.max(W.joyH, d > 0 ? 1.2 : .1); W.joyA = Math.max(W.joyA, d < 0 ? 1.2 : .1);
+    if (this.s.trophy && t > .9) { /* a cut to the presentation, in front of the stand */ const [x, z] = present(this.f, this.men, d > 0 ? 0 : 1, this.captain(d > 0 ? 0 : 1), -STAGE.hw + 7, t - .9), q = t - .9; W.ticker(d > 0 ? 0 : 1, x, z, q); W.override = () => { const tall = W.cam.aspect < 1, r = (tall ? 9.2 : 8.2) + (this.men > 15 ? 1.6 : 0) - Math.min(2.2, q * .35), a = Math.PI / 2 + .42 - q * .07; W.eye.set(x + Math.cos(a) * r, 1.45 + Math.min(1, q * .1), z + Math.sin(a) * r); W.look.set(x, 1.62, z - .6); W.fov = tall ? 54 : 40 * Math.max(1, 1.2 / W.cam.aspect); W.apply(); }; return; }
     W.override = () => { const x = this.f.p[i * PN], z = this.f.p[i * PN + 1], r = 8.4 - Math.min(2, t * .25); this.finAt ??= this.clearView(i, x, z); const a = this.finAt + t * .09; W.eye.set(x + Math.cos(a) * r, 1.5 + t * .05, z + Math.sin(a) * r); W.look.set(x, 1.55, z); W.fov = W.cam.aspect < 1 ? 52 /* an upright phone: the captain, head to toe, and the stand behind him */ : 40 * Math.max(1, 1.2 / W.cam.aspect); W.apply(); };
   }
   private finAt?: number;

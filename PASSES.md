@@ -833,3 +833,6 @@ Each pass is one look at the running game, one problem found, and one change che
 829. Before a day in Croke Park or a final, you heard the last lines of the anthem while the players stood about in their positions. The two teams now stand in a line across the middle, the captains side by side, and the camera goes along the faces before the roar.
 830. Finals now begin with the parade: a drum major, side drums and brass in front, and the two teams marching behind their captains, with the drums in time with the sticks. The band and its uniform are invented.
 831. While the teams come out there is a Skip button, on every match. Before, a key did it and nothing said so.
+832. After a final the captain lifted the cup in the middle of the field with whoever was near him. The picture now cuts to the presentation: the winners in two rows round their captain, in front of the stand, with the losers out of the picture and streamers falling in the winners' colours. It works in all four games.
+833. Advice about the last strike ("Wait until the ball is on his hurley") and late news of a substitution stayed on the screen over the winners. Both now go at the final whistle.
+834. When the picture cut from one place to another, players' legs swung wide for a moment, as if they still had a foot where they had been. They now start afresh wherever the picture cuts to.

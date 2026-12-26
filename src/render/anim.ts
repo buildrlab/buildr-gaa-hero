@@ -64,10 +64,11 @@ export class Animator {
   private low(k: number) { const f = k ? B.footR : B.footL, t = k ? B.toeR : B.toeL; rotG(this.g, f * 4, 0, -.075, -.05, V.a); return Math.min(this.p[f * 3 + 1] + V.a[1], this.p[t * 3 + 1] - .03); }
 
   /** How tightly each hand is closed, right then left. The fingers are one bone, so a fist is made by drawing them in as well as bending them. */ fist = [0, 0];
+  private was = [0, 0];
   st = new Stance(); private foot = [0, 0, 0, 0];
   /** A sidestep: which way he goes (1 left), how he was running before it, and where the outside foot is dug in. */ private cut = { left: 0, side: 0, vx: 0, vz: 0, x: 0, z: 0 };
   update(i: PoseIn, dt: number) {
-    this.fist[0] = this.fist[1] = 0;
+    this.fist[0] = this.fist[1] = 0; if (Math.hypot(i.x - this.was[0], i.z - this.was[1]) > 3) { /* the picture has cut to somewhere else: he stands there, with nothing left over from where he was */ for (const f of this.gait.feet) { f.on = false; f.ox = f.oz = 0; } this.loc[0] = i.vx * Math.cos(i.face) + i.vz * Math.sin(i.face); this.loc[1] = i.vx * Math.sin(i.face) - i.vz * Math.cos(i.face); this.pvx = i.vx; this.pvz = i.vz; this.lx = this.lz = 0; this.cutW = 0; } this.was[0] = i.x; this.was[1] = i.z;
     const M = this.M, q = this.q; const cos = Math.cos(i.face), sin = Math.sin(i.face);
     const ease = 1 - Math.exp(-dt * 12), fv = i.vx * cos + i.vz * sin, sv = i.vx * sin - i.vz * cos; // sv: to the player's left
     this.loc[0] += (fv - this.loc[0]) * ease; this.loc[1] += (sv - this.loc[1]) * ease; const f = this.loc[0], s = this.loc[1], sp = Math.hypot(f, s); this.sp = sp;

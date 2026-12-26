@@ -1,4 +1,5 @@
 // Before the big days the two teams stand in a line across the middle for the last lines of the anthem, while the camera goes along the faces.
+import { ACT } from '../sim/types';
 import { PF, PN, type Frame } from './frame';
 
 const GAP = .68, MID = 1.9;
@@ -32,4 +33,17 @@ export function marchCam(t: number, tall: boolean): { eye: [number, number, numb
 export function lineCam(k: number, tall: boolean): { eye: [number, number, number]; look: [number, number, number]; fov: number } {
   const L = MID + 14 * GAP, q = Math.min(1, k / .74), x = -L - .5 + (2 * L + 1) * q, back = Math.max(0, (k - .74) / .26), b = back * back * (3 - 2 * back), near = tall ? 3.4 : 2.7;
   return { eye: [x * (1 - b), 1.72 + b * 3.2, near + b * 15], look: [(x + 1.7) * (1 - b), 1.36 - b * .3, 0], fov: tall ? 46 + b * 20 : 38 + b * 8 };
+}
+
+/** The presentation after a final: the winners in two rows round their captain, in front of the stand, and the losers out of the picture. Returns where the captain is. */
+export function present(f: Frame, men: number, side: 0 | 1, captain: number, z: number, t: number): [number, number] {
+  let n = 0, l = 0; for (let i = 0; i < men * 2; i++) {
+    const o = i * PN, won = (i < men ? 0 : 1) === side, k = i % men; f.p.fill(0, o, o + PN); f.p[o + PF.stam] = 1; f.p[o + PF.face] = Math.PI / 2;
+    if (!won) { f.p[o + PF.x] = 26 + (l % 4) * 1.6 + (l * 7 % 3) * .3; f.p[o + PF.z] = z + 9 + Math.floor(l++ / 4) * 1.9; f.p[o + PF.face] = l; if (l % 3 === 0) { f.p[o + PF.act] = ACT.woe; f.p[o + PF.t] = Math.min(1.6, t); } continue; }
+    if (k === captain) { f.p[o + PF.z] = z; continue; }
+    const back = n % 2, m = Math.floor(n++ / 2), s = m % 2 ? 1 : -1, x = back ? s * (m + .5) * .74 : s * (Math.floor(m / 2) + 1) * .84 + (m % 2 ? .04 : -.04), rows = back ? s * (Math.floor(m / 2) + .5) * .82 : x, wait = (i * .618) % 1 * 1.6, q = t - wait;
+    f.p[o + PF.x] = back ? rows : x; f.p[o + PF.z] = z - (back ? 1.75 : .72) - Math.abs(f.p[o + PF.x]) * (back ? .02 : -.12); f.p[o + PF.face] = Math.PI / 2 - f.p[o + PF.x] * .09;
+    if (q > 0) { f.p[o + PF.act] = ACT.joy; f.p[o + PF.t] = q % 2.65; }
+  }
+  f.ball.set([12, 2, z + 14, 0, 0, 0]); f.m = { ...f.m, owner: -1, intended: -1, set: null, next: null, land: null, held: null }; return [0, z];
 }
