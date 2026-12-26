@@ -58,7 +58,7 @@ export function afterAflDay(h: AflHero, s: Sheet | undefined, v: number, margin:
   h.xp += got; h.earned += got; h.best = Math.max(h.best, v);
   h.said.push(star ? pick([`${last} was the best player on the ground.`, `Nobody could live with ${last}.`]) : v >= 7.6 ? pick([`A big day for ${last}.`, `${last} will be hard to leave out after that.`]) : v >= 6.2 ? met ? pick([`${last} did his job.`, `A steady game from ${last}.`]) : pick([`A quiet day for ${last}.`, `There is more to come from ${last}.`]) : pick([`${last} never got into it.`, `A day for ${last} to forget.`]));
   const did = `${n(touches(s), 'disposal')}, ${n(s.marks, 'mark')}${s.taps ? `, ${n(s.taps, 'hit-out')}` : ''}${s.goals + s.behinds ? `, ${[s.goals ? n(s.goals, 'goal') : '', s.behinds ? n(s.behinds, 'behind') : ''].filter(Boolean).join(' and ')}` : ''}.`, so = T.so(s);
-  h.said.push(met ? 'You did what the coach asked: 2 extra skill points.' : did.includes(so) ? 'The coach wanted more.' : `The coach wanted more: ${so}.`, did, `${v ? `Your mark was ${v.toFixed(1)}. ` : ''}You have earned ${n(got, 'skill point')}.`);
+  h.said.push(met ? 'You did what the coach asked: 2 extra skill points.' : `The coach asked: “${T.text.split('. ')[0].replace(/\.$/, '')}.”${did.includes(so) ? '' : ` This time: ${so}.`}`, did, `${v ? `Your mark was ${v.toFixed(1)}. ` : ''}You have earned ${n(got, 'skill point')}.`);
 }
 
 // ---------- year to year

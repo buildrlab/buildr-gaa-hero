@@ -78,4 +78,7 @@ describe('how his day went', () => {
     const h = newHero('Tomas Test', 'football', 13, CLUB); afterDay(h, sheet({ points: 2 }), 3, false, 1); const line = dayOf(h.said);
     expect(line).toMatch(/^You did what the manager asked/); expect(line).toContain('You scored 0-02.'); expect(line).toMatch(/Your mark was \d/); expect(line).not.toContain(h.said[0]); afterDay(h, undefined, 0, false, 1); expect(dayOf(h.said)).toBe('You did not play in this one.');
   });
+  it('says what was asked, and what came of it, when he falls short', () => {
+    const h = newHero('Tomas Test', 'football', 13, CLUB); afterDay(h, sheet({}), -3, false, 1); expect(dayOf(h.said)).toContain('The manager asked: “Score 1 point or more.” This time: 0 points.');
+  });
 });

@@ -92,7 +92,7 @@ export const MID_RULES: Partial<Skill> = { speed: .935, react: .36, err: 1.32, t
 /** Medium in Aussie rules: a shade kinder in the tackle and with the boot, so that somebody new wins about half the time. */
 export const MID_AFL: Partial<Skill> = { react: .5, err: 1.95, tackle: .48, think: .52, vision: .6 };
 /** Hard and advanced in Aussie rules, where a man can be wrapped up at any time, so a sharp side has to tackle more. */
-export const HARD_AFL: Partial<Skill> = { speed: 1.06, react: .17, err: .64, think: .18, vision: 1.18, tackle: 1.6 }, TOP_AFL: Partial<Skill> = { tackle: 2 };
+export const HARD_AFL: Partial<Skill> = { speed: 1.045, react: .18, err: .7, think: .2, vision: 1.15, tackle: 1.42 }, TOP_AFL: Partial<Skill> = { speed: 1.07, react: .13, err: .56, tackle: 1.6, think: .16 };
 /** How well a real county player plays: used for a person's team mates, and when two computer teams meet. */
 export const COUNTY: Skill = { speed: .99, react: .28, err: 1.03, tackle: 1.02, think: .29, vision: 1, foul: 1 };
 export const LEVELS: Record<Level, Skill> = {
