@@ -9,7 +9,7 @@ import { isClub } from '../data/clubs';
 import { BEHIND, GOAL, LINES, PITCH, RULES_PITCH, TRIAL_PITCH, goalDist, inLarge, inSmall, outsideArc, type Pitch } from './pitch';
 import { LAWS, type Laws } from './laws';
 import { Rng, angDiff, clamp, hash, lerp } from './rng';
-import { type Attr, ACT, COUNTY, levelSkill, matesSkill, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type Level, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type Scorer, type ShotMark, type Skill, type Standing, type Stats } from './types';
+import { type Attr, ACT, COUNTY, HAND, leaned, levelSkill, matesSkill, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type Level, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type Scorer, type ShotMark, type Skill, type Standing, type Stats } from './types';
 
 export const DT = 1 / 60;
 export interface Shot { by: number; side: Side; two: boolean; low: boolean; x: number; z: number; set: SetType | null; fist?: boolean; t: number; dist: number }
@@ -56,7 +56,7 @@ export class Match {
 
   /** How well each side plays: a person's team as itself, and the computer's by the level. */
   private skills(): [Skill, Skill] { const o = this.o;
-    const ai = levelSkill(o.level, o.code, o.halfSecs), anyHuman = o.human[0] || o.human[1]; return [0, 1].map(s => (o.hero && o.human[s] ? matesSkill(o.level, o.code, o.halfSecs, o.hero.slot) : anyHuman && !o.human[s] ? ai : anyHuman || o.code !== 'football' ? COUNTY : { ...COUNTY, tackle: .8 /* two county teams turn each other over about as often as in the 2026 championship */ })) as [Skill, Skill]; }
+    const ai = levelSkill(o.level, o.code, o.halfSecs), anyHuman = o.human[0] || o.human[1]; const two = o.human[0] && o.human[1] && o.hand !== undefined ? o.hand : -1; return [0, 1].map(s => (two >= 0 ? leaned(COUNTY, levelSkill(s === two ? 'hard' : 'easy', o.code, o.halfSecs), HAND[o.code]) : o.hero && o.human[s] ? matesSkill(o.level, o.code, o.halfSecs, o.hero.slot) : anyHuman && !o.human[s] ? ai : anyHuman || o.code !== 'football' ? COUNTY : { ...COUNTY, tackle: .8 /* two county teams turn each other over about as often as in the 2026 championship */ })) as [Skill, Skill]; }
   /** Until the ball is won, a person is pointed at one of the midfielders on their own side. */
   private newcomer(s: Side): HumanState { return { ...newHuman(), active: s * this.n + 7 }; }
   /** Another level, from this moment on. */
