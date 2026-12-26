@@ -854,3 +854,4 @@ Each pass is one look at the running game, one problem found, and one change che
 850. New: a county map. Each county has a square, laid out like Ireland, that fills in with their colours when you win with them or beat them, with dots for the level. Press a county to play as them or against them, and the result page says when a new one is filled in.
 851. Players' hair sat on their heads like a cap, with a hard straight edge across the forehead and temples. It is now cut short at the sides and the back, fading into the skin, and falls in strands at the front. How high the sides are cut differs from man to man.
 852. The edge of the collar ran in teeth round the sides and the back of the neck, because one point of it followed the neck and the next the shoulder. It is now a smooth band all the way round.
+853. Dark flecks on faces and necks looked like dirt up close. Skin is now clean, and red-haired players have small freckles over the nose and cheeks.
