@@ -693,3 +693,5 @@ Each pass is one look at the running game, one problem found, and one change che
 689. Somebody who stands still with the ball is now told to keep moving, and what to press or push to do it.
 690. On a tablet held upright, the names of the positions in the dream team lay on top of each other. The field is now taller there, and nothing overlaps.
 691. Two men with the same surname in a dream team, such as the two Cliffords, now have their first initial as well.
+692. On a tablet, Two players no longer calls it a phone, and the menu no longer offers a keyboard that isn't there.
+693. When a pass was on its way to a beginner, the advice said to pass it on first time, and a second later to jump for the same ball. It now decides once: jump if a rival is near him, or pass it on if he is alone.

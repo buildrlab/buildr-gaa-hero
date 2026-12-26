@@ -139,8 +139,8 @@ export class Hud {
     else if (m.phase === 'play' && own !== side && !m.shot && this.s.s.hero && me % this.s.men && this.away(me) > 28) { const [z, w] = this.post(me % this.s.men, af); k = 'post' + z; t = w; }
     else if (m.phase === 'play' && own === 1 - side && this.s.s.hero && me % this.s.men === 0 && !af) { k = 'mind'; t = `Let him be and he minds his goal. Press ${K('shoot', 'Tackle')} to dive at a low shot`; }
     else if (m.phase === 'play' && own === 1 - side) { k = 'tackle'; t = `They have it. Run at him and press ${K('shoot', 'Tackle')}${ir || af ? ' to wrap him up' : this.device === 'touch' ? '' : ' to tackle'}`; }
-    else if (this.highBall(m, side)) { this.looseT = 0; k = 'high'; t = `High ball. Get under it and press ${K('shoot', 'Jump')} as it drops`; }
-    else if (m.phase === 'play' && m.hud[side].due) { this.looseT = 0; k = 'due'; t = `Coming to you. Press ${K('pass')} now to pass it on first time`; }
+    else if (this.contest(m, side)) { this.looseT = 0; k = 'high'; t = `High ball. Get under it and press ${K('shoot', 'Jump')} as it drops`; }
+    else if (m.phase === 'play' && m.hud[side].due) { if (this.flight?.me !== me) this.flight = { me, jump: false }; this.looseT = 0; k = 'due'; t = `Coming to you. Press ${K('pass')} now to pass it on first time`; }
     else if (m.phase === 'play' && own < 0 && !m.shot) { k = 'loose'; t = 'Loose ball. Run onto it to pick it up'; if (this.looseT < .9) k = t = ''; /* most passes land before anybody could read it */ }
     if ((ir || af) && k) { if (m.held && m.held.c === me) k = t = ''; else k = (af ? 'af-' : 'ir-') + k; }
     this.say(k, t, dt, 3, !!D || k.endsWith('move'));
@@ -196,6 +196,13 @@ export class Hud {
   private highBall(m: Session['f']['m'], side: 0 | 1): 0 | 1 | 2 {
     const f = this.s.f, me = m.hud[side].active, y = f.ball[1]; if (m.phase !== 'play' || m.owner >= 0 || m.shot || me < 0 || y < 2.3) return 0;
     const D = Math.hypot(f.p[me * PN] - f.ball[0], f.p[me * PN + 1] - f.ball[2]); return D < 6 && y < 9 && this.falling ? 2 : D < 16 && y > 3 ? 1 : 0;
+  }
+  /** Should he be told to jump for this ball? Not when it is a pass coming to him with no rival near: then he is told he can move it on. Settled once for each man and ball, so that the advice never changes its mind in the air. */
+  private flight: { me: number; jump: boolean } | null = null;
+  private contest(m: Session['f']['m'], side: 0 | 1) {
+    const f = this.s.f.p, n = this.s.men, me = m.hud[side].active; if (m.phase !== 'play' || m.owner >= 0 || me < 0) { this.flight = null; return false; }
+    if (!this.highBall(m, side)) return false; if (!m.hud[side].due) return true; if (this.flight?.me === me) return this.flight.jump;
+    let jump = false; for (let q = 0; q < n * 2; q++) if ((q < n) !== (me < n) && f[q * PN + 11] <= 0 && Math.hypot(f[q * PN] - f[me * PN], f[q * PN + 1] - f[me * PN + 1]) < 5) jump = true; this.flight = { me, jump }; return jump;
   }
   /** What the man on the ball makes of a call: near enough, and free, or not. */
   private heard(m: Session['f']['m'], me: number) {
