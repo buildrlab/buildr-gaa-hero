@@ -1,4 +1,5 @@
 // Puts everything on screen: thirty players, officials, ball, stadium, light and cameras, all from a Frame.
+import { Band, COAT } from './parade';
 import * as THREE from 'three';
 import peopleHead from '../assets/people.json';
 import motionHead from '../assets/motion.json';
@@ -65,6 +66,13 @@ export class World {
   private addHurley(b: Body, gk: boolean) {
     const G = new THREE.Group(), ash = under(new THREE.MeshStandardMaterial({ color: 0xd9b98a, roughness: .6 }), this.shade), grip = under(new THREE.MeshStandardMaterial({ color: gk ? 0xe4e93a : [0xf2f2f2, 0x1c1f24, 0xd8372f, 0x2562c9][hash(b.key) % 4], roughness: .9 }), this.shade), band = under(new THREE.MeshStandardMaterial({ color: 0xb9bec4, roughness: .35, metalness: .8 }), this.shade); const h = new THREE.Mesh(new THREE.CylinderGeometry(.014, .017, .34, 8), grip); h.position.y = -.08; const s = new THREE.Mesh(new THREE.CylinderGeometry(.017, .024, .42, 8), ash); s.position.y = -.44; const sh = new THREE.Shape(); sh.moveTo(-.024, 0); sh.bezierCurveTo(-.03, -.1, -.05, -.16, -.045, -.24); sh.bezierCurveTo(-.03, -.3, .06, -.31, .1, -.25); sh.bezierCurveTo(.11, -.18, .04, -.1, .024, 0); const e = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .018, bevelEnabled: true, bevelSize: .006, bevelThickness: .006, bevelSegments: 2 }), ash); e.position.set(0, -.64, -.009); const bd = new THREE.Mesh(new THREE.BoxGeometry(.13, .02, .034), band); bd.position.set(.02, -.85, 0); G.add(h, s, e, bd); G.traverse(o => { (o as THREE.Mesh).castShadow = true; }); if (gk) G.scale.set(1.25, 1, 1); this.scene.add(G); b.stick = G;
     const helm = new THREE.Group(), hue = [0xffffff, 0x1b2f63, 0xc8232c, 0x14713d, 0x111317, 0xf0b41c][hash(b.key + 'h') % 6], shell = new THREE.Mesh(new THREE.SphereGeometry(.118, 18, 12, 0, Math.PI * 2, 0, Math.PI * .6), under(new THREE.MeshStandardMaterial({ color: hue, roughness: .35 }), this.shade)); shell.scale.set(.9, 1.03, 1.13); helm.add(shell); const bars = under(new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: .8, roughness: .3 }), this.shade); for (const y of [-.035, -.075, -.115]) { const t = new THREE.Mesh(new THREE.TorusGeometry(.098, .0035, 5, 14, Math.PI), bars); t.rotation.x = Math.PI / 2; t.position.set(0, y, .012); t.scale.set(.9, 1.12, 1); helm.add(t); } for (const x of [-.045, 0, .045]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.003, .003, .1, 5), bars); t.position.set(x, -.072, .118 - Math.abs(x) * .4); helm.add(t); } helm.name = 'helm'; this.scene.add(helm); G.userData.helm = helm;
+  }
+  private band: Band | null = null;
+  /** The band in front of the teams before a final, with the drum major at `at`. Called with null when the parade is over. */
+  parade(at: { x: number; z: number; t: number } | null, dt = 0) {
+    if (!at) { this.band?.gone(b => this.scrap(b as Body)); this.band = null; return; }
+    this.band ??= new Band(this.scene, name => { const b = this.make(name, COAT, 0, '', .5, true), u = b.mat.userData.u; u.uLong.value = 1; u.uSleeve.value.set(COAT.a); u.uLegs.value.set(COAT.shorts); return b; });
+    this.band.update(at.x, at.z, at.t, dt);
   }
   private officials() {
     const refK: Kit = { a: '#1a1c22', b: '#c9d62b', pattern: 'shoulders', shorts: '#15171b', shortsTrim: '#c9d62b', socks: '#15171b', hoop: '#c9d62b', num: '#fff', collar: '#c9d62b' }, coat: Kit = { a: '#f3f3f0', b: '#dcdcd8', pattern: 'plain', shorts: '#f0f0ec', shortsTrim: '#f0f0ec', socks: '#1b1d22', hoop: '#1b1d22', num: '#999', collar: '#ffffff' };

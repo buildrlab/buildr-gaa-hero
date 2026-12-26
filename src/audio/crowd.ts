@@ -33,7 +33,7 @@ export function claps(at: number[], n = 30, seed = 3): Float32Array {
 /** The name twice over and a clap to finish, as it comes down off a terrace. */
 export function chantOf(name: string): Note[] { const B = beats(name), one = B.length > 2 ? .24 : .32, N: Note[] = []; for (const rep of [0, 1]) B.forEach((v, i) => { const last = i === B.length - 1; N.push({ t: rep * (one * B.length + .42) + i * one, d: last ? one + .12 : one * .82, f: last ? 294 : 349, v }); }); return N; }
 
-interface Scene { /** How full of noise the place is, 0 to 1. */ size: number; /** How much of the crowd is the home side's. */ share: number; /** A final, or a day in Croke Park. */ big?: boolean }
+interface Scene { /** How full of noise the place is, 0 to 1. */ size: number; /** How much of the crowd is the home side's. */ share: number; /** A final, or a day in Croke Park. */ big?: boolean; /** The teams go round behind a band first. */ parade?: boolean }
 /** What the crowd can see of the match. */
 export interface View { phase: string; poss: Side; dir: [number, number]; score: [Score, Score]; half: number; min: number; shot: { side: Side } | null; set: { type: SetType; side: Side; shot: boolean; x: number } | null }
 /** How much of a roar each thing brings, and for how many seconds, so that the commentary can be heard over it. */
@@ -46,10 +46,10 @@ export class Crowd {
   /** The end of the anthem and the roar that follows it, before the big days. Nobody in the gantry talks over it. */
   private band: { g: GainNode; end: number } | null = null;
   get solemn() { return !!this.band && !!this.snd.c && this.snd.c.currentTime < this.band.end; }
-  private anthem() { const d = this.real, n = d?.pick('anthem'); if (!d || !n || !d.has('anthem')) return; const h = d.once(n, { v: .95, from: 5.2, echo: .1, bus: d.crowd }); if (h) this.band = { g: h.g, end: this.snd.c!.currentTime + 6.3 }; }
+  anthem() { const d = this.real, n = d?.pick('anthem'); if (!d || !n || !d.has('anthem')) return; const h = d.once(n, { v: .95, from: 5.2, echo: .1, bus: d.crowd }); if (h) this.band = { g: h.g, end: this.snd.c!.currentTime + 6.3 }; }
   /** Learn the songs for this match. They are made one at a time, so that nothing stutters. */
   meet(home: string, away: string, scene: Scene) {
-    this.names = [home, away]; this.scene = scene; this.next = 8 + Math.random() * 8; this.streak = 0; this.busy = 0; this.quarter = true; this.hushBand(.3); if (scene.big) this.anthem(); for (const k of [...this.B.keys()]) if (k.startsWith('sing')) this.B.delete(k); const put = (k: string, f: () => Float32Array) => { if (!this.B.has(k)) this.making.push(() => { if (!this.snd.c) return; const d = f(), b = this.snd.c.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); this.B.set(k, b); }); };
+    this.names = [home, away]; this.scene = scene; this.next = 8 + Math.random() * 8; this.streak = 0; this.busy = 0; this.quarter = true; this.hushBand(.3); if (scene.big && !scene.parade) this.anthem(); /* before a final, the drums of the parade come first */ for (const k of [...this.B.keys()]) if (k.startsWith('sing')) this.B.delete(k); const put = (k: string, f: () => Float32Array) => { if (!this.B.has(k)) this.making.push(() => { if (!this.snd.c) return; const d = f(), b = this.snd.c.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); this.B.set(k, b); }); };
     this.making = []; put('sing0', () => voices(chantOf(home), 20, 5)); put('sing1', () => voices(chantOf(away), 16, 9)); put('ooh', () => voices([{ t: 0, d: 1.15, f: 392, to: 262, v: 'o' }], 26, 2)); put('yes', () => voices([{ t: 0, d: .22, f: 330, to: 440, v: 'e' }, { t: .2, d: 1.3, f: 440, to: 392, v: 'a' }], 26, 4)); put('clap3', () => claps([0, .3, .6])); put('clap5', () => claps([0, .36, .72, .9, 1.08])); put('jeer', () => voices([{ t: 0, d: 1.5, f: 247, to: 220, v: 'u' }], 22, 7)); put('ole', () => voices([{ t: 0, d: .3, f: 330, v: 'o' }, { t: .34, d: .8, f: 392, v: 'e' }], 24, 8));
   }
   private play(k: string, v: number, at = 0, pan = 0, rate = 1) { const c = this.snd.c, b = this.B.get(k); if (!c || !b || v < .004) return; const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v * this.scene.size; p.pan.value = pan; s.connect(g).connect(p).connect(this.snd.out); s.start(c.currentTime + at); }

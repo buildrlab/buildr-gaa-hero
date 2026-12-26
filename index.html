@@ -13,5 +13,8 @@
 </head>
 <body><div id="first"><style>
 #first { position: fixed; inset: 0; z-index: 9; background: #07130d; color: #f3f6f2; display: grid; place-content: center; text-align: center; gap: 22px; font: 800 74px/.85 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif; } #first b { color: #ffc93c; } #first p { font: 400 17px/1.4 system-ui, sans-serif; margin: 0; color: #a9b8ae; } #first i { display: block; width: 260px; height: 5px; border-radius: 3px; margin: auto; overflow: hidden; background: rgba(255, 255, 255, .14); } #first i::before { content: ''; display: block; width: 35%; height: 100%; border-radius: 3px; background: #ffc93c; animation: first 1.5s ease-in-out infinite alternate; } @keyframes first { to { transform: translateX(186%); } } @media (prefers-reduced-motion: reduce) { #first i::before { animation: none; width: 100%; opacity: .5; } } html { background: #07130d; }
-</style><div>GAA <b>Hero</b></div><i></i><p>Getting the ground ready</p></div><canvas id="view"></canvas><div id="ui"></div><script type="module" src="/src/main.ts"></script></body>
+</style><div>GAA <b>Hero</b></div><i></i><p>Getting the ground ready</p></div><script>
+/* An old browser can't read the game at all: say so, instead of getting ready for ever. */
+addEventListener('error', function (e) { var f = document.getElementById('first'), p = f && f.querySelector('p'); if (!p || !e.message) return; f.querySelector('i').style.display = 'none'; p.style.cssText = 'max-width:32em;padding:0 24px'; p.textContent = 'This browser is too old for GAA Hero. Update it, or update your phone or computer, and open this page again. Chrome, Edge, Firefox and Safari all work.'; });
+</script><canvas id="view"></canvas><div id="ui"></div><script type="module" src="/src/main.ts"></script></body>
 </html>

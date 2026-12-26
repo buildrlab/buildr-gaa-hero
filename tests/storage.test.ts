@@ -1,0 +1,5 @@
+import { expect, it } from 'vitest';
+import { forgets, Memory, secure } from '../src/game/storage';
+it('leaves a browser that saves alone', () => { const L = new Memory([['a', '1']]), w = { localStorage: L as Storage }; secure(w); expect(w.localStorage).toBe(L); expect(L.length).toBe(1); expect(forgets).toBe(false); });
+it('plays on from memory when storage is full, with what was saved before', () => { const L = new Memory([['a', '1']]); L.setItem = () => { throw new Error('full'); }; const w = { localStorage: L as Storage }; secure(w); w.localStorage.setItem('b', '2'); expect([w.localStorage.getItem('a'), w.localStorage.getItem('b')]).toEqual(['1', '2']); expect(forgets).toBe(true); });
+it('plays on from memory when storage is blocked', () => { const w = Object.defineProperty({}, 'localStorage', { get() { throw new Error('denied'); }, configurable: true }) as { localStorage: Storage }; secure(w); w.localStorage.setItem('b', '2'); expect(w.localStorage.getItem('b')).toBe('2'); expect(w.localStorage.getItem('c')).toBe(null); });
