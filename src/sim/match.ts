@@ -68,7 +68,7 @@ export class Match {
     // a small edge in every skill at once adds up to a rout, so on the field the two sides meet part of the way. The better side is still the better side
     if ((this.foot || this.hurl)) { const [a, b] = this.panels.map(strengthOf), by = (a - b) / 200 * (this.o.skipped ? 1 - (1 - CLOSER) * Math.min(2.4, Math.sqrt(900 / this.o.halfSecs)) /* in a few minutes luck beats class far too often */ : CLOSER); this.even = [-by, by]; }
     else if (this.afl && this.o.skipped) { const [a, b] = this.panels.map(strengthOf), by = (a - b) / 200 * (Math.min(2.4, Math.sqrt(600 / this.o.halfSecs)) - 1); this.even = [by, -by]; }
-    for (let i = 0; i < this.n * 2; i++) this.pl.push(this.fresh(i)); this.toThrowIn();
+    for (let i = 0; i < this.n * 2; i++) this.pl.push(this.fresh(i)); this.toThrowIn(); if (o.shootout) this.startPens(4.5);
   }
   fresh(i: number): Pl {
     const side = (i < this.n ? 0 : 1) as Side, slot = i % this.n, who = this.panels[side][this.line[side][slot]];
@@ -472,9 +472,9 @@ export class Match {
     const own = this.owner >= 0 ? this.pl[this.owner] : null; if (this.phase === 'play' && (this.pt > 7 || (own && own.side === 1 && this.pt > 2.5))) this.award({ type: 'free', side: 0, x: 0, z: 0 }, 'Practice', .8);
   }
   // ---------- still level after extra time: penalties
-  startPens() {
+  startPens(wait = 5) {
     const order = [0, 1].map(s => this.pl.filter(p => p.side === s && p.off <= 0 && p.slot > 0).sort((a, b) => b.at.sho + b.at.free * .5 - a.at.sho - a.at.free * .5).map(p => p.id)) as Pens['order'];
-    this.pens = { turn: this.r.chance(.5) ? 0 : 1, log: [[], []], order, done: false, pending: false }; this.hooter = false; this.ev('pens', this.pens.turn); this.nextPen(5);
+    this.pens = { turn: this.r.chance(.5) ? 0 : 1, log: [[], []], order, done: false, pending: false }; this.hooter = false; this.ev('pens', this.pens.turn, -1, undefined, this.o.shootout ? 'only' : undefined); this.nextPen(wait);
   }
   protected nextPen(wait: number) { const P = this.pens!; P.pending = false; P.done = false; this.hooter = false; this.award({ type: 'penalty', side: P.turn, x: this.pitch.hl - (this.hurl ? LINES.penHurl : LINES.pen), z: 0 }, 'Shoot-out', wait); }
   /** Watches a penalty that has been struck: it is over once it scores, goes dead, is held, or two and a half seconds pass. */
