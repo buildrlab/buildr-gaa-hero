@@ -47,6 +47,8 @@ export class Session {
   setCam(m: CamMode) { if (m !== this.world.mode) this.world.turned(); this.world.mode = m; }
 
   /** Which way is "up" for this seat right now. */
+  /** Its figures have gone into the record of how the person is getting on. */
+  noted = false; lately = '';
   /** Which way the stick or the arrows are being pushed on the screen, by whoever has the controls: across and down. */
   pushed(): [number, number] { const { behind, dir } = this.view(this.s.mySide), i = this.mine; return behind ? [i.z * dir, -i.x * dir] : [i.x, i.z]; }
   private view(side: 0 | 1) { const m = this.f.m, S = m?.set, shot = !!(S && S.shot && (S.side === side || S.type === 'penalty' || m!.pens)), ko = this.world.koT > 0; return { behind: shot || ko || this.world.mode === 'behind', dir: ko ? this.world.koDir : shot ? m.dir[S!.side] : this.world.mode === 'behind' ? m?.dir[this.focus] ?? 1 : m?.dir[side] ?? 1 }; /* the camera stands behind whoever is taking it, also when you are the goalkeeper */ }
