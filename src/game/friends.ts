@@ -11,13 +11,14 @@ export const MOST_FRIENDS = 8;
 /** Small, repeatable and good enough to draw names from a hat. */
 const hat = (seed: number) => { let s = seed >>> 0 || 1; return (n: number) => { s = Math.imul(s ^ s >>> 15, 2246822519) + 1831565813 >>> 0; return Math.floor((s >>> 8) / 16777216 * n); }; };
 export function shuffled<T>(L: T[], seed: number): T[] { const r = hat(seed), out = [...L]; for (let i = out.length - 1; i > 0; i--) { const j = r(i + 1); [out[i], out[j]] = [out[j], out[i]]; } return out; }
-export const sizeFor = (friends: number) => (friends > 4 ? 8 : 4);
+/** `one`: only one person can play at a time, as on a phone. Then three or four friends get a bigger draw, so that each of them starts with a match of his own. */
+export const sizeFor = (friends: number, one = false) => (friends > (one ? 2 : 4) ? 8 : 4);
 /** The places friends are drawn into first, so that they stay apart for as long as they can. */
 const APART: Record<number, number[]> = { 4: [0, 2, 1, 3], 8: [0, 4, 2, 6, 1, 5, 3, 7] };
 
 /** Draws the cup. `spare` are teams for the computer, the ones to use first at the front. */
-export function draw(o: Pick<FriendsCup, 'code' | 'level' | 'half' | 'even' | 'seed'>, friends: Entry[], spare: string[]): FriendsCup {
-  const size = sizeFor(friends.length), entries: Entry[] = Array(size), taken = new Set(friends.map(f => f.team)), rest = spare.filter(t => !taken.has(t)), F = shuffled(friends, o.seed);
+export function draw(o: Pick<FriendsCup, 'code' | 'level' | 'half' | 'even' | 'seed'>, friends: Entry[], spare: string[], one = false): FriendsCup {
+  const size = sizeFor(friends.length, one), entries: Entry[] = Array(size), taken = new Set(friends.map(f => f.team)), rest = spare.filter(t => !taken.has(t)), F = shuffled(friends, o.seed);
   APART[size].forEach((at, i) => { entries[at] = F[i] ? { ...F[i] } : { name: '', team: rest.shift()! }; });
   const rounds: Tie[][] = [Array.from({ length: size / 2 }, (_, i) => ({ a: i * 2, b: i * 2 + 1 }))]; for (let n = size / 4; n >= 1; n /= 2) rounds.push(Array.from({ length: n }, () => ({ a: -1, b: -1 }))); return { v: 1, ...o, entries, rounds };
 }

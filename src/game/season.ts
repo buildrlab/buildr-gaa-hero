@@ -47,6 +47,11 @@ const strength = (id: string, code: Code) => rating(team(id), code);
 
 // ---------- starting out
 export function counties(code: Code) { return teamsFor(code); }
+/** How a county stands among the others, for somebody who doesn't know the game. */
+export function chances(id: string, code: Code): string {
+  const L = counties(code), me = rating(team(id), code), at = L.filter(t => rating(team(t.id), code) > me).length / L.length, what = code === 'hurling' ? 'hurling' : 'football', name = team(id).name;
+  return at < .2 ? `${name} are one of the strongest counties in ${what}.` : at < .6 ? `${name} are a good county in ${what}, with better ones to beat.` : `${name} are one of the weaker counties in ${what}, so this will be a hard season. For an easier one, press Change team.`;
+}
 /** New York and Kilkenny play no league football. */
 export const inLeague = (id: string, code: Code) => DIVISIONS[code].some(d => d.includes(id));
 

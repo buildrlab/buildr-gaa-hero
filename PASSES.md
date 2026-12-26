@@ -715,3 +715,7 @@ Each pass is one look at the running game, one problem found, and one change che
 711. The first line of a match, which says who you are and which way to attack, was gone after two seconds, too soon to read. It now stays for five, unless something needs doing sooner, such as a high ball over your man.
 712. In a career, the advice for a man away from the ball swapped back and forth every couple of seconds, because each pass in the air counted as nobody's ball, and because one distance decided between near and far. A football defender now gets about 10 changes a minute instead of 24, and a hurling half-back 21 instead of 35.
 713. When you won the ball, the advice said to run for the goal but not which goal, and the line that does say it is often cut short by the throw-in. It now says to run right, left or up the screen, and it is still right after the teams change ends.
+714. If you started a hurling season with Kerry, nothing told you they are one of the weaker hurling counties. The season page now says how your county stands, and how to change if you want an easier year.
+715. In the friends' cup on a phone, only one person can play at a time, but three or four friends were drawn against each other from the start, so somebody sat out while the computer played for them. They now go into a draw of eight, and each starts with a match of their own.
+716. The list of injured and suspended men in a season now says beside it that the game makes them up.
+717. Panel form was a table of blanks before the first match. It now says when the figures will come.
