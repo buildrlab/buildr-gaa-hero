@@ -721,3 +721,5 @@ Each pass is one look at the running game, one problem found, and one change che
 717. Panel form was a table of blanks before the first match. It now says when the figures will come.
 718. With the full controls, somebody who never found the sprint button jogged through the whole match, and nothing said so. After a few seconds of jogging the advice now says how to sprint, and it stops once you have done it.
 719. With the full controls, the advice when you win the ball now also says which way to run.
+720. Easy was not easy with the full controls. The help with steering and tackling came only with two buttons, so a scripted beginner lost 20 matches out of 20. On easy that help now comes with the full controls too, while passing and shooting stay in your own hands. The same beginner now wins 13 to 15 of 16 in football and hurling, 12 of 14 in compromise rules and 10 of 14 in Aussie rules.
+721. On medium with the full controls, your man now goes to meet a pass on its way to him, as a real player would. A beginner there wins 2 to 6 matches in 20 instead of none, so the step up from easy is no longer a cliff. Hard and advanced have not changed.
