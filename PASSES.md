@@ -734,3 +734,5 @@ Each pass is one look at the running game, one problem found, and one change che
 730. In a career, the press could say a player "did his job" right after the manager or coach had said he wanted more. When you miss what was asked of you, the press now calls it a quiet day.
 731. The buttons that improve a skill in a career broke "2 points" over two lines. They now fit on one.
 732. An Aussie rules career on easy was no easier than on medium: a scripted beginner's team won between a third and half its matches. The players around him are now a little better on easy, and he wins two thirds or more.
+733. A match could stop for good. When a goalkeeper is put off, the full-back goes in goal, but if he was off the field too nobody did, and the next kick-out was never taken. Now the nearest defender goes in, whoever else is missing, and each man keeps his own cards.
+734. Hurling was too soft at the top: a capable player won 75% on hard and 67% on advanced, over 120 matches between even counties. He now wins about 60% and 38%. Beginners on easy and medium do as before.

@@ -78,7 +78,9 @@ export const MID_FOOTBALL: Partial<Skill> = { react: .39, err: 1.18, tackle: .78
 export const MID_HURLING: Partial<Skill> = { err: 1.68, tackle: .64, think: .46 };
 /** Hard in the county games, for somebody who plays well: about six wins in ten. */
 export const HARD_FOOTBALL: Partial<Skill> = { speed: 1.045, react: .18, err: .75, tackle: 1.36 };
-export const HARD_HURLING: Partial<Skill> = { speed: 1.035, react: .2, err: .8, tackle: 1.25 };
+export const HARD_HURLING: Partial<Skill> = { speed: 1.045, react: .185, err: .72, tackle: 1.36 };
+/** The best level in hurling, set against a good player with even counties. */
+export const TOP_HURLING: Partial<Skill> = { speed: 1.077, react: .125, err: .5, tackle: 1.65, think: .15, vision: 1.3 };
 /** Hard in compromise rules: sharper, because marks give the person playing more time on the ball there. */
 export const HARD_RULES: Partial<Skill> = { speed: 1.05, react: .17, err: .6, think: .18, tackle: 1.4, vision: 1.2 };
 /** Medium in compromise rules: a touch sharper, now that one press of the button is enough to hold a man. */
@@ -96,7 +98,7 @@ export const LEVELS: Record<Level, Skill> = {
   advanced: { speed: 1.055, react: .15, err: .68, tackle: 1.35, think: .18, vision: 1.22, foul: .85 },
 };
 const TUNED: Record<Level, Partial<Record<Code, Partial<Skill>>>> = {
-  easy: { football: { err: 2.2 } }, medium: { football: MID_FOOTBALL, hurling: MID_HURLING, rules: MID_RULES, afl: MID_AFL }, hard: { football: HARD_FOOTBALL, hurling: HARD_HURLING, rules: HARD_RULES, afl: HARD_AFL }, advanced: { football: TOP_FOOTBALL, rules: TOP_FOOTBALL, afl: { ...TOP_FOOTBALL, ...TOP_AFL } },
+  easy: { football: { err: 2.2 } }, medium: { football: MID_FOOTBALL, hurling: MID_HURLING, rules: MID_RULES, afl: MID_AFL }, hard: { football: HARD_FOOTBALL, hurling: HARD_HURLING, rules: HARD_RULES, afl: HARD_AFL }, advanced: { football: TOP_FOOTBALL, hurling: TOP_HURLING, rules: TOP_FOOTBALL, afl: { ...TOP_FOOTBALL, ...TOP_AFL } },
 };
 const UP: Record<Level, Level> = { easy: 'medium', medium: 'hard', hard: 'advanced', advanced: 'advanced' };
 /** How much sharper the computer gets, as a share of the step to the next level, each time a match is twice as long. */
@@ -105,7 +107,7 @@ const LONGER: Record<Level, Record<Code, number>> = {
 };
 /** How well the computer plays. A small edge decides few short matches and nearly every long one, so the same level is a little sharper in a longer match, and as hard to beat. */
 /** How far a career man's team mates are towards the next level: when he is a back, a midfielder, and a forward, whose own scores make up for more. */
-const MATES: Partial<Record<Code, Record<'easy' | 'medium', [number, number, number]>>> = { football: { easy: [1.2, 1, .5], medium: [.6, .6, .5] }, hurling: { easy: [1.3, .8, .4], medium: [1.3, .4, .2] }, afl: { easy: [1.2, .8, 1], medium: [0, 0, 0] } };
+const MATES: Partial<Record<Code, Record<'easy' | 'medium', [number, number, number]>>> = { football: { easy: [1.2, 1, .5], medium: [.6, .6, .5] }, hurling: { easy: [1.3, .8, .4], medium: [.9, .3, .15] }, afl: { easy: [1.2, .8, 1], medium: [0, 0, 0] } };
 /** How well a career man's own team mates play. On easy and medium they are part of the way to the next level, because somebody new is worth little to a team at first, least of all at the back. */
 export function matesSkill(level: Level, code: Code, halfSecs: number, slot: number): Skill {
   const a = levelSkill(level, code, halfSecs), L = MATES[code], afl = code === 'afl', k = !L || !slot && !afl || level !== 'easy' && level !== 'medium' ? 0 : L[level][slot < (afl ? 6 : 7) ? 0 : slot < 9 || afl && slot > 14 ? 1 : 2]; if (!k) return a;

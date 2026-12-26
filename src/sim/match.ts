@@ -430,7 +430,8 @@ export class Match {
     if ((rect && strong) || denied || inSmall(this.pitch, c.x, c.z, s) || (cyn && card && goalside <= 1 && u > this.pitch.hl - 20)) return this.award({ type: 'penalty', side: c.side, x: (this.pitch.hl - (this.hurl ? LINES.penHurl : LINES.pen)) * s, z: 0 }, 'Penalty');
     this.awardFree(c.side, c.x, c.z, how === 'steps' ? 'Overcarrying' : 'Foul', c.id);
   }
-  coverKeeper(d: Pl) { const s = d.side, o = this.pl[s * this.n + 2]; if (o.off <= 0) { const l = this.line[s]; [l[0], l[2]] = [l[2], l[0]]; [d.who, o.who] = [o.who, d.who]; [d.at, o.at] = [o.at, d.at]; [d.stam, o.stam] = [o.stam, d.stam]; [d.hurt, o.hurt] = [o.hurt, d.hurt]; o.off = d.off; d.off = 0; o.yellow = d.yellow; } }
+  /** Somebody goes in goal when the goalkeeper is put off: a corner or full back if he is on the field, or else whoever is nearest to that. */
+  coverKeeper(d: Pl) { const s = d.side, k = [2, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14].find(q => { const p = this.pl[s * this.n + q]; return p.off <= 0 && p.id !== this.hero(s) && p.id !== d.id; }); if (k === undefined) return; const o = this.pl[s * this.n + k], l = this.line[s]; [l[0], l[k]] = [l[k], l[0]]; [d.who, o.who] = [o.who, d.who]; [d.at, o.at] = [o.at, d.at]; [d.stam, o.stam] = [o.stam, d.stam]; [d.hurt, o.hurt] = [o.hurt, d.hurt]; [d.yellow, o.yellow] = [o.yellow, d.yellow]; [d.black, o.black] = [o.black, d.black]; o.off = d.off; d.off = 0; }
   awardFree(side: Side, x: number, z: number, note: string, victim = -1) {
     const L = this.pitch, s = this.dir[side]; let u = x * s; if (L.hl - u < LINES.l13) { u = L.hl - LINES.l13; if (Math.abs(z) < LINES.large.half) z = 0; } if (L.hl + u < LINES.l13) u = -(L.hl - LINES.l13); if (this.hurl && L.hl - u < LINES.l20) u = L.hl - LINES.l20; z = clamp(z, -L.hw + .5, L.hw - .5);
     const c = victim >= 0 ? this.pl[victim] : null, go = this.foot && c && c.act !== ACT.fall && u < L.hl - LINES.l20 && note === 'Foul';
