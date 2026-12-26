@@ -49,7 +49,7 @@ export function verdict(S: [Stats, Stats], M: Meta, code: Code, names: [string, 
       if (M.score[s].p >= 6 && M.score[s].p > M.score[s].g * 1.4) out.push([3, `${n} ${w} kicked ${M.score[s].g}.${M.score[s].p}. Straighter kicking ${!final ? 'would change this game' : s === L && d ? 'would have settled it sooner' : 'would have told a different story'}.`]); continue;
     }
     if (S[s].wides >= 4 && S[s].wides >= S[o].wides + 2) out.push([S[s].wides - S[o].wides + (s === T ? 2 : 0), `${n} ${w} ${S[s].wides} wides, and ${!final ? 'that is what they have to fix' : s === L && d ? 'got away with it' : 'that cost them'}.`]);
-    if (acc[s] - acc[o] > 22 && S[s].shots > 3 && S[o].shots > 3) out.push([(acc[s] - acc[o]) / 9, `${n} ${final ? 'took' : 'are taking'} their chances: ${S[s].scores} scores from ${S[s].shots} shots.`]);
+    if (acc[s] - acc[o] > 22 && acc[s] >= 45 && S[s].shots > 3 && S[o].shots > 3) out.push([(acc[s] - acc[o]) / 9, `${n} ${final ? 'took' : 'are taking'} their chances: ${S[s].scores} scores from ${S[s].shots} shots.`]);
     if (poss[s] >= 57) out.push([(poss[s] - 50) / 3, s === T && d ? `${n} ${w} ${poss[s]}% of the ball and ${final ? 'did not' : 'are not'} mak${final ? 'e' : 'ing'} it count.` : `${n} ${w} ${poss[s]}% of the ball.`]);
     if (S[o].koAll >= 4 && ko[o] < 45) out.push([(50 - ko[o]) / 5, `${q} ${w} won only ${S[o].koWon} of their own ${S[o].koAll} ${k}s, with ${n} pressing up.`.replace('had won', 'won')]);
     if (S[s].frees >= 5 && S[s].frees >= S[o].frees * 1.7) out.push([2.5, `${n} ${final ? 'gave' : 'have given'} away ${S[s].frees} frees. ${final ? 'Too many.' : 'The referee is watching them now.'}`]);

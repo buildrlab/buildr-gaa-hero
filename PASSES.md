@@ -696,3 +696,4 @@ Each pass is one look at the running game, one problem found, and one change che
 692. On a tablet, Two players no longer calls it a phone, and the menu no longer offers a keyboard that isn't there.
 693. When a pass was on its way to a beginner, the advice said to pass it on first time, and a second later to jump for the same ball. It now decides once: jump if a rival is near him, or pass it on if he is alone.
 694. For a moment after a shot the buttons said Switch and Shoot together. The two now change at the same time.
+695. The report praised a team for taking its chances after "1 scores from 4 shots". It now says so only when about half of the shots or more went over.
