@@ -1,17 +1,17 @@
-// Presses that do nothing with the full controls: each button is pressed now and then, on the ball and off it, and we look for any move at all.
-// npx tsx tools/dead.ts <football|hurling|rules|afl> [matches]
+// Presses that do nothing with the full controls, or with the two simple ones: each button is pressed now and then, on the ball and off it, and we look for any move at all.
+// npx tsx tools/dead.ts <football|hurling|rules|afl> [matches] [simple]
 import { startMatch } from '../src/afl/match';
 import { enlistAll } from '../src/game/custom';
 import type { Input } from '../src/sim/types';
 import { Bot } from './bots';
-enlistAll(); const [code = 'football', N = '6'] = process.argv.slice(2), P: Record<string, [string, string]> = { football: ['kerry', 'dublin'], hurling: ['cork', 'limerick'], rules: ['ireland', 'australia'], afl: ['afl:geelong', 'afl:sydney'] };
+enlistAll(); const [code = 'football', N = '6', two = ''] = process.argv.slice(2), P: Record<string, [string, string]> = { football: ['kerry', 'dublin'], hurling: ['cork', 'limerick'], rules: ['ireland', 'australia'], afl: ['afl:geelong', 'afl:sydney'] };
 const B = ['hand', 'kick', 'shoot', 'low', 'act'] as const, all: Record<string, number> = {}, dead: Record<string, number> = {}, add = (o: Record<string, number>, k: string) => { o[k] = (o[k] ?? 0) + 1; };
 for (let k = 0; k < +N; k++) {
-  const m = startMatch({ code, home: P[code][0], away: P[code][1], seed: k + 1, halfSecs: 150, level: 'medium', human: [true, false], simple: [false, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false } as unknown as Parameters<typeof startMatch>[0]), b = new Bot('decent', 0, k + 1); let wait = 60, turn = k, hold = 0, btn: typeof B[number] = 'hand', open: { key: string; p: number; t: number } | null = null, g = 0;
+  const m = startMatch({ code, home: P[code][0], away: P[code][1], seed: k + 1, halfSecs: 150, level: 'medium', human: [true, false], simple: [!!two, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false } as unknown as Parameters<typeof startMatch>[0]), b = new Bot(two ? 'newcomer' : 'decent', 0, k + 1); let wait = 60, turn = k, hold = 0, btn: typeof B[number] = 'hand', open: { key: string; p: number; t: number } | null = null, g = 0;
   while (m.phase !== 'full' && g++ < 6e4) {
     const i: Input = { ...b.read(m) }, h = m.hs[0], p = m.pl[h.active], own = m.owner >= 0 ? m.pl[m.owner] : null; for (const x of B) i[x] = false;
     if (hold > 0) { hold--; i[btn] = true; } else if (m.phase === 'play' && !open && wait-- < 0 && !p.act && !h.kind) {
-      btn = B[turn++ % 5]; wait = 40; hold = 9; i[btn] = true; const D = m.dist(p, own ?? (m.ball as unknown as typeof p)), where = own === p ? 'on the ball' : own ? own.side === 0 ? 'team has it' : `they have it, ${D < 2 ? 'under 2 m' : D < 5 ? '2 to 5 m' : 'over 5 m'}` : `loose, ${m.ball.y > 2.2 ? 'high' : 'low'}, ${D < 4 ? 'near' : 'far'}`; open = { key: `${btn}: ${where}`, p: p.id, t: m.tick };
+      btn = two ? turn++ % 2 ? 'hand' : 'shoot' : B[turn++ % 5]; wait = 40; hold = 9; i[btn] = true; const D = m.dist(p, own ?? (m.ball as unknown as typeof p)), where = own === p ? 'on the ball' : own ? own.side === 0 ? 'team has it' : `they have it, ${D < 2 ? 'under 2 m' : D < 5 ? '2 to 5 m' : 'over 5 m'}` : `loose, ${m.ball.y > 2.2 ? 'high' : 'low'}, ${D < 4 ? 'near' : 'far'}`; open = { key: `${btn}: ${where}`, p: p.id, t: m.tick };
     }
     const was = h.active; m.step([i, m.inputs[1]]); if (m.phase === 'break') m.resume();
     if (open) { const q = m.pl[open.p]; if (m.phase !== 'play') open = null; else if (q.act || h.active !== was) { add(all, open.key); open = null; } else if (m.tick - open.t > 45) { add(all, open.key); add(dead, open.key); open = null; } }
