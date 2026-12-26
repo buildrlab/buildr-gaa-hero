@@ -6,7 +6,7 @@ import { ordinal } from '../afl/season';
 import { awards } from '../game/awards';
 import { enlist, loadDream } from '../game/custom';
 import { club, isClub } from '../data/clubs';
-import { chances, clubSeason, topKey, compName, counties, fixtureName, inLeague, justDone, placings, satOut, stakes, venue, isFinal, knockout, moveOn, myFixture, myTable, newSeason, nextYear, points, record, standing, table, tallyText, topCup, validSeason, type Fixture, type Row, type Season, type Tally } from '../game/season';
+import { chances, clubSeason, topKey, compName, counties, fixtureName, inLeague, justDone, meanwhile, placings, satOut, stakes, venue, isFinal, knockout, moveOn, myFixture, myTable, newSeason, nextYear, points, record, standing, table, tallyText, topCup, validSeason, type Fixture, type Row, type Season, type Tally } from '../game/season';
 import type { Session, Setup } from '../game/session';
 import { Match } from '../sim/match';
 import { lifted, lineOf, makePanel } from '../sim/people';
@@ -80,7 +80,7 @@ export class SeasonUI {
   /** The fixture that is next, in this season and no other. */
   get fixtureId() { const s = this.s; return s ? `${this.key}|${s.seed}|${s.year}|${s.past.length}` : ''; }
   /** Returns true if the match had been started before, and goes on from there. */
-  protected play(f: Fixture, boss = false): boolean { if (this.app.carryOn(this.fixtureId)) return true; const o = this.setupFor(f); if (boss) o.boss = o.mySide; this.keep(); this.app.kick(o, this.fixtureId); this.live = true; return false; }
+  protected play(f: Fixture, boss = false): boolean { if (this.app.carryOn(this.fixtureId)) return true; const o = this.setupFor(f); if (boss) o.boss = o.mySide; o.others = meanwhile(this.s!, f); this.keep(); this.app.kick(o, this.fixtureId); this.live = true; return false; }
   /** The real match engine plays it out, both sides thinking for themselves. */
   protected skip(f: Fixture, e: HTMLElement) {
     const b = e.querySelector<HTMLButtonElement>('[data-a=sim]')!; b.disabled = true; b.textContent = 'Playing it'; const m = new Match({ ...this.setupFor(f), human: [false, false], hawkeye: false, skipped: true }); let n = 0;

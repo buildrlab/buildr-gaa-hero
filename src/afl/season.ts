@@ -3,6 +3,7 @@
 import { team } from '../data/teams';
 import { ground } from '../data/grounds';
 import { afterMatch, available, diagnose, people, rest, type Man, type News, type Work } from '../game/squad';
+import { elsewhere, overDue, playAhead, type Other } from '../game/elsewhere';
 import { grown, type Winter } from '../game/winter';
 import { Rng, clamp, hash } from '../sim/rng';
 import type { Level, Person, Sheet } from '../sim/types';
@@ -14,7 +15,7 @@ import { AFL_SQUAD, JOB, outOfJob, aflId, clubList } from './league';
 export type Score = [number, number];
 export const pointsOf = (s: Score) => s[0] * 6 + s[1];
 export const scoreOf = (s: Score) => `${s[0]}.${s[1]} (${pointsOf(s)})`;
-export interface Fix { a: string; b: string; ground: string; score?: [Score, Score]; /** The winner, or 'draw'. */ win?: string }
+export interface Fix { a: string; b: string; ground: string; score?: [Score, Score]; /** The winner, or 'draw'. */ win?: string; /** Played already, while my own match was on, and not told yet. */ due?: { score: [Score, Score]; win: string } }
 export interface Round { name: string; fx: Fix[] }
 export type Stage = 'rounds' | 'wild' | 'week1' | 'semi' | 'prelim' | 'grand' | 'done';
 export interface AflSeason {
@@ -76,10 +77,13 @@ export function moveOnAfl(s: AflSeason) { if (mine(s)) return; const n = s.past.
 function settle(s: AflSeason) { for (let guard = 0; guard < 60 && s.stage !== 'done'; guard++) { if (mine(s)) return; for (const f of s.week.fx) if (!f.win) quick(s, f); s.past.push(s.week); advance(s); } }
 /** Somebody else's match. The spread of scores and margins is about that of the AFL's 2026 season. */
 function quick(s: AflSeason, f: Fix) {
+  if (overDue(f)) return;
   const r = rng(s), host = f.ground === home(f.a) && home(f.b) !== f.ground ? 9 : 0; let d = Math.round((yearOf(s, f.a) - yearOf(s, f.b)) * 2.2 + host + r.normal(30)); if (!d && isFinals(s)) d = 1; const sum = clamp(178 + r.normal(25), Math.abs(d) + 40, 290);
   const split = (t: number): Score => { const n = Math.max(1, Math.round(t)), g = clamp(Math.round(n / 6.74 + r.normal(1)), Math.max(0, Math.ceil((n - 22) / 6)), Math.floor(n / 6)); return [g, n - g * 6]; }, hi = Math.round((sum + Math.abs(d)) / 2), lo = hi - Math.abs(d);
   f.score = d >= 0 ? [split(hi), split(lo)] : [split(lo), split(hi)]; f.win = d > 0 ? f.a : d < 0 ? f.b : 'draw';
 }
+/** The rest of this round, which goes on while my match does. */
+export function meanwhile(s: AflSeason, f: Fix): Other[] { playAhead(s.week.fx, f, g => quick(s, g)); return elsewhere(s.week.fx, f, () => 1, 8); }
 const loser = (f: Fix) => (f.win === f.a ? f.b : f.a);
 /** Finals belong to the higher side's city. Every Victorian club's final is put at the Melbourne Cricket Ground. */
 const final = (a: string, b: string): Fix => ({ a, b, ground: victorian(a) ? 'afl:mcg' : home(a) });

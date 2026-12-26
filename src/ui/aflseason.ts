@@ -1,5 +1,5 @@
 // The Aussie rules season on screen: choosing a club, the week ahead, picking the side, the ladder and the finals, and the end of the year.
-import { AFL_TRAINING, averageOf, dayAfter, folkOf, isFinals, ladder, matchName, mine, moveOnAfl, newAfl, nextAfl, ordinal, pickAfl, pointsOf, recordAfl, scoreOf, standingAfl, teamOfYear, tideAfl, validAfl, type AflSeason, type Fix, type Place, type Score } from '../afl/season';
+import { AFL_TRAINING, averageOf, dayAfter, folkOf, isFinals, ladder, matchName, meanwhile, mine, moveOnAfl, newAfl, nextAfl, ordinal, pickAfl, pointsOf, recordAfl, scoreOf, standingAfl, teamOfYear, tideAfl, validAfl, type AflSeason, type Fix, type Place, type Score } from '../afl/season';
 import { startMatch } from '../afl/match';
 import { AFL_SQUAD, clubList, PLACE, ROLE_NAME, inPlaceOf } from '../afl/league';
 import { ground } from '../data/grounds';
@@ -78,7 +78,7 @@ export class AflSeasonUI {
   /** The fixture that is next, in this season and no other. */
   get fixtureId() { const s = this.s; return s ? `${this.key}|${s.seed}|${s.year}|${s.past.length}` : ''; }
   /** Returns true if the match had been started before, and goes on from there. */
-  protected play(f: Fix, boss = false): boolean { if (this.app.carryOn(this.fixtureId)) return true; const o = this.setupFor(f); if (boss) o.boss = o.mySide; this.keep(); this.app.kick(o, this.fixtureId); this.live = true; return false; }
+  protected play(f: Fix, boss = false): boolean { if (this.app.carryOn(this.fixtureId)) return true; const o = this.setupFor(f); if (boss) o.boss = o.mySide; o.others = meanwhile(this.s!, f); this.keep(); this.app.kick(o, this.fixtureId); this.live = true; return false; }
   /** The real match engine plays it out, both sides thinking for themselves. */
   protected skip(f: Fix, e: HTMLElement) {
     const b = e.querySelector<HTMLButtonElement>('[data-a=sim]')!; b.disabled = true; b.textContent = 'Playing it'; const o = this.setupFor(f), m = startMatch({ ...o, halfSecs: Math.min(o.halfSecs, 210), human: [false, false], hawkeye: false, skipped: true }); let n = 0;

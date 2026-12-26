@@ -859,3 +859,6 @@ Each pass is one look at the running game, one problem found, and one change che
 855. New: Score picture. After any match you can make a picture of the result, with both jerseys and everybody who scored, and save it or send it to a friend. It says that it comes from a game and isn't a real result.
 856. When a player bent or turned his head, the back of his neck could push out through the collar. Skin under the collar now stays under it.
 857. Tiny black and white specks flickered in the grass near the camera, because blades thinner than a pixel took a wrong colour. They're gone.
+858. A sideline ball, a mark or a free was called only "Your ball" for its first second. The advice now says what it is.
+859. Pressing the button for a long ball while a pass was on its way answered "He will shoot". It now says he will kick or strike it long, which is what he does.
+860. In a season you heard nothing of the other matches until yours was over. Half-time now shows how they stand at the other grounds, and full time shows how they ended.

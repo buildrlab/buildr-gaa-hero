@@ -7,12 +7,13 @@ import { canPlay, rating, team, teamsFor, type Code } from '../data/teams';
 import { Rng } from '../sim/rng';
 import type { Level } from '../sim/types';
 import { newMen, people, rest, type Man } from './squad';
+import { elsewhere, overDue, playAhead, type Other } from './elsewhere';
 import { tide, winter, type Winter } from './winter';
 
 export type CompId = 'league' | 'leagueFinal' | 'province' | 'sam' | 'tailteann' | 'munster' | 'leinster' | 'mcdonagh' | 'liam' | 'county' | 'club';
 /** Goals and points, with two-pointers already counted as two. */
 export type Tally = [number, number];
-export interface Fixture { comp: CompId; /** Division, or the round's own name inside its competition. */ tag: string; a: string; b: string; ground: string; score?: [Tally, Tally]; /** The winner, or 'draw'. */ win?: string; pens?: boolean }
+export interface Fixture { comp: CompId; /** Division, or the round's own name inside its competition. */ tag: string; a: string; b: string; ground: string; score?: [Tally, Tally]; /** The winner, or 'draw'. */ win?: string; pens?: boolean; /** Played already, while my own match was on, and not told yet. */ due?: { score: [Tally, Tally]; win: string } }
 export interface Week { name: string; fx: Fixture[] }
 export type Stage = 'league' | 'leagueFinals' | 'province' | 'r1' | 'r2' | 'r3' | 'qf' | 'sf' | 'final' | 'groups' | 'mcSemi' | 'hurlingFinals' | 'cGroups' | 'cQf' | 'cSf' | 'cFinal' | 'cAiSf' | 'cAiFinal' | 'done';
 export interface Honour { year: number; what: string }
@@ -175,12 +176,15 @@ export function moveOn(s: Season) { if (myFixture(s)) return; const weeks = s.pa
 
 /** Somebody else's match. Margins, totals and goals are about those of 2026 in the GAA's reports: football is won by 6 or 7 points and hurling by 8 or 9, and hurling's best score far more than its smaller counties. */
 function quick(s: Season, f: Fixture) {
+  if (overDue(f)) return;
   const r = rng(s), A = strength(f.a, s.code) + tide(s, f.a), B = strength(f.b, s.code) + tide(s, f.b), hurl = s.code === 'hurling', local = clubSeason(s) ? .8 : 1, neutral = f.ground !== home(f.a, s.code), level = (A + B) / 2 - 75;
   let d = Math.round(((A - B) * .38 + (neutral ? 0 : 1.2) + r.normal(hurl ? 8.4 : 6.4)) * local); if (!d && knockout(f)) d = A >= B ? 1 : -1;
   const sum = Math.max(18, Math.abs(d) + 10, ((hurl ? 51 + level * .42 : 45 + level * .13) + r.normal(7)) * local), hi = Math.round((sum + Math.abs(d)) / 2), lo = hi - Math.abs(d);
   const split = (t: number): Tally => { let g = 0; const want = Math.max(.35, hurl ? t * .11 - 1.3 : t * .075 - .3); for (let k = 0; k < 6; k++) if (r.chance(want / 6)) g++; g = Math.min(g, Math.floor(t / 5)); return [g, t - g * 3]; };
   f.score = d >= 0 ? [split(hi), split(lo)] : [split(lo), split(hi)]; f.win = d > 0 ? f.a : d < 0 ? f.b : 'draw';
 }
+/** The rest of this week's matches, which go on while mine does. */
+export function meanwhile(s: Season, f: Fixture): Other[] { playAhead(s.week.fx, f, g => quick(s, g)); return elsewhere(s.week.fx, f, g => (g.comp === f.comp ? (g.tag === f.tag ? 2 : 1) : f.comp === 'county' || f.comp === 'league' ? 0 : .5)); }
 const of = (w: Week, comp: CompId, tag = '') => w.fx.filter(f => f.comp === comp && (!tag || f.tag === tag));
 const won = (F: Fixture[]) => F.map(f => f.win!), lost = (F: Fixture[]) => F.map(loser);
 function honour(s: Season, what: string, id: string, key: string) { s.winners[key] = id; if (id === s.me) s.honours.push({ year: s.year, what }); }
