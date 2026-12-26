@@ -746,3 +746,6 @@ Each pass is one look at the running game, one problem found, and one change che
 742. The levels are meant to feel the same in a long match as in a short one, and football no longer did. With ten-minute halves a beginner won 11 in 30 on medium, and a capable player 6 in 24 on hard, which was no easier than advanced. Now medium is even or a little better, hard is 33 in 48 and advanced about half.
 743. Long hurling matches were worse: a capable player won none of 24 on advanced and 7 on hard. Now it is 36 in 80 on advanced and 31 in 48 on hard.
 744. Long Aussie rules matches on hard went the other way and were too easy, 76 won in 96. Now it is a little over half. A new test checks that every level is harder than the one before it, in all four games and at five match lengths. It fails on the version before this one.
+745. Settings says that easy and medium still help with turning and tackling when the full controls are on. Nothing told a player that before.
+746. The first line of the dream team page has room under its buttons on a phone.
+747. Whole seasons with the full controls on medium were played by a scripted beginner. Football was fair, with 55 won in 107, but hurling gave 45 in 149. Tackles in hurling are a little surer there, and it is now 57 in 144 with 14 drawn.
