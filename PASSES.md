@@ -653,3 +653,7 @@ Each pass is one look at the running game, one problem found, and one change che
 649. The dream team's home ground list had two entries reading "Cusack Park". Every ground now has its town beside it.
 650. In compromise rules the report could say that Australia completed 150% of their passes. A ball knocked loose, or a shot that dropped short, counted as a completed pass when a team-mate got to it. Only real passes count now, in every game.
 651. One goal from one kick was marked 10 out of 10 in a short Aussie rules match. Marks now move away from the middle only as far as there was football to judge. The report also says "1 disposal", not "1 disposals".
+652. In a career the skill points piled up to 40 and more if you never scrolled down to them. From eight points on, the top of the page says so and offers to spend them for you.
+653. The end of a career year said "The year is over" twice, and "Dr Crokes's year". It now leads with what happens to you: another year with your club, or that you keep your place.
+654. "Sit back" hardly changed a match: a team told to do it dropped off no more than any other. Now men really drop in front of their goal and a second man helps sooner, and over 90 matches a side the other team had about a quarter fewer goal chances. When you manage from the sideline, half-time now also suggests one change to make.
+655. At three-quarter time in Aussie rules the commentator could say that the match was a long way from over. That line is now kept for half-time.

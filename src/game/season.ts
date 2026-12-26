@@ -224,7 +224,7 @@ export const isFinal = (s: Season, f: Fixture) => f.comp === 'leagueFinal' || f.
 /** Where the county stands, in one plain line. */
 export function standing(s: Season): string {
   const n = team(s.me).name, f = myFixture(s), cup = topKey(s); if (f) return `${fixtureName(s, f)}: ${team(f.a).name} v ${team(f.b).name}`;
-  const top = s.winners[cup]; if (top === s.me) return `${n} are All-Ireland champions!`; const mine = s.honours.filter(h => h.year === s.year).map(h => h.what); return `${n}'s year is over.${mine.length ? ` You won: ${mine.join(', ')}.` : ''} ${top ? `${team(top).name} won the ${clubSeason(s) ? 'All-Ireland club championship' : topCup(s.code)}.` : ''}`;
+  const top = s.winners[cup]; if (top === s.me) return `${n} are All-Ireland champions!`; const mine = s.honours.filter(h => h.year === s.year).map(h => h.what); return `${n}'${n.endsWith('s') ? '' : 's'} year is over.${mine.length ? ` You won: ${mine.join(', ')}.` : ''} ${top ? `${team(top).name} won the ${clubSeason(s) ? 'All-Ireland club championship' : topCup(s.code)}.` : ''}`;
 }
 export const fixtureName = (s: Season, f: Fixture) => (f.comp === 'league' ? `${f.tag}, round ${s.step + 1}` : f.comp === 'leagueFinal' ? `${f.tag} final` : f.comp === 'county' ? `${team(club(f.a)!.county).name} championship, ${f.tag.startsWith('Group') ? `${f.tag.replace('G', 'g')}, round ${s.step + 1}` : f.tag.toLowerCase()}` : f.comp === 'province' ? `${f.tag} ${clubSeason(s) ? 'club ' : ''}${['final', 'semi-final', 'quarter-final', 'first round', 'preliminary round'][s.step]}` : `${compName(f.comp)}, ${f.tag.replace(/^[A-Z]/, c => c.toLowerCase())}`);
 /** Where a match is, for the team in it: a final in Thurles is nobody's home match. */

@@ -168,6 +168,9 @@ export function nudgeOf(s: Tried, code: Code): { level: Level; name: string; up:
 }
 export const nudgeLine = (s: Tried, code: Code) => { const n = nudgeOf(s, code); return n ? `<p class="lead nudge">${n.up ? 'You are winning well. Ready for more?' : 'Two tough days in a row.'} <button class="btn small" data-a="nudge">Play on ${n.name.toLowerCase()}</button></p>` : ''; };
 export const nudged = (s: Tried, code: Code) => { const n = nudgeOf(s, code); if (n) { s.level = n.level; s.tried = []; } };
+/** Skill points that a career has let pile up, offered where they will be seen. */
+export const PILE = 8;
+export const pileLine = (xp: number) => (xp >= PILE ? `<p class="lead nudge">You have ${xp} skill points saved up. <button class="btn small" data-a="spend">Spend them for me</button></p>` : '');
 /** What changed between one season and the next. */
 export function winterNews(a: App, W: Winter, year: number, season: string, then: () => void) {
   const row = (c: Change) => `<li>${esc(c.name)}<b class="${c.to > c.from ? 'gain' : 'loss'}">${c.from} to ${c.to}</b></li>`, list = (t: string, L: string[], none: string) => `<section><h3>${t}</h3><ol class="who">${L.join('') || `<li>${none}</li>`}</ol></section>`, and = (L: string[]) => L.map(esc).join(', ').replace(/, ([^,]*)$/, ' and $1');

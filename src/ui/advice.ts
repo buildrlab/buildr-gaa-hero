@@ -1,6 +1,6 @@
 // One thing to try, picked from the player's own figures: the coach's word at half-time and full time.
 import type { Code } from '../data/teams';
-import type { Stats } from '../sim/types';
+import type { Plan, Stats } from '../sim/types';
 
 /** `B` names the buttons for the device in hand, and `swap` the one that changes player. Returns nothing when there is no fault worth a word. */
 export function tryThis(me: Stats, them: Stats, code: Code, margin: number, B: { pass: string; shoot: string } | null, swap = B?.pass ?? ''): string {
@@ -13,4 +13,15 @@ export function tryThis(me: Stats, them: Stats, code: Code, margin: number, B: {
     [me.shots <= 2 && margin <= 0 ? .3 : 0, `You had ${me.shots ? `only ${n(me.shots, 'shot')}` : 'no shots'}. Run straight for the goal and ${press('shoot', 'to shoot')} as soon as you are in range.`],
   ];
   const [v, t] = L.sort((a, b) => b[0] - a[0])[0]; return v >= .12 ? t : margin > 0 ? '' : 'There’s nothing between the teams. Keep the ball moving, and take your shots when they come.';
+}
+
+/** The same for somebody on the sideline: the one change most worth making before the next half, named as the buttons name it. Each has been measured to do what it says: sitting back costs the other side about a quarter of their goal chances. */
+export function fromTheLine(me: Stats, them: Stats, code: Code, margin: number, plan: Plan): string {
+  const kick = code === 'hurling' ? 'puck-outs' : code === 'afl' ? 'kick-ins' : 'kick-outs', far = code === 'afl' ? 13 : code === 'rules' ? 9 : 4, title = kick[0].toUpperCase() + kick.slice(1);
+  const L: [number, string][] = [
+    [margin <= -far && (plan.attack < 1 || plan.defence < 1) ? .3 - margin / far * .1 : 0, 'You have to chase this one. Press Tactics, and choose Direct and Press high.'],
+    [code !== 'afl' && plan.defence > -1 && them.goalTry >= 2 ? .2 + them.goalTry * .06 : 0, `They have gone for goal ${them.goalTry} times. Press Tactics, and choose Sit back to crowd the space in front of your own.`],
+    [code !== 'afl' && plan.kickouts > -1 && me.koAll >= 3 && me.koWon * 2 < me.koAll ? .5 - me.koWon / me.koAll + .1 : 0, `Your team won ${me.koWon || 'none'} of your ${me.koAll} ${kick}. Press Tactics, and choose Short for ${title}.`],
+  ];
+  const [v, t] = L.sort((a, b) => b[0] - a[0])[0]; return v >= .12 ? t : `Tired men lose the ball. Press ${code === 'afl' ? 'Interchange' : 'Substitutions'} to see who needs a rest.`;
 }

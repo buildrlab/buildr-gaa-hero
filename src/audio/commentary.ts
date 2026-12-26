@@ -209,7 +209,7 @@ export class Commentary {
       case 'block': this.call('block', me); break;
       case 'injury': this.call('injury', me); break;
       case 'sub': void this.snd?.gantry?.meet([slug(surname((e.s ?? '').split(' for ')[0]))]); break; // they come and go all day, so nobody remarks on it
-      case 'half': this.live = false; this.begin = true; if (t.half() >= 4) { if (t.half() % 2) this.call('aflEnds'); else this.read(t, t.half() === 4 ? 'aflLevel' : 'aflAgain'); break; } this.read(t, (['aflQ1', 'aflQ2', 'aflQ3'] as const)[Math.min(2, t.half() - 1)]); if (t.half() > 1 || Math.abs(t.lead()) >= 24) this.then(Math.abs(t.lead()) >= 24 ? 'aflMBig' : 'aflMBreak', {}, .5); break;
+      case 'half': this.live = false; this.begin = true; if (t.half() >= 4) { if (t.half() % 2) this.call('aflEnds'); else this.read(t, t.half() === 4 ? 'aflLevel' : 'aflAgain'); break; } this.read(t, (['aflQ1', 'aflQ2', 'aflQ3'] as const)[Math.min(2, t.half() - 1)]); if (t.half() === 2 || Math.abs(t.lead()) >= 24) this.then(Math.abs(t.lead()) >= 24 ? 'aflMBig' : 'aflMBreak', {}, .5); break;
       case 'full': { this.over = true; const d = Math.abs(t.lead()); this.read(t, !d ? 'aflDraw' : t.cup ? 'aflFlag' : FINAL.test(t.title) ? 'aflFinalWin' : 'aflWin', me); if (d) this.then(t.cup ? 'aflMFlag' : d <= 9 ? 'mFullTight' : 'mFullBig', {}, 1.2); break; }
       case 'hand': case 'kick': case 'pickup': {
         if (!quiet || this.now - this.lastPlay < 3.2 || e.p < 0) break; this.lastPlay = this.now; const at = t.where(e.p); if (e.type === 'pickup') { if (this.now - this.loose > 20 && x < .3) { this.loose = this.now; this.call('scramble'); } else this.call('wins', me); break; }
