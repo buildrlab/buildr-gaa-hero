@@ -76,7 +76,7 @@ export class Crowd {
   /** How the ground sounds between the cheers: rising as an attack comes, louder again with the ball in the air, and holding its breath over a free that matters. */
   feel(m: View, ballX: number, dt: number) {
     const late = this.tense(m), S = m.set?.shot ? m.set : null, on = m.shot?.side ?? m.poss, up = m.phase === 'play' ? Math.max(0, Math.min(1, (ballX * m.dir[on] - 10) / 36)) : 0;
-    const k = S ? 0 : up * .5 + (m.shot ? .45 : 0) + (late ? .15 : 0); this.pulse += (k - this.pulse) * Math.min(1, dt * (k > this.pulse ? 4 : 1.5)); this.snd.ambience(.25 + this.pulse * .75, dt, S ? late ? .35 : .75 : 1);
+    const k = S ? 0 : up * .5 + (m.shot ? .45 : 0) + (late ? .15 : 0) + (this.snd.ruck > 0 ? .45 : 0); this.pulse += (k - this.pulse) * Math.min(1, dt * (k > this.pulse ? 4 : 1.5)); this.snd.ambience(.25 + this.pulse * .75, dt, S ? late ? .35 : .75 : 1);
   }
   /** The net has moved. */
   erupt() { this.pulse = 1; }
@@ -149,6 +149,7 @@ export class Crowd {
       case 'post': cry('ooh', 0, .75); cry('ooh', 1, .75, .05); break;
       case 'block': cry('ooh', s, .4, 0, 1.6); break;
       case 'steal': case 'tackle': if (Math.random() < .35) cry('cheer', s, .26, .1, 1.6); break;
+      case 'pickup': if (e.s === 'ruck') cry('cheer', s, .36, .1, 2); break;
       case 'step': cry('cheer', s, .32, .1, 1.8); break;
       case 'hit': if ((e.v ?? 0) > 3) cry('ooh', s, .4, .05, 1.5); break;
       case 'catch': if (e.v === 1 && e.s === 'contest') cry('cheer', s, .36, .08, 2); break;

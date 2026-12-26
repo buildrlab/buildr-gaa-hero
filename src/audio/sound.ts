@@ -29,9 +29,15 @@ export class Sound {
   private still = 1;
   /** Base crowd noise 0..1; swells follow the play. With hush below 1 the ground holds its breath. */
   ambience(k: number, dt: number, hush = 1) {
-    if (!this.ok) return; this.level += (k - this.level) * Math.min(1, dt * (k > this.level ? 4 : .9)); this.still += (hush - this.still) * Math.min(1, dt * (hush > this.still ? 6 : 1.6)); const t = this.c!.currentTime, real = this.beds();
+    if (!this.ok) return; this.pulling(dt); this.level += (k - this.level) * Math.min(1, dt * (k > this.level ? 4 : .9)); this.still += (hush - this.still) * Math.min(1, dt * (hush > this.still ? 6 : 1.6)); const t = this.c!.currentTime, real = this.beds();
     this.crowd.gain.setTargetAtTime(real ? 0 : .24 + this.level * .8, t, .15); this.hum.gain.setTargetAtTime(real ? 0 : this.level * .7, t, .2);
     if (real) { const L = this.level, n = this.fans.scene.size; this.calm!.gain.setTargetAtTime((.68 + .35 * L) * (.5 + .5 * n) * this.still, t, .3); this.lively!.gain.setTargetAtTime(1.5 * Math.max(0, L - .16) * n * this.still, t, .22); }
+  }
+  /** Seconds that a ruck may still go on, in hurling. */ ruck = 0; private pull = 0;
+  /** Hurleys against each other, and now and then a shoulder or a grunt, for as long as several men are over the ball. */
+  private pulling(dt: number) {
+    if (this.ruck <= 0) return; this.ruck -= dt; if ((this.pull -= dt) > 0) return; this.pull = .13 + Math.random() * .24; const x = Math.random();
+    if (!this.deck?.has('clash')) { this.strike(.12 + Math.random() * .14); return; } this.hit(x < .72 ? 'clash' : 'ash', .3 + Math.random() * .28, { rate: .88 + Math.random() * .24 }); if (x < .22) this.hit('body', .32, { at: .03 }); else if (x > .88) this.hit('grunt', .24, { at: .05 });
   }
   /** The real crowd takes over from the made-up one as soon as it has arrived. */
   private beds() { if (!this.calm && this.deck?.has('bed')) { this.calm = this.deck.bed('bed0'); this.lively = this.deck.bed('bed1'); } return !!this.calm && !!this.lively; }
@@ -57,7 +63,7 @@ export class Sound {
   clang() { if (!this.ok) return; for (const [f, v] of [[512, .2], [1370, .13], [2210, .07]]) this.tone(f, f * .99, .7, v, 'triangle'); }
   net() { if (this.ok) this.hiss(3600, .7, .4, .35, 'bandpass'); }
   click() { if (this.ok) this.tone(620, 480, .05, .06, 'triangle'); }
-  event(e: Ev) { if (!this.ok) return; if (this.afl && this.oval(e)) { if (!this.deck?.has('goal')) this.stir(e); return; } if (this.deck?.has('kick')) this.field(e); else this.made(e); if (!this.deck?.has('goal')) this.stir(e); }
+  event(e: Ev) { if (!this.ok) return; if (e.type === 'ruck') { this.ruck = 2.6; this.pull = 0; return; } if (['pickup', 'foul', 'whistle', 'throwin', 'half', 'full'].includes(e.type)) this.ruck = 0; if (this.afl && this.oval(e)) { if (!this.deck?.has('goal')) this.stir(e); return; } if (this.deck?.has('kick')) this.field(e); else this.made(e); if (!this.deck?.has('goal')) this.stir(e); }
   /** What is heard from the grass, from recordings. */
   private field(e: Ev) {
     const h = this.hurl, v = Math.abs(e.v ?? 0), hit = (k: string, g?: number, o?: Play) => this.hit(k, g, o);

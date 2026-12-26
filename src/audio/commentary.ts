@@ -157,6 +157,7 @@ export class Commentary {
       case 'verdict': this.call(e.v ? 'ta' : 'nil', {}, -1, 5); break;
       case 'go': this.call('go', me); break;
       case 'step': if (this.now - this.sold > 40) { this.sold = this.now; this.call('step', me); } break;
+      case 'ruck': if (Math.random() < .65) this.call('ruck'); break;
       case 'injury': this.call('injury', me); break;
       case 'sub': { const on = slug(surname((e.s ?? '').split(' for ')[0])); void this.snd?.gantry?.meet([on]); this.call('sub'); break; }
       case 'advance': this.call('advance'); break;
@@ -174,6 +175,7 @@ export class Commentary {
       case 'strike': if (e.s === 'pull' && this.now - this.pulled > 14 && this.now > this.busy) { this.pulled = this.lastPlay = this.now; this.call('ground'); break; }
       // falls through
       case 'kick': case 'pickup':
+        if (e.s === 'ruck' && e.type === 'pickup') { if (Math.random() < .7) { this.lastPlay = this.now; if (this.now < this.busy) this.then('ruckOut', me, .05); else this.call('ruckOut', me); } break; }
         if (this.now - this.lastPlay < 3.2 || e.p < 0 || this.now < this.busy + .25 || this.next) break; this.lastPlay = this.now;
         if (e.type === 'pickup' && this.now - this.loose > 20 && Math.random() < .3) { this.loose = this.now; this.call('scramble'); } else if (e.type === 'pickup') this.call('wins', me); else { const x = Math.random(); if (x < .38) this.call('has', me) || this.call('hasNobody'); else if (x < .85) this.call(WHERE[t.where(e.p)], me); else this.call('hasNobody'); } break;
     }

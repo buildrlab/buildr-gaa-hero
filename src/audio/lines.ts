@@ -100,6 +100,9 @@ export const LINES = {
   hasSide: a(.25, 0, `{P}. Out by the sideline.`, `He's hemmed in on the wing.`, `{P}. Hugging the line.`, `He keeps it in play, just about.`, `{P}. He's running out of room out there.`, `They're working it up the wing.`),
   wins: a(.3, 0, `{P}. He wins the break.`, `He gathers the breaking ball.`, `First to it.`, `{P}. He's first to the loose ball.`, `{P}. He gets down on it, and he has it.`, `{P}. He mops that one up.`, `He reads it well, and he picks it up.`),
   scramble: a(.6, 1, `It's loose! It's anybody's ball!`, `Bodies everywhere!`, `It won't break for anyone!`, `Now, who wants it? It's there to be won!`, `It's bobbling around in there!`, `There's three or four of them after it!`),
+  /** A ruck in hurling: short, because it lasts two seconds. Then the man who gets the ball out of it. */
+  ruck: a(.6, 1, `And now we have a ruck!`, `They're all down around the ball!`, `Hurleys flying in there!`, `Nobody can get it up!`, `It's stuck in there somewhere!`, `They're all pulling and poking at it!`),
+  ruckOut: a(.55, 1, `{P}. He comes out of the ruck with it!`, `And out he comes with the ball!`, `{P}. He roots it out of there!`, `He's the one who comes away with it!`, `Somebody had to win it, and he did!`),
   tight: a(.6, 1, `There's only a kick of the ball in it, and time is nearly up.`, `You couldn't leave your seat now.`, `The next score could win it.`, `Level, with the clock running down. This is what it's all about.`),
   done: a(.35, 1, `They can see the finish line from here.`, `It'd take a miracle now.`),
   // ---- compromise rules, Ireland against Australia. Kept in a file of its own (packOf), so that nobody else has to fetch it
