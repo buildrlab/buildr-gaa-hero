@@ -21,6 +21,6 @@ it('holds the ring in open play while the stick is steady, and lets go of it at 
   p.x = 0; p.z = 0; const a = m.pl[10], b = m.pl[11], c = m.pl[12]; a.x = b.x = 18 * up; a.z = -4; b.z = 4; c.x = 0; c.z = 20;
   const h = m.hs[0], look = (x: number, z: number) => { const q = easyPass(m, p, x, z, Math.hypot(x, z)); h.target = q ? q.id : -1; return h.target; };
   const first = look(up, 0); expect([a.id, b.id]).toContain(first);
-  const other = first === a.id ? b : a; other.x += 6 * up; expect(look(up, 0)).toBe(first); expect(look(up, .1)).toBe(first); // a little better placed is no reason to jump
+  const o = m.pl[m.n + 5], f = m.pl[first]; o.x = f.x + 3 * up; o.z = f.z * 1.6; expect(look(up, 0)).toBe(first); expect(look(up, .1)).toBe(first); // a defender coming near him is no reason to jump by itself
   expect(look(0, 1)).toBe(c.id);
 });
