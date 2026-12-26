@@ -31,3 +31,7 @@ it('gives substitutes the position they start in, and only names men who are on 
   for (const k of placed()) { const [, id, code, name] = /^(\S+) (\S+) (.+)$/.exec(k)!, P = makePanel(id, code as 'football'), i = P.findIndex(p => p.name === name); expect(i, k).toBeGreaterThan(15); expect(placeOf(P[i], i), k).toBe(startsAt(id, code, name)); expect(placeOf(P[i], i), k).toBeGreaterThan(0); }
   const L = makePanel('limerick', 'hurling'), at = (n: string) => { const i = L.findIndex(p => p.name === n); return placeOf(L[i], i); }; expect(at('David Reidy')).toBe(9); expect(at('Dan Morrissey')).toBe(2);
 });
+it('rates two men of the same name each as himself', () => {
+  const at = (id: string, code: 'football' | 'hurling', n: string) => makePanel(id, code).find(p => p.name === n)!.ovr;
+  expect(at('cork', 'hurling', 'Brian Hayes')).toBeGreaterThan(at('dublin', 'hurling', 'Brian Hayes') + 8);
+});

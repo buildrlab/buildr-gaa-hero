@@ -15,9 +15,12 @@ const FULL = 24, UTILITY = 10;
 /** The place this man covers, going by whether he can keep goal. */
 export const placeOf = (p: Person, i: number) => (i < 15 ? i : p.place ?? (i === 15 && p.at.gk <= .4 ? UTILITY : slotOf(i)));
 
+/** How well known he is. Where two men share a name, the list says which county and game it means, and the key holds both. */
+const NAMESAKES = Object.keys(STARS).flatMap(k => { const m = /^([a-z]+) (football|hurling) (.+)$/.exec(k); return m ? [{ county: m[1], code: m[2], name: m[3], star: STARS[k] }] : []; });
+const starOf = (name: string, key: string) => STARS[name] ?? NAMESAKES.find(n => n.name === name && key.endsWith(n.code) && key.includes(n.county))?.star ?? 0;
 /** One player, always the same for the same name and team. `base` is how good the side is, from 0 to 1. */
 export function makePerson(name: string, key: string, slot: number, base: number, num: number, starter = false): Person {
-  const L = LEAN[lineOf(slot)], r = new Rng(hash(key)), star = (STARS[name] ?? 0) / 100;
+  const L = LEAN[lineOf(slot)], r = new Rng(hash(key)), star = starOf(name, key) / 100;
   const v = (lean: number, s = .5) => clamp(base + lean + r.normal(.035) + star * s, .3, .99);
   const at: Attr = { spd: v(L[0]), acc: v(L[0]), sta: v(L[1]), str: v(L[2]), jmp: v(L[3]), hands: v(L[4], .8), kick: v(L[5], .9), sho: v(L[6], 1.1), free: clamp(base - .1 + L[6] * .5 + r.normal(.05) + star * 1.7, .3, .99), tac: v(L[7], .5), awr: v(0, 1), gk: slot === 0 ? v(.03, 1) : .3 };
   return { name, num, ovr: overall(at, slot), at, starter };
