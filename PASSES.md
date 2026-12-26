@@ -857,3 +857,5 @@ Each pass is one look at the running game, one problem found, and one change che
 853. Dark flecks on faces and necks looked like dirt up close. Skin is now clean, and red-haired players have small freckles over the nose and cheeks.
 854. Managers and sideline staff had bare-looking arms and legs painted in cloth colours, with short sleeves on top. They now wear long-sleeved tops and tracksuit bottoms that hang and crease.
 855. New: Score picture. After any match you can make a picture of the result, with both jerseys and everybody who scored, and save it or send it to a friend. It says that it comes from a game and isn't a real result.
+856. When a player bent or turned his head, the back of his neck could push out through the collar. Skin under the collar now stays under it.
+857. Tiny black and white specks flickered in the grass near the camera, because blades thinner than a pixel took a wrong colour. They're gone.

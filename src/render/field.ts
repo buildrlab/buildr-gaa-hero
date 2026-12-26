@@ -71,11 +71,11 @@ export class Blades {
     this.u.uHurl.value = lines; this.u.uSeed.value = seed % 10; this.u.uWetG.value = wet; const m = new THREE.MeshStandardMaterial({ roughness: .9 - wet * .3, side: THREE.DoubleSide }); m.customProgramCacheKey = () => (lines === LINED.afl ? 'blades-oval' : 'blades') + size + (shade ? 's' : '');
     m.onBeforeCompile = s => { Object.assign(s.uniforms, this.u);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec3 root; uniform vec2 uC; uniform vec3 uEye; uniform float uT, uHurl, uSeed; varying vec3 vTurf;\n${turfFor(lines)}`).replace('#include <begin_vertex>', `
+      attribute vec3 root; uniform vec2 uC; uniform vec3 uEye; uniform float uT, uHurl, uSeed; centroid varying vec3 vTurf; /* taken inside the blade: one thinner than a pixel came out black or white */\n${turfFor(lines)}`).replace('#include <begin_vertex>', `
         vec2 at = uC + mod(root.xy - uC, ${size.toFixed(1)}) - ${(size / 2).toFixed(1)}; float far = distance(vec3(at.x, 0., at.y), uEye), up = 1. - smoothstep(5., 10.5, far); up *= 1. - smoothstep(.72, 1., length(at - uC) / ${(size / 2).toFixed(1)});
         vec3 transformed = position * vec3(1. + far * .14, up * (.75 + .5 * n2(at * 1.7)), 1. + far * .14); transformed.xz += at + root.z * .006 * vec2(sin(uT * 2.1 + at.x * 3.), cos(uT * 1.7 + at.y * 3.)); if (up < .02) transformed.y = -1.;
         vTurf = turf(at, .02, 0.) * mix(.66, 1.1 + .45 * h2(root.xy), root.z);`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTurf;').replace('#include <map_fragment>', 'diffuseColor.rgb = vTurf;').replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); sunlit(s, shade); };
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\ncentroid varying vec3 vTurf;').replace('#include <map_fragment>', 'diffuseColor.rgb = vTurf;').replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); sunlit(s, shade); };
     this.mesh = new THREE.Mesh(g, m); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.visible = false;
   }
   /** Follow the camera, and stay away while it is too high to see them. */
