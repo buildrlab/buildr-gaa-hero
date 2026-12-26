@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { newStats } from '../src/sim/types';
-import { fromTheLine, tryThis } from '../src/ui/advice';
+import { fromTheLine, nextGo, onTime, tryThis } from '../src/ui/advice';
 const B = { pass: 'Pass', shoot: 'Shoot' }, st = (o: object) => ({ ...newStats(), ...o });
 test('half-time advice picks the biggest fault, and names the buttons in hand', () => {
   expect(tryThis(st({ shots: 6, scores: 1 }), st({ shots: 5 }), 'football', -4, B)).toMatch(/1 of your 6 shots/);
@@ -21,4 +21,10 @@ test('a manager is told which change to make, and only one he has not made', () 
 test('never gives the same tip at two breaks of one match', () => {
   const told: number[] = [], one = tryThis(st({ shots: 1 }), st({ shots: 7 }), 'rules', -6, B, 'Space', told), two = tryThis(st({ shots: 2 }), st({ shots: 12 }), 'rules', -9, B, 'Space', told);
   expect(one).toMatch(/They had 7 shots/); expect(two).toMatch(/only 2 shots/); expect(tryThis(st({ shots: 2 }), st({ shots: 14 }), 'rules', -12, B, 'Space', told)).toBe('');
+});
+
+test('talks about the power bar when timing is what costs the scores', () => {
+  const me = st({ shots: 8, scores: 1 });
+  expect(tryThis(me, st({ shots: 5 }), 'football', -4, null, '', [], [5, 0])).toMatch(/let go too soon in 5 of your shots/); expect(tryThis(me, st({ shots: 5 }), 'football', -4, null, '', [], [1, 4])).toMatch(/too late in 5/); expect(onTime(me, [2, 3])).toMatch(/at the wrong moment/);
+  expect(tryThis(me, st({ shots: 5 }), 'football', -4, null, '', [], [1, 1])).toMatch(/1 of your 8 shots/); expect(onTime(me)).toBe(''); expect(onTime(st({ shots: 4 }), [5, 0])).toMatch(/in 4 of/); expect(nextGo(st({ shots: 3, scores: 1 }), -1, 'hurling', null, [0, 2])).toMatch(/too late in 2/);
 });

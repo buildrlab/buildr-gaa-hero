@@ -176,9 +176,11 @@ export class Hud {
     if (k !== this.line) { this.gap += dt; if (this.line && this.lineT < .7 && this.gap < .5) return; if (this.line && this.lineT > (/high$|due$/.test(this.line) ? .8 /* these are over quickly */ : 1.6)) { if (!this.line.startsWith('heard')) learnt[this.line] = (learnt[this.line] ?? 0) + 1; try { localStorage.setItem(LEARN, JSON.stringify(learnt)); } catch { /* private window */ } } this.line = k; this.lineT = 0; } else this.lineT += dt; this.gap = 0; this.put('.coach', $(this.root, '.cue').textContent ? '' : t, true); /* one piece of advice at a time: the big cue wins */
   }
   /** The same for somebody with the full controls: what each button is for, the first few times it matters. Hand, Kick and Shoot are held for longer or let go at a mark, which nobody guesses. */
+  /** How long a word about the last shot's power stays up, and which way it was out. */ private offT = 0; private offBy = 0;
   private coachFull(m: Session['f']['m'], side: 0 | 1, dt: number) {
     const s = this.s, touch = this.device === 'touch', B = this.device === 'pad' ? KEYS.pad : KEYS.solo, code = s.s.code, hurl = code === 'hurling', af = code === 'afl', f = s.f, K = (b: Btn, name: string) => `<kbd>${touch ? name : B[b]}</kbd>`, pass = hurl ? 'Strike' : 'Kick', S = m.set, me = m.hud[side].active, own = m.owner >= 0 ? (m.owner < s.men ? 0 : 1) : -1, hero = !!s.s.hero;
     const names = (RESTS[code] ?? REST), shoot = K('shoot', names.shoot), low = K('low', names.low), kick = K('kick', pass), hand = K('hand', 'Hand'); let k = '', t = '';
+    const j = m.hud[side].judged; if (j < 0) { this.offBy = j; this.offT = 4; } else this.offT -= dt; if (m.owner === me) this.offT = 0;
     const outfield = hero && me % s.men > 0; if (hero && me !== s.hero() || me < 0) { this.say('', '', dt, 2); return; }
     if (m.phase === 'throwin' && m.half === 1 && this.inGoal(me)) { k = 'mine-way'; t = `You are ${esc(s.who(me))}, the goalkeeper. Press ${K('shoot', 'Dive')} when a low shot comes${s.s.hero?.want ? '. ' + esc(s.s.hero.want) : ''}`; }
     else if (m.phase === 'throwin' && m.half === 1 && (!af || m.stop?.kind === 'centre')) { k = 'way'; t = `You are ${this.meet(me, side)}. Attack ${s.world.mode === 'behind' ? 'up the screen' : m.dir[side] > 0 ? 'to the right' : 'to the left'}${s.s.hero?.want ? '. ' + esc(s.s.hero.want) : ''}`; }
@@ -188,6 +190,7 @@ export class Hud {
       else if (S.shot) { k = 'free'; t = `Your ${S.note === 'Mark' ? 'mark' : S.type === 'sideline' ? 'sideline ball' : 'free'}. Hold ${K('shoot', 'Shoot')} and let go at the mark, or press ${K('kick', 'Pass')} to pass`; }
       else { k = 'give'; t = `Your ball. Point at a man, and press ${kick} when the ring is on him`; }
     }
+    else if (this.offT > 0) { k = this.offBy === -1 ? 'soft' : 'hard'; t = this.offBy === -1 ? `Too soft. Next time hold ${touch ? 'the button' : shoot} for longer, until the bar reaches the mark` : `Too hard. Next time let go of ${touch ? 'the button' : shoot} sooner, as the bar reaches the mark`; }
     else if (this.jogging(m, me, dt) && (m.owner === me || own !== side && this.away(me) > 6)) { k = 'sprint'; t = touch ? 'You are only jogging. Push the stick all the way to sprint' : `You are only jogging. Hold ${K('sprint', '')} to sprint, and let go to get your breath back`; }
     else if (m.phase === 'play' && own === side && m.owner === me) {
       if (Math.hypot(m.dir[side] * STAGE.hl - f.p[me * PN], f.p[me * PN + 1]) < (hurl ? 48 : af ? 38 : 30)) { k = 'shoot'; t = af || code === 'rules' ? `In range. Hold ${shoot} and let go when the bar reaches the mark` : `In range. Hold ${shoot} for a point or ${low} for a goal, and let go at the mark`; }
@@ -200,7 +203,7 @@ export class Hud {
     else if (m.phase === 'play' && own === 1 - side && this.inGoal(me)) { k = 'mind'; t = `Let him be and he minds his goal. Press ${K('shoot', 'Dive')} to dive at a low shot`; }
     else if (m.phase === 'play' && own === 1 - side && !(hero && !outfield)) { if (!hero && this.away(me) > 14) { k = 'switch'; t = `You are far from the ball. Press ${K('hand', 'Switch')} for the man nearest to it`; } else { k = 'tackle'; t = `They have it. Get close and press ${touch ? `${K('shoot', 'Tackle')} or ${K('low', af ? 'Bump' : 'Shoulder')}` : `${K('shoot', '')} to tackle, or ${K('low', '')} for a ${af ? 'bump' : 'shoulder'}`}`; } }
     else if (this.highBall(m, side)) { k = 'high'; t = `High ball. Get under it, and press ${K('act', 'Jump')} as it comes down`; }
-    this.say(k.startsWith('heard') ? k : k && 'full-' + (code === 'football' ? '' : code + '-') + k, t, dt, 2);
+    this.say(k.startsWith('heard') ? k : k && 'full-' + (code === 'football' ? '' : code + '-') + k, t, dt, k === 'soft' || k === 'hard' ? 6 : 2);
   }
   private wears(side: 0 | 1) { const K = this.s.world.kits; return side ? jerseyOf(K.away, K.home) : jerseyOf(K.home, K.away); }
   /** How far his man is from the ball, in metres. */

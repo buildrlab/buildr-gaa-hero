@@ -749,3 +749,5 @@ Each pass is one look at the running game, one problem found, and one change che
 745. Settings says that easy and medium still help with turning and tackling when the full controls are on. Nothing told a player that before.
 746. The first line of the dream team page has room under its buttons on a phone.
 747. Whole seasons with the full controls on medium were played by a scripted beginner. Football was fair, with 55 won in 107, but hurling gave 45 in 149. Tackles in hurling are a little surer there, and it is now 57 in 144 with 14 drawn.
+748. Somebody with the full controls who kept letting go of the power bar at the wrong moment was told to carry the ball nearer. Half-time, full time and lost challenges now say whether the shots were let go too soon or too late, and what to watch.
+749. A mistimed shot said "Too soft" for one second and nothing else. A line now stays up for a few seconds and says to hold the button for longer, or to let go sooner. It shows after the first few such shots, because tapping the button is what most beginners do.
