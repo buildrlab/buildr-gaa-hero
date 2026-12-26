@@ -713,3 +713,4 @@ Each pass is one look at the running game, one problem found, and one change che
 709. A career match opened with how scoring works and never said what the manager had asked for. The first line now ends with the manager's request.
 710. A career defender with the ball beside his own goal was told to run for the goal. He is now told to carry it up the field or pass to a man in front of him.
 711. The first line of a match, which says who you are and which way to attack, was gone after two seconds, too soon to read. It now stays for five, unless something needs doing sooner, such as a high ball over your man.
+712. In a career, the advice for a man away from the ball swapped back and forth every couple of seconds, because each pass in the air counted as nobody's ball, and because one distance decided between near and far. A football defender now gets about 10 changes a minute instead of 24, and a hurling half-back 21 instead of 35.
