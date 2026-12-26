@@ -42,10 +42,10 @@ describe('the commentary', () => {
     expect(m.phase).toBe('full'); expect(said.length).toBeGreaterThan(60); expect(said[0]).toBe("You're very welcome to the Melbourne Cricket Ground."); const read = said.filter(s => /^\w.*, (\w+(-\w+)? goals? [\w -]+, [\w -]+|yet to score)\. /.test(s)); expect(read.length).toBe(4); for (const s of said) if (!read.includes(s)) expect(s.replace(/, [\w-]+ points?\. That's the difference/, ''), s).not.toMatch(/goalkeeper|kick-out|over the bar|white flag|county|hurl|referee|half-time whistle/); expect(GAELIC.test('Over the bar it goes!')).toBe(true);
   }, 30000);
   it('has its own words for a sideline cut over the bar', () => {
-    let praised = 0; for (let k = 0; k < 30; k++) {
+    let praised = 0; for (let k = 0; k < 120; k++) {
     const c = new Commentary(), said: string[] = [], zero = { g: 0, two: 0, p: 9 }; c.caption = s => { said.push(s); }; const t = { name: () => 'A Byrne', last: () => 'Byrne', county: () => 'Cork', score: () => '', totals: () => [zero, zero], lead: () => 4, min: () => 20, half: () => 1, ground: 'x', hurl: true, num: () => 1, title: '', cup: false, rain: false, stats: () => null, scorers: () => [], where: () => 'side' } as unknown as Talk; c.fresh(t);
     c.now = 60; c.event({ n: 1, type: 'point', side: 0, p: 9, v: 45, s: 'sideline' } as unknown as Ev, t); expect((LINES.cut.t as string[]).map(l => l.replace('{P}', 'Byrne'))).toContain(said[0]); for (let i = 0; i < 1200; i++) c.tick(1 / 60); if ((LINES.mCut.t as string[]).includes(said[1])) praised++; }
-    expect(praised).toBeGreaterThan(8); // now and then something else is worth saying, such as the first score of the day
+    expect(praised).toBeGreaterThan(40); // now and then something else is worth saying, such as the first score of the day
   });
   it('breaks off for a score, whatever he was saying, but not from his own Hawk-Eye call', () => {
     const zero = { g: 0, two: 0, p: 9 }, talk = { name: () => 'A Byrne', last: () => 'Byrne', county: () => 'Cork', score: () => '', totals: () => [zero, zero], lead: () => 4, min: () => 20, half: () => 2, ground: 'x', hurl: true, num: () => 1, title: '', cup: false, rain: false, stats: () => null, scorers: () => [], where: () => 'mid' } as unknown as Talk;
