@@ -31,6 +31,8 @@ export class Motion {
   }
 }
 const norm = (q: Float32Array) => { for (let i = 0; i < NB; i++) { const o = i * 4, l = 1 / (Math.hypot(q[o], q[o + 1], q[o + 2], q[o + 3]) || 1); q[o] *= l; q[o + 1] *= l; q[o + 2] *= l; q[o + 3] *= l; } };
+/** How far the palm is rolled inwards from facing the ground when the arms hang out at rest. */
+const ROLL = .585;
 const ARMS = [B.clavL, B.uarmL, B.larmL, B.handL, B.fingL, B.clavR, B.uarmR, B.larmR, B.handR, B.fingR], UPPER = [B.spine1, B.spine2, B.spine3, B.neck, B.head, ...ARMS];
 const V = { a: [0, 0, 0], b: [0, 0, 0] };
 
@@ -63,7 +65,7 @@ export class Animator {
   /** Height of the lowest part of a sole: the heel or the ball of the foot. k 0 = left. */
   private low(k: number) { const f = k ? B.footR : B.footL, t = k ? B.toeR : B.toeL; rotG(this.g, f * 4, 0, -.075, -.05, V.a); return Math.min(this.p[f * 3 + 1] + V.a[1], this.p[t * 3 + 1] - .03); }
 
-  /** How tightly each hand is closed, right then left. The fingers are one bone, so a fist is made by drawing them in as well as bending them. */ fist = [0, 0];
+  /** How tightly each hand is closed, right then left. The fingers are one bone, so the bends beyond the knuckles are made in the shader. */ fist = [0, 0];
   private was = [0, 0];
   st = new Stance(); private foot = [0, 0, 0, 0];
   /** A sidestep: which way he goes (1 left), how he was running before it, and where the outside foot is dug in. */ private cut = { left: 0, side: 0, vx: 0, vz: 0, x: 0, z: 0 };
@@ -158,7 +160,7 @@ export class Animator {
       if (this.wrapW > .01 && this.wrapped && !this.wrapped.holds) { const k = ss(0, 1, this.wrapW); bx -= c * .07 * k; bz -= s * .07 * k; by -= .1 * k; }
       { const T = this.taken, k = T.d > 0 ? 1 - ss(0, T.d, T.t) : 0; if (k > 0) { bx = mix(bx, i.x + T.x, k); by = mix(by, i.y + T.y, k); bz = mix(bz, i.z + T.z, k); } }
       if (i.act === ACT.hand || i.act === ACT.fist) { const k = clamp(i.t / TIMING[i.act].m, 0, 1), after = clamp((i.t - TIMING[i.act].m) / .22, 0, 1), sw = i.t < TIMING[i.act].m ? mix(-.3, .1, k * k) : mix(.1, .5, after); this.ik(1, bx + lx * .05, by - .14, bz + lz * .05, this.hold); this.ik(0, bx - lx * .16 + c * sw, by - .22 + Math.max(0, sw) * .5 + (k < 1 ? .1 * (1 - k) : 0), bz - lz * .16 + s * sw, 1); }
-      else { const g = .115, y = by - .05 - (this.high = .1 * ss(.2, .55, by - P[B.spine3 * 3 + 1])); /* over his head the forearms stand up, so the wrists belong under the ball for the palms to meet it */ this.ik(1, bx + lx * g, y, bz + lz * g, this.hold * l); this.ik(0, bx - lx * g, y, bz - lz * g, this.hold * r); } this.ballAt[0] = bx; this.ballAt[1] = by; this.ballAt[2] = bz; return; }
+      else { const g = .115, y = by - .05 - (this.high = .1 * ss(.2, .55, by - P[B.spine3 * 3 + 1])); /* over his head the forearms stand up, so the wrists belong under the ball for the palms to meet it */ this.ik(1, bx + lx * g, y, bz + lz * g, this.hold * l); this.ik(0, bx - lx * g, y, bz - lz * g, this.hold * r); } this.fist[0] = this.fist[1] = .26 * this.hold; /* fingers curve with the ball */ this.ballAt[0] = bx; this.ballAt[1] = by; this.ballAt[2] = bz; return; }
     if (i.act !== ACT.jump) { this.seen = false; this.late = 0; }
     if (i.act === ACT.jump) { const g = .13, near = !i.own && Math.hypot(b.x - i.x, b.z - i.z) < 1.6 && b.y > i.y + 1.75; if (near) this.seen = true; else if (this.seen) this.late += dt; /* once the ball is taken or past him his arms come down, and stay down */ const k = ss(.08, .28, i.t) * (1 - ss(.55, .8, i.t)) * (1 - ss(0, .28, this.late)); const tx = near ? b.x : i.x + c * .25, tz = near ? b.z : i.z + s * .25, ty = near ? b.y - .13 : P[B.head * 3 + 1] + .5; this.ik(1, tx + lx * g, ty, tz + lz * g, k); this.ik(0, tx - lx * g, ty, tz - lz * g, k); const d = TIMING[ACT.jump]!.d, low = i.own ? 0 : ss(0, .3, this.late) * (1 - ss(d - .2, d, i.t)) * .9, y = P[B.spine3 * 3 + 1] - .2; for (const e of [0, 1]) this.ik(e, i.x + c * .3 + lx * (e ? .27 : -.27), y, i.z + s * .3 + lz * (e ? .27 : -.27), low); }
     else if (i.act === ACT.pickup || i.act === ACT.dive) { const k = i.act === ACT.dive ? ss(.05, .25, i.t) * (1 - ss(.7, .95, i.t)) : bell; const g = .1; let tx = b.x, ty = b.y, tz = b.z; if (i.act === ACT.dive && Math.hypot(b.x - i.x, b.z - i.z) > 2) { const h = P[B.head * 3 + 1]; tx = P[B.head * 3]; ty = h + .15; tz = P[B.head * 3 + 2] + i.dir * .65; } this.ik(1, tx + lx * g, ty, tz + lz * g, k); this.ik(0, tx - lx * g, ty, tz - lz * g, k); }
@@ -337,22 +339,23 @@ export class Animator {
   private fkArm(b: number) { this.fkTo(b, b >= B.uarmR ? B.fingR : B.fingL); }
   private fkTo(b: number, end: number) { const g = this.g, p = this.p, q = this.q, J = this.J; for (let n = b; n <= end; n++) { const a = this.par[n], A = a * 4, o = n * 4, r = qmul([g[A], g[A + 1], g[A + 2], g[A + 3]], [q[o], q[o + 1], q[o + 2], q[o + 3]]); g[o] = r[0]; g[o + 1] = r[1]; g[o + 2] = r[2]; g[o + 3] = r[3]; rotG(g, A, J[n * 3] - J[a * 3], J[n * 3 + 1] - J[a * 3 + 1], J[n * 3 + 2] - J[a * 3 + 2], V.a); p[n * 3] = p[a * 3] + V.a[0]; p[n * 3 + 1] = p[a * 3 + 1] + V.a[1]; p[n * 3 + 2] = p[a * 3 + 2] + V.a[2]; } }
   /** Closes a hand (the right one unless told otherwise) round a handle pointing along d (a unit vector). Turns the wrist part of the way, curls the fingers, and puts the middle of the grip in `at`. */
-  grip(d: number[], at: number[], turn = .95, left = false, close = 1) {
-    const curl = 1.85 * close; this.fist[left ? 1 : 0] = Math.min(1, close); // over 1 is an empty fist, shut tight
+  grip(d: number[], at: number[], turn = .95, left = false, close = 1, deep = .043) {
+    const curl = .85 * close; this.fist[left ? 1 : 0] = close; // the knuckles bend here, and the joints beyond them in the shader (body.ts); over 1 is an empty fist, shut tight
     const J = this.J, g = this.g, p = this.p, h = left ? B.handL : B.handR, f = left ? B.fingL : B.fingR, F = [0, 1, 2].map(k => J[f * 3 + k] - J[h * 3 + k]), L = Math.hypot(F[0], F[1], F[2]), u = F.map(v => v / L), k = -u[1];
     // at rest the palm faces the ground and the thumb faces forward
     const N = [-k * u[0], -1 - k * u[1], -k * u[2]], nl = Math.hypot(N[0], N[1], N[2]); for (let i = 0; i < 3; i++) N[i] /= nl; const X = [u[1] * N[2] - u[2] * N[1], u[2] * N[0] - u[0] * N[2], u[0] * N[1] - u[1] * N[0]], T = X[2] < 0 ? X.map(v => -v) : X;
+    { const co = Math.cos(ROLL), si = Math.sin(ROLL); for (let i = 0; i < 3; i++) { const t0 = T[i], n0 = N[i]; T[i] = t0 * co - n0 * si; N[i] = n0 * co + t0 * si; } X[0] = u[1] * N[2] - u[2] * N[1]; X[1] = u[2] * N[0] - u[0] * N[2]; X[2] = u[0] * N[1] - u[1] * N[0]; } // the palm is rolled inwards from level
     const o = h * 4, t: number[] = [0, 0, 0]; rotG(g, o, T[0], T[1], T[2], t); const ax = [t[1] * d[2] - t[2] * d[1], t[2] * d[0] - t[0] * d[2], t[0] * d[1] - t[1] * d[0]], sl = Math.hypot(ax[0], ax[1], ax[2]), an = Math.atan2(sl, t[0] * d[0] + t[1] * d[1] + t[2] * d[2]), w = Math.min(turn, an) / 2;
     let q = [g[o], g[o + 1], g[o + 2], g[o + 3]]; if (sl > 1e-4) { const n = Math.sin(w) / sl; q = qmul([ax[0] * n, ax[1] * n, ax[2] * n, Math.cos(w)], q); for (let i = 0; i < 4; i++) g[o + i] = q[i]; }
     rotG(g, o, F[0], F[1], F[2], t); for (let i = 0; i < 3; i++) p[f * 3 + i] = p[h * 3 + i] + t[i]; const c = curl / 2, r = qmul(q, [X[0] * Math.sin(c), X[1] * Math.sin(c), X[2] * Math.sin(c), Math.cos(c)]); for (let i = 0; i < 4; i++) g[f * 4 + i] = r[i];
-    rotG(g, o, F[0] * .95 + N[0] * .034, F[1] * .95 + N[1] * .034, F[2] * .95 + N[2] * .034, t); for (let i = 0; i < 3; i++) at[i] = p[h * 3 + i] + t[i];
+    rotG(g, o, F[0] * .97 + N[0] * deep, F[1] * .97 + N[1] * deep, F[2] * .97 + N[2] * deep, t); for (let i = 0; i < 3; i++) at[i] = p[h * 3 + i] + t[i];
   }
   /** Brings the left hand to the handle too: reach, close, then reach again so that the palm, not the wrist, is on it. */
   join(d: number[], x: number, y: number, z: number, w: number) {
     if (w < .02) return; const at = [0, 0, 0], P = this.p, h = B.handL * 3; this.ik(1, x, y, z, w); this.grip(d, at, 1.5 * w, true, w); const o = [at[0] - P[h], at[1] - P[h + 1], at[2] - P[h + 2]], S = B.uarmL * 3, D = [x - o[0], y - o[1], z - o[2]], L = Math.hypot(D[0] - P[S], D[1] - P[S + 1], D[2] - P[S + 2]) || 1, k = 1 + .05 / L; // ik aims a little past the wrist
     this.ik(1, P[S] + (D[0] - P[S]) * k, P[S + 1] + (D[1] - P[S + 1]) * k, P[S + 2] + (D[2] - P[S + 2]) * k, w); this.grip(d, at, 1.5 * w, true, w);
   }
-  write() { const m = this.sk.boneMatrices!, F = this.fist, g = this.g, p = this.p, J = this.J; for (let b = 0; b < NB; b++) { const o = b * 4, x = g[o], y = g[o + 1], z = g[o + 2], w = g[o + 3], k = b * 16; const xx = x * x * 2, yy = y * y * 2, zz = z * z * 2, xy = x * y * 2, xz = x * z * 2, yz = y * z * 2, wx = w * x * 2, wy = w * y * 2, wz = w * z * 2; let a = 1 - yy - zz, b1 = xy + wz, c = xz - wy, d = xy - wz, e = 1 - xx - zz, f = yz + wx, h = xz + wy, i = yz - wx, j = 1 - xx - yy; const fs = b === B.fingR ? F[0] : b === B.fingL ? F[1] : 0; if (fs > 0) { const l = 1 - .3 * fs, n = 1 - .32 * fs; a *= l; b1 *= l; c *= l; d *= l; e *= l; f *= l; h *= n; i *= n; j *= n; } const X = J[b * 3], Y = J[b * 3 + 1], Z = J[b * 3 + 2]; m[k] = a; m[k + 1] = b1; m[k + 2] = c; m[k + 3] = 0; m[k + 4] = d; m[k + 5] = e; m[k + 6] = f; m[k + 7] = 0; m[k + 8] = h; m[k + 9] = i; m[k + 10] = j; m[k + 11] = 0; m[k + 12] = p[b * 3] - a * X - d * Y - h * Z; m[k + 13] = p[b * 3 + 1] - b1 * X - e * Y - i * Z; m[k + 14] = p[b * 3 + 2] - c * X - f * Y - j * Z; m[k + 15] = 1; } this.sk.update(); }
+  write() { const m = this.sk.boneMatrices!, g = this.g, p = this.p, J = this.J; for (let b = 0; b < NB; b++) { const o = b * 4, x = g[o], y = g[o + 1], z = g[o + 2], w = g[o + 3], k = b * 16; const xx = x * x * 2, yy = y * y * 2, zz = z * z * 2, xy = x * y * 2, xz = x * z * 2, yz = y * z * 2, wx = w * x * 2, wy = w * y * 2, wz = w * z * 2; let a = 1 - yy - zz, b1 = xy + wz, c = xz - wy, d = xy - wz, e = 1 - xx - zz, f = yz + wx, h = xz + wy, i = yz - wx, j = 1 - xx - yy; const X = J[b * 3], Y = J[b * 3 + 1], Z = J[b * 3 + 2]; m[k] = a; m[k + 1] = b1; m[k + 2] = c; m[k + 3] = 0; m[k + 4] = d; m[k + 5] = e; m[k + 6] = f; m[k + 7] = 0; m[k + 8] = h; m[k + 9] = i; m[k + 10] = j; m[k + 11] = 0; m[k + 12] = p[b * 3] - a * X - d * Y - h * Z; m[k + 13] = p[b * 3 + 1] - b1 * X - e * Y - i * Z; m[k + 14] = p[b * 3 + 2] - c * X - f * Y - j * Z; m[k + 15] = 1; } this.sk.update(); }
 }
 const dist = (p: Float32Array, a: number, b: number) => Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]);
 const qmul = (a: number[], b: number[]) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];

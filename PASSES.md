@@ -849,3 +849,5 @@ Each pass is one look at the running game, one problem found, and one change che
 845. In a high catch the ball sat between his wrists with his hands above it. His hands now meet the ball itself.
 846. The pause menu's replay could only look at the ball. Press any player in the picture, or Player, to go up close to him. The camera picks a side from which nobody stands in the way, and it can go right up to his face. The menu now calls it Replay and pictures, because few would have guessed that a picture could be saved there.
 847. The replay's buttons sat in uneven rows on an upright phone, and a phone on its side never showed whom you were looking at.
+848. A hurler's hand hardly held his hurley: the thumb stuck out straight and the fingers folded like a mitten. The code had the palm facing about 34 degrees the wrong way. Fingers now bend at every joint, the thumb wraps over, and the hurley lies across the palm.
+849. The sliotar and the football now rest in curved fingers instead of against a flat hand.

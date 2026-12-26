@@ -80,21 +80,32 @@ export interface Look { skin: THREE.Color; hair: THREE.Color; boots: THREE.Color
 /** How far down the cloth a point lies from the collar, in metres: below 0 is the opening. An egg-shaped ring seen from above, tilted down at the front. */
 const collar = (x: number, y: number, z: number) => (Math.hypot(x / (.1009 - .12 * z), (z - .0405) / .0625) - 1) * .08 + Math.max(0, 1.588 - 1.11 * z - y) * .7;
 
+const CLASP = `
+uniform vec2 uFist;
+vec3 swing(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1. - c); }
+/** Closes the hand of the body at rest: the two joints beyond the knuckles, and the thumb across. For a direction instead of a place, w is 0. */
+vec3 clasp(vec3 at, vec3 v, float w) { float f = at.x > 0. ? uFist.y : uFist.x; if (f < .01 || abs(at.x) < .45) return v; float side = sign(at.x); at.x = abs(at.x); v.x *= side;
+  const vec3 J = vec3(0.5730, 1.0801, 0.3079), U = vec3(0.4006, -0.4629, 0.7908), T0 = vec3(-0.8921, -0.0000, 0.4519), N = vec3(-0.6670, -0.7390, -0.0947), X = vec3(0.6282, -0.4895, -0.6048), T = vec3(-0.6282, 0.4895, 0.6048); vec3 q = at - J; float a = dot(q, U), t = dot(q, T0);
+  float th = smoothstep(0., .015, t - .038 - .02 * smoothstep(-.06, -.01, a)) * step(a, .02);
+  if (th > 0.) { vec3 o = (J + T * .033 + N * .022) * w; v = o + swing(v - o, U, 1.35 * f * th); }
+  else { vec3 o = (J + U * .060 + N * .028) * w; v = o + swing(v - o, X, .8 * f * smoothstep(.052, .068, a)); o = (J + U * .034 + N * .022) * w; v = o + swing(v - o, X, 1.45 * f * smoothstep(.024, .044, a)); }
+  v.x *= side; return v; }`;
 /** Shared by every player: the kit atlas and skin map change per player, the program does not. */
 export function playerMaterial(skinMap: THREE.Texture, hairMap: THREE.Texture, kit: THREE.Texture, look: Look, shade: SunShade | null = null): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, metalness: 0, side: THREE.DoubleSide });
   const u = {
     uSkin: { value: skinMap }, uHairMap: { value: hairMap }, uKit: { value: kit }, uSkinTint: { value: look.skin }, uHair: { value: look.hair }, uBoots: { value: look.boots },
-    uStubble: { value: look.stubble }, uBuzz: { value: look.buzz }, uMud: { value: 0 }, uWet: { value: 0 }, uShout: { value: 0 }, uLong: { value: 0 }, uBare: { value: 0 }, uFlex: { value: new THREE.Vector2() }, uSleeve: { value: new THREE.Color() }, uLegs: { value: new THREE.Color() }, uGlove: { value: look.glove ?? new THREE.Color() }, uHands: { value: look.hands ?? 0 },
+    uStubble: { value: look.stubble }, uBuzz: { value: look.buzz }, uMud: { value: 0 }, uWet: { value: 0 }, uShout: { value: 0 }, uLong: { value: 0 }, uBare: { value: 0 }, uFlex: { value: new THREE.Vector2() }, uSleeve: { value: new THREE.Color() }, uLegs: { value: new THREE.Color() }, uGlove: { value: look.glove ?? new THREE.Color() }, uHands: { value: look.hands ?? 0 }, uFist: { value: new THREE.Vector2() },
   };
   m.userData.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float region; attribute vec3 slim; varying float vReg; varying vec3 vSlim; varying vec2 vU; varying vec3 vRest; uniform float uLong, uShout, uBare;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float region; attribute vec3 slim; varying float vReg; varying vec3 vSlim; varying vec2 vU; varying vec3 vRest; uniform float uLong, uShout, uBare;'+ CLASP)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (region < .5) objectNormal = clasp(position, objectNormal, 0.);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (uLong > .5 && region < .5 && (position.y < 1.0 && position.y > .07 && abs(position.x) < .33 || abs(position.x) > .19 && position.y > 1.16)) transformed += normal * .018;\nif (uBare > .5 && region > .5 && region < 1.5) transformed -= normal * smoothstep(0., .02, abs(slim.x) - .172 - max(slim.y - 1.39, 0.) * .16) * (.0095 + .0095 * clamp(uv.x - 4., 0., 1.)); // without sleeves, what was sleeve is drawn tight to the arm as skin')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvReg = region; vSlim = slim; vU = uv; vRest = position;');
     // a shout: the jaw drops, and the lips part along the line between them
-    s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nif (uShout > .01 && region < .5) { float jaw = smoothstep(1.6425, 1.6385, position.y) * smoothstep(1.552, 1.592, position.y) * smoothstep(.0, .06, position.z) * (1. - .75 * smoothstep(.018, .062, abs(position.x))) * mix(1. - .92 * smoothstep(.003, .025, abs(position.x)), 1., smoothstep(1.638, 1.618, position.y)) * uShout; transformed.y -= jaw * .024; transformed.z -= jaw * .006; }');
+    s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nif (region < .5) transformed = clasp(position, transformed, 1.);\nif (uShout > .01 && region < .5) { float jaw = smoothstep(1.6425, 1.6385, position.y) * smoothstep(1.552, 1.592, position.y) * smoothstep(.0, .06, position.z) * (1. - .75 * smoothstep(.018, .062, abs(position.x))) * mix(1. - .92 * smoothstep(.003, .025, abs(position.x)), 1., smoothstep(1.638, 1.618, position.y)) * uShout; transformed.y -= jaw * .024; transformed.z -= jaw * .006; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying float vReg; varying vec3 vSlim; varying vec2 vU;
       float collar(vec3 p){ return (length(vec2(p.x / (.1009 - .12 * p.z), (p.z - .0405) / .0625)) - 1.) * .08 + max(0., 1.588 - 1.11 * p.z - p.y) * .7; } varying vec3 vRest;
