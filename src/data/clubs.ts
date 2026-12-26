@@ -5,6 +5,8 @@ import { CLUB_ROWS } from './clublist';
 import { FOOTBALL_CLUBMEN, HURLING_CLUBMEN } from './clubmen';
 import { FOOTBALL_PANELS, HURLING_PANELS } from './panels';
 import { FIRST_NAMES, SURNAMES } from './clubnames';
+import { startsAt } from './places';
+import { slotOf } from '../sim/people';
 
 /** What a published source confirms. Anything false is this game's stand-in: county colours, a plain jersey, or football. */
 export interface Known { codes: boolean; colours: boolean; pattern: boolean }
@@ -76,8 +78,8 @@ export function clubPanel(id: string, code: Code): { starters: string[]; subs: s
   const c = club(id); if (!c) throw new Error(`No club ${id}`);
   let h = 2166136261; for (const x of `${id}/${code}`) h = Math.imul(h ^ x.charCodeAt(0), 16777619);
   const rnd = () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const team: (string | undefined)[] = Array(15).fill(undefined), subs: string[] = [], used = new Set<string>(), men = countyMen(id, code).map(n => { const [s, b] = split(PANELS[code][countyOf(id, n, code)!] ?? '|'), i = s.indexOf(n); return { n, i, rank: i >= 0 ? i : 15 + b.indexOf(n) }; }).sort((a, b) => a.rank - b.rank);
-  for (const m of men) { if (used.has(fold(m.n))) continue; used.add(fold(m.n)); const slot = (m.i >= 0 ? NEAR(m.i) : [10, 8, 5, 13, 11, 4, 6, 9, 12, 14, 7, 2, 3, 1]).find(i => !team[i] && (i !== 0 || m.i === 0)); if (slot === undefined) subs.push(m.n); else team[slot] = m.n; }
+  const team: (string | undefined)[] = Array(15).fill(undefined), subs: string[] = [], used = new Set<string>(), men = countyMen(id, code).map(n => { const [s, b] = split(PANELS[code][countyOf(id, n, code)!] ?? '|'), i = s.indexOf(n); const q = b.indexOf(n); return { n, i: i >= 0 ? i : startsAt(countyOf(id, n, code)!, code, n) ?? slotOf(15 + q), rank: i >= 0 ? i : 15 + q }; }).sort((a, b) => a.rank - b.rank);
+  for (const m of men) { if (used.has(fold(m.n))) continue; used.add(fold(m.n)); const slot = (m.i ? NEAR(m.i) : [0]).find(i => !team[i]); /* a second goalkeeper waits on the bench */ if (slot === undefined) subs.push(m.n); else team[slot] = m.n; }
   const own = SURNAMES[c.county], sur = Array.from({ length: 11 }, () => own[Math.floor(rnd() * own.length)]);
   const make = () => { for (;;) { const n = `${FIRST_NAMES[Math.floor(rnd() ** 1.35 * FIRST_NAMES.length)]} ${rnd() < .8 ? sur[Math.floor(rnd() * sur.length)] : own[Math.floor(rnd() * own.length)]}`, f = fold(n); if (!used.has(f) && !realNames().has(f)) { used.add(f); return n; } } };
   const starters = team.map(n => n ?? make()); while (subs.length < 11) subs.push(make());

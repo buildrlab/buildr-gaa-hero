@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clubsFor } from '../src/data/clubs';
-import { LAST_AGE, afterDay, barOf, dayOf, soFar, heroAt, heroMan, improve, nameProblem, newHero, ovrOf, skillsFor, spendAll, suggestName, taskNow, tasksFor, turnYear, validHero, wanted } from '../src/game/career';
+import { LAST_AGE, afterDay, barOf, dayOf, soFar, heroAt, heroMan, improve, markFor, markSpent, nameProblem, newHero, ovrOf, skillsFor, spendAll, suggestName, taskNow, tasksFor, turnYear, validHero, wanted } from '../src/game/career';
 import { everyone } from '../src/game/custom';
 import { newSeason, nextYear } from '../src/game/season';
 import { Match } from '../src/sim/match';
@@ -63,6 +63,7 @@ describe('why the manager was not happy', () => {
 });
 
 describe('points spent for you', () => {
+  it('bring the call from the county closer, and saying so spends nothing', () => { const h = newHero('Tomas Test', 'football', 13, CLUB); h.xp = 40; const at = { ...h.at }; expect(markSpent(h)).toBeLessThan(markFor(h)); expect(h.xp).toBe(40); expect(h.at).toEqual(at); });
   it('spends every one, on more than one skill, and makes him better where he plays', () => {
     for (const slot of [0, 2, 7, 13]) { const h = newHero('Tomas Test', 'football', slot, CLUB); h.xp = 20; const was = ovrOf(h), got = spendAll(h, skillsFor(h), ovrOf); expect(h.xp).toBe(0); expect(got.length).toBeGreaterThan(1); expect(ovrOf(h)).toBeGreaterThan(was); if (slot === 2) expect(got).toContain('tackle'); if (slot === 0) expect(got).toContain('save'); }
   });

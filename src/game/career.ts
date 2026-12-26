@@ -107,6 +107,8 @@ export function toBeat(h: Hero): Person { const P = makePanel(h.county, h.code),
 export const barOf = (h: Hero) => clamp(overall(toBeat(h).at, h.slot), 60, 72);
 /** The average mark, over a year, that would bring the call from the county. */
 export const markFor = (h: Hero) => Math.max(5.5, Math.ceil((6.8 + (barOf(h) - ovrOf(h)) / 5) * 10) / 10);
+/** The same, once the points he has saved up are spent. */
+export const markSpent = (h: Hero) => { const q = { ...h, at: { ...h.at } }; spendAll(q, skillsFor(h), ovrOf); return markFor(q); };
 export const wanted = (h: Hero, avg: number) => ovrOf(h) + (avg - 6.8) * 5 >= barOf(h);
 /** A year older: he fills out until he is 25, and slows down after 30. */
 export function grow(h: Learner) {

@@ -65,7 +65,7 @@ export class FriendsUI {
   }
 
   // ---------- on to the field
-  private where(n: Next) { const s = this.s!; return n.round === s.rounds.length - 1 ? (s.code === 'afl' ? 'afl:mcg' : 'croke') : homeOf(team(s.entries[n.tie.a].team)); }
+  private where(n: Next) { const s = this.s!; return n.round === s.rounds.length - 1 ? (s.code === 'afl' ? 'afl:mcg' : 'croke') : homeOf(team(s.entries[n.tie.a].team), s.code); }
   private setupFor(n: Next, mode: 'cpu' | 'local', side: 0 | 1): Setup {
     const s = this.s!, a = this.app, [home, away] = [n.tie.a, n.tie.b].map(k => s.entries[k].team), last = n.round === s.rounds.length - 1, wx = (last ? 'sunny' : ['sunny', 'cloudy', 'evening', 'rain', 'sunny', 'night'][(s.seed + n.at + n.round * 3) % 6]) as Weather; a.p.code = s.code;
     return Object.assign(a.setup(mode), { code: s.code, home, away, mySide: side, level: s.level, halfSecs: s.half * 60, ground: this.where(n), weather: wx, wet: wx === 'rain' ? 1 : 0, extraTime: true, trophy: last, title: `Friends’ cup ${roundName(s, n.round).toLowerCase()}`, names: mode === 'local' ? [s.entries[n.tie.a].name, s.entries[n.tie.b].name] : undefined, squads: a.sides({ code: s.code, home, away, even: s.even }) } as Partial<Setup>);

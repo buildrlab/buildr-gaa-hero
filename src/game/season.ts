@@ -38,7 +38,7 @@ export const topCup = (code: Code) => (code === 'football' ? 'Sam Maguire' : 'Li
 
 const rng = (s: Season) => new Rng(s.seed * 131 + s.year * 977 + s.draws++ * 7919 + 17);
 function shuffle<T>(list: T[], r: Rng): T[] { const L = list.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r.next() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }
-const home = (id: string) => homeOf(team(id));
+const home = (id: string, code?: Code) => homeOf(team(id), code);
 /** This season belongs to a club, not a county. */
 export const clubSeason = (s: Season) => isClub(s.me);
 export const topKey = (s: Season) => (clubSeason(s) ? 'club' : s.code === 'football' ? 'sam' : 'liam');
@@ -152,11 +152,11 @@ const PROV_ROUND = ['Provincial finals', 'Provincial semi-finals', 'Provincial q
 /** Set the fixtures for the stage and step that the season is at. */
 function schedule(s: Season) {
   const N = DIV_NAMES[s.code]; s.week = { name: '', fx: [] };
-  if (s.stage === 'league') { s.week.name = `League, round ${s.step + 1}`; s.divisions.forEach((d, i) => { for (const [a, b] of roundRobin(d, d.length === 4)[s.step] ?? []) s.week.fx.push({ comp: 'league', tag: N[i], a, b, ground: home(a) }); }); }
+  if (s.stage === 'league') { s.week.name = `League, round ${s.step + 1}`; s.divisions.forEach((d, i) => { for (const [a, b] of roundRobin(d, d.length === 4)[s.step] ?? []) s.week.fx.push({ comp: 'league', tag: N[i], a, b, ground: home(a, s.code) }); }); }
   else if (s.stage === 'leagueFinals') { s.week.name = 'League finals'; s.divisions.forEach((_, i) => { const [a, b] = table(s, 'league', N[i]); s.week.fx.push({ comp: 'leagueFinal', tag: N[i], a: a.id, b: b.id, ground: 'croke' }); }); }
-  else if (s.stage === 'province') { const top = Math.max(...Object.values(s.trees).map(height)); s.step = top - 1; s.week.name = PROV_ROUND[s.step]; for (const p in s.trees) for (const [a, b] of tiesAt(s.trees[p], s.step)) s.week.fx.push({ comp: 'province', tag: p, a, b, ground: s.step === 0 ? FINAL_GROUND[p] : isClub(a) ? team(club(a)!.county).ground : home(a) }); }
-  else if (s.stage === 'cGroups') { s.week.name = `County championship, round ${s.step + 1}`; for (const g in s.groups) for (const [a, b] of roundRobin(s.groups[g])[s.step] ?? []) s.week.fx.push({ comp: 'county', tag: g, a, b, ground: home(a) }); }
-  else if (s.stage === 'groups') { s.week.name = `Championship, round ${s.step + 1}`; for (const g of ['munster', 'leinster', 'mcdonagh'] as const) for (const [a, b] of roundRobin(s.groups[g])[s.step] ?? []) s.week.fx.push({ comp: g, tag: `Round ${s.step + 1}`, a, b, ground: home(a) }); }
+  else if (s.stage === 'province') { const top = Math.max(...Object.values(s.trees).map(height)); s.step = top - 1; s.week.name = PROV_ROUND[s.step]; for (const p in s.trees) for (const [a, b] of tiesAt(s.trees[p], s.step)) s.week.fx.push({ comp: 'province', tag: p, a, b, ground: s.step === 0 ? FINAL_GROUND[p] : isClub(a) ? home(club(a)!.county, s.code) : home(a, s.code) }); }
+  else if (s.stage === 'cGroups') { s.week.name = `County championship, round ${s.step + 1}`; for (const g in s.groups) for (const [a, b] of roundRobin(s.groups[g])[s.step] ?? []) s.week.fx.push({ comp: 'county', tag: g, a, b, ground: home(a, s.code) }); }
+  else if (s.stage === 'groups') { s.week.name = `Championship, round ${s.step + 1}`; for (const g of ['munster', 'leinster', 'mcdonagh'] as const) for (const [a, b] of roundRobin(s.groups[g])[s.step] ?? []) s.week.fx.push({ comp: g, tag: `Round ${s.step + 1}`, a, b, ground: home(a, s.code) }); }
 }
 const LENGTH = (s: Season) => Math.max(...s.divisions.map(d => roundRobin(d, d.length === 4).length));
 
@@ -175,7 +175,7 @@ export function moveOn(s: Season) { if (myFixture(s)) return; const weeks = s.pa
 
 /** Somebody else's match. Margins, totals and goals are about those of 2026 in the GAA's reports: football is won by 6 or 7 points and hurling by 8 or 9, and hurling's best score far more than its smaller counties. */
 function quick(s: Season, f: Fixture) {
-  const r = rng(s), A = strength(f.a, s.code) + tide(s, f.a), B = strength(f.b, s.code) + tide(s, f.b), hurl = s.code === 'hurling', local = clubSeason(s) ? .8 : 1, neutral = f.ground !== home(f.a), level = (A + B) / 2 - 75;
+  const r = rng(s), A = strength(f.a, s.code) + tide(s, f.a), B = strength(f.b, s.code) + tide(s, f.b), hurl = s.code === 'hurling', local = clubSeason(s) ? .8 : 1, neutral = f.ground !== home(f.a, s.code), level = (A + B) / 2 - 75;
   let d = Math.round(((A - B) * .38 + (neutral ? 0 : 1.2) + r.normal(hurl ? 8.4 : 6.4)) * local); if (!d && knockout(f)) d = A >= B ? 1 : -1;
   const sum = Math.max(18, Math.abs(d) + 10, ((hurl ? 51 + level * .42 : 45 + level * .13) + r.normal(7)) * local), hi = Math.round((sum + Math.abs(d)) / 2), lo = hi - Math.abs(d);
   const split = (t: number): Tally => { let g = 0; const want = Math.max(.35, hurl ? t * .11 - 1.3 : t * .075 - .3); for (let k = 0; k < 6; k++) if (r.chance(want / 6)) g++; g = Math.min(g, Math.floor(t / 5)); return [g, t - g * 3]; };
@@ -186,7 +186,7 @@ const won = (F: Fixture[]) => F.map(f => f.win!), lost = (F: Fixture[]) => F.map
 function honour(s: Season, what: string, id: string, key: string) { s.winners[key] = id; if (id === s.me) s.honours.push({ year: s.year, what }); }
 
 function advance(s: Season) {
-  const w = s.past.at(-1) ?? { name: '', fx: [] }, P = s.pool, countyGround = clubSeason(s) ? team(club(s.me)!.county).ground : '', foot = s.code === 'football', go = (stage: Stage, name: string, fx: Fixture[]) => { s.stage = stage; s.step = 0; s.week = { name, fx }; };
+  const w = s.past.at(-1) ?? { name: '', fx: [] }, P = s.pool, countyGround = clubSeason(s) ? home(club(s.me)!.county, s.code) : '', foot = s.code === 'football', go = (stage: Stage, name: string, fx: Fixture[]) => { s.stage = stage; s.step = 0; s.week = { name, fx }; };
   switch (s.stage) {
     case 'league': s.step++; if (s.step >= LENGTH(s)) s.stage = 'leagueFinals'; return schedule(s);
     case 'leagueFinals': for (const f of w.fx) honour(s, `National League ${f.tag}`, f.win!, 'league ' + f.tag); s.step = 0; s.stage = foot ? 'province' : 'groups'; return schedule(s);
@@ -217,8 +217,8 @@ function advance(s: Season) {
     case 'cAiSf': { const A = [...won(w.fx), ...(P.bye ?? [])].slice(0, 2); return go('cAiFinal', 'All-Ireland club final', ties('club', 'Final', [A as [string, string]], 'croke')); }
     case 'cAiFinal': honour(s, 'All-Ireland club champions', w.fx[0].win!, 'club'); s.stage = 'done'; s.over = true; s.week = { name: '', fx: [] }; return;
     // hurling
-    case 'groups': s.step++; if (s.step < 5) return schedule(s); { const T = table(s, 'mcdonagh', ''); return go('mcSemi', 'Joe McDonagh Cup semi-final', ties('mcdonagh', 'Semi-final', [[T[1].id, T[2].id]])); }
-    case 'mcSemi': { const M = table(s, 'munster', ''), L = table(s, 'leinster', ''), J = table(s, 'mcdonagh', ''); P.third = [L[2].id, M[2].id]; return go('hurlingFinals', 'Provincial finals', [...ties('munster', 'Final', [[M[0].id, M[1].id]], home(M[0].id)), ...ties('leinster', 'Final', [[L[0].id, L[1].id]], 'croke'), ...ties('mcdonagh', 'Final', [[J[0].id, w.fx[0].win!]], 'croke')]); }
+    case 'groups': s.step++; if (s.step < 5) return schedule(s); { const T = table(s, 'mcdonagh', ''); return go('mcSemi', 'Joe McDonagh Cup semi-final', ties('mcdonagh', 'Semi-final', [[T[1].id, T[2].id]], home(T[1].id, s.code))); }
+    case 'mcSemi': { const M = table(s, 'munster', ''), L = table(s, 'leinster', ''), J = table(s, 'mcdonagh', ''); P.third = [L[2].id, M[2].id]; return go('hurlingFinals', 'Provincial finals', [...ties('munster', 'Final', [[M[0].id, M[1].id]], home(M[0].id, s.code)), ...ties('leinster', 'Final', [[L[0].id, L[1].id]], 'croke'), ...ties('mcdonagh', 'Final', [[J[0].id, w.fx[0].win!]], 'croke')]); }
     case 'hurlingFinals': { const [m, l, j] = (['munster', 'leinster', 'mcdonagh'] as const).map(c => of(w, c, 'Final')[0]); honour(s, 'Munster champions', m.win!, 'munster'); honour(s, 'Leinster champions', l.win!, 'leinster'); honour(s, 'Joe McDonagh Cup winners', j.win!, 'mcdonagh'); P.champs = [m.win!, l.win!]; return go('qf', 'All-Ireland quarter-finals', ties('liam', 'Quarter-final', [[loser(m), P.third[0]], [loser(l), P.third[1]]], 'semple')); }
   }
 }
@@ -233,7 +233,7 @@ export function standing(s: Season): string {
 }
 export const fixtureName = (s: Season, f: Fixture) => (f.comp === 'league' ? `${f.tag}, round ${s.step + 1}` : f.comp === 'leagueFinal' ? `${f.tag} final` : f.comp === 'county' ? `${team(club(f.a)!.county).name} championship, ${f.tag.startsWith('Group') ? `${f.tag.replace('G', 'g')}, round ${s.step + 1}` : f.tag.toLowerCase()}` : f.comp === 'province' ? `${f.tag} ${clubSeason(s) ? 'club ' : ''}${['final', 'semi-final', 'quarter-final', 'first round', 'preliminary round'][s.step]}` : `${compName(f.comp)}, ${f.tag.replace(/^[A-Z]/, c => c.toLowerCase())}`);
 /** Where a match is, for the team in it: a final in Thurles is nobody's home match. */
-export const venue = (s: Season, f: Fixture): 'home' | 'away' | 'neutral' => (f.ground === home(s.me) ? 'home' : f.ground === home(f.a === s.me ? f.b : f.a) ? 'away' : 'neutral');
+export const venue = (s: Season, f: Fixture): 'home' | 'away' | 'neutral' => (f.ground === home(s.me, s.code) ? 'home' : f.ground === home(f.a === s.me ? f.b : f.a, s.code) ? 'away' : 'neutral');
 /** What rides on a knock-out match, where the draw doesn't explain itself. */
 export function stakes(s: Season, f: Fixture): string {
   if (f.comp === 'sam' || f.comp === 'tailteann') return f.tag === 'Round 1' ? 'It takes two defeats to put you out.' : f.tag === 'Round 2A' ? `${f.comp === 'sam' ? 'Win and you go straight to the quarter-finals. ' : ''}Lose and you get one more chance.` : f.tag === 'Round 2B' || f.tag === 'Round 3' ? 'Lose this one and you are out.' : '';

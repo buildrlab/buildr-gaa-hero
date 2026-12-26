@@ -778,3 +778,7 @@ Each pass is one look at the running game, one problem found, and one change che
 774. Defenders and goalkeepers hardly ever got more than 6.8 out of ten, because the mark counted scores, tackles and catches but not their real job. A back's mark now counts what his own man scored from play and the shots of his that came to nothing, and a goalkeeper's counts the kick-outs his side won.
 775. A back in a career was told to stay near his man, but never which man. A small sign now says "Your man" over him while the other side have the ball.
 776. The manager can now ask a back to keep his own man quiet, and the report says so when he got nothing from play.
+777. 140 county players lined out at their clubs far from where they play: goalkeepers at centre-forward, full-backs in midfield, and Tony Brosnan, a forward, at centre-back for Dr Crokes. Every one of the 973 now plays in his own line or the one beside it.
+778. In a career the county manager could want an average mark of 8.0 while you sat on 60 unspent skill points, and nothing linked the two. The page now says what mark would do once they are spent.
+779. An Aussie rules career left you on the bench for 14 rounds with 34 skill points unspent. It now says what you are rated, what you need, and what spending the points would make you.
+780. Kerry's hurlers were at home in Killarney, Dublin's in Croke Park and Waterford's in Dungarvan. They now play where they really do: Austin Stack Park in Tralee and Parnell Park, both new to the game, and Walsh Park.

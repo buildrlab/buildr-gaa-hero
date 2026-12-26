@@ -24,7 +24,7 @@ export function matchOf(key: string): Challenge {
   const S = SITS[code], [lead, left, text] = S[pick(S.length)], home = r.chance(.5) ? us : them, weather = (['sunny', 'cloudy', 'evening', 'rain', 'night', 'sunny'] as const)[pick(6)];
   const [a, b] = code === 'football' || code === 'hurling' ? (() => { const base = code === 'football' ? 15 + pick(5) : 21 + pick(6), g = [pick(3), pick(3)], w = (v: number, x: number): [number, number] => [x, v - x * 3]; return [w(base + lead, g[0]), w(base, g[1])]; })()
     : (() => { const goals = code === 'afl' ? 9 + pick(3) : 1 + pick(2), bs = 6 + pick(4) + (lead < 0 ? -lead : 0), o = 10 + pick(3); return code === 'afl' ? [[goals, bs + lead], [goals, bs]] as [[number, number], [number, number]] : [[goals, o, bs + lead], [goals, o, bs]] as [[number, number, number], [number, number, number]]; })();
-  return { id: `day-${key}`, code, title: 'Match of the day', text, us, them, ground: code === 'rules' ? 'croke' : homeOf(team(home)), left, ours: a, theirs: b, weather };
+  return { id: `day-${key}`, code, title: 'Match of the day', text, us, them, ground: code === 'rules' ? 'croke' : homeOf(team(home), code), left, ours: a, theirs: b, weather };
 }
 
 /** How a day went. `tries` counts up to and including the first win. */

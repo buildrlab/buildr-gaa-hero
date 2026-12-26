@@ -5,7 +5,7 @@ import { POSITIONS, canPlay, pickKits, rating, team, type Code } from '../data/t
 import { awards } from '../game/awards';
 import { remember } from '../game/trophies';
 import { trophyRoom } from './trophies';
-import { dayOf, farewell, soFar, markFor, skillsFor, suggestName, afterDay, costOf, heroAt, heroMan, improve, spendAll, levelOf, nameProblem, newHero, ovrOf, personOf, skillName, taskNow, barOf, totals, turnYear, validHero, type Hero } from '../game/career';
+import { dayOf, farewell, soFar, markFor, markSpent, skillsFor, suggestName, afterDay, costOf, heroAt, heroMan, improve, spendAll, levelOf, nameProblem, newHero, ovrOf, personOf, skillName, taskNow, barOf, totals, turnYear, validHero, type Hero } from '../game/career';
 import { everyone } from '../game/custom';
 import { fixtureName, knockout, myFixture, myTable, newSeason, nextYear, points, standing, tallyText, topKey, type Fixture, type Season, type Tally } from '../game/season';
 import type { Session, Setup } from '../game/session';
@@ -79,7 +79,7 @@ export class CareerUI extends SeasonUI {
     let sure = false; a.on(e, { nudge: () => { nudged(s, s.code); this.keep(); this.hub(); }, spend: () => { const top = e.scrollTop; spendAll(h, skillsFor(h), ovrOf); this.keep(); this.hub(); a.screen!.scrollTop = top; }, back: () => a.home(), play: () => this.play(f), sim: () => this.skip(f, e), results: () => this.results(), stats: () => this.form(), level: () => changeLevel(a, s, [2, 3, 4, 6, 10].map(n => [n, String(n)] as [number, string]), 'Minutes in each half', () => { this.keep(); this.hub(); }), all: () => a.saves.open('career', () => this.open()), drop: () => { if (!sure) { sure = true; e.querySelector('[data-a=drop]')!.textContent = 'Press again to end it for good'; return; } remember(localStorage, { name: h.name, log: [...h.log, { year: s.year, team: s.me, apps: m.apps, goals: m.goals, points: m.points }] }, s.code, s.honours.length); this.s = null; this.keep(); this.open(); } }); a.show(e);
   }
   /** How near he is to the county team. */
-  private county() { const h = this.h, d = Math.round(barOf(h) - ovrOf(h)), c = team(h.county).name, need = markFor(h), R = this.s!.men[heroAt(this.s!.men, h)].rated, avg = R.length ? R.reduce((a, b) => a + b, 0) / R.length : 0; if (need <= 8.5) return `The ${c} manager is watching. An average mark of ${need.toFixed(1)} this year brings the call${avg ? `, and yours is ${avg.toFixed(1)}` : ''}`; return d > 8 ? `The ${c} manager has not noticed you yet` : d > 3 ? `The ${c} manager has heard of you` : `You are close to the ${c} panel`; }
+  private county() { const h = this.h, d = Math.round(barOf(h) - ovrOf(h)), c = team(h.county).name, need = markFor(h), R = this.s!.men[heroAt(this.s!.men, h)].rated, avg = R.length ? R.reduce((a, b) => a + b, 0) / R.length : 0; const then = h.xp >= 6 ? markSpent(h) : need; if (need <= 8.5 || then <= 8.5) return `The ${c} manager is watching. An average mark of ${need.toFixed(1)} this year brings the call${avg ? `, and yours is ${avg.toFixed(1)}` : ''}${then < need ? `. Spend your skill points, and ${then.toFixed(1)} will do` : ''}`; return d > 8 ? `The ${c} manager has not noticed you yet` : d > 3 ? `The ${c} manager has heard of you` : `You are close to the ${c} panel`; }
 
   // ---------- the year is over
   protected yearEnd() {

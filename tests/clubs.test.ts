@@ -1,3 +1,4 @@
+import { lineOf, makePanel, placeOf } from '../src/sim/people';
 import { describe, expect, it } from 'vitest';
 import { CLUBS, club, clubOf, clubPanel, clubsFor, countyMen, countyOf, findClubs } from '../src/data/clubs';
 import { FOOTBALL_CLUBMEN, HURLING_CLUBMEN } from '../src/data/clubmen';
@@ -32,6 +33,10 @@ describe('clubs', () => {
       expect(names(PANELS[code][county]), `${county} ${n}`).toContain(n); const id = clubOf(county, n, code)!; expect(club(id), `${n}: ${part}`).toBeTruthy(); expect(countyMen(id, code)).toContain(n); expect(countyOf(id, n, code)).toBe(county);
     }
     expect(clubOf('kerry', 'David Clifford', 'football')).toBe('c:kerry:fossa'); expect(clubOf('galway', 'Shane Walsh', 'football')).toBe('c:dublin:kilmacud-crokes');
+  });
+  it('plays county men at their clubs in or beside the line they play in for the county', () => {
+    const L = ['gk', 'fb', 'hb', 'mf', 'hf', 'ff'], far: string[] = []; for (const code of CODES) for (const c of clubsFor(code)) { const at = clubPanel(c.id, code).starters; for (const n of countyMen(c.id, code)) { const k = at.indexOf(n), P = makePanel(countyOf(c.id, n, code)!, code), i = P.findIndex(p => p.name === n), was = L.indexOf(lineOf(placeOf(P[i], i))), now = L.indexOf(lineOf(k)); if (k >= 0 && (Math.abs(was - now) > 1 || !was !== !now)) far.push(`${n} at ${c.id}`); } }
+    expect(far).toEqual([]);
   });
   it('finds a club by any part of its name, with or without fadas', () => {
     expect(findClubs('ballygunner')[0].id).toBe('c:waterford:ballygunner'); expect(findClubs('gaoth dob')[0].county).toBe('donegal'); expect(findClubs('naomh eanna').some(c => c.county === 'wexford')).toBe(true);
