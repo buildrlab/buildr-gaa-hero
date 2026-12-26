@@ -39,6 +39,25 @@ export function sunlit(s: THREE.WebGLProgramParametersWithUniforms, sh: SunShade
   if (!sh) return; Object.assign(s.uniforms, sh.u);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${SHADE}`).replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= standLit;').replace('IncidentLight directLight;', 'IncidentLight directLight; float standLit = standSun( cameraPosition - transpose( mat3( viewMatrix ) ) * vViewPosition );'));
 }
+const MW = 72, MH = 48, MX = 100, MZ = 72;
+/** Opens the lens in the shade of a stand, as a television camera does, and closes it again in the sun. */
+export class Iris {
+  /** 1 where the grass is in the sun. */ map: Uint8Array | null = null; private gain = 0; private eye = new THREE.Vector3(1e6, 0, 0); private d = new THREE.Vector3();
+  constructor(/** How far it opens when everything in view is in the shade. */ private most = 1.85) {}
+  /** Once, after the stands have cast their shadow: which parts of the field it falls on. */
+  read(R: THREE.WebGLRenderer, sh: SunShade) {
+    if (!sh.on) return; const rt = new THREE.WebGLRenderTarget(MW, MH), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: sh.u, vertexShader: 'varying vec2 v; void main() { v = position.xy; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; varying vec2 v; ${SHADE} void main() { gl_FragColor = vec4(standSun(vec3(v.x * ${MX}., .9, v.y * ${MZ}.))); }`, depthTest: false }));
+    q.frustumCulled = false; const s = new THREE.Scene(); s.add(q); const old = R.getRenderTarget(), tone = R.toneMapping, a = new Uint8Array(MW * MH * 4); R.toneMapping = THREE.NoToneMapping; R.setRenderTarget(rt); R.render(s, new THREE.Camera()); R.readRenderTargetPixels(rt, 0, 0, MW, MH, a); R.setRenderTarget(old); R.toneMapping = tone;
+    this.map = a.filter((_, i) => i % 4 === 0); rt.dispose(); q.geometry.dispose(); q.material.dispose();
+  }
+  lit(x: number, z: number) { const i = Math.floor((x / MX + 1) / 2 * MW), j = Math.floor((z / MZ + 1) / 2 * MH); return !this.map || i < 0 || j < 0 || i >= MW || j >= MH ? -1 : this.map[j * MW + i] / 255; }
+  /** How much brighter to make this picture. It takes about a second to adjust, and none when the picture cuts to another camera. */
+  open(cam: THREE.PerspectiveCamera, dt: number): number {
+    if (!this.map) return 1; const p = cam.position, d = this.d; let sum = 0, n = 0;
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) { d.set(i / 2.5 - .8, j / 2.5 - .9, .5).unproject(cam).sub(p); if (d.y > -1e-4) continue; const k = (.9 - p.y) / d.y; if (k < 0) continue; const l = this.lit(p.x + d.x * k, p.z + d.z * k); if (l < 0) continue; const w = i > 0 && i < 4 && j > 0 && j < 4 ? 2 : 1; sum += l * w; n += w; }
+    const L = n ? sum / n : 1, want = 1 + (this.most - 1) * Math.pow(1 - L, 1.5), cut = this.eye.distanceTo(p) > 9; this.eye.copy(p); this.gain = cut || !this.gain ? want : this.gain + (want - this.gain) * Math.min(1, dt * 1.6); return this.gain;
+  }
+}
 /** How much open sky a place in a stand can see, 0 to 1, from the edges of the roofs and decks over it. */
 export function skyAt(d: number, y: number, lips: [number, number][]) {
   let v = 1; for (const [ld, h] of lips) { if (h <= y + .2) continue; const th = Math.atan2(h - y, d - ld); v = Math.min(v, (1 - Math.cos(Math.max(0, th))) / 2); } return .17 + .83 * Math.pow(v, .75);
