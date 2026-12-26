@@ -855,3 +855,5 @@ Each pass is one look at the running game, one problem found, and one change che
 851. Players' hair sat on their heads like a cap, with a hard straight edge across the forehead and temples. It is now cut short at the sides and the back, fading into the skin, and falls in strands at the front. How high the sides are cut differs from man to man.
 852. The edge of the collar ran in teeth round the sides and the back of the neck, because one point of it followed the neck and the next the shoulder. It is now a smooth band all the way round.
 853. Dark flecks on faces and necks looked like dirt up close. Skin is now clean, and red-haired players have small freckles over the nose and cheeks.
+854. Managers and sideline staff had bare-looking arms and legs painted in cloth colours, with short sleeves on top. They now wear long-sleeved tops and tracksuit bottoms that hang and crease.
+855. New: Score picture. After any match you can make a picture of the result, with both jerseys and everybody who scored, and save it or send it to a friend. It says that it comes from a game and isn't a real result.
