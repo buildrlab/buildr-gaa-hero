@@ -121,7 +121,9 @@ export class Commentary {
   /** Set by a goal in compromise rules, so that the throw-up after it isn't called as a new quarter. */ private live = false; /** The match has been played, so there is nothing more to advise. */ private over = false;
   private reading: { P: Part[] | null; text: string } | null = null;
 
+  /** A penalty shoot-out or a free-taking contest is on, where nobody runs off anybody. */ private spotKicks = false;
   event(e: Ev, t: Talk) {
+    if (e.type === 'pens') this.spotKicks = true; else if (e.type === 'throwin') this.spotKicks = false; if (this.spotKicks && ['pickup', 'hand', 'catch', 'kick', 'strike'].includes(e.type)) return;
     const s = e.side, hurl = t.hurl, me: Whom = { p: e.p, side: s }, end = late(t, 8), close = Math.abs(t.lead()) <= (t.ir ? 6 : 3), scored = e.type === 'goal' || e.type === 'two' || e.type === 'point' || e.type === 'over'; if (!['bounce', 'solo', 'hop'].includes(e.type)) this.idle = 0;
     if (e.type === 'throwin' && t.half() === 1) this.run = { side: -1, n: 0 }; if (['tackle', 'steal', 'block'].includes(e.type)) this.won = { p: e.p, at: this.now }; if (e.type === 'hand' || (e.type === 'kick' || e.type === 'strike') && t.where(e.p) !== 'close') this.gave = { p: e.p, at: this.now }; if (scored || ['shot', 'behind', 'held', 'wide', 'save', 'card', 'penalty', 'half', 'full', 'hawk', 'throwin'].includes(e.type)) this.next = this.margin = null;
     if (e.type === 'throwin' && t.taken && this.begin) { this.begin = false; this.live = true; return; } // it had started long before
@@ -148,8 +150,8 @@ export class Commentary {
       case 'mark': if (!t.ir || Math.random() < .4) this.call('mark', me); break;
       case 'foul': if (e.s === 'steps') this.call('steps'); else if (e.s === 'holding') this.call('irHolding'); else if (e.s === 'hands') this.call('irHands'); else if (e.s === 'short') this.call('irShort'); else if (e.s === 'three up' || e.s === 'four back') this.call('breach'); else this.call('foul'); break;
       case 'card': this.call(e.s === 'red' ? e.v ? 'red2' : 'red' : e.s === 'black' ? 'black' : 'yellow', me); break;
-      case 'pens': if (e.s !== 'only') this.call('pens'); /* that line speaks of extra time */ break;
-      case 'pen': if (!e.v) this.call('penMiss'); break;
+      case 'pens': if (!e.s) this.call('pens'); /* that line speaks of extra time */ break;
+      case 'pen': if (!e.v && e.s !== 'frees') this.call('penMiss'); break;
       case 'penalty': this.call(e.s === 'Shoot-out' ? 'penStep' : 'penalty'); break;
       case '45': this.call(hurl ? 'sixty' : 'forty'); break;
       case 'sideline': if (Math.random() < .5) this.call(hurl ? 'lineCut' : 'lineBall', { side: s }); break;

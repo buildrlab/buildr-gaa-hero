@@ -73,6 +73,8 @@ button, select, input { font: inherit; color: inherit; } button { cursor: pointe
 .pens { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 64px; display: grid; gap: 6px; background: rgba(4, 14, 9, .78); border-radius: 10px; padding: 9px 14px; pointer-events: none !important; } .pens:empty { display: none; }
 .pens div { display: flex; gap: 6px; align-items: center; } .pens b { width: 92px; font: 700 18px 'Barlow Condensed', sans-serif; }
 .pens i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .45); font: 700 13px/18px Barlow, sans-serif; text-align: center; } .pens .yes { background: #2f9e57; border-color: #2f9e57; } .pens .no { background: #c23b3b; border-color: #c23b3b; } .pens .now { border-color: #ffd23e; }
+@media (max-width: 760px) and (orientation: portrait) { .pens { left: 64px; top: calc(58px + env(safe-area-inset-top)); padding: 8px 12px; } .pens b { width: 84px; } :has(> .pens:not(:empty)) > .radar { display: none; } }
+.pens p { margin: 0; font: 600 15px Barlow, sans-serif; color: #ffd23e; }
 .over .pens { visibility: hidden; }
 .pair .tips { bottom: 88px; } .pair .power { bottom: 130px; }
 
@@ -266,6 +268,8 @@ table.lg caption { caption-side: bottom; text-align: left; padding-top: 7px; fon
 .spot.empty span { max-width: none; }
 .drilling:has(.coach:not(:empty)) .tips { visibility: hidden; } /* the coach says it already */
 @media (max-width: 760px) and (orientation: portrait) { .setpiece .tips:not(:empty) { background: rgba(4, 14, 9, .78); border-radius: 10px; padding: 6px 12px; text-align: center; } }
+@media (max-width: 760px) and (orientation: portrait) { .setpiece:has(> .pens:not(:empty)) .coach, .setpiece:has(> .pens:not(:empty)) .tips { top: calc(160px + env(safe-area-inset-top)); } } /* under the marks of a shoot-out or a contest */
+@media (min-width: 761px) { :has(> .pens:not(:empty)) > .power.c { left: 78%; } } /* beside the man taking it, not across him and the ball */
 @media (min-width: 761px) and (min-height: 521px) { .drilling .tips { font-size: 24px; } .drilling .tips > span { background: rgba(4, 14, 9, .78); border-radius: 10px; padding: 8px 16px 8px 10px; } .drilling .tips kbd { font-size: 22px; background: var(--gold); color: #10180f; border-color: var(--gold); } } /* a drill is read from further back than a phone */
 @media (max-height: 520px) and (min-width: 760px) { .panel:has(> .final) > .row:last-child { flex-wrap: nowrap; gap: 8px; } .panel:has(> .final) > .row:last-child .btn { font-size: 16px; padding-inline: 11px; white-space: nowrap; } .panel:has(.tabs button:not(:first-child).on) > .motm { display: none; } } /* a phone held sideways: one line of buttons, and all the room there is for the shots and the players */
 .status.bad { color: #ffd9a0; background: rgba(120, 60, 10, .35); border-radius: 10px; padding: 12px 16px; font-size: 18px; }

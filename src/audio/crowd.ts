@@ -158,7 +158,7 @@ export class Crowd {
       case 'card': cry(e.s === 'red' ? 'boo' : 'ooh4', s, e.s === 'red' ? .8 : .45, .3); if (e.s === 'red') cry('cheer', o, .5, .2, 3); break;
       case 'hawk': cry('ooh', 0, .3); break;
       case 'verdict': if (e.v) cry('cheer', s, .8); else cry('cheer', o, .6); break;
-      case 'pen': if (!e.v) { cry('ooh', s, .7); cry('goal', o, .7, .15, 5); } break;
+      case 'pen': if (!e.v && e.s !== 'frees') { cry('ooh', s, .7); cry('goal', o, .7, .15, 5); } break;
       case 'free': if (e.v) this.jeer(o); break;
       case 'half': cry('clap', 0, .8, .8); cry('clap', 1, .6, 1.1); break;
       case 'full': { const w = e.side; cry('goal', w, 1.05, .6); cry('cheer', w, .8, 3); cry('clap', o, .5, 5); for (let i = 0; i < 6; i++) this.horn(w, 1.4 + i * .7 + Math.random() * .4, .3 + Math.random() * .7, 1.1); this.next = 9; break; }

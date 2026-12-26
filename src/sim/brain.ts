@@ -59,7 +59,7 @@ export function roomOf(m: Match, q: Pl) { let r = 9; for (const o of m.pl) if (o
 
 /** A shoot-out: everybody else waits in two rows well back from the spot, facing the goal. */
 function pensThink(m: Match, dt: number) {
-  for (const p of m.pl) { if (p.off > 0 || !p.slot || p.id === m.set?.taker) continue; const x = m.pitch.hl - 44, z = (p.slot - 7.5) * 1.35 + (p.side ? 13 : -13); if (go(p, x, z, m.dist(p, { x, z } as Pl) > 20 ? 7 : 3.6, .5) < .5) p.look = 0; }
+  for (const p of m.pl) { if (p.off > 0 || !p.slot || p.id === m.set?.taker) continue; const x = m.pitch.hl - (m.pens!.spots ? m.hurl ? 88 : 60 : 44), z = (p.slot - 7.5) * 1.35 + (p.side ? 13 : -13); if (go(p, x, z, m.dist(p, { x, z } as Pl) > 20 ? 7 : 3.6, .5) < .5) p.look = 0; }
   if (m.phase === 'set') setMoves(m, dt); keepers(m);
 }
 export function think(m: Match, dt: number) {
@@ -80,7 +80,7 @@ function deadTime(m: Match) {
 export const roomFor = (m: Match, S: SetPiece) => (m.hurl && (S.type === 'free' || S.type === '45') ? 20 : m.ir ? 9 : 13);
 /** Nobody but the goalkeeper stays inside it, and nobody just stops at the edge of it in a heap. */
 function giveRoom(m: Match, S: SetPiece) {
-  if (S.type === 'kickout' || S.type === 'penalty') return; const R = roomFor(m, S) + .4, s = (1 - S.side) as Side, L = m.pitch;
+  if (S.type === 'kickout' || S.type === 'penalty' || m.pens) return; const R = roomFor(m, S) + .4, s = (1 - S.side) as Side, L = m.pitch;
   for (let i = s * m.n + 1; i < (s + 1) * m.n; i++) {
     const p = m.pl[i]; if (p.off > 0) continue; let dx = p.x - S.x, dz = p.z - S.z, D = Math.hypot(dx, dz); if (D > R + 1.5) continue; if (D < .5) { dx = -m.dir[s]; dz = 0; D = 1; }
     let a = Math.atan2(dz, dx) + ((p.slot % 3) - 1) * .12, x = S.x + Math.cos(a) * R, z = S.z + Math.sin(a) * R; for (let k = 1; k < 12 && (Math.abs(x) > L.hl - .3 || Math.abs(z) > L.hw - .5); k++) { a += (k % 2 ? 1 : -1) * k * .22; x = S.x + Math.cos(a) * R; z = S.z + Math.sin(a) * R; }
@@ -224,7 +224,7 @@ export function chase(m: Match, late = 0) {
 
 // ---------- goalkeepers
 export function keepers(m: Match) {
-  for (const s of [0, 1] as Side[]) { const g = m.pl[s * m.n]; if (m.pens && (s === m.pens.turn || m.pens.pending) && !g.act) { if (s === m.pens.turn) go(g, m.pitch.hl - 9, 17, 4, .5); continue; } if (g.off > 0 || m.owner === g.id || (m.set && m.set.taker === g.id)) continue; const dir = m.dir[s], gx = -m.pitch.hl * dir, b = m.ball, dx = b.x - gx, dz = b.z, D = Math.hypot(dx, dz); if (g.act === ACT.dive) continue; if (m.owner < 0 && m.phase === 'play' && g.run) { g.run = null; } const danger = D < 45 || m.owner < 0; g.look = Math.atan2(dz - g.z, b.x - g.x);
+  for (const s of [0, 1] as Side[]) { const g = m.pl[s * m.n]; if (m.pens && (m.pens.spots || s === m.pens.turn || m.pens.pending) && !g.act) { if (m.pens.spots) go(g, m.pitch.hl - 4, s ? 24 : -24, 5, .5); else if (s === m.pens.turn) go(g, m.pitch.hl - 9, 17, 4, .5); continue; } if (g.off > 0 || m.owner === g.id || (m.set && m.set.taker === g.id)) continue; const dir = m.dir[s], gx = -m.pitch.hl * dir, b = m.ball, dx = b.x - gx, dz = b.z, D = Math.hypot(dx, dz); if (g.act === ACT.dive) continue; if (m.owner < 0 && m.phase === 'play' && g.run) { g.run = null; } const danger = D < 45 || m.owner < 0; g.look = Math.atan2(dz - g.z, b.x - g.x);
     // a point attempt dropping short under the bar: get under it, and jump for a high one
     if (m.phase === 'play' && m.owner < 0 && !m.shot?.low && D < 40) { const hit = m.path.find(q => Math.abs(q.x - gx) < .9 && q.y > .15); if (hit && hit.y < 3.1 && Math.abs(hit.z) < 4) { const left = hit.t - m.pathAge / 60; go(g, gx + dir * .5, clamp(hit.z, -3.1, 3.1), m.top(g), .05); if (hit.y > 2 && left < .32 && !g.act) m.start(g, ACT.jump); continue; } }
     if (m.phase === 'play' && m.owner < 0 && D < 20 && (g.mx || g.mz) && !m.shot && Math.hypot(b.x - g.x, b.z - g.z) < 9) continue; // already going for it
@@ -263,7 +263,7 @@ function koSpot(m: Match, p: Pl, S: SetPiece): XZ {
 }
 function setMoves(m: Match, dt: number) {
   const S = m.set!; const t = m.pl[S.taker];
-  for (const p of m.pl) { if (p.off > 0 || p === t) continue;
+  for (const p of m.pl) { if (p.off > 0 || p === t || m.pens?.spots) continue;
     if (S.type === 'kickout' && t.act && t.arg?.to === p.id) { // the man it is meant for breaks away from his marker as the kicker starts his run
       const man = nearestFoe(m, p), dx = p.x - man.x, dz = p.z - man.z, D = Math.hypot(dx, dz) || 1, w = m.pitch.hw - 6; let ax = dx / D, az = dz / D; if (Math.abs(p.z + az * 7) > w) { az = -az * .3; ax = -Math.sign(S.x) * .9; } const far = m.hurl && Math.hypot(p.x - S.x, p.z - S.z) > 42 ? 2 : 7 /* a long puck-out comes down on two men, and either may win it */, x = p.x + ax * far, e = goalD(m, x, p.z, S.x); go(p, m.foot && e < 43 ? p.x : m.ir && Math.abs(S.x) - Math.abs(x) < 38 && Math.sign(x) === Math.sign(S.x) ? p.x : x, clamp(p.z + az * far, -w, w), m.top(p), .3); p.look = null; continue; }
     if (S.type === 'kickout') { let [u, z] = koSpot(m, p, S); const w = m.tick / 60 + p.id; if (S.t > 1.2 && p.side === S.side && p.slot) { const c = Math.sin(w * 1.3 + p.slot) * 5; u += Math.cos(w * .9) * 2.5; z += c; } if (p.slot === 0) { continue; } let x = u * m.dir[p.side], zz = z * m.dir[p.side]; if (p.side !== S.side && S.t > 1) { const man = m.pl[S.side * 15 + MARKS[p.slot]]; const tight = m.hurl && man.slot >= 4 ? .95 : .75; x = lerp(x, man.x + (man.x - S.x) * (m.hurl ? .012 : .03), tight); zz = lerp(zz, man.z * (m.hurl ? .98 : .95), tight); /* some kick-outs are let go short, to a half-back with nobody near him, so that the rest can get back */ if (m.foot && man.slot >= 4 && man.slot <= 6 && hash(`short${S.side}${m.stats[S.side].koAll}`) % 5 < 2) x += Math.sign(man.x - S.x || 1) * 11; /* in hurling the full backs are the ones left alone, and a short puck-out to one of them is nearly always kept */ if (m.hurl && man.slot >= 1 && man.slot <= 3 && hash(`short${S.side}${m.stats[S.side].koAll}`) % 5 < 2) x += Math.sign(man.x - S.x || 1) * 15; } const e = goalD(m, x, zz, S.x); if (m.foot && e < 41) { const gx = Math.sign(S.x) * m.pitch.hl; x = gx + (x - gx) / e * 41; zz = zz / e * 41; } go(p, x, zz, m.top(p) * .85, .8); p.look = Math.atan2(S.z - p.z, S.x - p.x); }
