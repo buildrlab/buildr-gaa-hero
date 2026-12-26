@@ -16,6 +16,8 @@ const WHY: Record<Code, Table> = {
 /** What a call means, or nothing if it speaks for itself. */
 export const why = (code: Code, type: string, how = '') => WHY[code][type === 'foul' || type === 'card' ? `${type}:${how}` : type] ?? '';
 
+/** Why your own shot missed, and what to do about it: a man on him, too far out, too tight an angle, or no reason at all. */
+export const MISSED = ['', 'He had a man on top of him. Pass to a free man first, and let him shoot', 'That was a long way out. Get closer before you shoot', 'That was a very tight angle. Get in front of the posts before you shoot', 'Only unlucky. That was a good time to shoot'];
 /** Words worth knowing, for the page about how to play. */
 export const words = (code: Code): [string, string][] => {
   const score: [string, string] = ['1-09', 'One goal and nine points, which is 12 in all. It beats 0-11. On the screen, the 12 is in brackets.'], solo = (t: string): [string, string] => ['Solo', t];

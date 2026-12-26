@@ -12,7 +12,9 @@ import { Rng, angDiff, clamp, hash, lerp } from './rng';
 import { type Attr, ACT, COUNTY, HAND, leaned, levelSkill, matesSkill, TIMING, newSheet, newStats, noInput, total, leadOf, penGoals, type Pens, type Ev, type EvType, type Input, type Level, type MatchOpts, type Person, type Phase, type Pl, type Score, type SetPiece, type SetType, type Side, type CardMark, type Sheet, type Scorer, type ShotMark, type Skill, type Standing, type Stats } from './types';
 
 export const DT = 1 / 60;
-export interface Shot { by: number; side: Side; two: boolean; low: boolean; x: number; z: number; set: SetType | null; fist?: boolean; t: number; dist: number }
+/** From this many metres out, distance is what makes a shot from play hard. */
+const FAR = { football: 40, hurling: 36, rules: 36, afl: 38 };
+export interface Shot { by: number; side: Side; two: boolean; low: boolean; x: number; z: number; set: SetType | null; fist?: boolean; t: number; dist: number; /** How closely he was marked as he struck it, from 0 to 1. */ press?: number }
 export interface HawkCase { side: Side; by: number; two: boolean; y: number; z: number; end: number; truth: boolean; call: boolean; t: number }
 /** Compromise rules: wrapped up in a tackle. He has until `left` runs out to get rid of the ball. */
 export interface Hold { c: number; d: number; t: number; left: number; /** Aussie rules: his arms are caught, so he cannot get rid of it. */ pin?: boolean; /** He had his chance before he was caught. */ prior?: boolean }
@@ -302,7 +304,7 @@ export class Match {
     const isShot = g.kind === 'point' || g.kind === 'low', d = this.gd(p.side, b.x, b.z);
     if (a === ACT.hand || a === ACT.fist) this.hands++; else this.hands = 0; this.release(p, g.to ?? null); this.flightKick = a !== ACT.hand && a !== ACT.fist; this.flightFrom = { x: b.x, z: b.z };
     const two = this.foot && isShot && a !== ACT.fist && set?.type !== '45' && set?.type !== 'penalty' && set?.type !== 'sideline' && outsideArc(this.pitch, set ? set.x : p.x, set ? set.z : p.z, this.dir[p.side]); /* judged by where his foot is */
-    this.shot = isShot ? { by: p.id, side: p.side, two, low: g.kind === 'low', x: b.x, z: b.z, set: set?.type ?? null, fist: a === ACT.fist, t: 0, dist: d } : null;
+    this.shot = isShot ? { by: p.id, side: p.side, two, low: g.kind === 'low', x: b.x, z: b.z, set: set?.type ?? null, fist: a === ACT.fist, t: 0, dist: d, press } : null;
     if (isShot) { this.passing = false; const st = this.stats[p.side]; st.shots++; this.sheet(p).shots++; if (!set) { const q = this.backOn(p); if (q) q.denied++; /* taken back if it scores */ } this.mark(p, set ? set.x : b.x, set ? set.z : b.z, 'short', !!set, g.kind === 'low'); if (two) st.twoTry++; if (g.kind === 'low') st.goalTry++; this.ev('shot', p.side, p.id, d, g.kind === 'low' ? 'low' : two ? 'two' : 'point'); brain.keeperReact(this); } else { this.stats[p.side].passes++; this.passing = true; }
     this.ev(a === ACT.hand || a === ACT.fist ? 'hand' : this.hurl ? 'strike' : 'kick', p.side, p.id, sp, set?.type);
     if (set) { this.set = null; this.phase = 'play'; this.pt = 0; if (set.type === 'kickout') { this.lastKickout = p.side; this.stats[p.side].koAll++; this.sheet(this.pl[p.side * this.n]).sent++; this.koTarget = 1; } }
@@ -615,7 +617,7 @@ export class Match {
   }
   protected behindIt(side: Side, by: number) {
     const st = this.stats[side], p = by >= 0 ? this.pl[by] : null; if (this.adv?.side === side) this.adv = null; st.behinds++; this.score[side].p++; if (p && p.side === side) this.sheet(p).behinds++; if (this.shot) this.ended(side, 'behind');
-    this.scorers.push({ side, p: p ? p.who.name : 'Rushed', kind: 'behind', min: this.min, half: this.half }); this.ev('behind', side, by, this.shot?.dist ?? 0, this.shot?.set ?? ''); if (p && this.r.chance(.3)) this.start(p, ACT.woe); this.kickOut((1 - side) as Side, 1.1);
+    this.scorers.push({ side, p: p ? p.who.name : 'Rushed', kind: 'behind', min: this.min, half: this.half }); this.ev('behind', side, by, this.shot?.dist ?? 0, this.shot?.set ?? '', by >= 0 && this.shot?.by === by ? this.missOf(this.shot) : undefined); if (p && this.r.chance(.3)) this.start(p, ACT.woe); this.kickOut((1 - side) as Side, 1.1);
   }
   protected mark(p: Pl, x: number, z: number, res: ShotMark['res'], free: boolean, low: boolean) { const s = this.dir[p.side]; this.shots.push({ side: p.side, p: p.who.name, x: Math.round(x * s * 10) / 10, z: Math.round(z * s * 10) / 10, res, free, low, min: this.min, half: this.half }); }
   /** The last shot by this side turned out like this. */
@@ -632,7 +634,9 @@ export class Match {
   }
   /** Compromise rules: after a goal the ball is thrown up in the middle again. */
   protected centre(wait: number) { this.phase = 'dead'; this.pt = -wait; this.shot = null; this.go = null; this.set = null; this.held = null; this.owner = -1; this.next = 'throwin'; this.koTarget = -1; this.immune = -1; }
-  wide(att: Side, by: number, s: number, z: number, sh: Shot | null = this.shot) { if (sh) { this.stats[att].wides++; this.ended(att, 'wide'); if (by >= 0) this.sheet(this.pl[by]).wides++; if (by >= 0 && this.r.chance(.5)) this.start(this.pl[by], ACT.woe); } this.ev('wide', att, by, Math.abs(z), sh ? 'shot' : ''); this.kickOut((1 - att) as Side, 1.2); }
+  /** What made a shot from play hard: 1 a man on him, 2 a long way out, 3 a tight angle, 4 nothing, he was only unlucky. Measured over 120 matches: a man close by costs more than anything else does. */
+  protected missOf(sh: Shot | null) { if (!sh || sh.set || sh.press === undefined) return undefined; return sh.press >= .35 ? 1 : sh.dist >= FAR[this.o.code] ? 2 : Math.atan2(Math.abs(sh.z), this.pitch.hl - sh.x * this.dir[sh.side]) > .87 ? 3 : 4; }
+  wide(att: Side, by: number, s: number, z: number, sh: Shot | null = this.shot) { if (sh) { this.stats[att].wides++; this.ended(att, 'wide'); if (by >= 0) this.sheet(this.pl[by]).wides++; if (by >= 0 && this.r.chance(.5)) this.start(this.pl[by], ACT.woe); } this.ev('wide', att, by, Math.abs(z), sh ? 'shot' : '', this.missOf(sh)); this.kickOut((1 - att) as Side, 1.2); }
   kickOut(side: Side, wait: number) { const s = -this.dir[side]; this.award({ type: 'kickout', side, x: s * (this.pitch.hl - this.law.kickOut), z: 0 }, this.hurl ? 'Puck-out' : 'Kick-out', wait); this.ev('kickout', side); }
   hawkResult() { const h = this.hawk!; this.ev('verdict', h.side, h.by, h.truth ? 1 : 0, h.truth === h.call ? 'stands' : 'overturned'); this.hawk = null; this.phase = 'play'; if (h.truth) this.scoreIt(h.side, h.by, h.two, false); else if (this.law.behinds) this.behindIt(h.side, h.by); else this.wide(h.side, h.by, h.end, h.z); }
 

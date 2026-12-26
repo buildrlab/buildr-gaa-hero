@@ -178,7 +178,7 @@ export class AflMatch extends Match {
   /** Over the boundary line. */
   private boundary(x: number, z: number) {
     const lt = this.lastTouch >= 0 ? this.pl[this.lastTouch] : null, sh = this.shot, off = !!lt && this.lastKick === lt.id; if (sh) { this.stats[sh.side].wides++; this.ended(sh.side, 'wide'); this.sheet(this.pl[sh.by]).wides++; } this.shot = null;
-    if (lt && off && this.flightKick && !this.contest) { this.ev('wide', lt.side, lt.id, 0, sh ? 'shot' : 'full'); return this.awardFree((1 - lt.side) as Side, x, z, 'Out on the full'); }
+    if (lt && off && this.flightKick && !this.contest) { this.ev('wide', lt.side, lt.id, 0, sh ? 'shot' : 'full', this.missOf(sh)); return this.awardFree((1 - lt.side) as Side, x, z, 'Out on the full'); }
     // since 2026, a kick or handball that goes out untouched between the arcs is a free to the other side
     if (lt && off && Math.min(goalDist(this.pitch, x, z, 1), goalDist(this.pitch, x, z, -1)) > AFL.arc) return this.awardFree((1 - lt.side) as Side, x, z, 'Last disposal out of bounds'); this.restart('boundary', x, z, 1.1);
   }
