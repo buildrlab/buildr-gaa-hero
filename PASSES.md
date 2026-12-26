@@ -704,3 +704,5 @@ Each pass is one look at the running game, one problem found, and one change che
 700. A career match opened with "You are Kerry" and never said which man you were. It now gives his name, and says he is the man under the gold arrow.
 701. After a call for the ball in a career, the advice jumped between "You are marked" and "He has seen you" every second. He now has to get well clear before it changes.
 702. On a phone held sideways, your career man could be behind the advice at the throw-in and at frees, or off the screen when the ball went dead. The camera now keeps him in the open then too.
+703. A career goalkeeper was told to run after every loose ball, to lose his marker at frees, and to attack. He now has his own advice: he is told at the start that he minds his goal by himself and how to dive, and he is only sent after a ball that is near him.
+704. In goal, the picture stayed on the goalkeeper and empty grass while the match went on at the other end. It now goes with the ball, and is back with him before the ball is. Seen from the side, the ball is in the picture 84 to 95 percent of the time, up from under half.
