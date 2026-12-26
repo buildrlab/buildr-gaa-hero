@@ -697,3 +697,6 @@ Each pass is one look at the running game, one problem found, and one change che
 693. When a pass was on its way to a beginner, the advice said to pass it on first time, and a second later to jump for the same ball. It now decides once: jump if a rival is near him, or pass it on if he is alone.
 694. For a moment after a shot the buttons said Switch and Shoot together. The two now change at the same time.
 695. The report praised a team for taking its chances after "1 scores from 4 shots". It now says so only when about half of the shots or more went over.
+696. Three challenges were nearly hopeless for a beginner on Easy: he won the hurling ones once in six tries, and the football comeback about once in five. Easy now gives more time in them, and he wins nearly half.
+697. After a lost challenge or match of the day there was no help, only Try again. It now says one thing to do differently, from what was asked and what happened, and on the harder levels it offers the level below.
+698. With the two simple buttons, a shot from close in front goes for the net, but nothing said so. The game now says it at the moment he is close enough, and so does How to play.

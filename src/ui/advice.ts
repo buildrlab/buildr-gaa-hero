@@ -27,3 +27,13 @@ export function fromTheLine(me: Stats, them: Stats, code: Code, margin: number, 
   ];
   const [v, t] = L.sort((a, b) => b[0] - a[0])[0]; return v >= .12 ? t : `Tired men lose the ball. Press ${code === 'afl' ? 'Interchange' : 'Substitutions'} to see who needs a rest.`;
 }
+
+/** After a challenge that was lost. Only a few minutes were played, so the figures are small and what was asked for says more. `start` is how far ahead we were when we took over. */
+export function nextGo(me: Stats, start: number, code: Code, B: { pass: string; shoot: string } | null): string {
+  const press = (k: 'pass' | 'shoot', t: string) => (B ? `press ${B[k]}${B[k].toLowerCase() === k ? '' : ` ${t}`}` : t.replace(/^to /, ''));
+  if (start > 0) return `You were in front, so you didn’t have to score. Run away from their players, and ${press('pass', 'to pass')} before one of them reaches you.`;
+  if (!me.shots) return `You had no shots. Run straight for the goal and ${press('shoot', 'to shoot')} as soon as you are in range.`;
+  if (start <= -3 && code !== 'afl') return `Points alone take too long. Run right in, close in front of the goal, and ${B ? press('shoot', 'to go for the net') : 'shoot low for the net'}: a goal is worth ${code === 'rules' ? 6 : 3}.`;
+  if (me.shots >= 2 && me.scores / me.shots < .5) return `You scored from ${me.scores || 'none'} of your ${me.shots} shots. Carry it nearer before you shoot, and shoot when nobody is right beside you.`;
+  return `When they have the ball, run at the man who has it and ${B ? press('shoot', 'to tackle').replace(/press Shoot$/, 'press Tackle') : 'tackle'}. Every ball you win back is another chance.`;
+}
