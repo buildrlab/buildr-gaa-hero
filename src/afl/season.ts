@@ -124,7 +124,9 @@ const USUAL: Record<string, number> = { D: .5, K: .5, M: 1.35, F: .95, T: 1.1, R
 export function marksOf(sheets: Sheet[], roles: string[], /** The one man a person is playing as. */ person = -1) {
   // a person follows the ball all day and sees far more of it than the job would bring, so more is asked of him
   const job = new Map(sheets.map((l, i) => [l, i === person ? Math.max(1.5, (USUAL[roles[i]] ?? 1) * 1.6) : USUAL[roles[i]] ?? 1])), on = sheets.filter(l => l.min >= 10), usual = on.reduce((n, l) => n + deeds(l), 0) / (on.reduce((n, l) => n + job.get(l)!, 0) || 1);
-  return (l: Sheet, margin: number) => (l.min < 10 ? 0 : clamp(Math.round((6.5 + (usual > 0 ? (deeds(l) / usual / job.get(l)! - 1) * 1.3 : 0) + clamp(margin, -50, 50) * .012) * 10) / 10, 3, 10));
+  // one good kick says little in a short match, so a mark moves from the middle only as far as there was football to judge
+  const sure = (l: Sheet) => { const seen = usual * job.get(l)! * Math.max(20, l.min); return seen / (seen + 4); };
+  return (l: Sheet, margin: number) => (l.min < 10 ? 0 : clamp(Math.round((6.5 + (usual > 0 ? (deeds(l) / usual / job.get(l)! - 1) * 1.4 * sure(l) : 0) + clamp(margin, -50, 50) * .012) * 10) / 10, 3, 10));
 }
 /** Everything that a match leaves behind. */
 export function dayAfter(s: AflSeason, pick: number[], sheets: Sheet[], margin: number): News[] { const did = s.train ?? 'rest'; s.trained = { ...s.trained, [did]: (s.trained?.[did] ?? 0) + 1 }; const P = folkOf(s), seed = s.seed + s.year * 37 + s.past.length * 101, news = afterMatch(s.men, P, pick, sheets, margin, seed, marksOf(sheets, pick.map(k => P[k].role ?? 'M')));

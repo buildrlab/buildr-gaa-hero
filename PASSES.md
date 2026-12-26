@@ -649,3 +649,7 @@ Each pass is one look at the running game, one problem found, and one change che
 645. A final between two friends said "Player 2 is player 1 and Player 1 is player 2". It now just says what each of them plays with.
 646. A hurling season went from round 4 to round 6 without a word. It now says you had no match that week, and why.
 647. When a league or a group ends, the season page says where you finished and whether you go up or down, such as "You finished 6th in Division 1B, so you go down to Division 2 next year." The page at the end of the year lists the same. Before, a county could wake up in a lower division with no explanation.
+648. Empty places on the dream team page said only "Pick". They now name the position, such as corner-back or midfield, for anyone who doesn't know the numbers.
+649. The dream team's home ground list had two entries reading "Cusack Park". Every ground now has its town beside it.
+650. In compromise rules the report could say that Australia completed 150% of their passes. A ball knocked loose, or a shot that dropped short, counted as a completed pass when a team-mate got to it. Only real passes count now, in every game.
+651. One goal from one kick was marked 10 out of 10 in a short Aussie rules match. Marks now move away from the middle only as far as there was football to judge. The report also says "1 disposal", not "1 disposals".
