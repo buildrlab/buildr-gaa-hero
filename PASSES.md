@@ -785,3 +785,5 @@ Each pass is one look at the running game, one problem found, and one change che
 781. The advice on the pitch told a back in a career to run at whoever had the ball, which left his own man free. It now says when his own man has it, and to leave the others to the others.
 782. A career gave you a mark out of ten and never said what it counts. The career page now does, for the position you play.
 783. 380 of the made-up club players had the names of real retired players, such as Paul Galvin, and a new career could suggest one. None do now.
+784. The shot map in the analysis showed marks but not whose they were, unless you had a mouse. Now press any mark, on a phone too, and it says who shot, from how far and when. The marks are bigger on small screens.
+785. On a big monitor or a television the menus, the score and the advice were tiny, because they were sized for a laptop. They now grow with the screen. Tried at 1920, 2560, 3440 and 3840 wide. All four games also ran cleanly in Firefox for the first time (tools/firefox.mjs).

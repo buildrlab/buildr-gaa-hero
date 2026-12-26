@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { verdict } from '../src/ui/report';
+import { shotLine, verdict } from '../src/ui/report';
+import { PITCH as GAELIC } from '../src/sim/pitch';
 import { newStats, type Score, type Stats } from '../src/sim/types';
 import type { Meta } from '../src/game/frame';
 
@@ -14,5 +15,13 @@ describe('the words over the numbers', () => {
   it('blames the wides only on a team that did not win', () => {
     expect(say([{ g: 0, two: 0, p: 15 }, { g: 0, two: 0, p: 9 }], { wides: 9 })).toContain('got away with it');
     expect(say([{ g: 0, two: 0, p: 9 }, { g: 0, two: 0, p: 15 }], { wides: 9 })).toContain('cost them');
+  });
+});
+describe('a mark on the shot map', () => {
+  it('says who, what, from how far and when', () => {
+    const q = { side: 0, p: 'Tom Walker', x: 40, z: 0, res: 'two', free: false, low: false, min: 11.5, half: 1 } as const, from = Math.round(GAELIC.hl - 40);
+    expect(shotLine(q, 'football')).toBe(`Tom Walker: two points from ${from} metres, 12'`);
+    expect(shotLine({ ...q, x: GAELIC.hl - 1, res: 'goal' }, 'football')).toContain('a goal from 1 metre,');
+    expect(shotLine({ ...q, res: 'wide', free: true }, 'hurling')).toContain('metres, from a free,');
   });
 });

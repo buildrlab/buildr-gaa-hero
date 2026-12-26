@@ -28,6 +28,7 @@ import { squareCode } from './qr';
 import { fromTheLine, nextGo, tryThis } from './advice';
 import { howTo, type Device, moves, worth } from './howto';
 import { analysis, clockAt } from './report';
+import { fit, fitFor } from './size';
 import { CHALLENGES, challenge, challengesFor, keepStars, minsLeft, startLead, starsOf, takeOver, wonIt, type Challenge } from '../game/challenges';
 import { CareerUI } from './career';
 import { SeasonUI } from './season';
@@ -86,7 +87,7 @@ export class App {
   private mix() { const p = this.p; this.snd.setVol(p.vol); this.snd.setMix(p.fans, p.voice); this.com.vol = p.vol * p.voice; }
   save() { try { localStorage.setItem('gaa-hero', JSON.stringify(this.p)); } catch { /* private window */ } }
   pickQuality() { if (this.p.q >= 0) this.q = this.p.q as 0; else { const g = this.R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ''; this.q = /swiftshader|llvmpipe|software/i.test(n) ? 0 : this.coarse ? 0 : /Apple M|RTX|Radeon (RX|Pro)|GTX/i.test(n) ? 2 : 1; } this.ratio = Math.min(devicePixelRatio || 1, START[this.q]); this.cap = 9; }
-  resize() { this.R.setPixelRatio(this.ratio); this.R.setSize(innerWidth, innerHeight, false); this.s?.world.resize(innerWidth, innerHeight); this.aim(); }
+  resize() { fit.z = fitFor(innerWidth, innerHeight, this.coarse); this.ui.style.setProperty('zoom', String(fit.z)); this.ui.style.setProperty('--z', String(fit.z)); this.R.setPixelRatio(this.ratio); this.R.setSize(innerWidth, innerHeight, false); this.s?.world.resize(innerWidth, innerHeight); this.aim(); }
   /** Held upright, a phone shows more of the game from behind the play. */
   private aim() {
     const s = this.s, cam = this.p.cam; if (!s) return; const near = cam !== 'behind' && ['solo', 'hand', 'tackle', 'wrap', 'held', 'shoulder', 'block'].includes(s.s.drill ?? ''), upright = innerWidth < innerHeight * .8, want = near ? 'close' : cam;

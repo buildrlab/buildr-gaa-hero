@@ -1,4 +1,5 @@
 // What sits on top of the match: score, clock, power bar, radar, captions, the review screen and touch buttons.
+import { fit } from './size';
 import { Vector3 } from 'three';
 import { WORDS, type Word } from './tactics';
 import { jerseyOf, mapColours, team } from '../data/teams';
@@ -105,7 +106,7 @@ export class Hud {
   /** When your man is out of the picture, an arrow at the edge of the screen says which way he is. In a career, a white one does the same for the ball. */
   private at = new Vector3();
   private where(m: Session['f']['m'], mine: number[], clear: boolean) {
-    this.passTo(m, mine, clear); this.theman(m, clear); const E = this.root.querySelectorAll<HTMLElement>('.where:not(.pass)'), W = innerWidth, H = innerHeight, v = this.at;
+    this.passTo(m, mine, clear); this.theman(m, clear); const E = this.root.querySelectorAll<HTMLElement>('.where:not(.pass)'), W = innerWidth / fit.z, H = innerHeight / fit.z, v = this.at;
     E.forEach((e, k) => { const ball = k === 1 && mine.length === 1 && !!this.s.s.hero && m.phase === 'play', id = k < mine.length ? m.hud[mine[k] as 0 | 1].active : ball ? 0 : -1; e.classList.toggle('ball', ball); let show = id >= 0 && !clear && m.phase !== 'break' && m.phase !== 'full'; if (show) { const cam = this.s.world.cam; (ball ? v.set(this.s.f.ball[0], 1, this.s.f.ball[2]) : v.set(this.s.f.p[id * PN], 1, this.s.f.p[id * PN + 1])).project(cam); if (v.z > 1) { v.x *= -1; v.y = -Math.abs(v.y) - 1; } show = Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02; }
       e.classList.toggle('hide', !show); if (!show) return; const x = v.x * W / 2, y = -v.y * H / 2, f = Math.min((W / 2 - 26) / Math.max(1, Math.abs(x)), (H / 2 - 26) / Math.max(1, Math.abs(y))); const low = this.device === 'touch' && H > W ? H - 262 : H; /* not underneath the buttons or the advice */ e.style.transform = `translate(${(W / 2 + x * f).toFixed(1)}px,${Math.min(low, H / 2 + y * f).toFixed(1)}px)`; (e.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(y, x).toFixed(3)}rad)`; });
   }
@@ -119,11 +120,11 @@ export class Hud {
   /** A back in a career has one man to mind: a small sign over him, while the other side have the ball or nobody has. */
   private theman(m: Session['f']['m'], clear: boolean) {
     const e = this.root.querySelector<HTMLElement>('.theman'), S = this.s; if (!e) return; const side = S.s.mySide, foe = this.foe(), f = S.f.p, v = this.at; let show = !clear && !S.ahead && m.phase === 'play' && !m.shot && f[foe * PN + PF.off] <= 0 && !(m.owner >= 0 && (m.owner < 15 ? 0 : 1) === side) && m.owner !== foe;
-    if (show) { v.set(f[foe * PN], 2.5, f[foe * PN + 1]).project(S.world.cam); show = v.z < 1 && Math.abs(v.x) < .97 && Math.abs(v.y) < .9; } e.classList.toggle('hide', !show); if (show) e.style.transform = `translate(${((v.x + 1) * innerWidth / 2).toFixed(1)}px,${((1 - v.y) * innerHeight / 2).toFixed(1)}px)`;
+    if (show) { v.set(f[foe * PN], 2.5, f[foe * PN + 1]).project(S.world.cam); show = v.z < 1 && Math.abs(v.x) < .97 && Math.abs(v.y) < .9; } e.classList.toggle('hide', !show); if (show) e.style.transform = `translate(${((v.x + 1) * innerWidth / fit.z / 2).toFixed(1)}px,${((1 - v.y) * innerHeight / fit.z / 2).toFixed(1)}px)`;
   }
   /** The man a pass would go to, when he is out of the picture: an arrow with his name at the edge of the screen. Nobody should have to pass to somebody he can't see. */
   private passTo(m: Session['f']['m'], mine: number[], clear: boolean) {
-    const e = $(this.root, '.where.pass'), side = mine[0] as 0 | 1, h = m.hud[side], S = m.set, W = innerWidth, H = innerHeight, tall = H > W, v = this.at; let show = !clear && mine.length === 1 && !!h && h.target >= 0 && h.target !== h.active && !m.shot && (m.phase === 'play' ? m.owner >= 0 && m.owner === h.active : m.phase === 'set' && !!S && S.side === side && S.ready && !S.shot && S.type !== 'penalty' && S.taker === h.active);
+    const e = $(this.root, '.where.pass'), side = mine[0] as 0 | 1, h = m.hud[side], S = m.set, W = innerWidth / fit.z, H = innerHeight / fit.z, tall = H > W, v = this.at; let show = !clear && mine.length === 1 && !!h && h.target >= 0 && h.target !== h.active && !m.shot && (m.phase === 'play' ? m.owner >= 0 && m.owner === h.active : m.phase === 'set' && !!S && S.side === side && S.ready && !S.shot && S.type !== 'penalty' && S.taker === h.active);
     if (show) { v.set(this.s.f.p[h.target * PN], 1, this.s.f.p[h.target * PN + 1]).project(this.s.world.cam); if (v.z > 1) { v.x *= -1; v.y = -Math.abs(v.y) - 1; } show = Math.abs(v.x) > 1 || Math.abs(v.y) > 1; }
     e.classList.toggle('hide', !show); if (!show) return; const top = tall ? 214 : 78, low = H - (this.device === 'touch' ? tall ? 272 : 190 : 130), x = v.x * W / 2, y = -v.y * H / 2, f = Math.min((W / 2 - 30) / Math.max(1, Math.abs(x)), (H / 2 - 30) / Math.max(1, Math.abs(y))), px = W / 2 + x * f, py = Math.max(top, Math.min(low, H / 2 + y * f));
     e.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`; (e.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(y, x).toFixed(3)}rad)`; e.classList.toggle('left', px > W / 2); this.put('.where.pass b', this.s.who(h.target).split(' ').slice(1).join(' '));
