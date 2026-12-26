@@ -5,8 +5,8 @@ import { outsideArc } from './pitch';
 import { angDiff, clamp } from './rng';
 import { ACT, noInput, type Input, type Pl, type SetPiece, type Side } from './types';
 
-export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number; picked: boolean; since: number; /** The direction still held from the pass that is on its way. */ held: number | null; /** A button pressed just before the ball arrives, kept until it is in the hands. */ early: '' | 'hand' | 'shoot' | 'low' | 'kick'; earlyT: number; /** Where the stick pointed when he pressed it while landing. */ way: number | null; /** What the last tackle was like: 1 too far away, 2 the ball was safe in his hands, 3 good timing, 4 perfect, 5 he was sidestepped, 6 well timed but the man held on. */ tackle: number; tackleT: number; /** Simple controls: the man a pass would go to is marked before the button is pressed. */ hint: boolean; /** Simple controls: a tackle asked for, waiting for the ball to leave his hands. */ wantT: number }
-export const newHuman = (): HumanState => ({ active: 7, prev: noInput(), charge: 0, kind: '', ideal: 0, aim: 0, fresh: true, lock: 0, press: 0, judged: 0, judgedT: 0, two: false, target: -1, picked: false, since: 0, held: null, early: '', earlyT: 0, way: null, tackle: 0, tackleT: 0, hint: false, wantT: 0 });
+export interface HumanState { active: number; prev: Input; charge: number; kind: '' | 'shoot' | 'low' | 'kick'; ideal: number; aim: number; fresh: boolean; lock: number; press: number; judged: number; judgedT: number; two: boolean; target: number; /** Which way the stick pointed when the man in the ring was picked. */ ring: number | null; picked: boolean; since: number; /** The direction still held from the pass that is on its way. */ held: number | null; /** A button pressed just before the ball arrives, kept until it is in the hands. */ early: '' | 'hand' | 'shoot' | 'low' | 'kick'; earlyT: number; /** Where the stick pointed when he pressed it while landing. */ way: number | null; /** What the last tackle was like: 1 too far away, 2 the ball was safe in his hands, 3 good timing, 4 perfect, 5 he was sidestepped, 6 well timed but the man held on. */ tackle: number; tackleT: number; /** Simple controls: the man a pass would go to is marked before the button is pressed. */ hint: boolean; /** Simple controls: a tackle asked for, waiting for the ball to leave his hands. */ wantT: number }
+export const newHuman = (): HumanState => ({ active: 7, prev: noInput(), charge: 0, kind: '', ideal: 0, aim: 0, fresh: true, lock: 0, press: 0, judged: 0, judgedT: 0, two: false, target: -1, ring: null, picked: false, since: 0, held: null, early: '', earlyT: 0, way: null, tackle: 0, tackleT: 0, hint: false, wantT: 0 });
 const CHARGE = 1.05; // seconds from nothing to a full swing
 
 /** Two buttons instead of six. He sprints when the stick is pushed all the way, as long as he has the legs for it. */
@@ -15,11 +15,12 @@ function simplify(m: Match, h: HumanState, i: Input): Input {
 }
 /** The best man to give it to: where the stick points, or with no direction held, whoever is free and nearest to goal. */
 export function easyPass(m: Match, p: Pl, x: number, z: number, push: number): Pl | null {
-  const a = Math.atan2(z, x), far = Math.min(40, m.range(p) * .9); let best: Pl | null = null, bv = -9, any: Pl | null = null, av = -9; // `any` is for when nobody is that way
+  // The ring holds still while the stick does, so that the ball goes to the man he saw in it. Point somewhere else and it gives way at once.
+  const h = m.hs[p.side], a = Math.atan2(z, x), way = push > .2 ? a : null, steady = h.ring === null || way === null ? h.ring === way : Math.abs(angDiff(way, h.ring)) < .35; if (!steady) h.ring = way; const far = Math.min(40, m.range(p) * .9); let best: Pl | null = null, bv = -9, any: Pl | null = null, av = -9; // `any` is for when nobody is that way
   for (let k = p.side * m.n; k < (p.side + 1) * m.n; k++) {
     const q = m.pl[k]; if (q === p || q.off > 0 || q.act === ACT.fall || (m.gk(q) && !m.hurl)) continue; const D = m.dist(p, q); if (D < 4 || D > far) continue;
     const c = Math.cos(angDiff(Math.atan2(q.z + q.vz * .4 - p.z, q.x + q.vx * .4 - p.x), a)); if (push > .2 && c < .25) { if (D < 24 && lane(m, p, q, D > 21) > .5) { const u = c - D * .02; if (u > av) { av = u; any = q; } } continue; }
-    const v = lane(m, p, q, D > 21) * 2.2 + Math.min(6, roomOf(m, q)) * .12 + (q.x - p.x) * m.dir[p.side] * .02 - D * .014 + (push > .2 ? c * 3 : 0) + (q.id === m.hs[p.side].target ? .25 : 0); if (v > bv) { bv = v; best = q; }
+    const v = lane(m, p, q, D > 21) * 2.2 + Math.min(6, roomOf(m, q)) * .12 + (q.x - p.x) * m.dir[p.side] * .02 - D * .014 + (push > .2 ? c * 3 : 0) + (q.id === m.hs[p.side].target ? steady ? 1 : .25 : 0); if (v > bv) { bv = v; best = q; }
   } return best ?? any;
 }
 /** How true a one-press shot is: always short of what good timing gives with the full controls, and less forgiving on the harder levels. */
