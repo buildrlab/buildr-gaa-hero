@@ -658,3 +658,5 @@ Each pass is one look at the running game, one problem found, and one change che
 654. "Sit back" hardly changed a match: a team told to do it dropped off no more than any other. Now men really drop in front of their goal and a second man helps sooner, and over 90 matches a side the other team had about a quarter fewer goal chances. When you manage from the sideline, half-time now also suggests one change to make.
 655. At three-quarter time in Aussie rules the commentator could say that the match was a long way from over. That line is now kept for half-time.
 656. The half-time advice for managers now rests on 480 measured matches: keeping the ball patiently suits football best, and getting it forward early suits hurling. It says which, when the other side is getting more shots.
+657. In Aussie rules "The teams have changed ends" came and went up to three times at the start of a quarter. It is now said once, before the ball goes up.
+658. A newcomer's short match put up a notice for every substitution on both sides, six in one half. On easy you now see only your own team's.
