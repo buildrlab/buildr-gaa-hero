@@ -37,7 +37,7 @@ export interface Pl {
 export interface Run { kind: 'cut' | 'show' | 'loop'; x: number; z: number; t: number; /** From deep, off the shoulder. */ late?: boolean }
 export interface Arg { x: number; y: number; z: number; loft?: number; err?: number; curl?: number; to?: number; pow?: number; kind?: string; dir?: number; two?: boolean }
 
-export interface SetPiece { type: SetType; side: Side; x: number; z: number; taker: number; t: number; ready: boolean; hands: boolean; think: number; aim: number; note?: string; shot: boolean; pen?: boolean; moved?: boolean; to?: number; since?: number }
+export interface SetPiece { /** What a person has already asked for while the taker was still getting ready: he does it without being asked again. */ asked?: 'shoot' | 'pass'; wait?: number; type: SetType; side: Side; x: number; z: number; taker: number; t: number; ready: boolean; hands: boolean; think: number; aim: number; note?: string; shot: boolean; pen?: boolean; moved?: boolean; to?: number; since?: number }
 export interface Input { x: number; z: number; sprint: boolean; hand: boolean; kick: boolean; shoot: boolean; low: boolean; act: boolean }
 export const noInput = (): Input => ({ x: 0, z: 0, sprint: false, hand: false, kick: false, shoot: false, low: false, act: false });
 
