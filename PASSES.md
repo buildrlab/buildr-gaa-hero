@@ -660,3 +660,4 @@ Each pass is one look at the running game, one problem found, and one change che
 656. The half-time advice for managers now rests on 480 measured matches: keeping the ball patiently suits football best, and getting it forward early suits hurling. It says which, when the other side is getting more shots.
 657. In Aussie rules "The teams have changed ends" came and went up to three times at the start of a quarter. It is now said once, before the ball goes up.
 658. A newcomer's short match put up a notice for every substitution on both sides, six in one half. On easy you now see only your own team's.
+659. When a friend closed the game or lost the page, the other player heard about it only after 12 seconds. They are now told at once, and the game still waits for the friend to come back.
