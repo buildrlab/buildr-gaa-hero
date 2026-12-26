@@ -814,3 +814,5 @@ Each pass is one look at the running game, one problem found, and one change che
 810. Nothing told you that the league was played by different rules. The season page now says so before your first few league matches, and How to play lists the ones you will notice.
 811. You had to steer and press at the same time, which is the hardest part of a game like this on a phone. You can now let your man run by himself against the computer, and press only Pass and Shoot. Push the stick whenever you want to steer him. It is on the How to play page and in Settings, and it works in all four games and in careers.
 812. On easy, a player who had the ball and did nothing stood there until he was robbed. After a moment he now sets off for goal by himself.
+813. A Tackle press can wait up to a second for the right moment, and a pass can be pressed before the ball arrives. Nothing on the screen said so, and about half of the presses made a few metres away looked dead. The button now glows until he does it, on phones, on the row of keys and for both people on one computer.
+814. With the two simple buttons he also tells you: "Good. He will tackle as soon as he is near enough."
