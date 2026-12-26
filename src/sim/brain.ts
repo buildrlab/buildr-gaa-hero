@@ -90,6 +90,8 @@ function giveRoom(m: Match, S: SetPiece) {
 /** Has everybody gone back far enough for it to be taken? */
 const clearOf = (m: Match, S: SetPiece) => S.type === 'kickout' || S.type === 'penalty' || !m.pl.some(p => p.side !== S.side && p.slot > 0 && p.off <= 0 && Math.hypot(p.x - S.x, p.z - S.z) < roomFor(m, S) - .3);
 let liteKey = -1, lite = -1;
+/** The match has been put back to an earlier moment, so what was worked out since then no longer holds. */
+export const forgetTaker = () => { liteKey = lite = -1; };
 function pickTakerLite(m: Match, S: SetPiece) { if (S.taker >= 0) return S.taker; const k = m.evN; if (k !== liteKey) { liteKey = k; lite = pickTaker(m, S); } return lite; }
 
 /** The closing minutes of the match: how late it is, from 0 to 1, and how far in front this side is. */

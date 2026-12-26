@@ -30,6 +30,9 @@ export class Tape {
   private last(log: Entry[]) { for (let i = log.length - 1; i >= 0; i--) { const e = log[i]; if (!Array.isArray(e) && 'set' in e) return JSON.stringify(e.set); } return JSON.stringify(settings(this.m)); }
   /** Tactics and controls can be changed from several screens, so they are looked at rather than reported. */
   private look() { const s = settings(this.m), k = JSON.stringify(s); if (k !== this.set) { this.set = k; this.log.push({ set: JSON.parse(k) as Settings }); } }
+  /** Where the recording stands now, and back to such a place. */
+  place(): [number, number] { this.look(); const L = this.log[this.log.length - 1]; return [this.log.length, Array.isArray(L) ? L[0] : 0]; }
+  cut([n, ticks]: [number, number]) { this.log.length = n; const L = this.log[n - 1]; if (Array.isArray(L)) L[0] = ticks; this.set = this.last(this.log); }
   /** Nothing is kept before the match starts, once it is over, or while a career man watches from the bench. */
   keep(line: string) {
     const m = this.m; if (m.tick < 60 || m.phase === 'full' || !(m.o.human[0] || m.o.human[1])) return; this.look();

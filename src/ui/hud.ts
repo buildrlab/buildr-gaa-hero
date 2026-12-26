@@ -56,12 +56,15 @@ export class Hud {
     const two = this.s.s.simple?.[this.s.s.mySide]; T.classList.toggle('two', !!two); T.classList.toggle('lefty', ctl.lefty); const edge = ctl.lefty ? 'left' : 'right'; const B: [Btn, number, number][] = two ? [['hand', 116, 26], ['shoot', 18, 84]] : [['hand', 22, 24], ['shoot', 22, 104], ['kick', 98, 60], ['low', 98, 140], ['act', 174, 24]]; for (const [b, r, bt] of B) { const x = el(`<button class="tb" data-b="${b}" style="${edge}:calc(${r}px + env(safe-area-inset-${edge}));bottom:calc(${bt}px + env(safe-area-inset-bottom))"></button>`); x.onpointerdown = e => { x.setPointerCapture(e.pointerId); ctl.touch[b] = true; x.classList.add('held'); e.preventDefault(); }; x.onpointerup = x.onpointercancel = () => { ctl.touch[b] = false; x.classList.remove('held'); }; x.oncontextmenu = e => e.preventDefault(); T.append(x); }
   }
   private put(sel: string, v: string, html = false) { if (this.cache.get(sel) === v) return; this.cache.set(sel, v); const e = $(this.root, sel); if (html) e.innerHTML = v; else e.textContent = v; }
+  /** Takes down what was said about something that has been taken back. */
+  hush() { this.capT = 0; $(this.root, '.cap').classList.remove('on'); }
   note(h: string, p = '', cls = '', d = 2) { const n = $(this.root, '.note'); n.className = 'note on ' + cls; $(n, 'h2').textContent = h; $(n, 'p').textContent = p; $(n, 'small').textContent = ''; this.noteT = d; this.noted = true; }
   /** Substitutions wait until whatever is up has been read: a free, a mark or a score matters more. */
   private subs: string[] = []; private subsT = 0;
   private noted = false;
   /** The first two times a call comes up, say what it means. Not for somebody who plays with the full controls on the harder levels. */
   private explain(e: Ev) {
+    if (e.type === 'goal' && e.side !== this.s.s.mySide && (learnt.undo ?? 0) < 2 && this.s.canBack) { learnt.undo = (learnt.undo ?? 0) + 1; try { localStorage.setItem(LEARN, JSON.stringify(learnt)); } catch { /* private window */ } $(this.root, '.note small').textContent = 'Want another go? Pause, and press Take that back'; this.noteT = Math.max(this.noteT, 4); return; }
     const S = this.s.s, t = why(S.code, e.type, e.s), k = `why:${S.code}:${e.type}:${e.type === 'foul' || e.type === 'card' ? e.s : ''}`, n = learnt[k] ?? 0; if (!t || n > 1 || !S.simple?.[S.mySide] && S.level !== 'easy') return;
     learnt[k] = n + 1; try { localStorage.setItem(LEARN, JSON.stringify(learnt)); } catch { /* private window */ } $(this.root, '.note small').textContent = t; this.noteT = Math.max(this.noteT, 3.4);
   }
@@ -110,7 +113,7 @@ export class Hud {
   private where(m: Session['f']['m'], mine: number[], clear: boolean) {
     this.passTo(m, mine, clear); this.theman(m, clear); const E = this.root.querySelectorAll<HTMLElement>('.where:not(.pass)'), W = innerWidth / fit.z, H = innerHeight / fit.z, v = this.at;
     E.forEach((e, k) => { const ball = k === 1 && mine.length === 1 && !!this.s.s.hero && m.phase === 'play', id = k < mine.length ? m.hud[mine[k] as 0 | 1].active : ball ? 0 : -1; e.classList.toggle('ball', ball); let show = id >= 0 && !clear && !m.pens && m.phase !== 'break' && m.phase !== 'full'; if (show) { const cam = this.s.world.cam; (ball ? v.set(this.s.f.ball[0], 1, this.s.f.ball[2]) : v.set(this.s.f.p[id * PN], 1, this.s.f.p[id * PN + 1])).project(cam); if (v.z > 1) { v.x *= -1; v.y = -Math.abs(v.y) - 1; } show = Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02; }
-      e.classList.toggle('hide', !show); if (!show) return; const x = v.x * W / 2, y = -v.y * H / 2, f = Math.min((W / 2 - 26) / Math.max(1, Math.abs(x)), (H / 2 - 26) / Math.max(1, Math.abs(y))); const low = this.device === 'touch' && H > W ? H - 262 : H; /* not underneath the buttons or the advice */ e.style.transform = `translate(${(W / 2 + x * f).toFixed(1)}px,${Math.min(low, H / 2 + y * f).toFixed(1)}px)`; (e.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(y, x).toFixed(3)}rad)`; });
+      e.classList.toggle('hide', !show); if (!show) return; const x = v.x * W / 2, y = -v.y * H / 2, f = Math.min((W / 2 - 26) / Math.max(1, Math.abs(x)), (H / 2 - 26) / Math.max(1, Math.abs(y))); const low = this.device === 'touch' && H > W ? H - 262 : H /* not underneath the buttons or the advice */, high = H > W ? 92 : 74 /* nor on top of the score */; e.style.transform = `translate(${(W / 2 + x * f).toFixed(1)}px,${Math.max(high, Math.min(low, H / 2 + y * f)).toFixed(1)}px)`; (e.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(y, x).toFixed(3)}rad)`; });
   }
   /** What a back in a career should be told while the other side have the ball: his own man has it, or somebody well away from him has. '' when neither is so. */
   private duty(m: Session['f']['m'], me: number): '' | 'his' | 'stick' {

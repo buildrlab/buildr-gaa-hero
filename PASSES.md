@@ -816,3 +816,6 @@ Each pass is one look at the running game, one problem found, and one change che
 812. On easy, a player who had the ball and did nothing stood there until he was robbed. After a moment he now sets off for goal by himself.
 813. A Tackle press can wait up to a second for the right moment, and a pass can be pressed before the ball arrives. Nothing on the screen said so, and about half of the presses made a few metres away looked dead. The button now glows until he does it, on phones, on the row of keys and for both people on one computer.
 814. With the two simple buttons he also tells you: "Good. He will tackle as soon as he is near enough."
+815. New: Take that back. On easy and medium, against the computer, the pause menu lets you go back a few seconds and play them again, three times in a match. The match goes back exactly as it was, and a match you leave and carry on with later still does too. After a goal against you, the game tells you about it, and so does How to play.
+816. The arrow that points to your player could sit on top of the score on a phone held upright. It now stays below it.
+817. The pause menu had grown too long for a laptop, so Leave the match was out of sight. It now has two columns there.

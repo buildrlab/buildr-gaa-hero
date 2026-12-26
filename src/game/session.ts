@@ -6,6 +6,8 @@ import { startMatch } from '../afl/match';
 import { pitchAt } from '../afl/grounds';
 import { LAWS } from '../sim/laws';
 import type { FirstTest } from './tests';
+import { Rewind } from './rewind';
+import type { Tape } from './tape';
 import { leadOf, noInput, scoreline, type Ev, type Input, type MatchOpts, type Score } from '../sim/types';
 import { PITCH, STAGE, TRIAL_PITCH, setStage } from '../sim/pitch';
 import { firstSteps } from '../sim/basics';
@@ -27,6 +29,7 @@ export interface Setup extends Omit<MatchOpts, 'human'> { mode: Mode; /** Whose 
 export const whereabouts = (u: number, z: number) => (Math.abs(z) > 33 && u < 48 ? 'side' : u < -24 ? 'back' : u < 20 ? 'mid' : u < 48 ? 'near' : 'close');
 export interface Clip { kind: string; rank: number; title: string; min: number; half: number; score: [Score, Score]; frames: Frame[]; slow: number }
 const far = (f: Frame) => Math.min(60, Math.hypot(STAGE.hl - Math.abs(f.ball[0]), f.ball[2]));
+interface Back { tally: Map<number, number>; run: { side: number; n: number }; tick: number }
 export interface Hooks { event(e: Ev, s: Session): void; ended(s: Session): void; breakTime(s: Session): void }
 
 export class Session {
@@ -65,7 +68,7 @@ export class Session {
       if (!holding || this.s.mode === 'host' && !this.waiting && !this.still && !this.awaited) {
         const slow = this.slow > 0 ? .45 : 1; this.slow -= dt; this.hurry(dt); const quick = this.speed * (this.ahead ? 5 : this.rush ? 3 : 1); this.lookAhead(dt); this.acc += Math.min(dt, .1) * slow * quick; const inp: [Input, Input] = this.s.mode === 'local' ? [this.mine, this.second = this.input(1, 1)] : this.s.mode === 'host' ? (this.s.mySide === 0 ? [this.mine, this.friendIn()] : [this.friendIn(), this.mine]) : this.s.mySide === 0 ? [this.mine, noInput()] : [noInput(), this.mine];
         if (this.s.mode === 'host') M.delay[1 - this.s.mySide] = this.net ? Math.min(.4, this.net.rtt / 1000 + .09 /* what his screen keeps in hand to run smoothly */) : 0;
-        if (this.intro > 0) this.acc = 0; let n = 0; while (this.acc >= 1 / 60 && n++ < 8 * quick) { this.acc -= 1 / 60; copyFrame(this.b, this.a); M.step(inp); if (this.ahead && this.nearNow()) this.stopAhead(); capture(M, this.b, M.tick % 30 === 0 || M.phase === 'break' || M.phase === 'full'); if (this.b.m.stats) this.statsF = { ...this.b }; this.events(M.evs.filter(e => e.n > this.seen)); if (M.tick % 2 === 0) this.remember(this.b); if (this.net?.host && M.tick % 2 === 0) { this.b.evs = M.evs.slice(-14); this.net.frame(encode(this.b)); } }
+        if (this.intro > 0) this.acc = 0; let n = 0; while (this.acc >= 1 / 60 && n++ < 8 * quick) { this.acc -= 1 / 60; copyFrame(this.b, this.a); M.step(inp); if (this.canTake) this.rewind!.note(this.tapeOf()); if (this.ahead && this.nearNow()) this.stopAhead(); capture(M, this.b, M.tick % 30 === 0 || M.phase === 'break' || M.phase === 'full'); if (this.b.m.stats) this.statsF = { ...this.b }; this.events(M.evs.filter(e => e.n > this.seen)); if (M.tick % 2 === 0) this.remember(this.b); if (this.net?.host && M.tick % 2 === 0) { this.b.evs = M.evs.slice(-14); this.net.frame(encode(this.b)); } }
         if (n >= 8 * quick) this.acc = 0;
       } else if ((this.awaited || this.still) && this.net && (this.netT += dt) > .2) { this.netT = 0; this.b.evs = []; this.net.frame(encode(this.b)); /* a still picture: their ground only begins to load once there is something to show */ }
       lerpFrame(this.a, this.b, Math.min(1, this.acc * 60), this.f);
@@ -105,6 +108,15 @@ export class Session {
     const M = this.match!, t = performance.now(); this.intro = 0; this.world.override = null; this.acc = 0;
     for (;;) { if (run.next().done) break; for (const e of M.evs) if (e.n > this.seen) { this.seen = e.n; this.com.recall(e); } if (M.tick % 2 === 0 && left() < 660) { capture(M, this.b, false); this.remember(this.b); } if (M.tick % 60 === 0 && performance.now() - t > ms) return false; }
     capture(M, this.b, true); copyFrame(this.b, this.a); copyFrame(this.b, this.f); this.statsF = { ...this.b }; this.seen = M.evN; const L = this.b.m.line; this.world.setLine([0, 1].map(s => L[s].map(i => this.panels[s][i].name)) as [string[], string[]], L.map((l, s) => l.map(i => (this.s.code === 'afl' ? this.panels[s][i].num : i + 1))) as [number[], number[]]); this.lineKey = JSON.stringify(L); this.world.snap(this.f, this.focus); return true;
+  }
+  // ---------- "Take that back": on easy and medium against the computer, three times a match
+  takes = 3; private rewind: Rewind<Back> | null = null; /** The recording of the match, which has to go back with it. */ tapeOf: () => Tape | null = () => null;
+  private get canTake() { const s = this.s, M = this.match; if (!M || s.mode !== 'cpu' || s.drill || s.practice || s.turns || s.shootout || s.frees || s.challenge || s.boss !== undefined || this.takes < 1 || M.o.level !== 'easy' && M.o.level !== 'medium') return false; this.rewind ??= new Rewind<Back>(M, () => ({ tally: new Map(this.com.tally), run: { ...this.com.run }, tick: M.tick })); return true; }
+  get canBack() { return this.canTake && !this.ended && !this.inBreak && this.rewind!.ready; }
+  /** Puts the match back a few seconds, and lets it start again slowly while the person finds their feet. */
+  takeBack(): boolean {
+    if (!this.canBack) return false; const M = this.match!, X = this.rewind!.back(this.tapeOf()); if (!X) return false; this.takes--; this.stopAhead(false); this.com.stop(); this.com.tally = new Map(X.tally); this.com.run = { ...X.run }; this.hawk?.dispose(); this.hawk = null; this.hawkT = 0; this.replay = this.wantReplay = null; this.review = null; this.rush = false; this.clips = this.clips.filter(c => c.frames[c.frames.length - 1].m.tick <= X.tick); this.keeping = []; this.ringN = this.shotAt = 0; this.acc = 0;
+    capture(M, this.b, true); copyFrame(this.b, this.a); copyFrame(this.b, this.f); this.statsF = { ...this.b }; this.seen = M.evN; this.world.override = null; this.world.tp.length = 0; this.world.joyH = this.world.joyA = 0; this.world.snap(this.f, this.focus); this.slow = 2.2; return true;
   }
   /** The friend is still loading, and the match can't start without them. */
   get awaited() { return this.s.mode === 'host' && !this.here && this.t - this.hereFrom < 20; }
