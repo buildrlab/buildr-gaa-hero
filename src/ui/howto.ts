@@ -22,7 +22,7 @@ export function moves(dev: Device, simple: boolean, code: Code, lefty = false): 
   }
   const B = (k: 'hand' | 'kick' | 'shoot' | 'low' | 'act' | 'sprint', t: string) => (dev === 'touch' ? round(t) : cap(K[k])), L: Row[] = [[run, dev === 'touch' ? 'Run. Push all the way to sprint.' : 'Run.']]; if (dev !== 'touch') L.push([cap(K.sprint), 'Sprint.']);
   L.push([B('hand', 'Hand'), `${af ? 'Handball' : 'Hand pass'}. Without the ball, change player.`], [B('kick', hurl ? 'Strike' : 'Kick'), `${hurl ? 'Strike' : 'Kick'} it to a team-mate, and hold for longer. Without the ball, send a second man in.`],
-    [B('shoot', af ? 'Goal' : 'Point'), `Shoot ${af ? 'for goal' : 'over the bar'}: hold, and let go at the marked band. Without the ball, tackle.`], [B('low', af ? 'Snap' : 'Goal'), `${af ? 'Snap round the body' : 'Shoot for the net'}. Without the ball, ${af ? 'bump' : 'shoulder'}.`], [B('act', 'Solo'), `${af ? 'Bounce the ball' : hurl ? 'Solo' : 'Solo or hop'}. Without the ball, jump, catch or ${hurl ? 'hook' : 'block'}.`]);
+    [B('shoot', af ? 'Goal' : 'Point'), `Shoot ${af ? 'for goal' : 'over the bar'}: hold, and let go at the marked band. Without the ball, tackle.`], [B('low', af ? 'Snap' : 'Goal'), `${af ? 'Snap round the body' : 'Shoot for the net'}. Without the ball, ${af ? 'bump' : 'shoulder'}.`], [B('act', 'Solo'), `${af ? 'Bounce the ball' : hurl ? 'Solo' : 'Solo or hop'}, or sidestep a man right in front of you. Without the ball, jump, catch or ${hurl ? 'hook' : 'block'}.`]);
   return L;
 }
 /** The posts, with what each gap is worth. */

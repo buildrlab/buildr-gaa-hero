@@ -14,7 +14,7 @@ for (let k = 0; k < +N; k++) {
       btn = two === 'simple' ? turn++ % 2 ? 'hand' : 'shoot' : B[turn++ % 5]; wait = 40; hold = 9; i[btn] = true; const D = m.dist(p, own ?? (m.ball as unknown as typeof p)), where = own === p ? 'on the ball' : own ? own.side === 0 ? `team has it, ${D < 25 ? 'near' : 'far'}` : `they have it, ${D < 2 ? 'under 2 m' : D < 5 ? '2 to 5 m' : 'over 5 m'}` : `loose, ${m.ball.y > 2.2 ? 'high' : 'low'}, ${D < 4 ? 'near' : 'far'}`; open = { key: `${btn}: ${where}`, p: p.id, t: m.tick };
     }
     const was = h.active; m.step([i, m.inputs[1]]); if (m.phase === 'break') m.resume();
-    if (open) { const q = m.pl[open.p]; if (m.phase !== 'play') open = null; else if (q.act || h.active !== was) { add(all, open.key); open = null; } else if (m.tick - open.t > 45) { add(all, open.key); add(dead, open.key); open = null; } }
+    if (open) { const q = m.pl[open.p]; if (m.phase !== 'play') open = null; else if (q.act || q.carry || h.active !== was) { add(all, open.key); open = null; } else if (m.tick - open.t > 45) { add(all, open.key); add(dead, open.key); open = null; } }
   }
 }
 for (const k of Object.keys(all).sort()) if (all[k] > 4) console.log(`${code.padEnd(8)} ${k.padEnd(34)} ${String(dead[k] ?? 0).padStart(3)} of ${all[k]} did nothing`);

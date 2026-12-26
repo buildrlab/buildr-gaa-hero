@@ -235,8 +235,19 @@ export class Match {
   /** A sharp change of direction on the run, with a man close in front, leaves him wrong-footed. It costs a little speed and breath, and cannot be done again at once. */
   protected sidestep(p: Pl, dx: number, dz: number) {
     const v = Math.hypot(p.vx, p.vz), w = Math.hypot(dx, dz); if (v < 3.4 || w < 2.5) return; const h = Math.atan2(p.vz, p.vx), turn = angDiff(Math.atan2(dz, dx), h); if (Math.abs(turn) < .7 || Math.abs(turn) > 2.3) return;
-    const d = this.pl.filter(q => q.side !== p.side && q.off <= 0 && q.slot > 0 && q.act !== ACT.fall && this.dist(q, p) < 2.7 && Math.cos(angDiff(Math.atan2(q.z - p.z, q.x - p.x), h)) > .1).sort((a, b) => this.dist(a, p) - this.dist(b, p))[0]; if (!d) return;
-    const at = Math.atan2(d.z - p.z, d.x - p.x); if (Math.abs(angDiff(at, h + turn)) < Math.max(.6, Math.abs(angDiff(at, h)) + .25)) return; /* it has to take him away from his man, not into him */ const n = h + turn * .6; p.vx = Math.cos(n) * v * .92; p.vz = Math.sin(n) * v * .92; p.stam = Math.max(.05, p.stam - .02); p.step = .5; p.stepT = 1.8; if (this.drill || this.r.chance(clamp(.5 + (p.at.hands * .5 + p.at.acc * .5 - d.at.tac) * .9 + (d.act === ACT.tackle ? .2 : 0) - this.o.wet * .1, .15, .85))) { d.stun = Math.max(d.stun, .4); this.tell(p, 5); this.ev('step', p.side, p.id, 0, '', d.id); }
+    const d = this.inWay(p, h, 2.7); if (d) this.cutPast(p, d, h, turn, v);
+  }
+  /** The nearest opponent in front of him. */
+  inWay(p: Pl, h: number, far: number): Pl | undefined { return this.pl.filter(q => q.side !== p.side && q.off <= 0 && q.slot > 0 && q.act !== ACT.fall && this.dist(q, p) < far && Math.cos(angDiff(Math.atan2(q.z - p.z, q.x - p.x), h)) > .1).sort((a, b) => this.dist(a, p) - this.dist(b, p))[0]; }
+  /** The same on a button: he goes the way the stick leans, or else past the side the man has left open. Gives the way he went, or null when there is nobody to beat. */
+  dodge(p: Pl, ix: number, iz: number): number | null {
+    const v = Math.hypot(p.vx, p.vz); if (this.phase !== 'play' || p.stepT > 0 || p.stun > 0 || this.busy(p) || v < 2.2) return null; const h = Math.atan2(p.vz, p.vx), d = this.inWay(p, h, 3); if (!d) return null;
+    const lean = Math.hypot(ix, iz) > .2 ? angDiff(Math.atan2(iz, ix), h) : 0, off = angDiff(Math.atan2(d.z - p.z, d.x - p.x), h), open = Math.abs(off) > .12 ? -Math.sign(off) : Math.sign(angDiff(Math.atan2(-p.z, this.dir[p.side] * this.pitch.hl - p.x), h)) || 1;
+    for (const w of Math.abs(lean) > .35 ? [Math.sign(lean), -Math.sign(lean)] : [open, -open]) if (this.cutPast(p, d, h, w * 1.25, v)) { p.stam = Math.max(.05, p.stam - .03); p.stepT = 2.8; return Math.atan2(p.vz, p.vx); } return null;
+  }
+  private cutPast(p: Pl, d: Pl, h: number, turn: number, v: number) {
+    const at = Math.atan2(d.z - p.z, d.x - p.x); if (Math.abs(angDiff(at, h + turn)) < Math.max(.6, Math.abs(angDiff(at, h)) + .25)) return false; /* it has to take him away from his man, not into him */ const n = h + turn * .6; p.vx = Math.cos(n) * v * .92; p.vz = Math.sin(n) * v * .92; p.stam = Math.max(.05, p.stam - .02); p.step = .5; p.stepT = 1.8; if (this.drill || this.r.chance(clamp(.5 + (p.at.hands * .5 + p.at.acc * .5 - d.at.tac) * .9 + (d.act === ACT.tackle ? .2 : 0) - this.o.wet * .1, .15, .85))) { d.stun = Math.max(d.stun, .4); this.tell(p, 5); this.ev('step', p.side, p.id, 0, '', d.id); }
+    return true;
   }
   /** The heading a kick, puck or pass is about to leave on, until it has gone. */
   aimOf(p: Pl): number | null { return p.arg && !p.hit && AIMED[p.act] !== undefined ? this.fromSet(p) ? Math.atan2(p.arg.z - this.set!.z, p.arg.x - this.set!.x) : Math.atan2(p.arg.z - p.z, p.arg.x - p.x) : null; }
