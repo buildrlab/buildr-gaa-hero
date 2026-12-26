@@ -269,3 +269,5 @@ table.lg caption { caption-side: bottom; text-align: left; padding-top: 7px; fon
 @media (max-height: 520px) and (min-width: 760px) { .panel:has(> .final) > .row:last-child { flex-wrap: nowrap; gap: 8px; } .panel:has(> .final) > .row:last-child .btn { font-size: 16px; padding-inline: 11px; white-space: nowrap; } .panel:has(.tabs button:not(:first-child).on) > .motm { display: none; } } /* a phone held sideways: one line of buttons, and all the room there is for the shots and the players */
 .status.bad { color: #ffd9a0; background: rgba(120, 60, 10, .35); border-radius: 10px; padding: 12px 16px; font-size: 18px; }
 @media (min-width: 761px) and (max-width: 1000px) and (min-height: 521px) { .field { aspect-ratio: 1 / 1.75; } .spot { font-size: 13px; } .subs { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* a tablet held upright: a taller field, so that no name lies on another */
+/* three games to choose from: all on one row */
+.opts .seg[data-seg=code]:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
