@@ -689,3 +689,7 @@ Each pass is one look at the running game, one problem found, and one change che
 685. On a tablet or a laptop your man could still run out of the picture for a few percent of a match, most of all in hurling. The camera now turns and opens a little to hold him as well, as long as the ball stays in view, and it is no more restless than before.
 686. "That could be the score that wins the match" was said about a goal in the second minute. It now waits for the last quarter of an hour of a close match.
 687. A man had "covered some ground today" before he could have, and in Aussie rules it was "all to play for" however big the lead was. Both now wait for the right moment. New tool: tools/transcript.ts writes out everything the commentators say in one match.
+688. A beginner who stood still with the ball was fouled more than twenty times a match, and could win at easy hurling without touching a button. A man who stands there is now robbed cleanly, as he would be in a real match. Beginners who do play still win about half on medium (117 of 230 in football and hurling together) and nearly all on easy.
+689. Somebody who stands still with the ball is now told to keep moving, and what to press or push to do it.
+690. On a tablet held upright, the names of the positions in the dream team lay on top of each other. The field is now taller there, and nothing overlaps.
+691. Two men with the same surname in a dream team, such as the two Cliffords, now have their first initial as well.

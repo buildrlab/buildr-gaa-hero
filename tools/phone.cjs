@@ -1,7 +1,7 @@
 // Walks a season and a career on a phone-sized screen, and lists what is cut off, too small to read or too small to tap.
-// Usage: node tools/phone.cjs <url> <out-prefix> <upright|sideways> <football|hurling|afl> <season|career> [weeks]
+// Usage: node tools/phone.cjs <url> <out-prefix> <upright|sideways|1180x820> <football|hurling|afl> <season|career> [weeks]
 const { chromium, } = require('module').createRequire('/')('playwright');
-const [url, out, way = 'upright', code = 'football', mode = 'season', weeks = '40'] = process.argv.slice(2), [w, h] = way === 'upright' ? [390, 844] : [844, 390];
+const [url, out, way = 'upright', code = 'football', mode = 'season', weeks = '40'] = process.argv.slice(2), [w, h] = /x/.test(way) ? way.split('x').map(Number) : way === 'upright' ? [390, 844] : [844, 390];
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', e => console.log('ERROR', e.message)); p.on('dialog', d => d.dismiss());
   await p.goto(url); await p.waitForFunction('window.__ready'); await p.evaluate(([code]) => { app.hold = true; app.p.vol = 0; app.p.q = 0; app.pickQuality(); app.p.code = code; app.R.render = () => {}; }, [code]);
