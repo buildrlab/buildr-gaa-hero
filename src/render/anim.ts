@@ -36,7 +36,7 @@ const ROLL = .585;
 const ARMS = [B.clavL, B.uarmL, B.larmL, B.handL, B.fingL, B.clavR, B.uarmR, B.larmR, B.handR, B.fingR], UPPER = [B.spine1, B.spine2, B.spine3, B.neck, B.head, ...ARMS];
 const V = { a: [0, 0, 0], b: [0, 0, 0] };
 
-export interface PoseIn { x: number; z: number; y: number; vx: number; vz: number; face: number; act: number; t: number; carry: number; ct: number; dir: number; stam: number; own: boolean; ball: { x: number; y: number; z: number }; look: { x: number; y: number; z: number } | null; hurl: boolean; guard: boolean; excited: number; ax: number; az: number; /** What is going on round him. */ near?: Around; /** Seconds left of a sidestep, from half a second down. */ step?: number; /** A tackle in which one man has his arms round the other. */ wrap?: Wrap; /** Going up for a mark in Aussie rules, one knee is raised: 1 the left, 2 the right. */ knee?: number }
+export interface PoseIn { x: number; z: number; y: number; vx: number; vz: number; face: number; act: number; t: number; carry: number; ct: number; dir: number; stam: number; own: boolean; ball: { x: number; y: number; z: number }; look: { x: number; y: number; z: number } | null; hurl: boolean; guard: boolean; excited: number; ax: number; az: number; /** What is going on round him. */ near?: Around; /** Seconds left of a sidestep, from half a second down. */ step?: number; /** A tackle in which one man has his arms round the other. */ wrap?: Wrap; /** After the last whistle: the joints of the opponent whose hand he shakes. */ shake?: { p: ArrayLike<number>; t: number }; /** Going up for a mark in Aussie rules, one knee is raised: 1 the left, 2 the right. */ knee?: number }
 /** `holds`: he is the one holding. `t`: seconds so far. `p`: the other man's joints. `down`: seconds since the whistle took them both to ground, or -1. */
 export interface Wrap { holds: boolean; t: number; p: ArrayLike<number>; down: number }
 
@@ -142,7 +142,7 @@ export class Animator {
     // ----- eyes follow the ball
     if (moved || Math.abs(this.chin) > .02) { const k = 1 - Math.exp(-dt * 6); this.headY += ((i.act === ACT.joy ? Math.sin(i.t * 1.7) * .35 : 0) - this.headY) * k; this.headP += (this.chin - this.headP) * k; } else if (i.look && i.act !== ACT.fall && i.act !== ACT.dive) { const hx = this.p[15], hy = this.p[16], hz = this.p[17]; const dx = i.look.x - hx, dy2 = i.look.y - hy, dz = i.look.z - hz; let y = Math.atan2(dx, dz) - yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); const pt = Math.atan2(dy2, Math.hypot(dx, dz)); const k = 1 - Math.exp(-dt * 7), lim = Math.abs(y) > 2 ? 0 : 1; this.headY += (clamp(y, -1.15, 1.15) * lim - this.headY) * k; this.headP += (clamp(pt, -.5, .8) - this.headP) * k; } else { this.headY *= .9; this.headP *= .9; }
     if (Math.abs(this.headY) + Math.abs(this.headP) > .01) { this.turn(B.neck, this.headY * .4, -this.headP * .4, yaw); this.turn(B.head, this.headY * .45, -this.headP * .45, yaw); this.fk(B.neck); }
-    this.hands(i, dt, bell, cos, sin); if (this.wrapped?.holds && this.wrapW > .01) this.embrace(this.wrapped, ss(0, 1, this.wrapW)); else this.clear(i);
+    this.hands(i, dt, bell, cos, sin); if (this.wrapped?.holds && this.wrapW > .01) this.embrace(this.wrapped, ss(0, 1, this.wrapW)); else this.clear(i); if (i.shake) this.shakeW = Math.min(1, this.shakeW + dt * 3.2); else this.shakeW = Math.max(0, this.shakeW - dt * 4); if (i.shake) this.shaken = i.shake; if (this.shakeW > .01 && this.shaken && !i.act) this.greet(i, this.shaken, ss(0, 1, this.shakeW), cos, sin);
     { // fingers are never flat: loosely curled at rest, half shut on the run
       this.curl += ((i.act ? 0 : 1) - this.curl) * (1 - Math.exp(-dt * 12)); const k = this.curl * (1 - this.hold) * (.3 + .38 * ss(1.5, 5, sp)); if (k > .02) for (const e of [0, 1]) if (!i.hurl || e) this.grip([0, 1, 0], [0, 0, 0], 0, !!e, k * (1 - .8 * this.st.call)); }
     this.write();
@@ -200,6 +200,12 @@ export class Animator {
   }
   private clench(e: number, up: number, c: number, s: number) { const n = Math.hypot(1, up); this.grip([(e ? -s : s) / n * .9 + c * .1, up / n, (e ? c : -c) / n * .9 + s * .1], [0, 0, 0], .5, !!e, 1.4); }
   /** A fist pumped at the chest, both fists and a roar, arms out like wings, or one fist held up to the crowd. */
+  private shakeW = 0; private shaken: PoseIn['shake'] | null = null;
+  /** Hand in hand, half-way between the two of them. A hurler has his stick in that hand, so he puts the other on his opponent's shoulder. */
+  private greet(i: PoseIn, { p: q, t }: { p: ArrayLike<number>; t: number }, w: number, c: number, s: number) {
+    const P = this.p, a = B.spine3 * 3, u = B.uarmR * 3; if (i.hurl) { this.ik(1, q[u], q[u + 1] + .07, q[u + 2], w); return; }
+    const x = (P[a] + q[a]) / 2, z = (P[a + 2] + q[a + 2]) / 2, y = (P[a + 1] + q[a + 1]) / 2 - .22 + Math.sin(t * 11) * .035 * w; this.ik(0, x - c * .05, y, z - s * .05, w); if (w > .5) this.clench(0, .7, c, s);
+  }
   private joy(i: PoseIn, c: number, s: number, lx: number, lz: number) {
     const P = this.p, t = i.t, k = ss(0, .22, t) * (1 - ss(2, 2.55, t)), n = i.hurl && this.sort() === 1 ? 3 : this.sort(), h = P[B.head * 3 + 1], X = P[B.spine3 * 3], Y = P[B.spine3 * 3 + 1], Z = P[B.spine3 * 3 + 2], put = (e: number, f: number, o: number, y: number, w = k) => { const g = e ? 1 : -1; this.ik(e, X + c * f + lx * g * o, y, Z + s * f + lz * g * o, w); };
     // the hurley stays in the right hand, so a hurler celebrates with it held up, or with the left

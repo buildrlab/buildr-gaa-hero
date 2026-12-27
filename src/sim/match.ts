@@ -216,7 +216,18 @@ export class Match {
   spot(slot: number, bu: number, bz: number): [number, number] { return brain.shape(this, slot, bu, bz); }
   idle(dt: number) {
     const lead = leadOf(this) + (this.o.ahead ?? 0), win = this.phase === 'full' && lead && this.pt > 1.4 ? (lead > 0 ? 0 : 1) : -1, cap = win < 0 ? null : this.pl.find(p => p.side === win && p.off <= 0 && p.who.cap) ?? this.pl[win * this.n + 8];
-    for (const p of this.pl) { p.mx = p.mz = 0; p.spd = 0; if (cap && p.side === win && p.off <= 0) this.gather(p, cap); else if (cap && p.side !== win && this.dist(p, cap) < 11) { const d = this.dist(p, cap) || 1, x = (p.x - cap.x) / d + Math.sign(p.x - cap.x || 1), z = (p.z - cap.z) / d, l = Math.hypot(x, z); p.act = 0; p.mx = x / l; p.mz = z / l; p.spd = 4; p.look = null; } this.action(p, dt); this.move(p, dt); }
+    for (const p of this.pl) { p.mx = p.mz = 0; p.spd = 0; if (this.greet(p, dt)) { /* a hand for his opponent first */ } else if (cap && p.side === win && p.off <= 0) this.gather(p, cap); else if (cap && p.side !== win && this.dist(p, cap) < 11) { const d = this.dist(p, cap) || 1, x = (p.x - cap.x) / d + Math.sign(p.x - cap.x || 1), z = (p.z - cap.z) / d, l = Math.hypot(x, z); p.act = 0; p.mx = x / l; p.mz = z / l; p.spd = 4; p.look = null; } this.action(p, dt); this.move(p, dt); }
+  }
+  /** After the last whistle: the opponent each man goes to shake hands with, or -1, and for how long they have. */
+  private shakes: { who: number[]; t: number[] } | null = null;
+  private greet(p: Pl, dt: number): boolean {
+    if (this.phase !== 'full' || this.drill || this.pt < .8) return false;
+    if (!this.shakes) { // the nearest two first, then the next. The men beside the winning captain go straight to him, or there would be nobody round the cup
+      const who = this.pl.map(() => -1), L: [number, number, number][] = [], to = leadOf(this) + (this.o.ahead ?? 0), w = to > 0 ? 0 : 1, C = to ? this.pl.find(q => q.side === w && q.off <= 0 && q.who.cap) ?? this.pl[w * this.n + 8] : null; for (const a of this.pl) for (const b of this.pl) if (!a.side && b.side && a.off <= 0 && b.off <= 0 && a !== C && b !== C) { const d = this.dist(a, b); if (d < 13 && !(C && this.dist(w ? b : a, C) < 26)) L.push([d, a.id, b.id]); }
+      L.sort((x, y) => x[0] - y[0] || x[1] - y[1]); for (const [, a, b] of L) if (who[a] < 0 && who[b] < 0) { who[a] = b; who[b] = a; } this.shakes = { who, t: who.map(() => 0) };
+    }
+    const H = this.shakes, q = this.pl[H.who[p.id]]; if (!q || H.t[p.id] > 1.7) return false; const d = this.dist(p, q) || .01; if (p.act === ACT.joy || p.act === ACT.woe) { if (this.pt < 1.5 + p.slot % 4 * .25) return true; p.act = 0; }
+    p.look = Math.atan2(q.z - p.z, q.x - p.x); if (d > 1.02) { const k = Math.min(1, d - .92); p.mx = (q.x - p.x) / d * k; p.mz = (q.z - p.z) / d * k; p.spd = Math.min(3.4, .25 + (d - .95) * 1.7); } if (d < 1.3) H.t[p.id] += dt; return true;
   }
   /** The winners run to their captain, then jump about around him. */
   gather(p: Pl, cap: Pl) {
