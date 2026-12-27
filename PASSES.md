@@ -958,3 +958,6 @@ Each pass is one look at the running game, one problem found, and one change che
 954. A shot straight at the goalkeeper hit his chest before his hands moved. They now go up as soon as it is struck at him.
 955. A hurling goalkeeper let the hurley hang down while the ball flew at him. He now brings the blade to it: up, down or across his chest.
 956. When a hurling goalkeeper dived, his hurley trailed behind him. It now reaches out ahead of him to the ball.
+957. With nobody near him, a goalkeeper let 13 to 33% of the balls that dropped short end up in his own net, and held about half. The game took every one for a hard shot. On his own he now holds 98 to 100%, and with men on top of him he may spill it (gathers in src/sim/match.ts, tools/dropping.ts).
+958. A slow ball that bounced in to the goalkeeper stuck to him while his hands were by his sides. They now go out to it.
+959. A beginner at football on Medium had slipped to 22 wins of 60. The computer now kicks a little less truly there: 38 of 80, close to half with the draws left out. Sending the goalkeeper further out for loose balls was tried and dropped, because he lost the race more often (tools/sweeping.ts).

@@ -1,0 +1,12 @@
+// Shots at the posts that drop short, with nobody near the goalkeeper: does he deal with them? Usage: npx tsx tools/dropping.ts <football|hurling|rules> [goes at each] [level]
+import { Match } from '../src/sim/match'; import { noInput } from '../src/sim/types'; import { enlistAll } from '../src/game/custom'; enlistAll();
+const [code = 'football', N = '40', level = 'medium'] = process.argv.slice(2), T = code === 'rules' ? ['ireland', 'australia'] : ['kerry', 'cork'], F = code === 'hurling' ? [45, 60] : [28, 38];
+console.log(`${code} ${level}, ${N} each. What becomes of it in the next three seconds`);
+for (const d of F) for (const pow of [.7, .76, .82, .88]) { const R: Record<string, number> = {}; let hands = 0, near = 0;
+  for (let k = 0; k < +N; k++) { const m = new Match({ seed: k * 7 + 3, code, home: T[0], away: T[1], halfSecs: 600, level, human: [false, false], simple: [false, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false } as any) as any, step = () => m.step([noInput(), noInput()]);
+    for (let i = 0; i < 20; i++) step(); const dir = m.dir[0], gx = m.pitch.hl * dir, g = m.pl[m.n], p = m.pl[13]; m.set = null; m.phase = 'play'; m.owner = -1; m.shot = null; m.adv = null; m.clock = 30;
+    for (const q of m.pl) if (q !== g && q !== p) { q.x = m.dir[q.side] * (q.slot < 8 ? -8 : 8); q.z = (q.slot - 7) * 5; q.act = 0; q.noTouch = 9; } g.act = g.noTouch = g.z = g.vx = g.vz = 0; g.x = gx - dir * 1.5; m.give(p); const sz = (k % 5 - 2) * 2;
+    for (let i = 0; i < 40; i++) { m.phase = 'play'; m.set = null; if (m.owner !== p.id) { m.owner = -1; m.give(p); } p.x = gx - dir * d; p.z = sz; p.vx = p.vz = p.act = 0; p.think = 9; p.run = null; p.face = Math.atan2(-sz, dir * d); step(); }
+    p.act = 0; m.shoot(p, { pow, mis: 0 }); let r = '', t = 0; const s0 = JSON.stringify(m.score[0]); while (!m.shot && t++ < 90) step(); let was = false;
+    for (let i = 0; i < 260 && !r; i++) { for (const q of m.pl) if (q !== g) q.noTouch = 9; step(); if (!was && Math.hypot(m.ball.x - g.x, m.ball.z - g.z) < 1.1 && m.ball.y < 2.4 && m.owner < 0) { was = true; near++; if (g.act) hands++; } if (JSON.stringify(m.score[0]) !== s0) r = m.score[0].g ? 'GOAL' : 'point'; else if (m.owner === g.id) r = 'gathered'; else if (m.phase !== 'play') r = 'out'; } R[r || 'loose'] = (R[r || 'loose'] ?? 0) + 1; }
+  console.log(`${d} m, power ${pow}`.padEnd(18), Object.entries(R).map(([a, b]) => `${a} ${Math.round(b / +N * 100)}%`).join(', ').padEnd(50), `ball within reach ${near}, hands on their way ${hands}`); }
