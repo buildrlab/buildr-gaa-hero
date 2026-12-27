@@ -15,6 +15,7 @@
     "publish:pages": "node tools/publish.mjs"
   },
   "dependencies": {
+    "@noble/secp256k1": "^3.3.0",
     "peerjs": "^1.5.5",
     "qrcode-generator": "^2.0.4",
     "three": "^0.188.0"

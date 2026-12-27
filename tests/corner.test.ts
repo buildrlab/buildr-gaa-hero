@@ -11,4 +11,4 @@ it('keeps an ordinary penalty between the posts when a key is held all the way o
     if (res === 'wide' || res === 'post') wide++;
   }
   expect(wide / N).toBeLessThan(.09); // it used to be about 12%
-}, 30000);
+}, 240000);

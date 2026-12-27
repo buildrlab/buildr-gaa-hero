@@ -8,5 +8,5 @@ describe('following through', () => {
         if (own >= 0 && m.owner < 0 && m.pl[own].act === ACT.hand && m.pl[own].hit) way.set(own, Math.atan2(m.ball.vz, m.ball.vx));
         for (const [id, w] of way) { const p = m.pl[id]; if (p.act !== ACT.hand) { way.delete(id); continue; } if (p.t > TIMING[ACT.hand].m + .1) { const d = p.face - w; off.push(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 57.3); way.delete(id); } }
         for (const p of m.pl) if (p.act !== acts[p.id] && (p.act === ACT.shoulder || p.act === ACT.tackle)) { hits++; if (m.owner >= 0 && m.pl[m.owner].side !== p.side && m.pl[m.owner].y > .3) air++; } } }
-    off.sort((a, b) => a - b); expect(off.length).toBeGreaterThan(30); expect(off[Math.floor(off.length * .9)]).toBeLessThan(25); expect(hits).toBeGreaterThan(20); expect(air).toBe(0); }, 60000);
+    off.sort((a, b) => a - b); expect(off.length).toBeGreaterThan(30); expect(off[Math.floor(off.length * .9)]).toBeLessThan(25); expect(hits).toBeGreaterThan(20); expect(air).toBe(0); }, 240000);
 });

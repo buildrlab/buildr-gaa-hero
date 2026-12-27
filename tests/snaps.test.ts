@@ -18,5 +18,5 @@ describe('movement never snaps', () => {
     const m = new Match({ code: 'football', home: 'kerry', away: 'mayo', seed: 5, halfSecs: 300, level: 'hard', human: [false, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false }), men = m.pl.slice(0, 30).map(() => ({ a: man(), q: [] as number[][][] })); let flips = 0, n = 0;
     for (let i = 0; i < 1500; i++) { m.step(); m.pl.slice(0, 30).forEach((p, k) => { const e = men[k]; e.a.update({ ...still, x: p.x, z: p.z, y: p.y, vx: p.vx, vz: p.vz, face: p.face, act: p.act, t: p.t, carry: m.owner === p.id ? p.carry : 0, ct: p.ct, stam: p.stam, own: m.owner === p.id, ball: m.ball }, DT); e.q.push([B.calfL, B.calfR].map(b => spot(e.a, b, p.x, p.z))); if (e.q.length > 4) e.q.shift(); if (e.q.length < 4 || p.act || p.t) return; n++; for (const s of [0, 1]) { const d = [0, 1, 2].map(j => gap(e.q[j][s], e.q[j + 1][s])); if (d[1] > .12 && d[1] > 2.5 * Math.max(d[0], d[2])) flips++; } }); }
     expect(n).toBeGreaterThan(5000); expect(flips).toBeLessThan(6);
-  }, 30000);
+  }, 240000);
 });

@@ -14,4 +14,4 @@ export function holdBack(deep: boolean) { if (!able || !deep || (history.state a
 export function onBack(step: () => boolean) { addEventListener('popstate', e => { if ((e.state as { deep?: 1 } | null)?.deep) return; if (!step()) history.back(); }); }
 /** On an iPhone or iPad the silent switch mutes a game in the browser, though not a film, so it looks like a fault. */
 export const onApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-export const hush = () => (onApple() ? '<p class="status"><b>No sound?</b> Turn off silent mode on your iPhone or iPad, then turn the volume up.</p>' : '');
+export const hush = () => (onApple() ? `<p class="status"><b>No sound?</b> ${'audioSession' in navigator ? 'Turn the volume up with the buttons on the side of your iPhone or iPad.' : 'Turn off silent mode on your iPhone or iPad, then turn the volume up.'}</p>` : '');

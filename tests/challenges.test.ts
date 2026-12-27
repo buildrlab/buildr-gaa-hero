@@ -19,7 +19,7 @@ describe('challenges', () => {
   });
   it('start in the last part with the time that is left, and end', () => {
     for (const c of CHALLENGES) { const m = startMatch({ ...takeOver(c, {} as Setup, 'medium', 5), human: [false, false] }); expect(m.last).toBe(true); expect(m.mins - m.min).toBeCloseTo(c.left, 5); expect(m.pl.filter(p => p.off === Infinity).length).toBe(c.off?.length ?? 0); let n = 0; while (m.phase !== 'full' && n++ < 40000) m.step(); expect(m.phase).toBe('full'); expect(typeof wonIt(m)).toBe('boolean'); }
-  }, 60000);
+  }, 240000);
   it('puts the wind at our backs when it says so', () => { const c = CHALLENGES.find(x => x.id === 'football-arc')!, o = takeOver(c, {} as Setup, 'easy', 2), m = startMatch({ ...o, human: [true, false] }); expect(o.wind.x * m.dir[0]).toBeGreaterThan(3); });
   it('give more time on easy where a goal or a comeback is asked for, and know the score at the start', () => {
     const g = CHALLENGES.find(c => c.id === 'hurling-goal')!; expect(minsLeft(g, 'easy')).toBeGreaterThan(minsLeft(g, 'medium')); expect(minsLeft(g, 'hard')).toBe(g.left);

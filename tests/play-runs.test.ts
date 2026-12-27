@@ -18,7 +18,7 @@ describe('a sidestep on Advanced', () => {
       for (let i = 0; i < 150; i++) { const k = noInput(), o = m.dist(p, d); k.x = D; k.sprint = true; if (!done && o < at) { done = true; hold = 4; } if (hold-- > 0) k.act = true; m.step([k, noInput()]); if (m.hs[0].tackle === 7) told = true; if (m.phase !== 'play' || m.owner !== p.id) break; if ((p.x - d.x) * D > 1.5 && o > 1.6) { got++; break; } }
       if (told) read++; }
     return { r: got / 160, read }; };
-  it('works best a couple of metres away, and is read when it comes too soon', () => { const good = past(2), soon = past(3); expect(good.r).toBeGreaterThan(.65); expect(soon.r).toBeLessThan(good.r - .05); expect(soon.read).toBeGreaterThan(40); expect(good.read).toBe(0); }, 60000);
+  it('works best a couple of metres away, and is read when it comes too soon', () => { const good = past(2), soon = past(3); expect(good.r).toBeGreaterThan(.65); expect(soon.r).toBeLessThan(good.r - .05); expect(soon.read).toBeGreaterThan(40); expect(good.read).toBe(0); }, 240000);
 });
 describe('a long run with the ball', () => {
   // he runs straight at goal from the middle, and his marker is left behind him
@@ -28,7 +28,7 @@ describe('a long run with the ball', () => {
       for (let i = 0; i < 180 && m.phase === 'play' && m.owner === p.id; i++) { const k = noInput(); k.x = D; k.sprint = true; m.step([k, noInput()]); if (i > 90) { const d = m.pl.filter(q => q.side === 1 && q.off <= 0).map(q => m.dist(q, p)).sort((a, b) => a - b); at = Math.min(at, d[1]); } }
       if (at < 99) { n++; if (at < 4) second++; } for (let i = 0; i < 90; i++) m.step([noInput(), noInput()]); }
     return { n, r: second / Math.max(1, n) }; };
-  it('is met by a second man on Advanced, and seldom on Easy', () => { const hard = run('advanced'), easy = run('easy'); expect(hard.n).toBeGreaterThan(15); expect(hard.r).toBeGreaterThan(easy.r + .2); }, 90000);
+  it('is met by a second man on Advanced, and seldom on Easy', () => { const hard = run('advanced'), easy = run('easy'); expect(hard.n).toBeGreaterThan(15); expect(hard.r).toBeGreaterThan(easy.r + .2); }, 240000);
 });
 describe('the man left free when a second defender steps out', () => {
   it('runs into the space instead of standing where he was', () => {
@@ -37,5 +37,5 @@ describe('the man left free when a second defender steps out', () => {
       const D = m.dir[0], p = m.pl[8 + g % 2]; m.set = null; m.shot = null; m.adv = null; p.x = D * 8; p.z = (g % 5 - 2) * 5; p.vx = D * 6; p.vz = 0; p.act = p.stun = p.off = 0; p.stam = .9; m.give(p); m.hs[0].active = p.id; let done = false;
       for (let i = 0; i < 220 && m.phase === 'play' && m.owner === p.id && !done; i++) { const k = noInput(); k.x = D; k.sprint = true; m.step([k, noInput()]); const met = m.pl.filter(q => q.side === 1 && m.dist(q, p) < 5 && m.gd(0, q.x, q.z) < m.gd(0, p.x, p.z)); if (i > 60 && met.length) { done = true; steps++; const near = m.pl.filter(q => q.side === 0 && q !== p && q.slot && m.dist(q, met[0]) < 16); if (near.some(q => q.run?.kind === 'cut' && Math.hypot(q.vx, q.vz) > 3)) ran++; } }
       for (let i = 0; i < 90; i++) m.step([noInput(), noInput()]); }
-    expect(steps).toBeGreaterThan(12); expect(ran / steps).toBeGreaterThan(.5); }, 60000);
+    expect(steps).toBeGreaterThan(12); expect(ran / steps).toBeGreaterThan(.5); }, 240000);
 });

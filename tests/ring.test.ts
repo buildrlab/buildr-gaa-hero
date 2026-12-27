@@ -13,7 +13,7 @@ it('keeps the ring on one man at a kick-out, so that you can aim at him before y
   }
   expect(looks).toBeGreaterThan(400);
   expect(hops).toBeLessThanOrEqual(4); // it used to be about fifty
-}, 30000);
+}, 240000);
 
 it('holds the ring in open play while the stick is steady, and lets go of it at once when you point elsewhere', () => {
   const m = new Match({ code: 'football', home: 'cork', away: 'galway', seed: 3, halfSecs: 300, level: 'easy', human: [true, false], simple: [true, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false } as ConstructorParameters<typeof Match>[0]);

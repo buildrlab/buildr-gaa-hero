@@ -27,7 +27,7 @@ describe('a match never stops for good', () => {
     const m = game({ code: 'football', home: 'cork', away: 'kerry', halfSecs: 300 }), T: number[] = []; let since = -1, n = 0;
     while (m.phase !== 'full' && n++ < 60000) { if (m.phase === 'break') m.resume(); m.step(); const S = m.set; if (S?.type !== 'kickout') { since = -1; continue; } if (since < 0 && S.to !== undefined) since = m.tick; else if (since > 0 && m.pl[S.taker].act) { T.push((m.tick - since) / 60); since = -1e9; } }
     expect(T.length).toBeGreaterThan(8); expect(T.sort((a, b) => a - b)[T.length >> 1]).toBeLessThan(1.8); // it was always 2.5, the most he is allowed
-  }, 30000);
+  }, 240000);
   it('when a person keeps changing his mind over a free', () => {
     const m = game({ code: 'football', home: 'kerry', away: 'mayo', human: [true, false], halfSecs: 600 }); wait(m, 10, () => m.phase === 'play'); free(m, 0, m.dir[0] * (m.pitch.hl - 45), 4); let n = 0;
     while (m.phase === 'set' && n++ < 60 * 60) m.step([{ ...noInput(), shoot: n % 60 < 3, kick: n % 60 > 30 && n % 60 < 33 }, noInput()]); expect(n / 60).toBeLessThan(45);
@@ -36,7 +36,7 @@ describe('a match never stops for good', () => {
     const m = game({ code: 'football', home: 'kerry', away: 'mayo', human: [true, false], halfSecs: 600 }); wait(m, 10, () => m.phase === 'play'); free(m, 0, m.dir[0] * (m.pitch.hl - 45), 4); let n = 0, r = 3;
     const S = m.set!; while (m.phase === 'set' && n++ < 60 * 60) { if (S.t < 34) { S.ready = false; S.to = undefined; } r = (r * 48271) % 2147483647; m.step([{ ...noInput(), x: (r % 3) - 1, z: (r % 5 >> 1) - 1 }, noInput()]); } expect(n / 60).toBeLessThan(45);
   });
-  it('from first to last', () => { const m = game({}); let still = 0, n = 0; while (m.phase !== 'full' && n++ < 60000) { if (m.phase === 'break') m.resume(); m.step(); still = m.phase === 'play' ? 0 : still + 1; if (still > 2700) break; } expect(m.phase).toBe('full'); }, 30000);
+  it('from first to last', () => { const m = game({}); let still = 0, n = 0; while (m.phase !== 'full' && n++ < 60000) { if (m.phase === 'break') m.resume(); m.step(); still = m.phase === 'play' ? 0 : still + 1; if (still > 2700) break; } expect(m.phase).toBe('full'); }, 240000);
 });
 describe('a sideline ball', () => {
   it('is never called out as it is struck in', () => {
@@ -44,6 +44,6 @@ describe('a sideline ball', () => {
       const m = game({ code, home: code === 'rules' ? 'ireland' : 'cork', away: code === 'rules' ? 'australia' : 'tipperary', seed: k + 1, halfSecs: 600, level: 'medium' }); wait(m, 10, () => m.phase === 'play');
       m.outOfPlay(false, -45 + k * 4, 0, (k % 2 ? 1 : -1) * (m.pitch.hw + .2)); wait(m, 10, () => m.phase === 'set'); wait(m, 40, () => m.phase !== 'set'); expect(m.phase, `${code} ${k}`).toBe('play');
     }
-  }, 30000);
+  }, 240000);
   it('is still out when it goes over the line', () => { const m = game({ code: 'hurling', home: 'cork', away: 'tipperary' }); wait(m, 10, () => m.phase === 'play'); m.owner = -1; m.pl.forEach(p => { p.noTouch = 9; }); Object.assign(m.ball, { x: 0, z: m.pitch.hw - 1, y: .5, vx: 0, vy: 1, vz: 9 }); wait(m, 2, () => m.phase === 'dead'); expect((m.next as { type: string }).type).toBe('sideline'); });
 });

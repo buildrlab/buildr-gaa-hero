@@ -968,3 +968,11 @@ Each pass is one look at the running game, one problem found, and one change che
 964. Online play failed between two networks that allow no direct line, which is most pairs of phones on mobile data: there was no other road. The match now also runs through free public message servers, starts on whichever answers first, uses the quickest, and changes over in mid-match if one drops (src/net/relay.ts, tools/phones.mjs, tests/net.test.ts). Tried over the real internet with the direct line switched off: together in 1.3 seconds, about 50 ms there and back.
 965. A phone that had been locked or in another app came back holding dead connections. It now takes new ones at once, in the lobby and in a match.
 966. A friend with an old copy of the game was told to reload. Theirs now fetches the new one and goes back to the match by itself.
+967. Online competitions. One person starts one and sends a link, the others join with a name and a team, and the organiser makes the draw. Everybody plays from their own phone or computer, and the table moves on for all of them.
+968. The formats follow the real calendars: Sam Maguire with its second chance, Liam MacCarthy with two groups, both leagues, two International Rules tests with everybody's points added up, and an AFL season with finals. The computer's teams fill empty places.
+969. Two people drawn together both go to the ground, and the match starts by itself. Each can see whether the other has the game open or is waiting. If the page is loaded again in the middle, they walk back into the match.
+970. A competition can't get stuck. A round can close after a day, three days or a week, the organiser can close one, and if somebody never comes the computer can play for them.
+971. Nothing is kept on a server of ours, so results go to five public stores, signed, and everybody's own copy puts back whatever one loses. A result made while offline goes out later.
+972. On an iPhone a finger can have a number below nought, and then a second finger could take the thumb stick away from the first. Fixed.
+973. An iPhone switched to silent now plays the game's sound, as it does for a film.
+974. The message about an unsuitable name vanished when the page renewed itself, and so could a name that was half typed. Both stay now.

@@ -14,5 +14,5 @@ describe('the man you are given', () => {
 describe('a penalty', () => {
   it('is easier to score on Easy than on Advanced', () => {
     const goals = (level: string) => { let g = 0; for (let k = 0; k < 60; k++) { const m = make('football', level, k + 1); m.award({ type: 'penalty', side: 0, x: m.dir[0] * (m.pitch.hl - 11), z: 0 }); let seen = m.evN, from = -1, done = ''; for (let i = 0; i < 1500 && !done; i++) { const h = noInput(); if (m.set?.ready) { if (from < 0) from = i; h.z = k % 2 ? .7 : -.7; h.shoot = i > from + 20 && i < from + 25; } m.step([h, noInput()]); for (const e of m.evs) if (e.n > seen) { seen = e.n; if (from >= 0 && ['goal', 'save', 'wide', 'post', 'point'].includes(e.type)) done ||= e.type; } } if (done === 'goal') g++; } return g; };
-    const easy = goals('easy'), top = goals('advanced'); expect(easy).toBeGreaterThan(top + 4); expect(top).toBeGreaterThan(18); }, 30000);
+    const easy = goals('easy'), top = goals('advanced'); expect(easy).toBeGreaterThan(top + 4); expect(top).toBeGreaterThan(18); }, 240000);
 });

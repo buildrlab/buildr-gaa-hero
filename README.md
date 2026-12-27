@@ -50,6 +50,12 @@ Hold the shot button and let go when the bar reaches the marked band. Phones and
 
 One player presses **Get a code** and the other types it in. The two browsers look for each other on two roads at once: straight to each other (WebRTC, introduced by a free public PeerJS server), and through free public MQTT message servers, for the many mobile and home networks that allow no direct line. The match uses the best road there is and moves to another if one drops. What goes through a relay is the match itself, team names and quick messages; it isn't encrypted beyond the secure web connection, so whoever runs a relay could read it. Some work, school and mobile networks block direct connections, and there is no relay to get round that. If it fails, try another network.
 
+### Online competitions
+
+Six formats modelled on the real calendars (`src/game/comps.ts`): Sam Maguire, Liam MacCarthy, the football and hurling leagues, the International Rules series and an AFL season. There is no server of our own. Each entry, draw and result is signed by the device that made it (`src/net/store.ts`) and kept in several free public stores at once (Nostr relays). From those entries every device works out the same fixtures and tables. Everybody in a competition keeps a copy, and puts back whatever a store has lost. The home side's device runs the match, over the same connection as a friendly match.
+
+These stores promise nothing, and names in them are public, so people are asked to use a nickname. `tools/comps.mjs` plays a whole competition with several people, `tools/compcases.mjs` the less usual turns, and `tools/webkitcomps.mjs` two people in WebKit. All three use stores on your own computer.
+
 ## Run it yourself
 
 You need Node 22 or later.

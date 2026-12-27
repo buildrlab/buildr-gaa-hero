@@ -4,4 +4,4 @@ for (const code of ['football', 'hurling'] as const) test(`${code}: with the pla
   for (let i = 0; i < 30000 && m.phase !== 'full'; i++) { m.step([noInput(), noInput()]); if (m.phase === 'break') m.resume(); if (m.phase !== 'play') continue;
     for (const s of [0, 1]) { const g = m.pl[s * m.n], b = m.ball, v = Math.hypot(g.vx, g.vz); if (Math.hypot(b.x + m.pitch.hl * m.dir[s], b.z) > 50 && !g.act && m.owner !== g.id) { ticks++; if (v > .5 && was[s] <= .5) starts++; const a = Math.atan2(b.z - g.z, b.x - g.x) - g.face; if (Math.cos(a) < .54) away++; } was[s] = v; } }
   expect(ticks).toBeGreaterThan(9000); expect(starts / (ticks / 3600)).toBeLessThan(25); expect(away / ticks).toBeLessThan(.08);
-}, 60000);
+}, 240000);

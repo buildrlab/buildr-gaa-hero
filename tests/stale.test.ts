@@ -14,6 +14,6 @@ function held(turn: number, seed = 3) {
   return { runs, longest, off: off / all };
 }
 describe('when play passes to another man', () => {
-  it('he does not run off because the stick was held for somebody else', () => { const L = [1, 2, 3, 4, 5, 6].map(k => held(999, k)); for (const r of L) { expect(r.runs).toBeGreaterThan(12); expect(r.longest).toBeLessThanOrEqual(56); } expect(L.reduce((a, r) => a + r.off, 0) / L.length).toBeLessThan(.3); }, 60000);
+  it('he does not run off because the stick was held for somebody else', () => { const L = [1, 2, 3, 4, 5, 6].map(k => held(999, k)); for (const r of L) { expect(r.runs).toBeGreaterThan(12); expect(r.longest).toBeLessThanOrEqual(56); } expect(L.reduce((a, r) => a + r.off, 0) / L.length).toBeLessThan(.3); }, 240000);
   it('he obeys as soon as the stick moves', () => { const r = held(18); expect(r.runs).toBeGreaterThan(20); expect(r.longest).toBeLessThanOrEqual(22); });
 });

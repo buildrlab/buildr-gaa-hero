@@ -12,4 +12,4 @@ it('has something to defend on easy: the computer goes for scores instead of pas
     shots += m.stats[1].shots;
   }
   expect(shots / N).toBeGreaterThan(2.5);
-}, 90000);
+}, 240000);

@@ -1,0 +1,7 @@
+// A tiny store for competitions (as much of a Nostr relay as the game uses) for tests, so that nothing leaves this computer. store(port) starts it; .stop() and .start() take it away and bring it back, .lose() forgets everything.
+import { WebSocketServer } from 'ws';
+export function store(port) {
+  let S = null, all = new Map(); const who = new Set(), d = e => e.pubkey + '|' + (e.tags.find(t => t[0] === 'd')?.[1] ?? ''), fits = (e, q) => q.kinds.includes(e.kind) && e.tags.some(t => t[0] === 't' && q['#t'].includes(t[1]));
+  const start = () => { S = new WebSocketServer({ port, host: '127.0.0.1' }); S.on('connection', w => { const me = { w, q: null }; who.add(me); w.on('close', () => who.delete(me)); w.on('error', () => {}); w.on('message', m => { const [t, a, q] = JSON.parse(m); if (t === 'REQ') { me.q = q; me.sub = a; for (const e of all.values()) if (fits(e, q)) w.send(JSON.stringify(['EVENT', a, e])); w.send(JSON.stringify(['EOSE', a])); } else if (t === 'EVENT') { const old = all.get(d(a)); w.send(JSON.stringify(['OK', a.id, !old || old.created_at <= a.created_at, ''])); if (old && (old.created_at > a.created_at || old.id === a.id)) return; all.set(d(a), a); for (const x of who) if (x !== me && x.q && fits(a, x.q) && x.w.readyState === 1) x.w.send(JSON.stringify(['EVENT', x.sub, a])); } }); }); };
+  start(); return { start, stop() { for (const x of who) x.w.terminate(); who.clear(); S.close(); }, lose() { all.clear(); }, get size() { return all.size; }, get all() { return [...all.values()]; }, close() { this.stop(); } };
+}

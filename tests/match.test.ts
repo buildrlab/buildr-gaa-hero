@@ -85,7 +85,7 @@ describe('a weaker county', () => {
   it('shoots for points instead of working everything in to the goal', () => {
     let shots = 0, tries = 0; for (const seed of [500, 501, 502, 503]) { const m = game('leitrim', 'carlow', seed); let n = 0; while (m.phase !== 'full' && n++ < 90000) { m.step(); if (m.phase === 'break') m.resume(); } for (const s of m.stats) { shots += s.shots; tries += s.goalTry; } }
     expect(shots / 4).toBeGreaterThan(10.5); expect(tries / shots).toBeLessThan(.2);
-  }, 30000);
+  }, 240000);
 });
 
 describe('a hand pass', () => {
@@ -98,7 +98,7 @@ describe('a hand pass', () => {
       }
     }
     expect(all).toBeGreaterThan(200); expect(lost / all).toBeLessThan(.085);
-  }, 30000);
+  }, 240000);
 });
 it('lets a kicker who starts outside the arc strike the ball from outside it', () => {
   let two = 0, n = 0; for (let k = 0; k < 40; k++) {

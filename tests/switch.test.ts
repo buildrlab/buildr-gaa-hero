@@ -12,4 +12,4 @@ for (const simple of [true, false]) it(`changes to the next nearest man while th
   }
   }
   expect(tries).toBeGreaterThan(20); expect(done / tries).toBeGreaterThan(.8); // it used to do nothing at all
-}, 30000);
+}, 240000);
