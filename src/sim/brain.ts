@@ -150,6 +150,7 @@ function carrier(m: Match, p: Pl, dt: number) {
   p.think -= dt; if (p.think > 0) return; p.think = sk.think * (.7 + .6 * m.r.next()) * (press > .6 ? .7 : 1);
   const kindOut = m.r.normal(.05) / sk.vision, inZone = d < m.range(p); const T = m.possT, { late, lead, chase, keep } = endgame(m, s); p.think *= 1 - .3 * chase; const needGoal = (m.ir ? lead === -2 : lead <= -3 && lead >= -6) && late > .5, held = m.held?.c === p.id;
   if (held) { // wrapped up: get it to anybody in green, or boot it away
+    if (m.held!.pin) return;
     let q: Pl | null = null, v = .3; for (let i = s * m.n; i < (s + 1) * m.n; i++) { const o = m.pl[i]; if (o === p || o.off > 0 || o.act === ACT.fall) continue; const D = m.dist(p, o); if (D < 3 || D > 16) continue; const c = lane(m, p, o, false) + Math.min(3, roomOf(m, o)) * .06; if (c > v) { v = c; q = o; } }
     if (d < m.range(p) * .8 && chance(m, p, p.x, p.z, 1) > .45 && Math.cos(angDiff(Math.atan2(-p.z, m.pitch.hl * dir - p.x), p.face)) > .3) m.shoot(p); else if (q && m.hands < 6) m.handpass(p, q); else m.kickpass(p, null, p.x + dir * 26, p.z * .8); return;
   }

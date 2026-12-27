@@ -12,6 +12,8 @@ import { aflShape, centreSpot, stops, think, wantShot } from './brain';
 export const AFL_PITCH: Pitch = { hl: 80, hw: 66, oval: true };
 /** This near the boundary, a man in a marking contest punches the ball out over it. */
 const EDGE = .56;
+/** Seconds on the ball after which the computer's man has had his chance to get rid of it. In 2024 the AFL paid 8 to 12 free kicks a game for holding the ball, about one tackle in ten. */
+const PRIOR = .75;
 /** Where play starts again: at the umpire's feet, or for a boundary throw-in, where it will come down (`cx`, `cz`). */
 export interface Stop { kind: 'centre' | 'ballup' | 'boundary'; x: number; z: number; cx: number; cz: number }
 const CENTRE: Stop = { kind: 'centre', x: 0, z: 0, cx: 0, cz: 0 };
@@ -134,7 +136,7 @@ export class AflMatch extends Match {
   }
   solo(p: Pl) { if (this.owner !== p.id || p.carry || this.busy(p)) return false; p.carry = 2; p.ct = 0; p.hops++; this.stats[p.side].runs++; this.ev('hop', p.side, p.id); return true; }
   protected grab(d: Pl) {
-    const was = this.held, n = this.stats[d.side].tackles; super.grab(d); this.stats[d.side].tackles = (this.held || this.owner < 0) && !was ? n + 1 : n; const H = this.held as Hold | null; if (!H || was) return; H.prior = (this.tick - this.gotAt) / 60 > 1.7; const c = this.pl[H.c], hum = this.isHuman(c.id); H.left = (H.prior ? .95 : 1.35) + (hum ? { easy: .6, medium: .3, hard: 0, advanced: 0 }[this.o.level] : 0);
+    const was = this.held, n = this.stats[d.side].tackles; super.grab(d); this.stats[d.side].tackles = (this.held || this.owner < 0) && !was ? n + 1 : n; const H = this.held as Hold | null; if (!H || was) return; const c = this.pl[H.c], hum = this.isHuman(c.id); H.prior = (this.tick - this.gotAt) / 60 > (hum ? 1.7 : PRIOR); H.left = (H.prior ? .95 : 1.35) + (hum ? { easy: .6, medium: .3, hard: 0, advanced: 0 }[this.o.level] : 0);
     H.pin = this.r.chance(clamp((hum ? .22 : .85) + (d.at.str + d.at.tac - c.at.str - c.at.hands) * .5, .08, .92)); if (this.drill) H.pin = false;
   }
   /** How near the boundary this is: 0 in the middle, 1 on the line. */
