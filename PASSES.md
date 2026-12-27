@@ -929,3 +929,5 @@ Each pass is one look at the running game, one problem found, and one change che
 925. When the other side kicked it long, you were left with a man near the kicker until the ball dropped. You now get the man nearest to where it will land, in all four games.
 926. The help with steering towards a dropping ball only worked for your own side's passes. It now works for any ball in the air, and more firmly with the two simple buttons.
 927. Having the right man changed how hard the levels were, so they were set again in football and hurling, for short and long matches: a beginner wins about half on Medium.
+928. Chasing a ball rolling away, your man slowed down just out of reach and followed it until it stopped. He now runs onto it: 0.9 seconds to have it in his hands, down from 1.4.
+929. Men bent down for balls that were flying past them, and lost time straightening up. They now only bend for one they can reach: missed bends fell from 10 to 4 in a hundred in football and from 21 to 14 in hurling.

@@ -1,0 +1,13 @@
+// What comes of a shot that is parried or hits a post: who gets the ball, how soon, how near goal the attackers were, and whether it is followed in.
+// npx tsx tools/rebounds.ts <football|hurling|rules> [matches]
+import { startMatch } from '../src/afl/match'; import { enlistAll } from '../src/game/custom';
+enlistAll(); const [code = 'football', N = '6'] = process.argv.slice(2), P: Record<string, [string, string]> = { football: ['kerry', 'dublin'], hurling: ['cork', 'limerick'], rules: ['ireland', 'australia'] };
+const R = { n: 0, att: 0, def: 0, out: 0, goal: 0, score: 0 }, near: number[] = [], wait: number[] = [], run: number[] = [];
+for (let k = 0; k < +N; k++) {
+  const m = startMatch({ code, home: P[code][k % 2], away: P[code][1 - k % 2], seed: k + 1, halfSecs: 600, level: 'hard', human: [false, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false } as unknown as Parameters<typeof startMatch>[0]); let seen = 0, at = -1, side = 0, g = 0, open = true;
+  while (m.phase !== 'full' && g++ < 2e5) { m.step([m.inputs[0], m.inputs[1]]); if (m.phase === 'break') m.resume(); const E = m.evs.filter(e => e.n > seen); if (E.length) seen = E[E.length - 1].n;
+    if (at >= 0) { const s = m.owner >= 0 ? m.pl[m.owner].side : -1; if (open && s >= 0) { open = false; wait.push((m.tick - at) / 60); if (s === side) R.att++; else R.def++; } else if (open && m.phase !== 'play') { open = false; if (E.some(e => e.type === 'goal')) R.att++; else R.out++; } for (const e of E) if (e.side === side && (e.type === 'goal' || e.type === 'point')) { R[e.type === 'goal' ? 'goal' : 'score']++; at = -1; } if (at >= 0 && (m.tick - at > 300 || !open && s === 1 - side)) at = -1;
+      if (at >= 0 && m.tick - at === 40) run.push(...m.pl.filter(p => p.side === side && p.slot > 8 && p.off <= 0 && Math.abs(p.x - m.dir[side] * m.pitch.hl) < 22).map(p => Math.hypot(p.vx, p.vz))); }
+    for (const e of E) if (at < 0 && m.owner < 0 && m.phase === 'play' && (e.type === 'save' || e.type === 'post')) { side = e.type === 'save' ? 1 - e.side : m.pl[m.lastKick]?.side ?? 0; if (Math.abs(m.ball.x - m.dir[side] * m.pitch.hl) > 16) continue; at = m.tick; open = true; R.n++; near.push(Math.min(...m.pl.filter(p => p.side === side && p.off <= 0).map(p => Math.hypot(p.x - m.ball.x, p.z - m.ball.z)))); } }
+}
+const Q = (A: number[]) => (A.sort((a, b) => a - b)[A.length >> 1] ?? 0).toFixed(1); console.log(`${code}: ${R.n} loose (${(R.n / +N).toFixed(1)} a match); attackers first ${R.att}, defenders ${R.def}, out ${R.out}; followed in: ${R.goal} goals, ${R.score} points; nearest attacker ${Q(near)} m, won after ${Q(wait)} s, attackers near goal moving at ${Q(run)} m/s`);
