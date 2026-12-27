@@ -1,0 +1,16 @@
+// What comes of a person's passes in real matches, by length and by how near an opponent is to the receiver, beside the computer's own.
+// npx tsx tools/passing.ts <football|hurling|rules> [level] [matches] [bot: newcomer|decent]
+import { Match } from '../src/sim/match'; import { noInput, ACT } from '../src/sim/types'; import { Bot } from './bots'; import { enlistAll } from '../src/game/custom';
+const [code = 'football', level = 'medium', N = '16', bot = 'newcomer'] = process.argv.slice(2); if (code === 'rules') enlistAll();
+const T: Record<string, { n: number; to: number; own: number; opp: number; out: number }> = {};
+for (let g = 0; g < +N; g++) { const teams = code === 'rules' ? ['ireland', 'australia'] : code === 'football' ? ['galway', 'mayo'] : ['clare', 'galway'];
+  const m = new Match({ code, home: teams[g % 2], away: teams[1 - g % 2], seed: g + 1, halfSecs: 240, level, human: [true, false], simple: [bot === 'newcomer', false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false } as any) as any, b = new Bot(bot as any, 0, g + 3);
+  let P: { side: number; from: number; to: number; key: string; t: number } | null = null; const seen = new Set<number>();
+  const done = (r: 'to' | 'own' | 'opp' | 'out') => { const k = T[P!.key] ??= { n: 0, to: 0, own: 0, opp: 0, out: 0 }; k.n++; k[r]++; P = null; };
+  for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { if (m.phase === 'break') { m.resume(); continue; }
+    const live = m.phase === 'play'; m.step([live || m.set ? b.read(m) : noInput(), noInput()]);
+    if (P) { P.t++; if (m.owner >= 0 && m.owner !== P.from) { const o = m.pl[m.owner]; done(o.id === P.to ? 'to' : o.side === P.side ? 'own' : 'opp'); } else if (m.phase !== 'play') done('out'); else if (P.t > 400) P = null; }
+    for (const p of m.pl) if (p.act && p.hit && p.arg && (p.arg.kind === 'hand' || p.arg.kind === 'pass') && m.phase === 'play') { const id = p.id * 1e6 + (t - Math.round(p.t * 60)); if ([0, 1, -1].some(k => seen.has(id + k))) continue; seen.add(id); if (p.arg.to === undefined) continue;
+      const q = m.pl[p.arg.to], D = m.dist(p, q), near = (x: any) => Math.min(...m.pl.filter((o: any) => o.side !== p.side && o.off <= 0).map((o: any) => m.dist(o, x))); const who = p.side === 0 ? 'you' : 'cpu'; const lx = (q.x - p.x) / D, lz = (q.z - p.z) / D, lane = m.pl.some((o: any) => { if (o.side === p.side || o.off > 0) return false; const a = (o.x - p.x) * lx + (o.z - p.z) * lz, c = Math.abs((o.x - p.x) * lz - (o.z - p.z) * lx); return a > 1 && a < D - 2 && c < 1 + a * .06; }); if (process.env.LANE) { P = { side: p.side, from: p.id, to: q.id, t: 0, key: `${who} ${p.arg.kind} ${D < 12 ? '<12 ' : D < 25 ? '<25 ' : '25+ '} ${lane ? 'man in the way' : 'clear'.padEnd(14)}` }; continue; }
+      P = { side: p.side, from: p.id, to: q.id, t: 0, key: `${who} ${p.arg.kind === 'hand' ? 'hand' : 'kick'} ${p.arg.kind === 'hand' ? D < 8 ? 'short' : 'long ' : D < 25 ? 'short' : 'long '} ${near(q) < 3 ? 'marked' : 'free  '} ${near(p) < 1.8 ? 'pressed' : 'easy   '}` }; } } }
+for (const k of Object.keys(T).sort()) { const r = T[k], f = (n: number) => `${(100 * n / r.n).toFixed(0)}%`.padStart(4); console.log(code, k, String(r.n).padStart(4), 'to him', f(r.to), 'another of ours', f(r.own), 'theirs', f(r.opp), 'dead', f(r.out)); }
