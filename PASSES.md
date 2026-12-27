@@ -952,3 +952,5 @@ Each pass is one look at the running game, one problem found, and one change che
 948. Every man who jumped for a ball turned between 70 and 160 degrees in the air, away from it, because the men recorded had. Both jumps now stay facing the way he went up.
 949. A hurler spun more than 100 degrees within a tenth of a second as he struck, and finished with his side to the ball. He now turns half as far to draw back, and finishes facing it.
 950. In hurling the ball was carried round with the hands on the backswing, and the hurley came through after the ball had gone. He now throws the ball up in front of him, and the hurley meets it as it goes.
+951. The blade of the hurley was typically 75 cm from the ball as it was struck. It now goes through it: about 15 cm away in the last picture before the strike (tools/striking.cjs).
+952. At a hurling free the ball had gone before the hurley came through. The hurley now meets the lifted ball (13 to 17 cm away in the last picture before the strike), and it does the same for a ball pulled on along the ground.
