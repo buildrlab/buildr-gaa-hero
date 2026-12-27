@@ -954,3 +954,7 @@ Each pass is one look at the running game, one problem found, and one change che
 950. In hurling the ball was carried round with the hands on the backswing, and the hurley came through after the ball had gone. He now throws the ball up in front of him, and the hurley meets it as it goes.
 951. The blade of the hurley was typically 75 cm from the ball as it was struck. It now goes through it: about 15 cm away in the last picture before the strike (tools/striking.cjs).
 952. At a hurling free the ball had gone before the hurley came through. The hurley now meets the lifted ball (13 to 17 cm away in the last picture before the strike), and it does the same for a ball pulled on along the ground.
+953. A shot straight at the goalkeeper went in about four times in ten from 11 or 18 m, as often as one well to his side. What counts now is how far to his side it goes and how high: straight at him he stops about 92%, and the corners are as hard as they were (tools/keeping.ts, tests/square.test.ts).
+954. A shot straight at the goalkeeper hit his chest before his hands moved. They now go up as soon as it is struck at him.
+955. A hurling goalkeeper let the hurley hang down while the ball flew at him. He now brings the blade to it: up, down or across his chest.
+956. When a hurling goalkeeper dived, his hurley trailed behind him. It now reaches out ahead of him to the ball.

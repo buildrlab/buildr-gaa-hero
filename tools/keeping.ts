@@ -1,0 +1,13 @@
+// What a goalkeeper saves, staged: shots from in front of goal by distance, how far to his side they go and how high. Usage: npx tsx tools/keeping.ts <football|hurling|rules> [goes at each] [level]
+import { Match } from '../src/sim/match'; import { noInput } from '../src/sim/types'; import { enlistAll } from '../src/game/custom'; enlistAll();
+const [code = 'football', N = '60', level = 'medium'] = process.argv.slice(2), P = code === 'rules' ? ['ireland', 'australia'] : code === 'hurling' ? ['cork', 'limerick'] : ['kerry', 'dublin'];
+const D = [6, 11, 18], Z = [0, .7, 1.4, 2.1, 2.8], Y = [.3, 1.2, 2.1];
+console.log(`${code} ${level}: % scored (kept out by the goalkeeper), ${N} each. Across: metres to his side`); console.log('from  height ' + Z.map(z => String(z).padStart(11)).join(''));
+for (const d of D) for (const y of Y) { let row = `${d} m`.padEnd(6) + `${y} m`.padEnd(7);
+  for (const z of Z) { let goal = 0, save = 0, n = 0; for (let k = 0; k < +N; k++) { const m = new Match({ seed: k * 7 + 3, code: code as any, home: P[0], away: P[1], halfSecs: 600, level: level as any, human: [false, false], simple: [false, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false } as any) as any;
+      for (let i = 0; i < 20; i++) m.step([noInput(), noInput()]); const dir = m.dir[0], gx = m.pitch.hl * dir, g = m.pl[m.n], p = m.pl[13], sz = k % 2 ? 1 : -1; m.set = null; m.phase = 'play'; m.owner = -1; m.shot = null; m.adv = null; m.clock = 30;
+      for (const q of m.pl) if (q !== g && q !== p) { q.x = m.dir[q.side] * (q.slot < 8 ? -8 : 8); q.z = (q.slot - 7) * 5; q.act = 0; q.noTouch = 9; }
+      const hold = () => { m.phase = 'play'; m.set = null; if (m.owner !== p.id) { m.owner = -1; m.give(p); } p.x = gx - dir * d; p.z = 0; p.vx = p.vz = 0; p.act = 0; p.think = 9; p.run = null; p.face = dir > 0 ? 0 : Math.PI; }; g.act = 0; g.noTouch = 0; g.x = gx - dir * 1.5; g.z = 0; g.vx = g.vz = 0; m.give(p);
+      for (let i = 0; i < 40; i++) { hold(); m.step([noInput(), noInput()]); } p.act = 0; const g0 = m.score[0].g, E = m.evN, z0 = g.z; m.shootLow(p, 0, .8, 0); p.arg.z = Math.max(-3, Math.min(3, z0 + z * sz)); p.arg.y = y; let t = 0; while (!m.shot && t++ < 90) m.step([noInput(), noInput()]); if (!m.shot) continue; n++;
+      let s = 0; for (let i = 0; i < 90; i++) { m.step([noInput(), noInput()]); if (m.score[0].g > g0) { goal++; break; } if (m.owner === g.id || m.lastTouch === g.id) s = 1; } if (m.score[0].g === g0 && s) save++; }
+    row += `${n ? Math.round(goal / n * 100) : '-'} (${n ? Math.round(save / n * 100) : '-'})`.padStart(11); } console.log(row); }
