@@ -9,7 +9,7 @@ import { countsFor, dayOf, farewell, soFar, markFor, markSpent, skillsFor, sugge
 import { everyone } from '../game/custom';
 import { fixtureName, knockout, myFixture, myTable, newSeason, nextYear, points, standing, tallyText, topKey, type Fixture, type Season, type Tally } from '../game/season';
 import type { Session, Setup } from '../game/session';
-import { available, bestPick, mark } from '../game/squad';
+import { available, bestPick, mark, rival } from '../game/squad';
 import { scoreline, type Level, type Sheet } from '../sim/types';
 import { kitPicture } from '../render/kit';
 import type { App } from './app';
@@ -64,10 +64,16 @@ export class CareerUI extends SeasonUI {
   /** For the half-time and full-time pages: how he himself is doing. */
   you(q: Session, final: boolean) { const s = this.s; if (!s) return ''; if (final) return dayOf(this.h.said); return soFar(taskNow(this.h), q.sheetsNow()?.sheets?.[q.s.mySide]?.[s.pick.indexOf(heroAt(s.men, this.h))]); }
 
+  /** For a man on the bench: whose place is within reach, and what would win it. */
+  private chase(pick: number[], k: number) {
+    const s = this.s!, P = this.folk(), r = rival(s.men, P, pick, k); if (!r) return ''; const n = Math.max(1, Math.ceil(r.gap));
+    return ` ${P[r.k].name} has the place nearest to you. Get about ${n} point${n === 1 ? '' : 's'} better to take it: spend skill points, and play well.`;
+  }
+
   // ---------- the week ahead
   hub() {
     const s = this.s!, a = this.app, h = this.h, f = myFixture(s); if (!f) return this.yearEnd(); const pick = this.sheetNow(); this.keep(); const k = heroAt(s.men, h), m = s.men[k], at = pick.indexOf(k), fit = available(m), home = f.a === s.me, me = team(s.me), them = team(home ? f.b : f.a), G = ground(f.ground), T = myTable(s), hurl = s.code === 'hurling', tot = totals(h, m);
-    const role = !fit ? (m.ban > 0 ? `You are suspended for ${m.ban} match${m.ban > 1 ? 'es' : ''}.` : `You are out injured: ${m.what.toLowerCase()}, ${m.out} week${m.out > 1 ? 's' : ''}.`) : at < 15 ? `You start at ${POSITIONS[at].toLowerCase()}.` : 'You start on the bench. The first half goes by quickly, and you come on for the second.';
+    const role = !fit ? (m.ban > 0 ? `You are suspended for ${m.ban} match${m.ban > 1 ? 'es' : ''}.` : `You are out injured: ${m.what.toLowerCase()}, ${m.out} week${m.out > 1 ? 's' : ''}.`) : at < 15 ? `You start at ${POSITIONS[at].toLowerCase()}.` : `You start on the bench. The first half goes by quickly, and you come on for the second.${this.chase(pick, k)}`;
     const e = el(`<div class="screen full"><div class="setup"><header><button class="btn small" data-a="back">Menu</button><h2>${esc(h.name)}</h2>${fit ? '<button class="btn go" data-a="play" data-first>Play</button>' : '<button class="btn go" data-a="sim" data-first>On to the next match</button>'}</header>
       ${s.last ? `<p class="lead last">${lastLine(s.last)}${esc(whereNow(s, T))}</p>` : s.past.length || !fit ? '' : '<p class="lead">Press <b>Play</b> when you are ready. Everything else here can wait.</p>'}${s.last && h.said.length ? `<p class="lead you"><b>You</b> ${esc(dayOf(h.said))}</p>` : ''}${nudgeLine(s, s.code) || pileLine(h.xp)}<div class="next" style="--a:${me.kit.a};--b:${them.kit.a}"><div class="kits"></div><div><div class="who">${esc(fixtureName(s, f))}, ${s.year}</div><h3>${home ? me.name : them.name} v ${home ? them.name : me.name}</h3><p>${esc(G.name)}, ${esc(G.town)}. ${knockout(f) ? 'Extra time and penalties if level.' : '2 points for a win, 1 for a draw.'} ${them.name} are rated ${this.rate(them.id)}, ${me.name} ${this.rate(me.id)}.</p><p><b>${role}</b></p>${fit ? `<p>The manager wants: ${esc(taskNow(h).text)}</p>` : ''}</div></div>
       <div class="desk"><section><h3>Skills <small>${h.xp} point${h.xp === 1 ? '' : 's'} to spend</small></h3>${h.xp ? '<button class="btn small spend" data-a="spend">Spend them for me</button>' : ''}<div class="skills">${skillsFor(h).map(q => { const v = levelOf(h, q), c = costOf(v); return `<div title="${esc(q.note(hurl))}"><span>${skillName(q, s.code)}</span><small class="why">${esc(q.note(hurl))}</small><i><u style="width:${v}%"></u></i><em>${v}</em><button class="btn small" data-up="${q.id}" ${!c || c > h.xp ? 'disabled' : ''} aria-label="Improve ${skillName(q, s.code)} for ${c} points">${c ? `+1 <small>${c} point${c === 1 ? '' : 's'}</small>` : 'Top'}</button></div>`; }).join('')}</div></section>

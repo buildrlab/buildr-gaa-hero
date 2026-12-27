@@ -4,9 +4,10 @@ import { LAST_AGE, afterDay, barOf, dayOf, soFar, heroAt, heroMan, improve, mark
 import { everyone } from '../src/game/custom';
 import { newSeason, nextYear } from '../src/game/season';
 import { Match } from '../src/sim/match';
+import { bestPick, rival, type Man } from '../src/game/squad';
 import { makePanel } from '../src/sim/people';
 import { Rng } from '../src/sim/rng';
-import { noInput, type MatchOpts, type Sheet } from '../src/sim/types';
+import { noInput, type MatchOpts, type Person, type Sheet } from '../src/sim/types';
 import { Bot } from '../tools/bots';
 
 const opts = (o: Partial<MatchOpts>): MatchOpts => ({ code: 'football', home: 'kerry', away: 'cork', seed: 8, halfSecs: 120, level: 'medium', human: [true, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: true, ...o });
@@ -81,5 +82,18 @@ describe('how his day went', () => {
   });
   it('says what was asked, and what came of it, when he falls short', () => {
     const h = newHero('Tomas Test', 'football', 13, CLUB); afterDay(h, sheet({}), -3, false, 1); expect(dayOf(h.said)).toContain('The manager asked: “Score 1 point or more.” This time: 0 points.');
+  });
+});
+
+describe('what the manager asks next', () => {
+  it('is never the same thing twice running', () => {
+    for (const slot of [0, 2, 5, 8, 10, 13]) { const h = newHero('Tomas Test', 'football', slot, CLUB); for (let i = 0; i < 60; i++) { const was = taskNow(h).text; afterDay(h, { min: 60, goals: 0, points: i % 3, wides: 1, tackles: i % 2, fouls: 1, saves: i % 2, conceded: 1, catches: 0 } as Sheet, i % 5 - 2, false, i); expect(taskNow(h).text).not.toBe(was); } }
+  });
+});
+describe('a man on the bench', () => {
+  it('is told the place nearest to him, and that much better does win it', () => {
+    const P = makePanel('kerry', 'football'), men = P.map((p, i) => ({ i, slot: i < 15 ? i : 13, out: 0, what: '', ban: 0, form: 0, tired: 0, apps: 0, goals: 0, points: 0, reds: 0, rated: [] })) as Man[], me = P.length;
+    const low = Object.fromEntries(Object.entries(P[13].at).map(([k, v]) => [k, v - 8])) as unknown as Person['at']; const folk = [...P, { ...P[13], name: 'Tomas Test', at: low }]; men.push({ ...men[13], i: -1, slot: 13 }); const pick = bestPick(men, folk); expect(pick.slice(0, 15)).not.toContain(me);
+    const r = rival(men, folk, pick, me)!; expect(r.gap).toBeGreaterThan(0); folk[me] = { ...folk[me], at: Object.fromEntries(Object.entries(low).map(([k, v]) => [k, (v as number) + Math.ceil(r.gap) + 1])) as unknown as Person['at'] }; expect(bestPick(men, folk).slice(0, 15)).toContain(me);
   });
 });

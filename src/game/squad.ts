@@ -71,6 +71,11 @@ export function autoPick(men: Man[], P: Person[], last: number[] = []): number[]
 }
 /** The best fifteen regardless of who played last week. */
 export const bestPick = (men: Man[], P: Person[]) => autoPick(men, P);
+/** The starter a man on the bench is closest to replacing in his own line, and how many rating points better he has to be. */
+export function rival(men: Man[], P: Person[], pick: number[], me: number): { k: number; gap: number } | undefined {
+  let best: { k: number; gap: number } | undefined; for (let s = 0; s < 15; s++) { const k = pick[s]; if (k === undefined || k === me || lineOf(s) !== lineOf(men[me].slot)) continue; const gap = useful(P[k], men[k], s) + (men[k].i === s ? 4 : 0) - useful(P[me], men[me], s); if (!best || gap < best.gap) best = { k, gap }; }
+  return best;
+}
 
 const HURTS: [string, number, number][] = [['Dead leg', 1, 5], ['Ankle knock', 1, 5], ['Tight hamstring', 1, 5], ['Hamstring strain', 2, 5], ['Groin strain', 2, 3], ['Calf strain', 2, 3], ['Head knock, standing down', 2, 2], ['Shoulder injury', 3, 3], ['Broken finger', 3, 2], ['Ankle ligaments', 4, 2], ['Knee ligaments', 7, 1]];
 /** What the doctor says: the injury and the weeks it takes. */

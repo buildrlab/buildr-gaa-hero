@@ -236,7 +236,7 @@ export const isFinal = (s: Season, f: Fixture) => f.comp === 'leagueFinal' || f.
 
 /** Where the county stands, in one plain line. */
 export function standing(s: Season): string {
-const inWords = (L: string[]) => (L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)}` : L[0]);
+  const inWords = (L: string[]) => (L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)}` : L[0]);
   const n = team(s.me).name, f = myFixture(s), cup = topKey(s); if (f) return `${fixtureName(s, f)}: ${team(f.a).name} v ${team(f.b).name}`;
   const top = s.winners[cup]; if (top === s.me) return `${n} are All-Ireland champions!`; const mine = s.honours.filter(h => h.year === s.year).map(h => h.what); return `${n}${n.endsWith("'") ? '' : n.endsWith('s') ? "'" : "'s"} year is over.${mine.length ? ` You won ${inWords(mine.map(h => `the ${h.replace(/champions$/, 'championship').replace(/ winners$/, '')}`))}.` : ''} ${top ? `${team(top).name} won the ${clubSeason(s) ? 'All-Ireland club championship' : topCup(s.code)}.` : ''}`;
 }

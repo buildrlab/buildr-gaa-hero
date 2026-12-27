@@ -12,7 +12,7 @@ export const ALONE: Around = { alert: 0, foe: null, easy: false, call: false };
 
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Actions that already shape the whole body by themselves. */
-const WHOLE = new Set<number>([ACT.kick, ACT.shoot, ACT.low, ACT.punt, ACT.place, ACT.lift, ACT.strike, ACT.jump, ACT.dive, ACT.fall, ACT.pickup, ACT.joy, ACT.woe]);
+const WHOLE = new Set<number>([ACT.kick, ACT.shoot, ACT.low, ACT.punt, ACT.place, ACT.lift, ACT.strike, ACT.jump, ACT.dive, ACT.save, ACT.fall, ACT.pickup, ACT.joy, ACT.woe]);
 interface Foot { on: boolean; x: number; z: number; yaw: number; fx: number; fz: number; fy: number; t: number; dx: number; dz: number }
 
 export class Stance {

@@ -31,6 +31,12 @@ const CLOSER = .65;
 const STOPS: Partial<Record<EvType, number>> = { injury: .9, card: .5, penalty: .6, hawk: .5, goal: .3, sub: .25 };
 /** How fast a goalkeeper goes sideways in a dive, in metres a second. */
 const DIVE = 5.8;
+/** How fast he goes across on his feet, still facing the ball. */
+const SHUFFLE = 3.6;
+/** A shot this close to him, in metres, he stops on his feet. */
+const NEAR = .7;
+/** How far beyond his hips his hands are, so long after he has pushed off. */
+const stretch = (t: number) => .4 + .95 * clamp(t / .3, 0, 1);
 /** A man on the run has his head and shoulders out in front of his feet, so nobody can be as close to him there. */
 const lean = (p: Pl, x: number, z: number) => .2 * clamp((Math.cos(p.face) * x + Math.sin(p.face) * z) * 1.6 - .4, 0, 1) * (p.act === ACT.fall ? 0 : clamp(Math.hypot(p.vx, p.vz) / 4, .35, 1));
 /** How far down a match takes the legs. With this an ordinary man who plays it all has about six tenths left. */
@@ -250,9 +256,17 @@ export class Match {
     if (!p.hit && p.arg && (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike) && sp > .5) { const h = Math.atan2(dz, dx), n = h + angDiff(this.aimOf(p)!, h) * .6; dx = Math.cos(n) * sp; dz = Math.sin(n) * sp; }
     // he waits until he has read the shot, then goes for where the ball will pass, and no further
     if (a === ACT.dive && p.arg) {
-      if (p.t < 0) { dx = dz = 0; p.arg.y = -1; } else { if (p.arg.y < 0 && ((this.ball.x - p.x) * this.dir[p.side] < -.1 || this.phase !== 'play')) { p.act = 0; p.arg = null; return; } /* it is past him already: he is beaten where he stands */ if (p.arg.y < 0) { const b = this.ball, sh = this.shot, off = b.z + b.vz * clamp((p.x - b.x) / (b.vx || 1), 0, 1) - p.z; p.arg.y = 1; if (sh && sh.set !== 'penalty') { p.arg.dir = Math.sign(off) || 1; p.arg.y = clamp((Math.abs(off) - .25) / 2, .2, 1); } }
-        dx = 0; dz = (p.arg.dir ?? 1) * (p.t < .42 ? DIVE : p.t < .62 ? 2 : 0) * (p.arg.y || 1); p.vz = dz; }
+      const g = p.arg, own = g.kind === 'own', guess = this.shot?.set === 'penalty';
+      if (p.t < 0) {
+        g.y = -1; dx = dz = 0; const r = this.crossing(p); // his feet are set until he has read it, and then he goes across as far as there is time for
+        if (g.see !== undefined && this.tick >= g.see) { if (!r || this.phase !== 'play') { p.act = 0; p.arg = null; return; } g.dir = Math.sign(r.off) || 1; g.x = r.y; g.z = r.off; const far = Math.abs(r.off); if (far < NEAR && r.t < .34) { this.start(p, ACT.save, { ...g, y: 0, dir: 0 }); return; } if (far >= NEAR && r.t < Math.min(.5, .3 + Math.max(0, far - .9) * .12)) p.t = 0; else { p.t = -.2; dz = g.dir * Math.min(SHUFFLE, Math.max(0, far - NEAR * .5) * 7); } }
+      }
+      if (p.t >= 0) {
+        if (g.y < 0) { const r = this.crossing(p); if (!guess && !own && (!r || this.phase !== 'play')) { p.act = 0; p.arg = null; return; } /* it is past him already: he is beaten where he stands */
+          g.y = 1; if (r) { g.x = r.y; if (!guess && !own) g.dir = Math.sign(r.off) || 1; g.z = r.off; if (Math.sign(r.off) === g.dir) g.y = clamp((Math.abs(r.off) - stretch(r.t) + .12) / (Math.max(.08, Math.min(r.t, .42)) * DIVE), .3, 1); } }
+        dx = 0; dz = (g.dir ?? 1) * (p.t < .42 ? DIVE : p.t < .62 ? 2.2 * (1 - (p.t - .42) / .2) : 0) * (g.y || 1); p.vz = dz; }
     }
+    if (a === ACT.save && p.arg) { const r = this.crossing(p); dx = 0; dz = r && r.t > .04 ? clamp(r.off * 6, -SHUFFLE, SHUFFLE) : 0; if (r) { p.arg.x = r.y; p.arg.z = r.off; } }
     p.step -= dt; p.stepT -= dt; if (has && p.stepT <= 0 && this.phase === 'play' && !this.busy(p) && p.stun <= 0) this.sidestep(p, dx, dz);
     const ex = dx - p.vx, ez = dz - p.vz, e = Math.hypot(ex, ez), cur = Math.hypot(p.vx, p.vz), faster = dx * p.vx + dz * p.vz > 0 && Math.hypot(dx, dz) > cur;
     const acc = (faster ? (5.2 + 3.4 * p.at.acc) * (1 - .5 * clamp(cur / 9, 0, 1)) + 1 : 8 + 3 * p.at.acc) * (1 - this.o.wet * .12) * (a === ACT.tackle && p.arg?.kind === 'hook' ? 2 : 1), k = e > acc * dt ? acc * dt / e : 1;
@@ -296,6 +310,11 @@ export class Match {
   }
 
   // ---------- actions
+  /** When and where the ball will pass a goalkeeper: how far across from him, how high, and in how many seconds. Nothing once it is behind him. */
+  crossing(p: Pl): { t: number; off: number; y: number } | null {
+    const b = this.ball, away = (b.x - p.x) * this.dir[p.side]; if (this.owner >= 0 || away < -.1) return null; const v = -b.vx * this.dir[p.side]; if (v < 2) return null;
+    const t = clamp(away / v, 0, 3) * (1 + away * this.kind.k * .5), y = b.y + b.vy * t - 4.9 * t * t; return { t, off: b.z + b.vz * t - p.z, y: Math.max(.12, y) };
+  }
   start(p: Pl, act: number, arg: Pl['arg'] = null) { if (p.act === ACT.fall || p.off > 0 || (p.act === ACT.dive && (act === ACT.joy || act === ACT.woe))) return false; p.act = act; p.t = 0; p.slow = 0; p.hit = false; p.arg = arg; return true; }
   busy(p: Pl) { return p.act !== 0 && p.act !== ACT.joy && p.act !== ACT.woe; }
   action(p: Pl, dt: number) {
@@ -588,11 +607,11 @@ export class Match {
       if (early >= 0 && p.side !== early) continue;
       if (p.off > 0 || p.noTouch > 0 || p.act === ACT.fall || (p.stun > 0 && p.act !== ACT.jump)) continue; const D = Math.hypot(b.x - p.x, b.z - p.z); if (D > 1.5) continue;
       if (b.y < .75 && b.vy < 2.5) { if (D < 1.05 && !this.busy(p)) { if (this.gk(p) && sp > 12) { /* keeper: save below */ } else { if (!(this.hurl && !this.gk(p) && this.intended !== p.id && this.pull(p))) this.start(p, ACT.pickup); continue; } } }
-      const gk = this.gk(p) && this.gd((1 - p.side) as Side, p.x, p.z) < 16, dive = p.act === ACT.dive, top = (dive ? 2.3 : 2.2) + p.y * 1.35 + (gk ? .15 : 0), R = dive ? p.arg?.kind === 'own' ? 1.05 /* a dive the player called himself reaches further */ : .82 : gk ? .82 : p.id === this.intended && !(this.hurl && this.koTarget > 0) ? .95 : p.act === ACT.jump ? .85 : .7; if (b.y > top || (b.y < .55 && !gk)) continue; if (D < R && D < bd) { best = p; bd = D; }
+      const gk = this.gk(p) && this.gd((1 - p.side) as Side, p.x, p.z) < 16, dive = p.act === ACT.dive, top = (dive ? 2.3 : 2.2) + p.y * 1.35 + (gk ? .15 : 0); if (dive && gk) { if (p.t <= 0 || p.t > .72 || b.y > top) continue; const S = stretch(p.t), along = (b.z - p.z) * (p.arg?.dir || 1), over = along > S ? along - S : along < -.35 ? -.35 - along : 0, D2 = Math.hypot(over, (b.x - p.x) * .8); if (D2 < (p.arg?.kind === 'own' ? .55 : .4)) { const v = Math.max(D2, .1 + .5 * clamp(along / S, 0, 1.2)); if (v < bd) { best = p; bd = v; } } continue; } const R = dive ? p.arg?.kind === 'own' ? 1.05 /* a dive the player called himself reaches further */ : .82 : gk ? .82 : p.id === this.intended && !(this.hurl && this.koTarget > 0) ? .95 : p.act === ACT.jump ? .85 : .7; if (b.y > top || (b.y < .55 && !gk)) continue; if (D < R && D < bd) { best = p; bd = D; }
     }
     if (!best) return false; const p = best, near = this.pl.filter(q => q !== p && q.off <= 0 && q.act !== ACT.fall && q.noTouch <= 0 && Math.hypot(b.x - q.x, b.z - q.z) < 1.25 && b.y < 2.5 + q.y), foes = near.filter(q => q.side !== p.side);
     const gkSave = this.gk(p) && this.shot && this.shot.side !== p.side && sp > 12;
-    if (gkSave) { const ch = clamp(.9 + (p.at.gk - .8) * (p.at.gk < .8 ? .4 : .8) - Math.max(0, sp - 15) * .02 - bd * (p.act === ACT.dive && p.arg?.kind === 'own' ? .12 : .28), .25, .97) * (this.o.human[1 - p.side] ? .82 + .14 * this.skill[p.side].speed : 1) * (this.shot!.set === 'penalty' ? .74 : 1); p.noTouch = .4; if (!this.r.chance(ch)) return false; this.stats[p.side].saves++; this.sheet(p).saves++; this.ended((1 - p.side) as Side, 'saved'); this.ev('save', p.side, p.id, sp); if (this.r.chance(b.y > 2 ? .55 : .45) && sp < 24) { this.lastTouch = p.id; this.give(p); return true; } this.lastTouch = p.id; this.shot = null; const s = Math.sign(p.x); b.vx = -s * this.r.range(-3, 7); b.vz = Math.sign(b.z - p.z || 1) * this.r.range(3, 9); b.vy = this.r.range(1, 5); if (Math.abs(b.z) > 1.3 && this.r.chance(.45)) { b.vx = s * this.r.range(2.5, 4); b.vz = Math.sign(b.z) * this.r.range(9, 13); } /* turned round the post */ this.pathAge = 99; return false; }
+    if (gkSave) { const ch = clamp(.9 + (p.at.gk - .8) * (p.at.gk < .8 ? .4 : .8) - Math.max(0, sp - 15) * (p.act === ACT.save ? .009 /* his whole body is behind it */ : .02) - bd * (p.act === ACT.dive && p.arg?.kind === 'own' ? .12 : .28), .25, .97) * (this.o.human[1 - p.side] ? .82 + .14 * this.skill[p.side].speed : 1) * (this.shot!.set === 'penalty' ? .74 : this.foot ? .88 : 1); p.noTouch = .4; if (!this.r.chance(ch)) { /* he gets something on it, and not enough: it goes on off his hands, never clean through him */ b.vx *= .66; b.vz = b.vz * .7 + this.r.normal(1.6); b.vy = Math.max(b.vy * .5, this.r.range(-.5, 2)); this.pathAge = 99; return false; } this.stats[p.side].saves++; this.sheet(p).saves++; this.ended((1 - p.side) as Side, 'saved'); this.ev('save', p.side, p.id, sp); if (this.r.chance(b.y > 2 ? .55 : .45) && sp < 24) { this.lastTouch = p.id; this.give(p); return true; } this.lastTouch = p.id; this.shot = null; const s = Math.sign(p.x); b.vx = -s * this.r.range(-3, 7); b.vz = Math.sign(b.z - p.z || 1) * this.r.range(3, 9); b.vy = this.r.range(1, 5); if (Math.abs(b.z) > 1.3 && this.r.chance(.45)) { b.vx = s * this.r.range(2.5, 4); b.vz = Math.sign(b.z) * this.r.range(9, 13); } /* turned round the post */ this.pathAge = 99; return false; }
     // contest: height, timing, strength and a bit of luck
     const val = (q: Pl) => q.at.hands * .55 + (b.y > 1.9 ? (q.act === ACT.jump ? .35 + q.y * .4 : 0) + q.at.jmp * .3 + q.at.str * .2 : q.at.awr * .2) - Math.hypot(b.x - q.x, b.z - q.z) * .22 + (q.id === this.intended ? this.foot && !this.flightKick ? .36 : this.foot && this.koTarget < 0 ? .3 : this.hurl && this.koTarget > 0 ? 0 : .07 : 0) /* a pass goes to the side away from the marker, and the man it is for has his body in the way */ + (this.gd((1 - q.side) as Side, q.x, q.z) < this.gd((1 - q.side) as Side, p.x, p.z) ? .04 : 0) + (this.drill?.me === q ? .22 : 0) + this.r.normal(.2); let win = p, wv = val(p); for (const q of foes) { const v = val(q); if (v > wv) { wv = v; win = q; } }
     const own = this.lastTouch >= 0 && this.pl[this.lastTouch].side === win.side && win.id !== this.lastTouch, contested = foes.length > 0, high = b.y > 2;
