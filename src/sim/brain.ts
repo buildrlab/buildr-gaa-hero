@@ -135,8 +135,8 @@ function keepShape(m: Match, p: Pl, s: Side, _att: boolean, set: (x: number) => 
 function holds(m: Match, p: Pl, s: Side, back: boolean) {
   const H = m.hero(s);
   if (H < 0 && m.o.human[s]) { /* the same for whoever is being played by hand, and for the men he has just let go of: one man from the next line for each that is missing */
-    const me = m.hs[s].active; if (p.id === me || (back ? p.slot < 4 || p.slot > 6 : p.slot < 9 || p.slot > 11)) return false; let gone = 0; for (const k of back ? [1, 2, 3] : [12, 13, 14]) { const q = m.pl[s * m.n + k], u = m.u(s, q.x); if (q.off > 0 || (back ? u > -3 : u < 3)) gone++; } if (!gone) return false;
-    const D = (q: Pl) => m.u(s, q.x) * (back ? 1 : -1), mine = D(p); let nearer = 0; for (const k of back ? [4, 5, 6] : [9, 10, 11]) { const q = m.pl[s * m.n + k]; if (q !== p && q.off <= 0 && q.id !== m.owner && q.id !== me && (D(q) < mine || D(q) === mine && q.id < p.id)) nearer++; } return nearer < gone;
+    const me = m.hs[s].active, too = m.o.pair === s ? m.hs[1 - s].active : me; if (p.id === me || p.id === too || (back ? p.slot < 4 || p.slot > 6 : p.slot < 9 || p.slot > 11)) return false; let gone = 0; for (const k of back ? [1, 2, 3] : [12, 13, 14]) { const q = m.pl[s * m.n + k], u = m.u(s, q.x); if (q.off > 0 || (back ? u > -3 : u < 3)) gone++; } if (!gone) return false;
+    const D = (q: Pl) => m.u(s, q.x) * (back ? 1 : -1), mine = D(p); let nearer = 0; for (const k of back ? [4, 5, 6] : [9, 10, 11]) { const q = m.pl[s * m.n + k]; if (q !== p && q.off <= 0 && q.id !== m.owner && q.id !== me && q.id !== too && (D(q) < mine || D(q) === mine && q.id < p.id)) nearer++; } return nearer < gone;
   }
   if (H < 0 || p.id === H) return false; const h = m.pl[H], u = m.u(s, h.x); if (back ? h.slot > 3 || u < -9 : h.slot < 12 || u > 9) return false;
   let best = -1, v = 1e9; for (const k of back ? [4, 5, 6] : [9, 10, 11]) { const q = m.pl[s * m.n + k]; if (q.off > 0 || q.id === m.owner) continue; const D = m.u(s, q.x) * (back ? 1 : -1); if (D < v) { v = D; best = q.id; } } return best === p.id;
@@ -236,7 +236,7 @@ export function keepers(m: Match) {
 export function keeperReact(m: Match) {
   const sh = m.shot; if (!sh) return; const g = m.pl[(1 - sh.side) * m.n], b = m.ball; if (g.off > 0 || !sh.low) return;
   // a person facing a penalty picks the side: whichever way the stick is held as it is struck
-  if (sh.set === 'penalty' && m.mine(g.id) && Math.abs(m.inputs[g.side].z) > .3) { m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: Math.sign(m.inputs[g.side].z) }); g.t = -.08; return; } if (m.drill && sh.side === 1) return; const gx = m.pitch.hl * m.dir[sh.side], t = Math.abs((g.x - b.x) / (b.vx || 1)); const z = b.z + b.vz * t, off = z - g.z; void gx; if (Math.abs(b.z + b.vz * Math.abs((gx - b.x) / (b.vx || 1))) > 4.2) return; if (Math.abs(off) > .75) { const human = m.o.human[g.side] ? m.skill[g.side].react * .8 : m.skill[g.side].react, wait = clamp(.1 + human * .32 + (m.foot && m.hero(g.side) === g.id ? .08 /* in a career the dive is yours to call */ : 0) + m.r.normal(.03), .06, .46) - (g.at.gk - .7) * .12, guess = sh.set === 'penalty' && m.r.chance(.36) ? Math.sign(m.r.next() - .5) : Math.sign(off); m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: guess }); g.t = -Math.max(.02, sh.set === 'penalty' ? wait - .1 : wait); }
+  if (sh.set === 'penalty' && m.mine(g.id) && Math.abs(m.pressed(g).z) > .3) { m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: Math.sign(m.pressed(g).z) }); g.t = -.08; return; } if (m.drill && sh.side === 1) return; const gx = m.pitch.hl * m.dir[sh.side], t = Math.abs((g.x - b.x) / (b.vx || 1)); const z = b.z + b.vz * t, off = z - g.z; void gx; if (Math.abs(b.z + b.vz * Math.abs((gx - b.x) / (b.vx || 1))) > 4.2) return; if (Math.abs(off) > .75) { const human = m.o.human[g.side] ? m.skill[g.side].react * .8 : m.skill[g.side].react, wait = clamp(.1 + human * .32 + (m.foot && m.hero(g.side) === g.id ? .08 /* in a career the dive is yours to call */ : 0) + m.r.normal(.03), .06, .46) - (g.at.gk - .7) * .12, guess = sh.set === 'penalty' && m.r.chance(.36) ? Math.sign(m.r.next() - .5) : Math.sign(off); m.start(g, ACT.dive, { x: 0, y: 0, z: 0, dir: guess }); g.t = -Math.max(.02, sh.set === 'penalty' ? wait - .1 : wait); }
 }
 
 // ---------- set pieces
@@ -254,7 +254,7 @@ export const markFree = (m: Match, p: Pl) => chance(m, p, p.x, p.z, 0, true) > .
 /** Compromise rules: stop for the free kick, or keep going? A man who can score from here, or who is hemmed in, stops. */
 export const takesMark = (m: Match, p: Pl) => (m.gd(p.side, p.x, p.z) < m.range(p) * .95 && chance(m, p, p.x, p.z, 0, true) > .42 && m.gd(p.side, p.x, p.z) > 13) || (roomOf(m, p) < 4 ? m.r.chance(.6) : m.r.chance(.15));
 /** Solo and go: take it quickly when there is grass ahead. */
-export function wantsGo(m: Match, c: Pl): boolean { if (!m.go || m.go.t < .16) return false; if (m.mine(c.id)) { const i = m.inputs[c.side]; return m.go.t > .2 && (i.sprint && (i.x !== 0 || i.z !== 0)) && m.hs[c.side].fresh; } if (m.go.mark) return false; if (m.go.t > .18 && m.go.t < .22) { const d = m.gd(c.side, c.x, c.z); return m.r.chance(d < 45 ? .12 : .5 * m.skill[c.side].vision); } return false; }
+export function wantsGo(m: Match, c: Pl): boolean { if (!m.go || m.go.t < .16) return false; if (m.mine(c.id)) { const i = m.pressed(c); return m.go.t > .2 && (i.sprint && (i.x !== 0 || i.z !== 0)) && m.hand(c).fresh; } if (m.go.mark) return false; if (m.go.t > .18 && m.go.t < .22) { const d = m.gd(c.side, c.x, c.z); return m.r.chance(d < 45 ? .12 : .5 * m.skill[c.side].vision); } return false; }
 
 /** Real goalkeepers send nearly half of their football kick-outs out to midfield or beyond. */
 const LONG = .85;
