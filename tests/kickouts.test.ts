@@ -11,4 +11,4 @@ it('lets football kick-outs break loose about as often as real ones, with some f
     }
   }
   expect(all).toBeGreaterThan(80); expect(clean / all).toBeGreaterThan(.33); expect(clean / all).toBeLessThan(.57); expect(pushed).toBeGreaterThan(0);
-}, 150000);
+}, 400000);

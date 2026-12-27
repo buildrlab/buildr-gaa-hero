@@ -48,7 +48,7 @@ Hold the shot button and let go when the bar reaches the marked band. Phones and
 
 ## Playing online
 
-One player presses **Get a code** and the other types it in. The two browsers then talk straight to each other. A free public PeerJS server introduces them and carries nothing after that. Some work, school and mobile networks block direct connections, and there is no relay to get round that. If it fails, try another network.
+One player presses **Get a code** and the other types it in. The two browsers look for each other on two roads at once: straight to each other (WebRTC, introduced by a free public PeerJS server), and through free public MQTT message servers, for the many mobile and home networks that allow no direct line. The match uses the best road there is and moves to another if one drops. What goes through a relay is the match itself, team names and quick messages; it isn't encrypted beyond the secure web connection, so whoever runs a relay could read it. Some work, school and mobile networks block direct connections, and there is no relay to get round that. If it fails, try another network.
 
 ## Run it yourself
 

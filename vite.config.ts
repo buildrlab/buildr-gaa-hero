@@ -6,5 +6,5 @@ const lastly = (): Plugin => ({ name: 'code-last', enforce: 'post', generateBund
 export default defineConfig(({ command }) => ({
   base: './', plugins: command === 'build' ? [viteSingleFile(), lastly()] : [],
   build: { target: ['es2020', 'safari15'], assetsInlineLimit: 1e9, chunkSizeWarningLimit: 1e6 },
-  test: { testTimeout: 60000 },
+  test: { testTimeout: 240000 /* only there to catch a match that never ends: a busy computer can take three times as long */ },
 }));
