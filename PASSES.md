@@ -945,3 +945,7 @@ Each pass is one look at the running game, one problem found, and one change che
 941. After a hand pass to the side, a man's body turned back up to 100 degrees within a tenth of a second, so his arms followed through away from the ball. He now stays with the pass until his arm has come through.
 942. A man taking a pass on the run had his chest typically 64 degrees away from the ball. He now opens his shoulders to it as it comes, in all four games. Medium football was firmed up a little to match.
 943. Nobody reached for a pass: the ball simply arrived in his hands. Now they go out to meet it, both in football and the free hand in hurling, and draw it in to the chest.
+944. Under a high ball one man went up while his opponents stood below him and watched. With both sides underneath, both now jump about 8 times in 10; in hurling it had been 1 in 7 (tools/contested.ts). The levels were set again for a good player who times his jumps: Aussie rules on Hard and Advanced had been far too easy for him.
+945. Everybody knocked over fell on his back, even when he was pushed from behind, and so went down through the man who hit him. He now falls the way he was pushed: on to his hands from behind, on to his back from in front.
+946. Every man getting up off the ground, and every goalkeeper after a dive, was turned round to face the wrong way and then spun back. He now gets up facing the way he fell.
+947. A man lying on the ground was swept along at up to 3 metres a second by the players running past. They now step round him.

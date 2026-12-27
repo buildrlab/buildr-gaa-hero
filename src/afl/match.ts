@@ -123,7 +123,7 @@ export class AflMatch extends Match {
   }
   kickOut(side: Side, wait: number) { this.award({ type: 'kickout', side, x: -this.dir[side] * (this.pitch.hl - AFL.square), z: 0 }, 'Kick-in', wait); this.ev('kickout', side); }
   foul(d: Pl, c: Pl, how: 'tackle' | 'pull' | 'push' | 'charge' | 'steps' | 'high' | 'trip' | 'arms', hard = false) {
-    this.ev('foul', d.side, d.id, 0, how, c.id); this.stats[d.side].frees++; this.sheet(d).fouls++; this.knock(c, hard ? .05 : .012); if (this.r.chance(hard ? .6 : .25)) this.start(c, ACT.fall); let x = c.x, z = c.z;
+    this.ev('foul', d.side, d.id, 0, how, c.id); this.stats[d.side].frees++; this.sheet(d).fouls++; this.knock(c, hard ? .05 : .012); if (this.r.chance(hard ? .6 : .25)) this.topple(c, d); let x = c.x, z = c.z;
     if (hard && this.r.chance(.16)) { const u = Math.min(this.u(c.side, x) + 50, this.pitch.hl - 9); z *= u > this.pitch.hl - 40 ? .4 : 1; x = u * this.dir[c.side]; this.ev('fifty', c.side, d.id); }
     this.awardFree(c.side, x, z, 'Free kick', c.id);
   }
