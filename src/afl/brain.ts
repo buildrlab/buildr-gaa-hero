@@ -1,5 +1,5 @@
 // How the computer plays Aussie rules: eighteen men on an oval, leading for marks, crowding the ruck contest, and kicking long into the forward fifty.
-import { bold, chance, chase, endgame, go, lane, press, roomOf, takerMoves, takeSet } from '../sim/brain';
+import { bold, chance, chase, endgame, go, lane, press, roomOf, STEPS_OUT, takerMoves, takeSet } from '../sim/brain';
 import { AFL } from '../sim/pitch';
 import { angDiff, clamp, lerp } from '../sim/rng';
 import { ACT, EVEN, type Pl, type SetPiece, type Side } from '../sim/types';
@@ -127,10 +127,12 @@ function steer(m: AflMatch, p: Pl, top: number) {
 function defend(m: AflMatch, s: Side, dt: number) {
   const dir = m.dir[s], o = (1 - s) as Side, own = m.owner >= 0 && m.pl[m.owner].side === o ? m.pl[m.owner] : null, S = m.set, bx = S ? S.x : own ? own.x : m.ball.x, bz = S ? S.z : own ? own.z : m.ball.z, gx = -m.pitch.hl * dir, sk = m.skill[s], hunt = planOf(m, s).defence;
   let first: Pl | null = null, second: Pl | null = null; if (own && m.phase === 'play') { let a = 1e9, b = 1e9; for (let i = s * 18; i < s * 18 + 18; i++) { const p = m.pl[i]; if (p.off > 0 || p.act === ACT.fall) continue; const D = m.dist(p, own) + (m.gd(o, p.x, p.z) < m.gd(o, own.x, own.z) ? 0 : 2.5) - (p.tx === own.id ? 1.2 : 0); if (D < a) { second = first; b = a; first = p; a = D; } else if (D < b) { second = p; b = D; } } }
+  // as in the county games, a person who runs a long way with it is met by the best placed man between him and the goal, who leaves somebody free
+  const danger = own ? m.gd(o, own.x, own.z) : 999, longRun = own && m.phase === 'play' && m.isHuman(own.id) && !m.isHuman(s * 18 + 1) && !m.drill && danger < 85 ? (m.tick - m.gotAt) / 60 - STEPS_OUT[m.o.level][0] : -1; let meets: Pl | null = null; if (longRun > 0) { const ax = own!.x + own!.vx * .9, az = own!.z + own!.vz * .9; let b = Math.min(STEPS_OUT[m.o.level][1], 6 + longRun * 9); for (let i = s * 18; i < s * 18 + 18; i++) { const p = m.pl[i]; if (p === first || p.off > 0 || p.stun > 0 || p.act === ACT.fall || m.gd(o, p.x, p.z) > danger - 1) continue; const D = Math.hypot(p.x - ax, p.z - az) - (p.tx === own!.id ? 2 : 0); if (D < b) { b = D; meets = p; } } if (meets) second = meets; }
   const lag = Math.min(1, dt / (.3 + sk.react * .7)), stand = S && S.type !== 'kickout' ? onMark(m, S) : null;
   for (let i = s * 18; i < s * 18 + 18; i++) {
     const p = m.pl[i]; if (p.off > 0) continue; const top = m.top(p); p.run = null; if (p === stand) { go(p, S!.x + Math.cos(m.setHeading(S!)) * .4, S!.z + Math.sin(m.setHeading(S!)) * .4, top * .7, .2); p.look = Math.atan2(m.pl[S!.taker].z - p.z, m.pl[S!.taker].x - p.x); continue; }
-    if (own && (p === first || p === second && (m.dist(p, own) < 5 + hunt * 5 + clamp(sk.tackle - 1.02, 0, 1) * 14 || own.idle > 1.2 && m.dist(p, own) < 22))) { p.tx = own.id; press(m, p, own, p === second, dt); continue; } p.tx = -1;
+    if (own && (p === first || p === meets || p === second && (m.dist(p, own) < 5 + hunt * 5 + clamp(sk.tackle - 1.02, 0, 1) * 14 || own.idle > 1.2 && m.dist(p, own) < 22))) { p.tx = own.id; press(m, p, own, p === second, dt); continue; } p.tx = -1;
     const man = m.pl[o * 18 + AGAINST[p.slot]]; p.lagX += (man.x - p.lagX) * lag; p.lagZ += (man.z - p.lagZ) * lag; if (man === own || man.off > 0) { p.lagX = lerp(p.lagX, (bx + gx) / 2, .05); p.lagZ = lerp(p.lagZ, bz * .5, .05); }
     const Dg = Math.hypot(gx - p.lagX, p.lagZ) || 1, Db = Math.hypot(bx - p.lagX, bz - p.lagZ), side_ = clamp(.5 + Db * .1, .8, 7) * clamp(Math.abs(gx - p.lagX) / 60, .35, 1); let x = p.lagX + (gx - p.lagX) / Dg * side_, z = p.lagZ - p.lagZ / Dg * side_;
     // far from the ball a defender leaves his man and stands where the long kick will come down

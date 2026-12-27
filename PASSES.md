@@ -910,3 +910,6 @@ Each pass is one look at the running game, one problem found, and one change che
 906. Running alone with the ball was the best way to play at every level: a good player's shots came after a run of about 30 metres, even on Advanced (`tools/spells.ts`). Once a person has run with it for a couple of seconds, the best placed defender now leaves his man and steps out to meet him, sooner and from further away on the harder levels. On Advanced in football the run before a shot is now about 14 metres, and passes that follow a run pay.
 907. The screen says when that happens: two men have come to you, so somebody is free.
 908. Compromise rules and Aussie rules on Medium had become far too easy since tackling improved (passes 896 to 902): somebody new won 50 of 60 and 56 of 60. Medium was set again in both, and Hard and Advanced in Aussie rules: now 71 of 120 and 68 of 110.
+909. When a second defender stepped out to a long run, the forward he left just stood where he was. He now runs into the space, towards goal and away from the crowd.
+910. In Aussie rules a good player's shots also came after 30 metre runs. Defenders there now step out as well, and the run is about 16 metres on Hard and Advanced.
+911. In hurling the second man waited too long, because players score from much further out. He now comes earlier and from further away.

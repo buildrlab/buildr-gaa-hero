@@ -115,3 +115,12 @@ describe('a long run with the ball', () => {
     return { n, r: second / Math.max(1, n) }; };
   it('is met by a second man on Advanced, and seldom on Easy', () => { const hard = run('advanced'), easy = run('easy'); expect(hard.n).toBeGreaterThan(15); expect(hard.r).toBeGreaterThan(easy.r + .2); }, 90000);
 });
+describe('the man left free when a second defender steps out', () => {
+  it('runs into the space instead of standing where he was', () => {
+    let steps = 0, ran = 0; const m = new Match(opts({ code: 'football', home: 'galway', away: 'mayo', level: 'advanced', seed: 5, halfSecs: 99999, human: [true, false], simple: [false, false] })); for (let i = 0; i < 700; i++) m.step([noInput(), noInput()]);
+    for (let g = 0; g < 30; g++) { for (let i = 0; i < 1500 && m.phase !== 'play'; i++) { m.step([noInput(), noInput()]); if (m.phase === 'break') m.resume(); }
+      const D = m.dir[0], p = m.pl[8 + g % 2]; m.set = null; m.shot = null; m.adv = null; p.x = D * 8; p.z = (g % 5 - 2) * 5; p.vx = D * 6; p.vz = 0; p.act = p.stun = p.off = 0; p.stam = .9; m.give(p); m.hs[0].active = p.id; let done = false;
+      for (let i = 0; i < 220 && m.phase === 'play' && m.owner === p.id && !done; i++) { const k = noInput(); k.x = D; k.sprint = true; m.step([k, noInput()]); const met = m.pl.filter(q => q.side === 1 && m.dist(q, p) < 5 && m.gd(0, q.x, q.z) < m.gd(0, p.x, p.z)); if (i > 60 && met.length) { done = true; steps++; const near = m.pl.filter(q => q.side === 0 && q !== p && q.slot && m.dist(q, met[0]) < 16); if (near.some(q => q.run?.kind === 'cut' && Math.hypot(q.vx, q.vz) > 3)) ran++; } }
+      for (let i = 0; i < 90; i++) m.step([noInput(), noInput()]); }
+    expect(steps).toBeGreaterThan(12); expect(ran / steps).toBeGreaterThan(.5); }, 60000);
+});

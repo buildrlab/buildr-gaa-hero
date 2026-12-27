@@ -1,0 +1,12 @@
+// The help a person gets when he has the ball: team mates he could give it to, by how long he has had it, and beside a real county side's own.
+// npx tsx tools/support.ts <football|hurling|rules> [level] [matches] [bot]
+import { Match } from '../src/sim/match'; import { noInput } from '../src/sim/types'; import { Bot } from './bots'; import { lane, roomOf } from '../src/sim/brain'; import { enlistAll } from '../src/game/custom';
+const [code = 'football', level = 'medium', N = '10', bot = 'decent'] = process.argv.slice(2); if (code === 'rules') enlistAll();
+const T: Record<string, number[]> = {};
+for (let g = 0; g < +N; g++) { const teams = code === 'rules' ? ['ireland', 'australia'] : code === 'football' ? ['galway', 'mayo'] : ['clare', 'galway'];
+  const m = new Match({ code, home: teams[g % 2], away: teams[1 - g % 2], seed: g + 1, halfSecs: 240, level, human: [true, false], simple: [bot === 'newcomer', false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false } as any) as any, b = new Bot(bot as any, 0, g + 3);
+  for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { if (m.phase === 'break') { m.resume(); continue; } m.step([m.phase === 'play' || m.set ? b.read(m) : noInput(), noInput()]);
+    if (m.phase !== 'play' || m.owner < 0 || t % 10) continue; const p = m.pl[m.owner]; if (!p.slot) continue; const D = m.dir[p.side], had = (m.tick - m.gotAt) / 60, pressed = m.pressure(p) > .5; let near = 0, ahead = 0, any = 0, shoulder = 0, best = 0;
+    for (const q of m.pl) if (q.side === p.side && q !== p && q.slot && q.off <= 0) { const d = m.dist(p, q), kick = d > 17, s = lane(m, p, q, kick), open = roomOf(m, q) > 2.5 && s > .6; if (!open || d > 40) continue; any++; if (d < 18) { near++; if ((q.x - p.x) * D > 1) ahead++; if (d < 11 && Math.abs(q.x - p.x) < 8 && (q.vx * D) > 2.5) shoulder++; } best = Math.max(best, s); }
+    const k = `${p.side ? 'computer' : 'you     '} ${had < 1 ? '0 to 1 s' : had < 2.5 ? '1 to 2.5 s' : 'longer'}`.padEnd(20) + (pressed ? 'pressed' : 'easy   '); const r = T[k] ??= [0, 0, 0, 0, 0, 0]; r[0]++; r[1] += +(near > 0); r[2] += +(ahead > 0); r[3] += +(shoulder > 0); r[4] += any; r[5] += +(any === 0); } }
+for (const k of Object.keys(T).sort()) { const r = T[k], f = (i: number) => (100 * r[i] / r[0]).toFixed(0).padStart(3) + '%'; console.log(code, level, k, String(r[0]).padStart(5), 'a free man within a hand pass', f(1), 'ahead of him', f(2), 'running on his shoulder', f(3), 'nobody at all', f(5), 'free men', (r[4] / r[0]).toFixed(1)); }

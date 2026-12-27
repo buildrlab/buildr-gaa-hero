@@ -82,7 +82,7 @@ export const MID_FOOTBALL: Partial<Skill> = { react: .29, err: .81, tackle: .98,
 /** Medium in hurling: a shade kinder, for the same reason. */
 export const MID_HURLING: Partial<Skill> = { err: .96, tackle: .92, think: .33, react: .38 };
 /** Hard in the county games, for somebody who plays well: about six wins in ten. */
-export const HARD_FOOTBALL: Partial<Skill> = { speed: 1.13, react: .08, err: .315, tackle: 2.5, think: .11, vision: 1.35, foul: .845 };
+export const HARD_FOOTBALL: Partial<Skill> = { speed: 1.125, react: .09, err: .35, tackle: 2.3, think: .11, vision: 1.35, foul: .845 };
 export const HARD_HURLING: Partial<Skill> = { speed: 1.06, react: .158, err: .62, tackle: 1.49, think: .205, vision: 1.17, foul: .905 };
 /** The best level in hurling, set against a good player with even counties. */
 export const TOP_HURLING: Partial<Skill> = { speed: 1.1, react: .083, err: .346, tackle: 1.853, think: .08, vision: 1.46, foul: .78 };

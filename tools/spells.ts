@@ -1,10 +1,10 @@
 // How each spell on the ball ends, for a person and for the computer: passed, shot, robbed, fouled, blown up, and how long and how far he went.
-// npx tsx tools/spells.ts <football|hurling|rules> [level] [matches] [bot]
-import { Match } from '../src/sim/match'; import { noInput, ACT } from '../src/sim/types'; import { Bot } from './bots'; import { enlistAll } from '../src/game/custom';
-const [code = 'football', level = 'medium', N = '16', bot = 'newcomer'] = process.argv.slice(2); if (code === 'rules') enlistAll();
+// npx tsx tools/spells.ts <football|hurling|rules|afl> [level] [matches] [bot]
+import { noInput, ACT } from '../src/sim/types'; import { Bot } from './bots'; import { enlistAll } from '../src/game/custom'; import { startMatch } from '../src/afl/match';
+const [code = 'football', level = 'medium', N = '16', bot = 'newcomer'] = process.argv.slice(2); enlistAll();
 const T = [{}, {}] as Record<string, number[]>[], add = (s: number, k: string, t: number, far: number) => { const r = T[s][k] ??= [0, 0, 0]; r[0]++; r[1] += t; r[2] += far; };
-for (let g = 0; g < +N; g++) { const teams = code === 'rules' ? ['ireland', 'australia'] : code === 'football' ? ['galway', 'mayo'] : ['clare', 'galway'];
-  const m = new Match({ code, home: teams[g % 2], away: teams[1 - g % 2], seed: g + 1, halfSecs: 240, level, human: [true, false], simple: [bot === 'newcomer', false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false } as any) as any, b = new Bot(bot as any, 0, g + 3);
+for (let g = 0; g < +N; g++) { const teams = code === 'rules' ? ['ireland', 'australia'] : code === 'afl' ? ['afl:geelong', 'afl:sydney'] : code === 'football' ? ['galway', 'mayo'] : ['clare', 'galway'];
+  const m = startMatch({ code, home: teams[g % 2], away: teams[1 - g % 2], seed: g + 1, halfSecs: 240, level, human: [true, false], simple: [bot === 'newcomer', false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false } as any) as any, b = new Bot(bot as any, 0, g + 3);
   let S: { id: number; side: number; t: number; x: number; z: number; act: number; kind: string } | null = null, n0 = 0;
   for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { if (m.phase === 'break') { m.resume(); continue; } n0 = m.evN; m.step([m.phase === 'play' || m.set ? b.read(m) : noInput(), noInput()]);
     const o = m.phase === 'play' && m.owner >= 0 ? m.pl[m.owner] : null;
