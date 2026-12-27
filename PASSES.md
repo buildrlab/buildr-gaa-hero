@@ -868,3 +868,6 @@ Each pass is one look at the running game, one problem found, and one change che
 864. In the knock-out rounds of a season the page went on showing the finished group table. It now shows this round's draw and how the last round went.
 865. When a season ended, the last page never said how your final match went. It does now.
 866. "Pick the team" and "Panel form" showed numbers without saying what they meant. Both now explain them in a line.
+867. Every player and official was drawn and moved in full even when he was nowhere in the picture, which held cheaper phones back. Now only the men who can be seen are, so a phone draws less than half as much, with exactly the same picture.
+868. Seen from a distance almost every player looked as if he was going bald, on phones most of all, and his hair changed colour as he came closer. Far-off men now have hair of the right colour and shape, and phones show the finer model from further away.
+869. "St Thomas''s year is over": a club whose name ends in an apostrophe got a second one.
