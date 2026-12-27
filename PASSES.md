@@ -883,3 +883,11 @@ Each pass is one look at the running game, one problem found, and one change che
 879. The page at the end of a season listed only two winners in hurling and left out the league in both games. It now has the provinces and every division, and says "You won the Munster championship", where it said "You won: Munster champions".
 880. In a player career the manager often asked for the same thing match after match. He now never asks for the same thing twice running, and has something new to ask of forwards.
 881. A career man on the county bench wasn't told how to win his place. The page now names the starter nearest to him and says how many points better he has to be.
+882. A goalkeeper stood still for up to 0.4 seconds after a shot and then dived as far as he could whatever its line. He now reads each shot, shuffles across on his feet, and dives only as far and as early as he has to.
+883. Shots near a goalkeeper went through him or hit his boots. He now stops them with his hands: down on one knee, at the chest, or over his head.
+884. A goalkeeper dived only for low shots. He now goes up for high ones as well and tips them round the post or over the bar, and a shot he gets a hand to but can't hold comes off him instead of passing through.
+885. Goalkeepers crept about the line all through a match. One now stands crouched with his hands out, moves only when it is worth moving, and has his feet set as the shot is struck.
+886. A man clean through met a goalkeeper waiting on his line. He now comes out quickly to close the angle and goes for the ball when he is near enough.
+887. A ball that dropped short, or bounced up at the goalkeeper, hit him in the chest while he watched it. His hands now go up to meet it.
+888. The man you control took over a second to face the other way after you turned him. He now plants his foot and brings his shoulders round in a third of a second, and stops in 1 metre where he needed 1.4.
+889. That sharper control made Hard and Advanced too easy: a capable player won about 8 in 10. The computer's men now turn as sharply as yours on those two levels, and read and tackle better, so he wins about two in three on Hard and just under half on Advanced.

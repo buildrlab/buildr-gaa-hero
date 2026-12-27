@@ -31,6 +31,10 @@ const CLOSER = .65;
 const STOPS: Partial<Record<EvType, number>> = { injury: .9, card: .5, penalty: .6, hawk: .5, goal: .3, sub: .25 };
 /** How fast a goalkeeper goes sideways in a dive, in metres a second. */
 const DIVE = 5.8;
+/** How much quicker than the rest the man under your control gets going, and stops or turns. */
+const QUICK = [1.2, 1.4];
+/** How much of that the computer's men have too, against a person: on the top levels they turn with him. */
+const KEEN: Record<Level, number> = { easy: 0, medium: 0, hard: 1, advanced: 1 };
 /** How fast he goes across on his feet, still facing the ball. */
 const SHUFFLE = 3.6;
 /** A shot this close to him, in metres, he stops on his feet. */
@@ -269,7 +273,9 @@ export class Match {
     if (a === ACT.save && p.arg) { const r = this.crossing(p); dx = 0; dz = r && r.t > .04 ? clamp(r.off * 6, -SHUFFLE, SHUFFLE) : 0; if (r) { p.arg.x = r.y; p.arg.z = r.off; } }
     p.step -= dt; p.stepT -= dt; if (has && p.stepT <= 0 && this.phase === 'play' && !this.busy(p) && p.stun <= 0) this.sidestep(p, dx, dz);
     const ex = dx - p.vx, ez = dz - p.vz, e = Math.hypot(ex, ez), cur = Math.hypot(p.vx, p.vz), faster = dx * p.vx + dz * p.vz > 0 && Math.hypot(dx, dz) > cur;
-    const acc = (faster ? (5.2 + 3.4 * p.at.acc) * (1 - .5 * clamp(cur / 9, 0, 1)) + 1 : 8 + 3 * p.at.acc) * (1 - this.o.wet * .12) * (a === ACT.tackle && p.arg?.kind === 'hook' ? 2 : 1), k = e > acc * dt ? acc * dt / e : 1;
+    const led = this.phase === 'play' && this.isHuman(p.id); /* the man you control answers the stick more sharply than the others: it is how a turn feels in the hand, not a faster man */
+    const keen = led ? 1 : this.phase === 'play' && this.o.human[0] !== this.o.human[1] && !this.o.human[p.side] ? KEEN[this.o.level] : 0;
+    const acc = (1 + ((faster ? QUICK[0] : QUICK[1]) - 1) * keen) * (faster ? (5.2 + 3.4 * p.at.acc) * (1 - .5 * clamp(cur / 9, 0, 1)) + 1 : 8 + 3 * p.at.acc) * (1 - this.o.wet * .12) * (a === ACT.tackle && p.arg?.kind === 'hook' ? 2 : 1), k = e > acc * dt ? acc * dt / e : 1;
     p.vx += ex * k; p.vz += ez * k; if (planting) { const gx = this.pitch.hl * this.dir[p.side] - p.x, gz = -p.z, D = Math.hypot(gx, gz) || 1, inward = (p.vx * gx + p.vz * gz) / D, most = Math.min(toArc * 5, toArc / dt); if (inward > most) { p.vx -= gx / D * (inward - most); p.vz -= gz / D * (inward - most); } }
     p.x += p.vx * dt; p.z += p.vz * dt;
     const s = Math.hypot(p.vx, p.vz); p.ran += s * dt;
@@ -277,7 +283,8 @@ export class Match {
     const drain = 95 / (this.halfSecs * 2 + 200); if (this.live || s > 5) p.stam = clamp(p.stam + (s > 6 ? -(s - 5) * .011 * (1.5 - p.at.sta) * (this.o.plans?.[p.side].defence === 1 && this.poss !== p.side ? 1.6 : 1) : s < 4 ? .011 : .002) * dt * drain * 2.2, .05, .4 + .6 * p.legs);
     // the legs go slowly, whatever the length of the match, and soonest in a man who runs hard and is not very fit
     if (this.live && !this.drill && !this.o.practice) p.legs = Math.max(.2, p.legs - s * (.6 + s * .1) * (1.55 - p.at.sta) * dt / (this.law.parts * this.halfSecs) * WEAR);
-    const want = p.look !== null && s < 4.6 ? p.look : s > .7 ? Math.atan2(p.vz, p.vx) : p.look ?? p.face;
+    const wish = Math.hypot(dx, dz), turning = led && wish > 2 && s > .7 && dx * p.vx + dz * p.vz < wish * s * .5; // turning sharply, he gets his head and shoulders round as he plants his foot, before his legs have gone the new way
+    const want = turning ? Math.atan2(dz, dx) : p.look !== null && s < 4.6 ? p.look : s > .7 ? Math.atan2(p.vz, p.vx) : p.look ?? p.face;
     // whoever is about to strike the ball turns the whole body to where it is going
     if (a !== ACT.fall && a !== ACT.dive) { const aim = this.aimOf(p), w = aim === null || (a === ACT.place && p.t < .5) ? want : aim, r = a === ACT.hand || a === ACT.fist ? 10 : s < 2 || aim !== null ? 9 : 7; p.face += clamp(angDiff(w, p.face), -r * dt, r * dt); }
     const m = this.phase === 'play' ? 1.2 : 3.5; [p.x, p.z] = this.within(p.x, p.z, -m);
