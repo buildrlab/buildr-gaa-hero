@@ -204,7 +204,7 @@ export class Hud {
     else if (m.phase === 'play' && own === 1 - side) { k = 'tackle'; t = `They have it. ${this.s.s.runs?.[side] ? 'Your man closes in by himself. Press' : 'Run at him and press'} ${K('shoot', 'Tackle')}${ir || af ? ' to wrap him up' : this.device === 'touch' ? '' : ' to tackle'}`; }
     else if (m.ruck?.includes(me)) { this.looseT = 0; k = 'scrap'; t = `Nobody can get it up. Tap ${K('shoot', 'Win it')} as fast as you can to win the ball`; }
     else if (this.sent(m, me)) this.looseT = 0; /* his own kick-out: there is nothing for him to do */
-    else if (this.contest(m, side)) { this.looseT = 0; k = 'high'; t = `High ball. Get under it and press ${K('shoot', 'Jump')} as it drops`; }
+    else if (this.contest(m, side)) { this.looseT = 0; k = 'high'; t = `High ball. Get under it and press ${K('shoot', 'Jump')} when the ring on the grass turns gold`; }
     else if (m.phase === 'play' && m.hud[side].due) { if (this.flight?.me !== me) this.flight = { me, jump: false }; this.looseT = 0; k = 'due'; t = `Coming to you. Press ${K('pass')} now to pass it on first time`; }
     else if (m.phase === 'play' && own < 0 && !m.shot && this.inGoal(me) && this.away(me) > 13) { k = 'stay'; t = 'Stay in front of your goal. The others will go for that ball'; if (this.looseT < .9 || this.away(me) > 45) k = t = ''; }
     else if (m.phase === 'play' && own < 0 && !m.shot) { k = 'loose'; t = this.s.s.runs?.[side] ? 'Loose ball. Your man goes for it by himself' : 'Loose ball. Run onto it to pick it up'; if (this.looseT < .9) k = t = ''; /* most passes land before anybody could read it */ }
@@ -273,7 +273,7 @@ export class Hud {
     else if (m.phase === 'play' && own === 1 - side && !(hero && !outfield)) { if (!hero && this.away(me) > 14) { k = 'switch'; t = `You are far from the ball. Press ${K('hand', 'Switch')} for the man nearest to it`; } else if (code !== 'hurling' && this.away(me) < 2.6) { k = 'smother'; t = `Stay on him. Press ${K('act', 'Block')} just as he kicks, to block it`; } else { k = 'tackle'; t = `They have it. Get close and press ${touch ? `${K('shoot', 'Tackle')} or ${K('low', af ? 'Bump' : 'Shoulder')}` : `${K('shoot', '')} to tackle, or ${K('low', '')} for a ${af ? 'bump' : 'shoulder'}`}`; } }
     else if (m.ruck?.includes(me)) { k = 'scrap'; t = `Nobody can get it up. Tap ${K('shoot', 'Win it')} as fast as you can to win the ball`; }
     else if (this.sent(m, me)) k = t = '';
-    else if (this.highBall(m, side)) { k = 'high'; t = `High ball. Get under it, and press ${K('act', 'Jump')} as it comes down`; }
+    else if (this.highBall(m, side)) { k = 'high'; t = `High ball. Get under it, and press ${K('act', 'Jump')} when the ring on the grass turns gold`; }
     this.say(k.startsWith('heard') ? k : k && 'full-' + (code === 'football' ? '' : code + '-') + k, t, dt, k === 'soft' || k === 'hard' ? 6 : 2);
   }
   private wears(side: 0 | 1) { const K = this.s.world.kits; return side ? jerseyOf(K.away, K.home) : jerseyOf(K.home, K.away); }
