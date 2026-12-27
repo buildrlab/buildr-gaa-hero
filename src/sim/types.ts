@@ -85,7 +85,7 @@ export const MID_HURLING: Partial<Skill> = { err: 1.08, tackle: .84, think: .33,
 export const HARD_FOOTBALL: Partial<Skill> = { speed: 1.108, react: .064, err: .4, tackle: 1.95, think: .11, vision: 1.35, foul: .845 };
 export const HARD_HURLING: Partial<Skill> = { speed: 1.06, react: .158, err: .62, tackle: 1.49, think: .205, vision: 1.17, foul: .905 };
 /** The best level in hurling, set against a good player with even counties. */
-export const TOP_HURLING: Partial<Skill> = { speed: 1.081, react: .112, err: .445, tackle: 1.71, think: .116, vision: 1.37, foul: .81 };
+export const TOP_HURLING: Partial<Skill> = { speed: 1.075, react: .124, err: .49, tackle: 1.65, think: .138, vision: 1.31, foul: .83 };
 /** Hard in compromise rules: sharper, because marks give the person playing more time on the ball there. */
 export const HARD_RULES: Partial<Skill> = { speed: 1.091, react: 0.119, err: 0.469, think: 0.148, tackle: 1.936, vision: 1.284, foul: 0.88 };
 /** Medium in compromise rules: a touch sharper, now that one press of the button is enough to hold a man. */

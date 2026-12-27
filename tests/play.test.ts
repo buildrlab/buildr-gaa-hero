@@ -62,7 +62,7 @@ describe('the computer defending against a person', () => {
 describe('a missed tackle', () => {
   for (const code of ['football', 'hurling'] as const) it(`leaves your man near enough to go again: ${code}`, () => {
     let far = 0, n = 0;
-    for (let k = 0; k < 20; k++) {
+    for (let k = 0; k < 30 && n < 60; k++) {
       const m = new Match({ code, home: k % 2 ? 'cork' : 'galway', away: k % 2 ? 'galway' : 'cork', seed: k + 1, halfSecs: 180, level: 'medium', human: [true, false], simple: [true, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false }), b = new Bot('newcomer', 0, k + 3);
       let T: { me: number; him: number; t: number } | null = null, was = 0;
       for (let t = 0; t < 60000 && m.phase !== 'full'; t++) {

@@ -42,6 +42,7 @@ const LEAP: Record<Level, [number, number]> = { easy: [1.3, .5], medium: [1.15, 
 const READS: Record<Level, number> = { easy: .2, medium: .7, hard: .85, advanced: 1 };
 /** A person's man who misses a tackle stays on the other man's shoulder, as a real one does, and can go again: how much of his speed he keeps as he reaches, and for how long he is off balance. */
 const KEEPS = 1, ROOTED = .05;
+/** How long a man's chest stays on a hand pass after it has gone, in seconds. */ const THRU = .17;
 /** How long a man's foot is planted in a sidestep, in seconds. */ const PLANT = .12;
 /** How hard a goalkeeper pushes off into a dive: up to full speed in about a tenth of a second. */ const SPRING = 62;
 const QUICK = [1.2, 1.4];
@@ -310,7 +311,7 @@ export class Match {
     const wish = Math.hypot(dx, dz), turning = led && wish > 2 && s > .7 && dx * p.vx + dz * p.vz < wish * s * .5; // turning sharply, he gets his head and shoulders round as he plants his foot, before his legs have gone the new way
     const want = turning ? Math.atan2(dz, dx) : p.look !== null && s < 4.6 ? p.look : s > .7 ? Math.atan2(p.vz, p.vx) : p.look ?? p.face;
     // whoever is about to strike the ball turns the whole body to where it is going
-    if (a !== ACT.fall && a !== ACT.dive) { const aim = this.aimOf(p), w = aim === null || (a === ACT.place && p.t < .5) ? want : aim, r = a === ACT.hand || a === ACT.fist ? 10 : s < 2 || aim !== null ? 9 : 7; p.face += clamp(angDiff(w, p.face), -r * dt, r * dt); }
+    if (a !== ACT.fall && a !== ACT.dive) { const thru = (a === ACT.hand || a === ACT.fist) && p.hit && p.arg && p.t < TIMING[a].m + THRU && !has, aim = thru ? Math.atan2(p.arg!.z - p.z, p.arg!.x - p.x) : this.aimOf(p) /* and stays with it until his arm has come through */, w = aim === null || (a === ACT.place && p.t < .5) ? want : aim, r = a === ACT.hand || a === ACT.fist ? 10 : s < 2 || aim !== null ? 9 : 7; p.face += clamp(angDiff(w, p.face), -r * dt, r * dt); }
     const m = this.phase === 'play' ? 1.2 : 3.5; [p.x, p.z] = this.within(p.x, p.z, -m);
   }
   /** A sharp change of direction on the run, with a man close in front, leaves him wrong-footed. It costs a little speed and breath, and cannot be done again at once. */
