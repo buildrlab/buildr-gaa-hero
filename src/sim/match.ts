@@ -32,6 +32,8 @@ const STOPS: Partial<Record<EvType, number>> = { injury: .9, card: .5, penalty: 
 /** How fast a goalkeeper goes sideways in a dive, in metres a second. */
 const DIVE = 5.8;
 /** How much quicker than the rest the man under your control gets going, and stops or turns. */
+/** A person's man who misses a tackle stays on the other man's shoulder, as a real one does, and can go again: how much of his speed he keeps as he reaches, and for how long he is off balance. */
+const KEEPS = 1, ROOTED = .05;
 const QUICK = [1.2, 1.4];
 /** How much of that the computer's men have too, against a person: on the top levels they turn with him. */
 const KEEN: Record<Level, number> = { easy: 0, medium: 0, hard: 1, advanced: 1 };
@@ -252,7 +254,7 @@ export class Match {
     if (p.off > 0 && this.drill) { p.vx = p.vz = 0; return; } if (p.off > 0) { p.x = lerp(p.x, 0 + (p.side ? 4 : -4) * 3, dt); p.z = lerp(p.z, -this.pitch.hw - 5, dt); p.vx = p.vz = 0; p.y = 0; return; }
     let sp = p.spd; const has = this.owner === p.id, a = p.act;
     if (has) sp *= this.hurl ? .95 : .93; if (p.carry) sp *= .96; if (p.stun > 0) sp *= .35; if (this.held && (this.held.c === p.id || this.held.d === p.id)) sp *= .16;
-    if (a === ACT.fall) sp = 0; else if (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike) sp *= p.t < TIMING[a].m ? .72 : .45; else if (a === ACT.punt) sp *= .55; else if (a === ACT.jump) sp *= p.t < .3 ? .6 : .3; else if (a === ACT.pickup) sp *= .55; else if (a === ACT.joy || a === ACT.woe) sp = Math.min(sp, a === ACT.joy ? 4 : 1.2); else if (a === ACT.tackle && p.t > TIMING[a].m) sp *= .7; else if (a === ACT.block) sp *= .5;
+    if (a === ACT.fall) sp = 0; else if (a === ACT.kick || a === ACT.shoot || a === ACT.low || a === ACT.strike) sp *= p.t < TIMING[a].m ? .72 : .45; else if (a === ACT.punt) sp *= .55; else if (a === ACT.jump) sp *= p.t < .3 ? .6 : .3; else if (a === ACT.pickup) sp *= .55; else if (a === ACT.joy || a === ACT.woe) sp = Math.min(sp, a === ACT.joy ? 4 : 1.2); else if (a === ACT.tackle && p.t > TIMING[a].m) sp *= this.isHuman(p.id) ? KEEPS : .7; else if (a === ACT.block) sp *= .5;
     let dx = p.mx * sp, dz = p.mz * sp;
     // reaching in for a hook: go with the man, half a yard off his back
     if (a === ACT.tackle && p.arg?.kind === 'hook' && this.owner >= 0) { const c = this.pl[this.owner], ux = c.x - p.x, uz = c.z - p.z, D = Math.hypot(ux, uz) || 1, v = clamp((D - .95) * 5, 0, 3); dx = c.vx + ux / D * v; dz = c.vz + uz / D * v; const h = Math.hypot(dx, dz), t = this.top(p); if (h > t) { dx *= t / h; dz *= t / h; } }
@@ -444,7 +446,7 @@ export class Match {
     if (x < win) {
       d.tackles++; this.sheet(d).tackles++; c.noTouch = .5; c.stun = .35; this.stats[c.side].turnovers++; if (this.r.chance(.42)) { this.release(c, null); this.lastTouch = d.id; this.give(d); this.ev('steal', d.side, d.id, 0, '', c.id); }
       else { this.release(c, null); this.lastTouch = d.id; const h = this.r.range(-Math.PI, Math.PI); Object.assign(this.ball, { x: c.x + Math.cos(c.face) * .5, y: 1, z: c.z + Math.sin(c.face) * .5, vx: c.vx * .4 + Math.cos(h) * 3, vz: c.vz * .4 + Math.sin(h) * 3, vy: 1.5, rest: false }); d.noTouch = .15; this.ev('tackle', d.side, d.id, 0, '', c.id); }
-    } else if (x < win + foul) this.foul(d, c, behind < -.3 ? 'pull' : 'tackle'); else { if (timing > 0) this.tell(d, 6); d.stun = c.step > 0 ? .5 : .25; c.vx *= .93; c.vz *= .93; }
+    } else if (x < win + foul) this.foul(d, c, behind < -.3 ? 'pull' : 'tackle'); else { if (timing > 0) this.tell(d, 6); d.stun = c.step > 0 ? .5 : hum ? ROOTED : .25; c.vx *= .93; c.vz *= .93; }
   }
   shoulderHit(d: Pl) {
     const c = this.owner >= 0 ? this.pl[this.owner] : null; if (!c || c.side === d.side || this.phase !== 'play') return; const D = this.dist(c, d); if (D > 1.45) return; if (this.immune === c.id) { this.advance(d, c); return; }

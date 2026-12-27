@@ -14,9 +14,10 @@ function play(m: Two, s: Side, each: (p: number, q: number) => void) {
 }
 describe('two people on one team', () => {
   it.each([['football', 0], ['hurling', 1]] as const)('%s: each has a man of his own on side %d, and both get the ball', (code, s) => {
-    const m = begin(code, s), had = [0, 0]; let same = 0, wrong = 0;
-    expect(play(m, s, (p, q) => { if (m.phase !== 'play') return; if (p === q) same++; if (m.pl[p].side !== s || m.pl[q].side !== s) wrong++; if (m.owner === p) had[0]++; if (m.owner === q) had[1]++; })).toBeLessThan(60000);
-    expect(same).toBe(0); expect(wrong).toBe(0); expect(Math.min(...had)).toBeGreaterThan(60);
+    const had = [0, 0]; let same = 0, wrong = 0; // over four short matches: in any single one a man can be unlucky
+    for (let k = 0; k < 4; k++) { const m = begin(code, s, { seed: 40 + k });
+    expect(play(m, s, (p, q) => { if (m.phase !== 'play') return; if (p === q) same++; if (m.pl[p].side !== s || m.pl[q].side !== s) wrong++; if (m.owner === p) had[0]++; if (m.owner === q) had[1]++; })).toBeLessThan(60000); }
+    expect(same).toBe(0); expect(wrong).toBe(0); expect(Math.min(...had)).toBeGreaterThan(240); expect(Math.min(...had) / Math.max(...had)).toBeGreaterThan(.25);
   });
   it('the same buttons give the same match', () => { const end = () => { const m = begin('football', 0); play(m, 0, () => {}); return JSON.stringify([m.score, m.tick, m.ball.x]); }; expect(end()).toBe(end()); });
   it('each keeps the controls he chose, and the one who is left carries on alone', () => {
