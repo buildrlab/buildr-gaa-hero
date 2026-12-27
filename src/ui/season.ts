@@ -80,7 +80,7 @@ export class SeasonUI {
   /** The fixture that is next, in this season and no other. */
   get fixtureId() { const s = this.s; return s ? `${this.key}|${s.seed}|${s.year}|${s.past.length}` : ''; }
   /** Returns true if the match had been started before, and goes on from there. */
-  protected play(f: Fixture, boss = false, duo = false): boolean { if (this.app.carryOn(this.fixtureId)) return true; const o = this.setupFor(f); if (boss) o.boss = o.mySide; if (duo) { o.pair = o.mySide; delete o.runs; } o.others = meanwhile(this.s!, f); this.keep(); this.app.kick(o, this.fixtureId); this.live = true; return false; }
+  protected play(f: Fixture, boss = false, duo = false): boolean { if (this.app.carryOn(this.fixtureId)) return true; const o = this.setupFor(f); if (boss) o.boss = o.mySide; if (duo) this.app.duo(o); o.others = meanwhile(this.s!, f); this.keep(); this.app.kick(o, this.fixtureId); this.live = true; return false; }
   /** The real match engine plays it out, both sides thinking for themselves. */
   protected skip(f: Fixture, e: HTMLElement) {
     const b = e.querySelector<HTMLButtonElement>('[data-a=sim]')!; b.disabled = true; b.textContent = 'Playing it'; const m = new Match({ ...this.setupFor(f), human: [false, false], hawkeye: false, skipped: true }); let n = 0;

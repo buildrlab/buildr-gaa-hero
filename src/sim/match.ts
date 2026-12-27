@@ -64,7 +64,7 @@ export class Match {
   /** Another level, from this moment on. */
   relevel(l: Level) { if (l === this.o.level) return; this.o.level = l; this.skill = this.skills(); }
   /** The computer plays on for somebody who had to go. */
-  takeOver(s: Side) { this.o.human = [this.o.human[0] && s !== 0, this.o.human[1] && s !== 1]; this.skill = this.skills(); this.hs[s] = this.newcomer(s); this.inputs[s] = noInput(); }
+  takeOver(s: Side) { if (this.o.pair !== undefined) { this.o.pair = undefined; this.hs[s] = this.newcomer(s); this.inputs[s] = noInput(); return; } /* the one who is left has the team to himself */ this.o.human = [this.o.human[0] && s !== 0, this.o.human[1] && s !== 1]; this.skill = this.skills(); this.hs[s] = this.newcomer(s); this.inputs[s] = noInput(); }
   constructor(o: MatchOpts) {
     this.o = o; this.code = o.code; this.law = LAWS[o.code]; this.afl = o.code === 'afl'; this.n = this.law.men; this.fed = new Float32Array(this.n * 2); if (o.pitch) this.pitch = o.pitch; this.hurl = o.code === 'hurling'; this.foot = o.code === 'football'; if (this.foot && o.trial2027) this.pitch = TRIAL_PITCH; this.ir = o.code === 'rules'; if (this.afl) for (const s of this.score) s.six = true; if (this.ir) { this.pitch = RULES_PITCH; for (const s of this.score) s.o = 0; } this.kind = this.hurl ? SLIOTAR : FOOTBALL; this.r = new Rng(o.seed);
     this.panels = [o.squads?.[0] ?? makePanel(o.home, o.code), o.squads?.[1] ?? makePanel(o.away, o.code)]; this.sheets = this.panels.map(P => P.map(newSheet)) as [Sheet[], Sheet[]]; const xi = [...Array(this.n).keys()]; this.line = [xi.slice(), xi.slice()]; this.bench = [0, 1].map(s => this.panels[s].map((_, i) => i).slice(this.n)) as [number[], number[]];
@@ -116,10 +116,13 @@ export class Match {
   /** Two people on one side against the computer. The computer's side has nobody at its controls, so the second person's buttons and state are kept in its place. `onBall` is the one whose man has the ball or is about to, and `seat` the one whose turn it is just now. */
   onBall: 0 | 1 = 0; seat: 0 | 1 = 0; private keyMan = -1;
   /** The state and the buttons of whoever is playing this man. */
-  hand(p: Pl): HumanState { return this.hs[this.o.pair === p.side && this.hs[1 - p.side].active === p.id ? 1 - p.side : p.side]; }
-  pressed(p: Pl): Input { return this.inputs[this.o.pair === p.side && this.hs[1 - p.side].active === p.id ? 1 - p.side : p.side]; }
+  hand(p: Pl): HumanState { return this.hs[this.whose(p)]; }
+  pressed(p: Pl): Input { return this.inputs[this.whose(p)]; }
+  private whose(p: Pl): Side { return (this.o.pair === p.side && this.hs[1 - p.side].active === p.id ? 1 - p.side : p.side) as Side; }
+  /** Whether he is played with the two simple buttons. */
+  private easy(p: Pl) { return this.o.simple?.[this.whose(p)]; }
   /** The two change places for a moment, so that everything written for one person does for the second. */
-  protected swap(s: Side) { const o = (1 - s) as Side; [this.hs[s], this.hs[o]] = [this.hs[o], this.hs[s]]; [this.inputs[s], this.inputs[o]] = [this.inputs[o], this.inputs[s]]; }
+  protected swap(s: Side) { const o = (1 - s) as Side; [this.hs[s], this.hs[o]] = [this.hs[o], this.hs[s]]; [this.inputs[s], this.inputs[o]] = [this.inputs[o], this.inputs[s]]; const L = this.o.simple; if (L) [L[s], L[o]] = [L[o], L[s]]; }
   /** Whose is the man on the ball? The one who is already playing him, or whoever passed to him, or the one who is nearer. */
   private pairUp(s: Side) {
     const a = this.hs[s], b = this.hs[1 - s], S = this.set, own = this.owner >= 0 && this.pl[this.owner].side === s, K = own ? this.owner : S?.side === s ? S.taker : this.owner < 0 && this.intended >= 0 && this.pl[this.intended].side === s ? this.intended : -1;
@@ -206,7 +209,7 @@ export class Match {
   /** What everybody not under a person's control does next. */
   protected minds(dt: number) { brain.think(this, dt); }
   /** Whether the person on this side is helped with the steering and the tackle: always with two buttons, and on easy with the full controls as well. Passing and shooting stay in his own hands. */
-  aided(s: Side) { return !!this.o.simple?.[s] || (this.o.level === 'easy' || this.o.level === 'medium') && !this.drill; }
+  aided(s: Side, p?: Pl) { return !!(p ? this.easy(p) : this.o.simple?.[s]) || (this.o.level === 'easy' || this.o.level === 'medium') && !this.drill; }
   /** Whether this man is his side's goalkeeper. Aussie rules has none. */
   gk(p: Pl) { return p.slot === 0 && this.law.keeper; }
   /** Where a man in this place belongs, for a ball this far up the pitch and this far across. */
@@ -364,7 +367,7 @@ export class Match {
   /** Hurling: from behind or beside a man who is swinging, reach in and hook his hurley instead of standing in front of the ball. */
   canHook(d: Pl) { const c = this.owner >= 0 ? this.pl[this.owner] : null; return this.hurl && !!c?.arg && c.side !== d.side && c.act === ACT.strike && !c.hit && this.dist(c, d) < 2.3 && Math.abs(angDiff(Math.atan2(d.z - c.z, d.x - c.x), Math.atan2(c.arg.z - c.z, c.arg.x - c.x))) > .75; }
   protected hooked(p: Pl): boolean {
-    for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.act !== ACT.tackle || d.arg?.kind !== 'hook' || d.t < .06 || this.dist(p, d) > 2.15) continue; if (!this.r.chance(clamp(.62 * (.55 + .7 * d.at.tac) * (this.isHuman(d.id) ? this.o.simple?.[d.side] ? .45 /* the simple button reaches in by itself, so it needs no timing */ : 1 : this.skill[d.side].tackle), .1, .85))) continue;
+    for (const d of this.pl) { if (d.side === p.side || d.off > 0 || d.act !== ACT.tackle || d.arg?.kind !== 'hook' || d.t < .06 || this.dist(p, d) > 2.15) continue; if (!this.r.chance(clamp(.62 * (.55 + .7 * d.at.tac) * (this.isHuman(d.id) ? this.easy(d) ? .45 /* the simple button reaches in by itself, so it needs no timing */ : 1 : this.skill[d.side].tackle), .1, .85))) continue;
       this.release(p, null); const b = this.ball, h = p.face + this.r.normal(.9), v = 1.5 + this.r.next() * 2; Object.assign(b, { y: .9, vx: Math.cos(h) * v, vz: Math.sin(h) * v, vy: .5 }); this.lastTouch = d.id; d.noTouch = .3; p.noTouch = .55; p.stun = .3; this.shot = null;
       if (p.arg?.kind === 'point' || p.arg?.kind === 'low') this.mark(p, p.x, p.z, 'blocked', false, p.arg.kind === 'low'); this.ev('block', d.side, d.id, 0, 'hook', p.id); this.stats[d.side].tackles++; d.tackles++; this.sheet(d).tackles++; return true; }
     return false;
@@ -381,7 +384,7 @@ export class Match {
     if (x < bad) return this.foul(d, c, behind < -.6 ? 'push' : this.r.chance(.6) ? 'high' : 'trip', rel > 6 && this.r.chance(.3)); if (x > bad + get * (1 - bad)) { d.stun = c.step > 0 ? .55 : .35; c.vx *= .85; c.vz *= .85; return; }
     const had = (this.tick - this.gotAt) / 60, left = had > 1.3 ? .8 : 1.35; this.held = { c: c.id, d: d.id, t: 0, left }; c.vx *= .4; c.vz *= .4; d.vx = c.vx; d.vz = c.vz; c.think = Math.min(c.think, this.skill[c.side].react * .5 + .06); d.tackles++; this.sheet(d).tackles++; this.ev('held', d.side, d.id, left, '', c.id);
     // a good hit knocks the ball out of his arms before he can use it
-    if (!this.drill && this.r.chance(hum ? this.aided(d.side) ? !this.afl && this.o.level === 'medium' && !this.o.simple?.[d.side] ? .75 : .42 : .24 : .12 * sk.tackle)) { this.held = null; c.stun = .4; c.noTouch = .55; d.noTouch = .15; this.stats[c.side].turnovers++; this.release(c, null); this.lastTouch = c.id; const h = this.r.range(-Math.PI, Math.PI); Object.assign(this.ball, { x: c.x + Math.cos(c.face) * .5, y: 1, z: c.z + Math.sin(c.face) * .5, vx: c.vx * .4 + Math.cos(h) * 2.6, vz: c.vz * .4 + Math.sin(h) * 2.6, vy: 1.4, rest: false }); this.ev('tackle', d.side, d.id, 0, '', c.id); }
+    if (!this.drill && this.r.chance(hum ? this.aided(d.side, d) ? !this.afl && this.o.level === 'medium' && !this.easy(d) ? .75 : .42 : .24 : .12 * sk.tackle)) { this.held = null; c.stun = .4; c.noTouch = .55; d.noTouch = .15; this.stats[c.side].turnovers++; this.release(c, null); this.lastTouch = c.id; const h = this.r.range(-Math.PI, Math.PI); Object.assign(this.ball, { x: c.x + Math.cos(c.face) * .5, y: 1, z: c.z + Math.sin(c.face) * .5, vx: c.vx * .4 + Math.cos(h) * 2.6, vz: c.vz * .4 + Math.sin(h) * 2.6, vy: 1.4, rest: false }); this.ev('tackle', d.side, d.id, 0, '', c.id); }
   }
   /** While he is held: he may get the ball away, wriggle free, or be caught with it. */
   protected holdStep(dt: number) {
@@ -398,7 +401,7 @@ export class Match {
     /* somebody who stands there with the ball in his hands is easily robbed, and has no free coming to him for it */ const still = !hum && c.idle > .4 && this.isHuman(c.id);
     this.tell(d, timing > .75 ? 4 : timing > 0 ? 3 : 2); this.stats[d.side].tackles++; const edge = d.at.tac - c.at.hands * .6 - c.at.str * .25;
     /* on easy, good timing is rewarded: what the screen calls perfect nearly always wins the ball */ const sure = hum && c.step <= 0 && this.o.level === 'easy' ? timing > .75 ? this.hurl ? .78 : .7 : timing > 0 ? .42 : .02 : .02;
-    const win = clamp((.27 + edge * .55) * expo * (.55 + .45 * close) * (behind > -.2 || c.idle > 1.5 ? 1 : .45) * (hum ? this.aided(d.side) ? this.hurl ? (this.o.level === 'medium' ? (this.o.simple?.[d.side] ? 1.7 : 2.3) : 1.3) : this.o.level === 'medium' && !this.o.simple?.[d.side] ? 2.4 : 1.7 : 1.15 : sk.tackle / this.nerve(d.side)) * (c.stam < .4 ? 1.2 : 1) * (1 + Math.min(3, c.idle * .5) + Math.max(0, c.idle - 3) * 2.5 /* and surer the longer he stands there */) * (still ? 1.5 : 1) * (c.step > 0 ? .45 : 1), sure, Math.max(.72, sure)), foul = clamp((hum ? this.aided(d.side) ? .55 : 1 : lerp(2.1, this.foot ? 3.4 : 4.4, clamp((this.halfSecs - 240) / 660, 0, 1)) /* a match of full length has a full match's fouls */) * (.05 + (behind < -.3 ? .1 : 0) + Math.max(0, rel - 4) * .025 + (1 - d.at.tac) * .06) * (this.hurl && !hum ? lerp(c.idle > 1.5 ? 1 : .3, this.o.human[d.side] && !this.o.hero && (this.o.level === 'easy' || this.o.level === 'medium') ? 1 : 3.5, clamp((this.u(c.side, c.x) + 18) / 40, 0, 1)) : 1) /* hurlers foul most when a man is running at their goal */ * (hum ? 1 : sk.foul * (d.yellow ? .4 : 1)) /* a booked man minds himself */ * (expo < .9 ? 1.25 : .8 - timing * .3) * (still ? .3 : 1), .02, this.hurl ? .68 : .55), x = this.r.next();
+    const win = clamp((.27 + edge * .55) * expo * (.55 + .45 * close) * (behind > -.2 || c.idle > 1.5 ? 1 : .45) * (hum ? this.aided(d.side, d) ? this.hurl ? (this.o.level === 'medium' ? (this.easy(d) ? 1.7 : 2.3) : 1.3) : this.o.level === 'medium' && !this.easy(d) ? 2.4 : 1.7 : 1.15 : sk.tackle / this.nerve(d.side)) * (c.stam < .4 ? 1.2 : 1) * (1 + Math.min(3, c.idle * .5) + Math.max(0, c.idle - 3) * 2.5 /* and surer the longer he stands there */) * (still ? 1.5 : 1) * (c.step > 0 ? .45 : 1), sure, Math.max(.72, sure)), foul = clamp((hum ? this.aided(d.side, d) ? .55 : 1 : lerp(2.1, this.foot ? 3.4 : 4.4, clamp((this.halfSecs - 240) / 660, 0, 1)) /* a match of full length has a full match's fouls */) * (.05 + (behind < -.3 ? .1 : 0) + Math.max(0, rel - 4) * .025 + (1 - d.at.tac) * .06) * (this.hurl && !hum ? lerp(c.idle > 1.5 ? 1 : .3, this.o.human[d.side] && !this.o.hero && (this.o.level === 'easy' || this.o.level === 'medium') ? 1 : 3.5, clamp((this.u(c.side, c.x) + 18) / 40, 0, 1)) : 1) /* hurlers foul most when a man is running at their goal */ * (hum ? 1 : sk.foul * (d.yellow ? .4 : 1)) /* a booked man minds himself */ * (expo < .9 ? 1.25 : .8 - timing * .3) * (still ? .3 : 1), .02, this.hurl ? .68 : .55), x = this.r.next();
     if (x < win) {
       d.tackles++; this.sheet(d).tackles++; c.noTouch = .5; c.stun = .35; this.stats[c.side].turnovers++; if (this.r.chance(.42)) { this.release(c, null); this.lastTouch = d.id; this.give(d); this.ev('steal', d.side, d.id, 0, '', c.id); }
       else { this.release(c, null); this.lastTouch = d.id; const h = this.r.range(-Math.PI, Math.PI); Object.assign(this.ball, { x: c.x + Math.cos(c.face) * .5, y: 1, z: c.z + Math.sin(c.face) * .5, vx: c.vx * .4 + Math.cos(h) * 3, vz: c.vz * .4 + Math.sin(h) * 3, vy: 1.5, rest: false }); d.noTouch = .15; this.ev('tackle', d.side, d.id, 0, '', c.id); }
