@@ -29,6 +29,7 @@ export interface Pl {
   /** Breath, which comes back in a quieter spell. */ stam: number; /** What is left in his legs, which does not come back during a match. */ legs: number; /** His skills when he is as fresh as the others; `at` is what he has just now. */ base: Attr; act: number; t: number; hit: boolean; arg: Arg | null;
   // movement wishes, set by the brain or a human each step
   mx: number; mz: number; spd: number; look: number | null;
+  /** He has read a sidestep and goes across with the man: for how much longer, and which way. */ read?: { t: number; x: number; z: number };
   slow?: number; steps: number; carry: 0 | 1 | 2; ct: number; lastHop: boolean; hold: number; idle: number;
   cool: number; noTouch: number; stun: number; think: number; off: number; // off: seconds left in the sin bin, Infinity when sent off
   yellow: number; black: boolean; run: Run | null; lagX: number; lagZ: number; gain: number; tx: number; tz: number;

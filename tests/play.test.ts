@@ -92,3 +92,16 @@ describe('a high ball', () => {
       if (T && m.phase !== 'play') T = null; else if (T && (m.owner >= 0 || ++T.t > 100)) { n++; if (m.owner === T.id) got++; T = null; } } } return { n, r: got / n }; };
   it('goes far more often to the man who jumps at the right moment', () => { const yes = won(true), no = won(false); expect(yes.n).toBeGreaterThan(150); expect(yes.r).toBeGreaterThan(no.r + .12); }, 180000);
 });
+describe('a sidestep on Advanced', () => {
+  const past = (at: number) => { let got = 0; const m = new Match(opts({ code: 'football', home: 'galway', away: 'mayo', level: 'advanced', seed: 7, halfSecs: 99999, human: [true, false], simple: [false, false] })); let read = 0;
+    for (let i = 0; i < 700; i++) m.step([noInput(), noInput()]);
+    for (let g = 0; g < 160; g++) { for (let i = 0; i < 1500 && m.phase !== 'play'; i++) { m.step([noInput(), noInput()]); if (m.phase === 'break') m.resume(); }
+      const p = m.pl[8 + g % 7], d = m.pl[m.n + 2 + g % 5], D = m.dir[0], x = D * 5, z = (g % 5 - 2) * 6; m.set = null; m.shot = null; m.adv = null;
+      for (const q of m.pl) if (q.slot && q !== p && q !== d) { const own = q.side === 0, back = q.slot < 7; q.x = D * (own ? back ? -30 : 2 : back ? 58 : -20); q.z = own || !back ? (q.slot - 7) * 4 + (q.slot > 7 ? 14 : -14) : (q.slot % 2 ? 1 : -1) * 38; q.act = 0; }
+      for (const q of [p, d]) { q.act = q.stun = q.cool = q.off = q.noTouch = 0; q.stam = .9; q.step = q.stepT = 0; } p.x = x; p.z = z; p.face = Math.atan2(0, D); p.vx = D * 6; p.vz = 0; d.x = x + D * 9; d.z = z + (g % 3 - 1) * .6; d.vx = d.vz = 0; d.face = Math.atan2(0, -D); m.give(p); m.hs[0].active = p.id;
+      let done = false, hold = 0, told = false;
+      for (let i = 0; i < 150; i++) { const k = noInput(), o = m.dist(p, d); k.x = D; k.sprint = true; if (!done && o < at) { done = true; hold = 4; } if (hold-- > 0) k.act = true; m.step([k, noInput()]); if (m.hs[0].tackle === 7) told = true; if (m.phase !== 'play' || m.owner !== p.id) break; if ((p.x - d.x) * D > 1.5 && o > 1.6) { got++; break; } }
+      if (told) read++; }
+    return { r: got / 160, read }; };
+  it('works best a couple of metres away, and is read when it comes too soon', () => { const good = past(2), soon = past(3); expect(good.r).toBeGreaterThan(.65); expect(soon.r).toBeLessThan(good.r - .05); expect(soon.read).toBeGreaterThan(40); expect(good.read).toBe(0); }, 60000);
+});

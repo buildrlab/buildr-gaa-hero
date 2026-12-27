@@ -1,0 +1,13 @@
+// One against one: a person runs at a waiting defender and sidesteps when he is so many metres off (0: never). How often he is past him with the ball.
+// npx tsx tools/sidestep.ts <football|hurling> [level] [goes]
+import { Match } from '../src/sim/match'; import { noInput } from '../src/sim/types';
+const [code = 'football', level = 'medium', N = '150'] = process.argv.slice(2);
+for (const at of [0, 3, 2.5, 2, 1.6, 1.2]) { let past = 0, lost = 0, free = 0, held = 0, pressed = 0, gain = 0; const m = new Match({ code, home: code === 'football' ? 'galway' : 'clare', away: code === 'football' ? 'mayo' : 'galway', seed: 7, halfSecs: 99999, level, human: [true, false], simple: [false, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false } as any) as any;
+  for (let i = 0; i < 700; i++) m.step([noInput(), noInput()]);
+  for (let g = 0; g < +N; g++) { for (let i = 0; i < 1500 && m.phase !== 'play'; i++) { m.step([noInput(), noInput()]); if (m.phase === 'break') m.resume(); }
+    const p = m.pl[8 + g % 7], d = m.pl[m.n + 2 + g % 5], D = m.dir[0], x = D * 5, z = (g % 5 - 2) * 6; m.set = null; m.shot = null; m.adv = null;
+    for (const q of m.pl) if (q.slot && q !== p && q !== d) { const s0 = q.side === 0, back = q.slot < 7; q.x = D * (s0 ? back ? -30 : 2 : back ? 58 : -20); q.z = s0 || !back ? (q.slot - 7) * 4 + (q.slot > 7 ? 14 : -14) : (q.slot % 2 ? 1 : -1) * 38; q.act = 0; }
+    for (const q of [p, d]) { q.act = q.stun = q.cool = q.off = q.noTouch = 0; q.stam = .9; q.step = q.stepT = 0; } p.x = x; p.z = z; p.face = Math.atan2(0, D); p.vx = D * 6; p.vz = 0; d.x = x + D * 9; d.z = z + (g % 3 - 1) * .6; d.vx = d.vz = 0; d.face = Math.atan2(0, -D); m.give(p); m.hs[0].active = p.id; m.hs[0].kind = ''; const n0 = m.evN; let r = '', done = false, h = 0;
+    for (let i = 0; i < 150 && !r; i++) { const k = noInput(); k.x = D; k.sprint = true; const o = m.dist(p, d); if (at && !done && o < at) { done = true; h = 4; pressed++; } if (h-- > 0) k.act = true; m.step([k, noInput()]); if (m.phase !== 'play' || m.evs.some((e: any) => e.n > n0 && e.type === 'foul')) r = 'free'; else if (m.owner !== p.id) r = 'lost'; else if ((p.x - d.x) * D > 1.5 && o > 1.6) r = 'past'; }
+    if (r === 'past') past++; else if (r === 'lost') lost++; else if (r === 'free') free++; else held++; gain += (p.x - x) * D; }
+  console.log(code, level, at ? `step at ${at} m` : 'no step    ', `past ${(100 * past / +N).toFixed(0)}% lost ${(100 * lost / +N).toFixed(0)}% free ${(100 * free / +N).toFixed(0)}% still at it ${(100 * held / +N).toFixed(0)}%  pressed ${pressed}, metres made ${(gain / +N).toFixed(1)}`); }

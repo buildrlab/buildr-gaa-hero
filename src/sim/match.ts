@@ -38,6 +38,8 @@ const SMOTHER: Record<Level, number> = { easy: .6, medium: .5, hard: .36, advanc
 const leapt = (p: Pl) => p.act === ACT.jump && p.arg?.kind === 'own';
 /** What a metre off the ground is worth to him then, in winning the ball and in holding it. Better sides contest it better. */
 const LEAP: Record<Level, [number, number]> = { easy: [1.3, .5], medium: [1.15, .4], hard: [.95, .22], advanced: [.8, .1] };
+/** How often a defender reads a person's sidestep made too soon, three metres from him. Close in, just before he is reached, it is an eighth of that. */
+const READS: Record<Level, number> = { easy: .2, medium: .7, hard: .85, advanced: 1 };
 /** A person's man who misses a tackle stays on the other man's shoulder, as a real one does, and can go again: how much of his speed he keeps as he reaches, and for how long he is off balance. */
 const KEEPS = 1, ROOTED = .05;
 const QUICK = [1.2, 1.4];
@@ -282,10 +284,11 @@ export class Match {
     }
     if (a === ACT.save && p.arg) { const r = this.crossing(p); dx = 0; dz = r && r.t > .04 ? clamp(r.off * 6, -SHUFFLE, SHUFFLE) : 0; if (r) { p.arg.x = r.y; p.arg.z = r.off; } }
     p.step -= dt; p.stepT -= dt; if (has && p.stepT <= 0 && this.phase === 'play' && !this.busy(p) && p.stun <= 0) this.sidestep(p, dx, dz);
+    let reads = false; if (p.read) { p.read.t -= dt; if (p.read.t <= 0 || has || a === ACT.fall || this.phase !== 'play') p.read = undefined; else { reads = true; dx = p.read.x; dz = p.read.z; } }
     const ex = dx - p.vx, ez = dz - p.vz, e = Math.hypot(ex, ez), cur = Math.hypot(p.vx, p.vz), faster = dx * p.vx + dz * p.vz > 0 && Math.hypot(dx, dz) > cur;
     const led = this.phase === 'play' && this.isHuman(p.id); /* the man you control answers the stick more sharply than the others: it is how a turn feels in the hand, not a faster man */
     const keen = led ? 1 : this.phase === 'play' && this.o.human[0] !== this.o.human[1] && !this.o.human[p.side] ? KEEN[this.o.level] : 0;
-    const acc = (1 + ((faster ? QUICK[0] : QUICK[1]) - 1) * keen) * (faster ? (5.2 + 3.4 * p.at.acc) * (1 - .5 * clamp(cur / 9, 0, 1)) + 1 : 8 + 3 * p.at.acc) * (1 - this.o.wet * .12) * (a === ACT.tackle && p.arg?.kind === 'hook' ? 2 : 1), k = e > acc * dt ? acc * dt / e : 1;
+    const acc = (1 + ((faster ? QUICK[0] : QUICK[1]) - 1) * keen) * (faster ? (5.2 + 3.4 * p.at.acc) * (1 - .5 * clamp(cur / 9, 0, 1)) + 1 : 8 + 3 * p.at.acc) * (1 - this.o.wet * .12) * (reads ? 2.4 : a === ACT.tackle && p.arg?.kind === 'hook' ? 2 : 1), k = e > acc * dt ? acc * dt / e : 1;
     p.vx += ex * k; p.vz += ez * k; if (planting) { const gx = this.pitch.hl * this.dir[p.side] - p.x, gz = -p.z, D = Math.hypot(gx, gz) || 1, inward = (p.vx * gx + p.vz * gz) / D, most = Math.min(toArc * 5, toArc / dt); if (inward > most) { p.vx -= gx / D * (inward - most); p.vz -= gz / D * (inward - most); } }
     p.x += p.vx * dt; p.z += p.vz * dt;
     const s = Math.hypot(p.vx, p.vz); p.ran += s * dt;
@@ -310,10 +313,13 @@ export class Match {
   dodge(p: Pl, ix: number, iz: number): number | null {
     const v = Math.hypot(p.vx, p.vz); if (this.phase !== 'play' || p.stepT > 0 || p.stun > 0 || this.busy(p) || v < 2.2) return null; const h = Math.atan2(p.vz, p.vx), d = this.inWay(p, h, 3); if (!d) return null;
     const lean = Math.hypot(ix, iz) > .2 ? angDiff(Math.atan2(iz, ix), h) : 0, off = angDiff(Math.atan2(d.z - p.z, d.x - p.x), h), open = Math.abs(off) > .12 ? -Math.sign(off) : Math.sign(angDiff(Math.atan2(-p.z, this.dir[p.side] * this.pitch.hl - p.x), h)) || 1;
-    for (const w of Math.abs(lean) > .35 ? [Math.sign(lean), -Math.sign(lean)] : [open, -open]) if (this.cutPast(p, d, h, w * 1.25, v)) { p.stam = Math.max(.05, p.stam - .03); p.stepT = 2.8; return Math.atan2(p.vz, p.vx); } return null;
+    for (const w of Math.abs(lean) > .35 ? [Math.sign(lean), -Math.sign(lean)] : [open, -open]) if (this.cutPast(p, d, h, w * 1.25, v, true)) { p.stam = Math.max(.05, p.stam - .03); p.stepT = 2.8; return Math.atan2(p.vz, p.vx); } return null;
   }
-  private cutPast(p: Pl, d: Pl, h: number, turn: number, v: number) {
-    const at = Math.atan2(d.z - p.z, d.x - p.x); if (Math.abs(angDiff(at, h + turn)) < Math.max(.6, Math.abs(angDiff(at, h)) + .25)) return false; /* it has to take him away from his man, not into him */ const n = h + turn * .6; p.vx = Math.cos(n) * v * .92; p.vz = Math.sin(n) * v * .92; p.stam = Math.max(.05, p.stam - .02); p.step = .5; p.stepT = 1.8; if (this.drill || this.r.chance(clamp(.5 + (p.at.hands * .5 + p.at.acc * .5 - d.at.tac) * .9 + (d.act === ACT.tackle ? .2 : 0) - this.o.wet * .1, .15, .85))) { d.stun = Math.max(d.stun, .4); this.tell(p, 5); this.ev('step', p.side, p.id, 0, '', d.id); }
+  private cutPast(p: Pl, d: Pl, h: number, turn: number, v: number, asked = false) {
+    const at = Math.atan2(d.z - p.z, d.x - p.x); if (Math.abs(angDiff(at, h + turn)) < Math.max(.6, Math.abs(angDiff(at, h)) + .25)) return false; /* it has to take him away from his man, not into him */ const n = h + turn * .6; p.vx = Math.cos(n) * v * .92; p.vz = Math.sin(n) * v * .92; p.stam = Math.max(.05, p.stam - .02); p.step = .5; p.stepT = 1.8;
+    if (asked && !this.isHuman(d.id) && !this.drill) { const f = d.x - p.x, g = d.z - p.z, L = Math.hypot(f, g) || 1; // a sidestep on the button, made too soon: he sees it coming, and goes with him
+      if (this.r.chance(READS[this.o.level] * (.12 + .88 * clamp((L - 1.9) / .8, 0, 1)))) { const side = (p.vx * -g + p.vz * f) / L; d.cool = Math.min(d.cool, .1); d.read = { t: .24, x: -g / L * side, z: f / L * side }; if (L > 2.3) this.tell(p, 7); return true; } }
+    if (this.drill || this.r.chance(clamp(.5 + (p.at.hands * .5 + p.at.acc * .5 - d.at.tac) * .9 + (d.act === ACT.tackle ? .2 : 0) - this.o.wet * .1, .15, .85))) { d.stun = Math.max(d.stun, .4); this.tell(p, 5); this.ev('step', p.side, p.id, 0, '', d.id); }
     return true;
   }
   /** The heading a kick, puck or pass is about to leave on, until it has gone. */
@@ -589,7 +595,7 @@ export class Match {
   /** How long he has carried it, and the solo or hop that is due. False when the whistle has gone. */
   protected steps(p: Pl, v: number, dt: number): boolean {
     if (p.carry) { p.ct += dt; if (p.ct >= (p.carry === 1 ? (this.hurl ? 1.6 : .62) : .5)) { p.carry = 0; p.hold = 0; } } else if (this.phase === 'play' && v > 1) p.hold += dt * clamp(v / 5, .6, 1.25); else p.hold += dt * .3;
-    if (this.phase === 'play' && !p.carry && !this.busy(p)) { const manual = this.o.manualSolo && this.isHuman(p.id); if (!manual && p.hold > (this.hurl ? .9 : .95)) this.solo(p); if (p.hold > 2.1) { const o = this.pl.filter(q => q.side !== p.side && q.off <= 0).sort((a, c) => this.dist(a, p) - this.dist(c, p))[0] ?? this.pl[(1 - p.side) * this.n]; this.ev('foul', p.side, p.id, 0, 'steps', o.id); this.stats[p.side].frees++; this.awardFree(o.side, p.x, p.z, 'Too many steps'); return false; } }
+    if (this.phase === 'play' && !p.carry && !this.busy(p)) { const manual = this.o.manualSolo && this.isHuman(p.id); if (!manual && p.hold > (p.step > 0 ? 1.45 /* he lands from a sidestep first */ : this.hurl ? .9 : .95)) this.solo(p); if (p.hold > 2.1) { const o = this.pl.filter(q => q.side !== p.side && q.off <= 0).sort((a, c) => this.dist(a, p) - this.dist(c, p))[0] ?? this.pl[(1 - p.side) * this.n]; this.ev('foul', p.side, p.id, 0, 'steps', o.id); this.stats[p.side].frees++; this.awardFree(o.side, p.x, p.z, 'Too many steps'); return false; } }
     return true;
   }
   carryStep(dt: number) {
