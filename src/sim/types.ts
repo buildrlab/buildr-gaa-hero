@@ -74,7 +74,7 @@ export interface Skill { speed: number; react: number; err: number; tackle: numb
 /** The best level in football, where holding on to the ball gives a good player more help than it does in hurling. */
 export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.142, react: .044, err: .27, tackle: 2.4, think: .032, vision: 1.54, foul: .765 };
 /** The best level in compromise rules, clear of hard. */
-export const TOP_RULES: Partial<Skill> = { speed: 1.151, react: 0.047, err: 0.222, tackle: 2.596, think: 0.103, vision: 1.374, foul: 0.805 };
+export const TOP_RULES: Partial<Skill> = { speed: 1.123, react: .08, err: .34, tackle: 2.28, think: .124, vision: 1.33, foul: .84 };
 /** The best level in Aussie rules, with TOP_AFL on top. */
 export const TOP_MARKS: Partial<Skill> = { speed: 1.095, react: .11, err: .45, tackle: 1.8, think: .14, vision: 1.32 };
 /** Medium in football: a shade sharper, so that somebody new wins about half the time. */

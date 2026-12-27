@@ -334,8 +334,8 @@ export class Match {
   protected fromSet(p: Pl) { return this.phase === 'set' && this.set?.taker === p.id && !this.set.hands; }
   /** Aim a pass at where the receiver will be when it gets there. */
   lead(p: Pl, from: { x: number; z: number }) { const g = p.arg!; if (g.to === undefined || p.act === ACT.fist) return; const hand = p.act === ACT.hand, q = this.pl[g.to], D = Math.hypot(q.x - from.x, q.z - from.z), T = hand ? D / 14.5 : D / (this.hurl ? 24 : this.foot ? 19 : 16), k = hand ? .95 : this.foot ? .92 : .8; if (D < this.range(p) * 1.05 + 6) [g.x, g.z] = this.within(q.x + q.vx * T * k, q.z + q.vz * T * k, 1.5, 1.2); }
-  bump(dt: number) {
-    for (let i = 0; i < this.n * 2; i++) { const a = this.pl[i]; if (a.off > 0) continue; for (let j = i + 1; j < this.n * 2; j++) { const b = this.pl[j]; if (b.off > 0) continue; const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz; if (d2 > 1.5 || d2 < 1e-6) continue; const d = Math.sqrt(d2), far = .84 + lean(a, dx / d, dz / d) + lean(b, -dx / d, -dz / d); if (d > far) continue; const o = (far - d) * .5, wa = b.at.str / (a.at.str + b.at.str), nx = dx / d, nz = dz / d; a.x -= nx * o * 2 * wa; a.z -= nz * o * 2 * wa; b.x += nx * o * 2 * (1 - wa); b.z += nz * o * 2 * (1 - wa);
+  bump(dt: number) { const H = this.held; if (H) this.locked = { c: H.c, d: H.d, till: this.tick + 40 }; const L = this.locked;
+    for (let i = 0; i < this.n * 2; i++) { const a = this.pl[i]; if (a.off > 0) continue; for (let j = i + 1; j < this.n * 2; j++) { const b = this.pl[j]; if (b.off > 0) continue; const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz; if (d2 > 1.5 || d2 < 1e-6) continue; const d = Math.sqrt(d2), far = .84 + lean(a, dx / d, dz / d) + lean(b, -dx / d, -dz / d); if (d > far) continue; let o = (far - d) * .5; /* two men locked together are not pushed apart, and once one lets go they step away from each other */ if (L && (L.c === a.id && L.d === b.id || L.d === a.id && L.c === b.id)) { if (H) continue; if (this.tick < L.till) o = Math.min(o, 1.1 * dt); } const wa = b.at.str / (a.at.str + b.at.str), nx = dx / d, nz = dz / d; a.x -= nx * o * 2 * wa; a.z -= nz * o * 2 * wa; b.x += nx * o * 2 * (1 - wa); b.z += nz * o * 2 * (1 - wa);
       const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (rv < 0) { const f = Math.min(1, 9 * dt); a.vx += nx * rv * f * wa; a.vz += nz * rv * f * wa; b.vx -= nx * rv * f * (1 - wa); b.vz -= nz * rv * f * (1 - wa); } } }
   }
 
@@ -436,6 +436,7 @@ export class Match {
 
   // ---------- contact between players
   protected tell(d: Pl, k: number) { if (!this.isHuman(d.id)) return; const h = this.hand(d); h.tackle = k; h.tackleT = .9; }
+  /** The two men last locked in a tackle, and until when they are still stepping away from each other. */ private locked: { c: number; d: number; till: number } | null = null;
   /** Compromise rules: both arms around him, below the shoulders and above the thighs. He has a moment to get rid of the ball, and less of one if he has already had his chance. */
   protected grab(d: Pl) {
     const c = this.owner >= 0 ? this.pl[this.owner] : null; if (!c || c.side === d.side || this.phase !== 'play' || this.held) return; const D = this.dist(c, d); if (D > 1.6) { if (D < 5) this.tell(d, 1); return; } if (this.immune === c.id) return;
@@ -448,7 +449,7 @@ export class Match {
   }
   /** While he is held: he may get the ball away, wriggle free, or be caught with it. */
   protected holdStep(dt: number) {
-    const H = this.held!, c = this.pl[H.c], d = this.pl[H.d]; if (this.owner !== c.id || this.phase !== 'play' || d.act === ACT.fall || d.off > 0 || c.off > 0) { this.held = null; return; } H.t += dt; const D = this.dist(c, d) || 1, ux = (d.x - c.x) / D, uz = (d.z - c.z) / D; d.x = c.x + ux * .62; d.z = c.z + uz * .62; d.vx = c.vx; d.vz = c.vz; d.look = Math.atan2(-uz, -ux);
+    const H = this.held!, c = this.pl[H.c], d = this.pl[H.d]; if (this.owner !== c.id || this.phase !== 'play' || d.act === ACT.fall || d.off > 0 || c.off > 0) { this.held = null; return; } H.t += dt; const D = this.dist(c, d) || 1, ux = (d.x - c.x) / D, uz = (d.z - c.z) / D; const gap = D > .62 ? Math.max(.62, D - 3.4 * dt) : Math.min(.62, D + 2 * dt); /* he steps in to him */ d.x = c.x + ux * gap; d.z = c.z + uz * gap; d.vx = c.vx; d.vz = c.vz; d.look = Math.atan2(-uz, -ux);
     if (this.busy(c)) return; if (H.t > .3 && !this.drill && this.r.chance(dt * clamp(.12 + (c.at.str - d.at.str) * .9, .03, .6))) { this.held = null; d.stun = .6; this.ev('step', c.side, c.id, 0, 'free', d.id); return; }
     if (H.t < H.left) return; this.held = null; this.stats[c.side].turnovers++; this.stats[c.side].frees++; this.ev('foul', c.side, c.id, 0, 'holding', d.id); this.start(c, ACT.fall); this.awardFree(d.side, c.x, c.z, 'Holding the ball', d.id);
   }

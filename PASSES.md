@@ -938,3 +938,4 @@ Each pass is one look at the running game, one problem found, and one change che
 934. In Aussie rules a spoiled mark was punched so hard that it ran clear with nobody near it. It now drops close to the pack: won 7 metres away, not 14, with men waiting for it.
 935. In compromise rules the computer always got rid of the ball in time, however good your tackle was. A good one now pins his arms and wins you a free for holding the ball, about one time in eight.
 936. The same in Aussie rules, where the referee always threw it up instead. Now one tackle in ten wins the free kick, as in the AFL.
+937. In compromise rules and Aussie rules, a man caught in a tackle slid along the grass with the tackler, 4 to 9 metres each time, and the two jumped together and apart. Now the tackler steps in, they struggle on the spot, and they part a step at a time. Advanced compromise rules was set again to match.
