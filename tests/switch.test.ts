@@ -3,7 +3,7 @@ import { noInput } from '../src/sim/types';
 import { Match } from '../src/sim/match';
 
 for (const simple of [true, false]) it(`changes to the next nearest man while the other team has the ball, ${simple ? 'simple' : 'full'} controls`, () => {
-  let tries = 0, done = 0; for (const seed of [1, 3, 4]) {
+  let tries = 0, done = 0; for (const seed of [1, 3, 4, 5, 6]) {
   const m = new Match({ code: 'football', home: 'cork', away: 'galway', seed, halfSecs: 300, level: 'easy', human: [true, false], simple: [simple, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false } as ConstructorParameters<typeof Match>[0]);
   let wait = 0; const stop = tries + 15, near = (skip = -1) => m.pl.slice(1, m.n).filter(q => q.id !== skip && q.off <= 0).sort((a, b) => m.dist(a, m.pl[m.owner]) - m.dist(b, m.pl[m.owner])).slice(0, 3).map(q => q.id);
   for (let n = 0; n < 60 * 240 && tries < stop; n++) {

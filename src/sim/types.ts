@@ -29,7 +29,7 @@ export interface Pl {
   /** Breath, which comes back in a quieter spell. */ stam: number; /** What is left in his legs, which does not come back during a match. */ legs: number; /** His skills when he is as fresh as the others; `at` is what he has just now. */ base: Attr; act: number; t: number; hit: boolean; arg: Arg | null;
   // movement wishes, set by the brain or a human each step
   mx: number; mz: number; spd: number; look: number | null;
-  /** He has read a sidestep and goes across with the man: for how much longer, and which way. */ read?: { t: number; x: number; z: number };
+  /** He has read a sidestep and goes across with the man: for how much longer, and which way. */ read?: { t: number; x: number; z: number }; /** He is pushing off his outside foot in a sidestep: the way he will be going, for how much longer, and how hard. */ push?: { x: number; z: number; t: number; a: number };
   slow?: number; steps: number; carry: 0 | 1 | 2; ct: number; lastHop: boolean; hold: number; idle: number;
   cool: number; noTouch: number; stun: number; think: number; off: number; // off: seconds left in the sin bin, Infinity when sent off
   yellow: number; black: boolean; run: Run | null; lagX: number; lagZ: number; gain: number; tx: number; tz: number;
@@ -72,7 +72,7 @@ export interface Plan { attack: -1 | 0 | 1; defence: -1 | 0 | 1; kickouts: -1 | 
 export const EVEN: Plan = { attack: 0, defence: 0, kickouts: 0 };
 export interface Skill { speed: number; react: number; err: number; tackle: number; think: number; vision: number; foul: number }
 /** The best level in football, where holding on to the ball gives a good player more help than it does in hurling. */
-export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.142, react: .044, err: .27, tackle: 2.4, think: .032, vision: 1.54, foul: .765 };
+export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.138, react: .046, err: .288, tackle: 2.33, think: .038, vision: 1.52, foul: .77 };
 /** The best level in compromise rules, clear of hard. */
 export const TOP_RULES: Partial<Skill> = { speed: 1.123, react: .08, err: .34, tackle: 2.28, think: .124, vision: 1.33, foul: .84 };
 /** The best level in Aussie rules, with TOP_AFL on top. */
@@ -85,7 +85,7 @@ export const MID_HURLING: Partial<Skill> = { err: 1.08, tackle: .84, think: .33,
 export const HARD_FOOTBALL: Partial<Skill> = { speed: 1.108, react: .064, err: .4, tackle: 1.95, think: .11, vision: 1.35, foul: .845 };
 export const HARD_HURLING: Partial<Skill> = { speed: 1.06, react: .158, err: .62, tackle: 1.49, think: .205, vision: 1.17, foul: .905 };
 /** The best level in hurling, set against a good player with even counties. */
-export const TOP_HURLING: Partial<Skill> = { speed: 1.091, react: .09, err: .367, tackle: 1.81, think: .08, vision: 1.46, foul: .78 };
+export const TOP_HURLING: Partial<Skill> = { speed: 1.081, react: .112, err: .445, tackle: 1.71, think: .116, vision: 1.37, foul: .81 };
 /** Hard in compromise rules: sharper, because marks give the person playing more time on the ball there. */
 export const HARD_RULES: Partial<Skill> = { speed: 1.091, react: 0.119, err: 0.469, think: 0.148, tackle: 1.936, vision: 1.284, foul: 0.88 };
 /** Medium in compromise rules: a touch sharper, now that one press of the button is enough to hold a man. */
