@@ -1,0 +1,16 @@
+// How evenly the match runs on the friend's screen over different made-up networks: the share of time it stands still, the longest stop, and how late it is. npx tsx tools/smooth.ts
+import { Smooth } from '../src/net/smooth';
+export interface Line { name: string; every: number; wait: number; shake: number; /** Seconds between stalls, and how long they last. */ stall: number; long: number; /** The host's own phone stumbles. */ host?: number }
+export const LINES: Line[] = [
+  { name: 'home wifi, direct', every: 1 / 30, wait: .02, shake: .004, stall: 0, long: 0 }, { name: 'wifi through a relay', every: 1 / 15, wait: .06, shake: .012, stall: 20, long: .15 },
+  { name: 'phone network', every: 1 / 15, wait: .09, shake: .03, stall: 5, long: .28 }, { name: 'weak signal', every: 1 / 15, wait: .14, shake: .05, stall: 3, long: .45 }, { name: 'slow phone as host', every: 1 / 15, wait: .06, shake: .012, stall: 0, long: 0, host: .25 }];
+/** The old way, with a fixed amount in hand. */
+export class Fixed { clock = -1; newest = -1; hold = 0; constructor(private h: number) {} arrive(t: number) { this.newest = Math.max(this.newest, t); } tick(dt: number) { const n = this.newest, h = this.h; if (this.clock < 0 || Math.abs(n - this.clock) > .6 + h) this.clock = n - .07 - h; this.clock += dt * (n - this.clock > .14 + h * 1.4 ? 1.12 : n - this.clock < .045 + h * .7 ? .9 : 1); return this.clock; } }
+export function run(L: Line, S: { arrive(t: number, now: number): void; tick(dt: number, now: number): number }, secs = 240, seed = 7) {
+  let r = seed; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, exp = (m: number) => -Math.log(1 - rnd()) * m; const P: { t: number; at: number }[] = []; let shift = 0, last = 0, stallAt = L.stall ? exp(L.stall) : 1e9;
+  for (let t = 0; t < secs; t += L.every) { if (L.host && rnd() < L.every / 6) shift += L.host; const sent = t + shift; let at = sent + L.wait + exp(L.shake); if (sent > stallAt) { at = Math.max(at, stallAt + L.long * (.6 + rnd() * .8)); if (sent > stallAt + L.long) stallAt = sent + exp(L.stall); } at = last = Math.max(at, last); /* in order, as on a web socket */ P.push({ t, at }); }
+  let k = 0, shown = -1, still = 0, stop = 0, worst = 0, late = 0, n = 0, jumps = 0; const dt = 1 / 60, end = P[P.length - 1].at;
+  for (let now = 0; now < end; now += dt) { while (k < P.length && P[k].at <= now) { S.arrive(P[k].t, now); k++; } if (!k) continue; const c = Math.min(S.tick(dt, now), P[k - 1].t + (S instanceof Smooth ? .15 : .01)); if (now > 5) { const d = c - shown; if (d < dt * .5) { still++; stop += dt; } else { worst = Math.max(worst, stop); stop = 0; } if (d > .1) jumps++; const was = P.filter((_, i) => i <= k + 12 && i >= k - 40).reduce((b, p) => p.t + shift <= now ? p.t : b, 0); void was; late += P[k - 1].t - c; n++; } shown = Math.max(shown, c); }
+  return { still: still / n * 100, worst, jumps, late: late / n };
+}
+if (process.argv[1]?.endsWith('smooth.ts')) for (const L of LINES) for (const [name, S] of [['fixed', new Fixed(L.every > .05 ? .1 : 0)], ['new', new Smooth(L.every > .05 ? .17 : .09)]] as const) { const q = run(L, S); console.log(L.name.padEnd(22), name.padEnd(6), `still ${q.still.toFixed(2)}%  longest ${(q.worst * 1000).toFixed(0)} ms  jumps ${q.jumps}  in hand ${(q.late * 1000).toFixed(0)} ms`); }

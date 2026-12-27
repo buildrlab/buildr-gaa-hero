@@ -40,6 +40,12 @@ export function lerpFrame(a: Frame, b: Frame, k: number, o: Frame) {
   const far = Math.hypot(a.ball[0] - b.ball[0], a.ball[2] - b.ball[2]) > 5; for (let j = 0; j < 6; j++) o.ball[j] = far ? b.ball[j] : a.ball[j] + (b.ball[j] - a.ball[j]) * k; o.m = b.m; o.time = a.time + (b.time - a.time) * k;
 }
 
+/** Nothing newer has come yet. Everybody runs on the way they were going for a moment, so that the match doesn't stop dead. */
+export function runOn(b: Frame, secs: number, o: Frame) {
+  copyFrame(b, o); if (secs <= 0 || b.m.phase !== 'play') return; for (let i = 0; i < o.p.length; i += PN) { o.p[i] += b.p[i + 3] * secs; o.p[i + 1] += b.p[i + 4] * secs; o.p[i + 7] += secs; o.p[i + 9] += secs; }
+  o.ball[0] += b.ball[3] * secs; o.ball[2] += b.ball[5] * secs; if (b.ball[1] > .3 && b.m.owner < 0) { o.ball[1] = Math.max(.11, b.ball[1] + b.ball[4] * secs - 4.9 * secs * secs); o.ball[4] -= 9.8 * secs; } o.time = b.time + secs;
+}
+
 // ---------- compact form for the network: about 1.5 KB a frame
 export function encode(f: Frame): ArrayBuffer {
   const js = new TextEncoder().encode(JSON.stringify([f.m, f.evs])), n = f.p.length, buf = new ArrayBuffer(4 + (n + 6) * 2 + 4 + js.length), v = new DataView(buf); v.setUint32(0, 0x47414148); v.setUint8(3, n / PN / 2); let o = 4; const q = (x: number) => { v.setInt16(o, Math.max(-32767, Math.min(32767, Math.round(x)))); o += 2; };

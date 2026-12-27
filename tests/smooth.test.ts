@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import { Smooth } from '../src/net/smooth';
+import { Fixed, LINES, run } from '../tools/smooth';
+const line = (n: string) => LINES.find(l => l.name === n)!, neu = (n: string, seed = 7) => run(line(n), new Smooth(line(n).every > .05 ? .17 : .09), 240, seed), old = (n: string, seed = 7) => run(line(n), new Fixed(line(n).every > .05 ? .1 : 0), 240, seed);
+test('on a good connection the friend sees the match sooner than before, and it never stands still', () => { const n = neu('home wifi, direct'), o = old('home wifi, direct'); expect(n.still).toBeLessThan(.05); expect(n.late).toBeLessThan(o.late); expect(neu('wifi through a relay').late).toBeLessThan(.13); });
+test('on a weak signal the match stands still far less, and never leaps ahead', () => { for (const s of [7, 11, 23]) { const n = neu('weak signal', s), o = old('weak signal', s); expect(n.still).toBeLessThan(o.still * .6); expect(n.jumps).toBe(0); } });
+test('a friend whose own phone stumbles does not spoil the picture', () => { expect(neu('slow phone as host').still).toBeLessThan(old('slow phone as host').still * .3); });
+test('it carries on after a long pause, and after a new match starts from nought', () => { const S = new Smooth(.17); let now = 0; const play = (from: number, secs: number) => { for (let t = 0; t < secs; t += 1 / 60) { now += 1 / 60; if (Math.round(t * 60) % 4 === 0) S.arrive(from + t, now); S.tick(1 / 60, now); } }; play(0, 20); expect(S.clock).toBeGreaterThan(19.7); now += 30; play(20, 5); expect(S.clock).toBeGreaterThan(24.6); expect(S.hold).toBeLessThan(.3); play(0, 5); expect(S.clock).toBeGreaterThan(4.6); expect(S.clock).toBeLessThan(5.05); });
