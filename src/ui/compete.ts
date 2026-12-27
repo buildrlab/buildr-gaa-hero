@@ -9,6 +9,7 @@ import { Net, VERSION, hash, relays, type NetMsg } from '../net/net';
 import { Relay } from '../net/relay';
 import { Pen, Room } from '../net/store';
 import { OPEN, ROOM, bookOf, compIn, decent, idFor, putShelf, shelf, type Book, type Shelf } from '../net/compbook';
+import { weekNo } from '../game/weekly';
 import { cleanPlan } from './tactics';
 import { makePanel, strengthOf } from '../sim/people';
 import { penGoals, scoreline, total, type Level } from '../sim/types';
@@ -17,10 +18,12 @@ import { kitPicture } from '../render/kit';
 import { lengthsOf, quarters, type App } from './app';
 import { el, esc } from './hud';
 import { squareCode } from './qr';
+import { Weekly } from './weekly';
 
 const LEVELS: [Level, string][] = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['advanced', 'Advanced']], GAMES: Record<Code, string> = { football: 'Gaelic football', hurling: 'Hurling', rules: 'Compromise rules', afl: 'Aussie rules' };
 /** The code of a competition, bare or inside the link. */
 export const compCode = (t: string) => { const c = (/[?&]comp=([A-Za-z0-9]{6})/.exec(t)?.[1] ?? t).toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 6 ? c : ''; };
+/** Which week a match belongs to, or 0. */ const weekIn = (id: string) => +(/^week-(\d+)$/.exec(id)?.[1] ?? 0);
 const known = (t: string, c: Comp) => t !== 'dream' && t !== 'friend' && !!team(t) && canPlay(t, kindOf(c.kind).code);
 const when = (t: number) => new Date(t).toLocaleString('en-IE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const left = (ms: number) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 90 ? `${m} minute${m === 1 ? '' : 's'}` : m < 2880 ? `${Math.round(m / 60)} hours` : `${Math.round(m / 1440)} days`; };
@@ -30,23 +33,24 @@ const WAIT = 120000;
 export class CompeteUI {
   /** The competition and the match in it that is on the field. */ private now: { id: string; fx: string } | null = null; private on = false; private S: Shelf; private pen: Pen | null = null; /** The competition being looked at. */ private id = ''; private room: Room | null = null; private B: Book | null = null; private D: Draw | null = null; private st: State | null = null; private page: HTMLElement | null = null; private timer = 0; private word = '';
   private lines: Relay[] = []; private spot = ''; /** Who is here now, and at which match. */ private here = new Map<string, { at: number; fx: string }>(); private at: { fx: Fx; since: number; joined: boolean } | null = null;
-  constructor(public app: App) { this.S = shelf(localStorage); }
-  read() { this.S = shelf(localStorage); this.pen = null; }
+  /** The one that is always open. */ readonly week: Weekly;
+  constructor(public app: App) { this.S = shelf(localStorage); const c = this; this.week = new Weekly({ app, get me() { return c.me; }, get nick() { return c.S.nick; }, set nick(n: string) { c.S.nick = n; }, named: (i, e) => c.named(i, e), choose: (now, taken, done) => c.choose(now, taken, done), begun: fx => { c.now = { id: `week-${weekNo(Date.now())}`, fx }; c.on = true; }, open: () => c.open() }); }
+  read() { this.S = shelf(localStorage); this.pen = null; this.week.shut(); }
   private get me() { return (this.pen ??= Pen.mine(localStorage)); }
   /** Whether the match on the field belongs to a competition. */
   get live() { return this.on; } set live(v: boolean) { this.on = v; if (!v) this.now = null; else this.now ??= this.half(); }
   /** A match against the computer that was left half-way, if it is still to be played. */
   private half() { const [k, id, fx] = (savedTape()?.id ?? '').split('|'); return k === 'gaa-hero-comps' && id && fx ? { id, fx } : null; }
-  get fixtureId() { const h = this.half(); if (!h) return ''; const X = this.look(h.id), f = X && mineIn(X.s, X.d, this.me.me); return f?.key === h.fx ? this.tag(h.id, h.fx) : ''; }
+  get fixtureId() { const h = this.half(); if (!h) return ''; const wk = weekIn(h.id); if (wk) return this.week.wants(wk, +h.fx) ? this.tag(h.id, h.fx) : ''; const X = this.look(h.id), f = X && mineIn(X.s, X.d, this.me.me); return f?.key === h.fx ? this.tag(h.id, h.fx) : ''; }
   private tag(id: string, fx: string) { return `gaa-hero-comps|${id}|${fx}`; }
   private look(id: string) { const k = this.S.list.find(x => x.id === id), b = k && bookOf(id, k.ev, known); return b?.draw && !b.c.off ? { b, d: b.draw, s: this.work(b) } : null; }
   private work(b: Book) { return stateOf(b.c, b.c.even === false ? b.draw! : levelled(b.draw!), b.reports, b.moved, Date.now()); }
   /** For the main menu: is there something to do? */
-  get line() { let wait = 0, going = 0; for (const k of this.S.list) { const b = bookOf(k.id, k.ev, known); if (!b || b.c.off || Date.now() - k.at > 60 * 86400e3) continue; if (!b.draw) { going++; continue; } const s = this.work(b); if (s.now >= s.rounds.length) continue; going++; if (mineIn(s, b.draw, this.mineIs)) wait++; } return wait ? `You have ${wait === 1 ? 'a match' : `${wait} matches`} to play` : going ? `${going === 1 ? 'One' : going} under way` : 'Championships, leagues and series'; }
+  get line() { let wait = 0, going = 0; for (const k of this.S.list) { const b = bookOf(k.id, k.ev, known); if (!b || b.c.off || Date.now() - k.at > 60 * 86400e3) continue; if (!b.draw) { going++; continue; } const s = this.work(b); if (s.now >= s.rounds.length) continue; going++; if (mineIn(s, b.draw, this.mineIs)) wait++; } return wait ? `You have ${wait === 1 ? 'a match' : `${wait} matches`} to play` : going ? `${going === 1 ? 'One' : going} under way` : this.week.line.card ? `${this.week.line.name}: ${this.week.line.text[0].toLowerCase()}${this.week.line.text.slice(1)}` : 'Championships, leagues and series'; }
   /** Without making a signature for somebody who has never been here. */
   private get mineIs() { return this.S.list.length ? this.me.me : ''; }
   /** Leaving for the main menu. */
-  away() { this.live = false; this.room?.close(); this.room = null; this.at = null; this.id = ''; this.B = this.D = this.st = null; this.page = null; clearInterval(this.timer); for (const l of this.lines) l.close(); this.lines = []; this.here.clear(); this.address(''); }
+  away() { this.week.shut(); this.live = false; this.room?.close(); this.room = null; this.at = null; this.id = ''; this.B = this.D = this.st = null; this.page = null; clearInterval(this.timer); for (const l of this.lines) l.close(); this.lines = []; this.here.clear(); this.address(''); }
   private address(id: string) { const u = new URL(location.href), had = u.searchParams.get('comp') ?? ''; if (had === id) return; if (id) u.searchParams.set('comp', id); else u.searchParams.delete('comp'); try { history.replaceState(history.state, '', u); } catch { /* a page shown inside another may not */ } }
   /** Asks the stores quietly what has happened since, for the line on the main menu. */
   private asked = 0; peek(done: () => void) { if (Date.now() - this.asked < 60000) return; this.asked = Date.now(); for (const k of this.S.list.filter(k => { const b = bookOf(k.id, k.ev, known); if (!b || b.c.off || Date.now() - k.at > 60 * 86400e3) return false; const s = b.draw && this.work(b); return !s || s.now < s.rounds.length; }).slice(0, 4)) { const R = new Room(ROOM(k.id), k.ev, () => {}, () => setTimeout(() => { if (this.id !== k.id) this.keep(k.id, R.events, true); R.close(); done(); }, 1200)); setTimeout(() => R.close(), 12000); } }
@@ -57,9 +61,9 @@ export class CompeteUI {
     const a = this.app; if (!a.s || a.s.s.mode !== 'demo') a.demo(); this.away(); const L = this.S.list.map(k => ({ k, b: bookOf(k.id, k.ev, known) })).filter(x => x.b && !x.b.c.off);
     const card = ({ k, b }: (typeof L)[number]) => { const c = b!.c, s = b!.draw && this.work(b!), f = s && mineIn(s, b!.draw!, this.me.me), text = !s ? `Waiting for the draw. ${b!.people.length} in it so far` : s.now >= s.rounds.length ? c.kind === 'series' ? 'Over' : `Won by ${this.manName(b!.draw!, s.champion)}` : f ? 'You have a match to play' : `${s.rounds[s.now].name} under way`; return `<button class="btn wide${f ? ' go' : ''}" data-id="${k.id}">${esc(c.name)} <small>${esc(text)}</small></button>`; };
     const e = el(`<div class="screen full"><div class="setup" style="max-width:820px"><header><button class="btn small" data-a="back">Menu</button><h2>Online competitions</h2><button class="btn go" data-a="new"${L.length ? '' : ' data-first'}>Start one</button></header><p class="status" style="text-align:left">Championships, leagues and series like the real ones, with your friends or anybody else. Each of you plays on your own phone or computer, wherever you are. Free, with no account.</p>
-      ${L.length ? `<h3 class="hd">Yours</h3><div class="menu">${L.map(card).join('')}</div>` : ''}<h3 class="hd">Join one</h3><div class="row" style="flex-wrap:nowrap"><input id="cc" type="text" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Code or link" aria-label="Code or link"><button class="btn" data-a="join">Join</button></div><p class="status" id="st" style="text-align:left"></p>
-      <h3 class="hd">Open to everybody</h3><div class="menu" data-open><p class="status" style="text-align:left">Looking for some.</p></div></div></div>`), i = e.querySelector<HTMLInputElement>('#cc')!, go = () => { const c = compCode(i.value); if (c) this.enter(c); else e.querySelector('#st')!.textContent = 'A competition’s code has six letters and numbers. You can also paste the whole link.'; };
-    i.onkeydown = k => { if (k.key === 'Enter') { k.preventDefault(); go(); } }; for (const b of e.querySelectorAll<HTMLElement>('[data-id]')) b.onclick = () => this.enter(b.dataset.id!); a.on(e, { back: () => a.home(), new: () => this.begin(), join: go }); a.show(e);
+      <h3 class="hd">This week</h3><div class="menu lines"><button class="btn wide" data-a="week">${esc(this.week.line.name)} <small>${esc(this.week.line.text)}</small></button></div>${L.length ? `<h3 class="hd">Yours</h3><div class="menu lines">${L.map(card).join('')}</div>` : ''}<h3 class="hd">Join one</h3><div class="row" style="flex-wrap:nowrap"><input id="cc" type="text" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Code or link" aria-label="Code or link"><button class="btn" data-a="join">Join</button></div><p class="status" id="st" style="text-align:left"></p>
+      <h3 class="hd">Open to everybody</h3><div class="menu lines" data-open><p class="status" style="text-align:left">Looking for some.</p></div></div></div>`), i = e.querySelector<HTMLInputElement>('#cc')!, go = () => { const c = compCode(i.value); if (c) this.enter(c); else e.querySelector('#st')!.textContent = 'A competition’s code has six letters and numbers. You can also paste the whole link.'; };
+    i.onkeydown = k => { if (k.key === 'Enter') { k.preventDefault(); go(); } }; for (const b of e.querySelectorAll<HTMLElement>('[data-id]')) b.onclick = () => this.enter(b.dataset.id!); a.on(e, { back: () => a.home(), new: () => this.begin(), join: go, week: () => this.week.open() }); a.show(e);
     const box = e.querySelector<HTMLElement>('[data-open]')!, fill = () => { if (a.screen !== e) return R.close(); const M = R.events.map(compIn).filter((c): c is Comp => !!c && c.open && !c.off && Date.now() - c.made < 14 * 86400e3 && !this.S.list.some(k => k.id === c.id)).sort((x, y) => y.made - x.made).slice(0, 20); box.innerHTML = M.length ? M.map(c => `<button class="btn wide" data-id="${c.id}">${esc(c.name)} <small>${GAMES[kindOf(c.kind).code]}, ${c.size} places, ${this.mins(c)}</small></button>`).join('') : `<p class="status" style="text-align:left">${R.ready ? 'None at the moment. Start one and open it to everybody.' : 'Looking for some.'}</p>`; for (const b of box.querySelectorAll<HTMLElement>('[data-id]')) b.onclick = () => this.enter(b.dataset.id!); }, R = new Room(OPEN, [], () => fill(), () => fill(), true); setTimeout(() => { if (!R.ready && a.screen === e) box.innerHTML = '<p class="status" style="text-align:left">The list can’t be reached just now. Check that you are online.</p>'; }, 10000); setTimeout(() => { const t = setInterval(() => { if (a.screen !== e) { R.close(); clearInterval(t); } }, 1000); });
   }
   private mins(c: Comp) { const code = kindOf(c.kind).code, n = lengthsOf(code).find(l => l[0] === c.half)?.[1] ?? String(c.half); return `${n} minute${n === '1' ? '' : 's'} a ${quarters(code) ? 'quarter' : 'half'}`; }
@@ -171,10 +175,10 @@ export class CompeteUI {
 
   // ---------- after it
   finished(q: Session): boolean {
-    if (!this.on || !this.now) return false; const { id, fx } = this.now; this.on = false; this.now = null; const m = q.b.m, g = m.pens && !m.pens.spots ? penGoals(m.pens) : null, pts: [number, number] = [total(m.score[0]), total(m.score[1])], x = g ? g[0] - g[1] : pts[0] - pts[1], r: Omit<Report, 'who' | 'at'> = { fx, text: m.score.map(scoreline) as [string, string], pts, win: x > 0 ? 0 : x < 0 ? 1 : -1, ...(g ? { pens: true } : {}) };
+    if (!this.on || !this.now) return false; const { id, fx } = this.now; this.on = false; this.now = null; const wk = weekIn(id); if (wk) { this.week.finished(q, wk, +fx); this.last = id; return true; } const m = q.b.m, g = m.pens && !m.pens.spots ? penGoals(m.pens) : null, pts: [number, number] = [total(m.score[0]), total(m.score[1])], x = g ? g[0] - g[1] : pts[0] - pts[1], r: Omit<Report, 'who' | 'at'> = { fx, text: m.score.map(scoreline) as [string, string], pts, win: x > 0 ? 0 : x < 0 ? 1 : -1, ...(g ? { pens: true } : {}) };
     void (async () => { const e = await this.me.write(ROOM(id), `${ROOM(id)}-r${fx}`, r), k = this.S.list.find(x => x.id === id); if (this.room && this.id === id) { if (!await this.room.add(e)) this.app.toast('You seem to be offline. Your result goes out when you are back.'); } else { this.keep(id, [...(k?.ev ?? []), e]); const R = new Room(ROOM(id), this.S.list.find(x => x.id === id)!.ev, () => {}); setTimeout(() => { this.keep(id, R.events, true); R.close(); }, 9000); } })(); this.last = id; return true;
   }
   private last = '';
   /** Back to the table after a match. */
-  back() { const id = this.now?.id || this.id || this.last, a = this.app; this.live = false; if (a.net) { a.net.close(); a.net = null; } if (id) this.enter(id); else this.open(); }
+  back() { const id = this.now?.id || this.id || this.last, a = this.app; this.live = false; if (a.net) { a.net.close(); a.net = null; } if (weekIn(id)) { if (!a.s || a.s.s.mode !== 'demo') a.demo(); this.away(); this.last = ''; this.week.open(); } else if (id) this.enter(id); else this.open(); }
 }

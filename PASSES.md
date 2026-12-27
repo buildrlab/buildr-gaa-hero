@@ -976,3 +976,5 @@ Each pass is one look at the running game, one problem found, and one change che
 972. On an iPhone a finger can have a number below nought, and then a second finger could take the thumb stick away from the first. Fixed.
 973. An iPhone switched to silent now plays the game's sound, as it does for a film.
 974. The message about an unsuitable name vanished when the page renewed itself, and so could a name that was half typed. Both stay now.
+975. Somebody with nobody lined up to play found an empty list. There is now a competition that is always open: a new one every Monday, following the real year, with five matches that are the same for everybody and one table. A win on a harder level is worth more.
+976. On a phone held upright, the list of competitions hid what each one wanted of you, even "You have a match to play". It shows now.

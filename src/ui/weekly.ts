@@ -1,0 +1,70 @@
+// The page for the competition of the week: join by yourself, play five matches when it suits you, and watch the table.
+import { ground } from '../data/grounds';
+import { pickKits, team } from '../data/teams';
+import { shuffled } from '../game/comps';
+import type { Session, Setup } from '../game/session';
+import { savedTape } from '../game/tape';
+import { collect } from '../game/trophies';
+import { MATCHES, WORTH, cardIn, foeOf, groundFor, homeIn, ladder, roomOf, weekNo, weekOf, worth, type Card, type Res, type Week } from '../game/weekly';
+import { ROOM, decent } from '../net/compbook';
+import { Room, nameIn, type Ev, type Pen } from '../net/store';
+import { penGoals, scoreline, total, type Level } from '../sim/types';
+import type { Weather } from '../render/field';
+import { kitPicture } from '../render/kit';
+import { lengthsOf, quarters, type App } from './app';
+import { el, esc } from './hud';
+
+const KEY = 'gaa-hero-week', LEVELS: [Level, string][] = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['advanced', 'Advanced']], SHOW = 20;
+interface Desk { app: App; readonly me: Pen; nick: string; named(i: HTMLInputElement, e: HTMLElement): boolean; choose(now: string, taken: string[], done: (id: string) => void): void; begun(fx: string): void; open(): void }
+const left = (ms: number) => { const h = ms / 3600e3; return h < 1 ? 'It closes within the hour' : h < 36 ? `It closes in ${Math.round(h)} hour${Math.round(h) === 1 ? '' : 's'}` : `It closes in ${Math.round(h / 24)} days`; }, cut = (n: string) => (n && decent(n) ? n : 'Player');
+
+export class Weekly {
+  private room: Room | null = null; private old: Room | null = null; private w: Week = weekOf(weekNo(Date.now())); private page: HTMLElement | null = null; private shown = ''; private team = ''; private level: Level | '' = ''; private word = ''; private late = 0; private timer = 0;
+  constructor(private d: Desk) {}
+  private name(n: number) { return `${ROOM(roomOf(n))}-e`; }
+  private kept(n: number): Ev[] { try { const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { v: number; weeks: Record<string, Ev[]> }; const L = x?.v === 1 ? x.weeks?.[n] : null; return Array.isArray(L) ? L.filter(e => e && typeof e.pubkey === 'string' && typeof e.content === 'string' && Array.isArray(e.tags)) : []; } catch { return []; } }
+  private keep(n: number, ev: Ev[]) { try { const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { v: number; weeks: Record<string, Ev[]> } | null, weeks = x?.v === 1 && x.weeks ? x.weeks : {}, me = this.d.me.me; /* yours, and enough of the others to show the table while offline */ weeks[n] = [...ev].sort((a, b) => +(b.pubkey === me) - +(a.pubkey === me)).slice(0, 60); for (const k in weeks) if (+k < n - 1) delete weeks[k]; localStorage.setItem(KEY, JSON.stringify({ v: 1, weeks })); } catch { /* a private window */ } }
+  private cards(n: number, ev: Ev[]) { const w = weekOf(n), N = this.name(n), out: { who: string; card: Card }[] = []; for (const e of ev) { if (nameIn(e) !== N) continue; try { const c = cardIn(JSON.parse(e.content), w); if (c) out.push({ who: e.pubkey, card: { ...c, name: cut(c.name) } }); } catch { /* not a card */ } } return out; }
+  private mine(n = this.w.n): Card | null { const me = this.d.me.me; return this.cards(n, this.room && n === this.w.n ? this.room.events : this.kept(n)).find(c => c.who === me)?.card ?? null; }
+  /** For the list of competitions and the main menu, without asking anybody. */
+  get line() { const w = weekOf(weekNo(Date.now())), had = this.kept(w.n).length > 0, c = had ? this.cards(w.n, this.kept(w.n)).find(x => x.who === this.d.me.me)?.card : null; return { name: w.name, card: c ?? null, text: !c ? 'Open to everybody. Five matches, whenever it suits you' : c.res.length < MATCHES ? `You have played ${c.res.length} of ${MATCHES}` : `All played. You have ${c.res.reduce((n, r) => n + worth(r), 0)} points` }; }
+  /** Whether a match left half-way still counts: `fx` is which of the five. */
+  wants(n: number, fx: number) { return n === weekNo(Date.now()) && (this.cards(n, this.kept(n)).find(c => c.who === this.d.me.me)?.card.res.length ?? -1) === fx; }
+  shut() { this.room?.close(); this.old?.close(); this.room = this.old = null; this.page = null; clearInterval(this.timer); }
+
+  open() {
+    const n = weekNo(Date.now()); if (!this.room || this.w.n !== n) { this.shut(); this.w = weekOf(n); let soon = 0; const change = () => { if (soon) return; soon = window.setTimeout(() => { soon = 0; if (this.room) this.changed(); }, 150); }; this.room = new Room(ROOM(roomOf(n)), this.kept(n), change, change); this.old = new Room(ROOM(roomOf(n - 1)), this.kept(n - 1), change, () => { this.prize(); change(); }, !this.kept(n - 1).length); this.late = performance.now() + 9000; this.timer = window.setInterval(() => { if (this.page && this.d.app.screen === this.page) { if (weekNo(Date.now()) !== this.w.n) this.open(); else this.changed(); } }, 10000); }
+    this.show();
+  }
+  private changed() { if (this.mine()) this.keep(this.w.n, this.room!.events); if (this.page && this.d.app.screen === this.page) this.show(true); }
+  /** Whoever was first last week, with somebody to beat, has it in the trophy room. */
+  private prize() { const n = this.w.n - 1, T = ladder(this.cards(n, this.old!.events)).filter(l => l.p > 0), me = this.d.me.me, w = weekOf(n); if (T.length < 2 || T[0].who !== me || !T[0].pts) return; collect(localStorage, { me: T[0].team, code: w.code, seed: w.seed, honours: [{ year: new Date(w.end - 1).getUTCFullYear(), what: `${w.name} online` }], hero: { name: T[0].name }, once: true }); }
+
+  private show(quiet = false) {
+    const D = this.d, a = D.app, w = this.w, c = this.mine(), me = D.me.me, T = ladder(this.cards(w.n, this.room!.events)), Q = quarters(w.code), half = this.half(), i = c?.res.length ?? 0, lv = this.level || a.p.level; a.p.code = w.code;
+    const mins = lengthsOf(w.code).find(l => l[0] === half)![1], foe = c && i < MATCHES ? foeOf(w, i, c.team) : '', wt = foe ? groundFor(w, i, c!.team) : '', cell = (r: Res, k: number) => { const f = team(foeOf(w, k, c!.team)).name, win = r.pts[0] - r.pts[1]; return `<div class="tie"><em>${win > 0 ? 'Won' : win ? 'Lost' : 'Drew'} on ${LEVELS.find(l => l[0] === r.level)![1]}, ${worth(r)} point${worth(r) === 1 ? '' : 's'}</em><div class="${win > 0 ? 'w' : win ? 'l' : ''}"><span>${esc(team(c!.team).name)}</span><b>${esc(r.text[0])}</b></div><div class="${win < 0 ? 'w' : win ? 'l' : ''}"><span>${esc(f)}</span><b>${esc(r.text[1])}</b></div></div>`; };
+    const row = (l: (typeof T)[number]) => `<tr class="${l.who === me ? 'me' : ''}"><td>${l.place}. ${esc(l.name)} <small>${l.who === me ? 'You, ' : ''}${esc(team(l.team).name)}</small></td><td>${l.p}</td><td>${l.w}</td><td>${l.d}</td><td>${l.diff > 0 ? '+' : ''}${l.diff}</td><td><b>${l.pts}</b></td></tr>`, at = T.findIndex(l => l.who === me), rows = T.slice(0, SHOW).map(row).join('') + (at >= SHOW ? row(T[at]) : ''), was = this.old ? ladder(this.cards(w.n - 1, this.old.events)).filter(l => l.p > 0).slice(0, 3) : [];
+    const card = !c ? `<div style="width:100%"><h3>Join in</h3><div class="row"><input id="nk" type="text" maxlength="16" autocomplete="off" spellcheck="false" value="${esc(D.nick)}" placeholder="Your name, or a nickname" aria-label="Your name"><button class="btn" data-a="team">${this.team ? esc(team(this.team).name) : 'Choose your team'}</button><button class="btn go" data-a="in" data-first>Join</button></div><p class="status${this.word ? ' bad' : ''}" id="st" style="text-align:left">${this.word || 'Everybody in it can see your name. Children should use a nickname, not their full name.'}</p></div>`
+      : foe ? `<div class="kits"></div><div><div class="who">Match ${i + 1} of ${MATCHES}</div><h3>${esc(team(homeIn(i) ? c.team : foe).name)} v ${esc(team(homeIn(i) ? foe : c.team).name)}</h3><p>${esc(ground(wt).name)}, ${esc(ground(wt).town)}. Each match counts once.</p><div class="opt"><span>Your level. A harder win is worth more</span>${a.seg('level', LEVELS.map(([k, t]) => [k, `${t} (${WORTH[k]})`] as [Level, string]), lv)}</div></div>`
+        : `<div class="kits"></div><div><div class="who">All five played</div><h3>${at === 0 ? 'You are first' : `You are number ${T[at]?.place ?? 1} of ${T.length}`}</h3><p>You have ${T[at]?.pts ?? 0} points. ${left(w.end - Date.now())}, and a new one starts on Monday.</p></div>`;
+    const html = `<header><button class="btn small" data-a="back">Back</button><h2>${esc(w.name)}</h2>${foe ? `<button class="btn go" data-a="play" data-first>Play match ${i + 1}</button>` : ''}</header><p class="status" style="text-align:left">Five matches against the computer, the same for everybody, whenever it suits you. ${mins} minute${mins === '1' ? '' : 's'} a ${Q ? 'quarter' : 'half'}, and the weaker team is brought up to the stronger, so any team can win it. ${left(w.end - Date.now())}.</p><div class="next" style="--a:${c ? team(c.team).kit.a : '#ffc93c'};--b:${foe ? team(foe).kit.a : '#ffc93c'}">${card}</div>
+      <div class="desk league">${c?.res.length ? `<section class="ties"><h3>Your matches</h3>${c.res.map(cell).join('')}</section>` : ''}<section><h3>Table</h3>${T.length ? `<table class="lg"><thead><tr><th></th><th title="Played">P</th><th title="Won">W</th><th title="Drawn">D</th><th title="Scoring difference">+/-</th><th title="Points">Pts</th></tr></thead><tbody>${rows}</tbody><caption>${T.length === 1 ? 'One person is' : `${T.length} people are`} in it. A win is worth 2 points on Easy, 4 on Medium, 6 on Hard and 8 on Advanced, and a draw is half. Scoring difference separates people who are level.</caption></table>` : `<p class="status" style="text-align:left">${this.room!.ready ? 'Nobody is in it yet. Be the first.' : performance.now() < this.late ? 'Looking for the others.' : 'The table can’t be reached just now. Check that you are online. This page keeps trying.'}</p>`}</section>${was.length ? `<section><h3>Last week</h3><ol class="folk">${was.map(l => `<li><i style="background:linear-gradient(90deg, ${team(l.team).kit.a} 50%, ${team(l.team).kit.b} 50%)"></i><span>${esc(l.name)}${l.who === me ? ' (you)' : ''}<small>${esc(team(l.team).name)}, ${l.pts} points</small></span></li>`).join('')}</ol></section>` : ''}</div>`;
+    if (quiet && (html === this.shown || document.activeElement instanceof HTMLInputElement && this.page?.contains(document.activeElement))) return; this.shown = html; const top = quiet ? this.page?.scrollTop ?? 0 : 0, e = el(`<div class="screen full"><div class="setup">${html}</div></div>`), kits = e.querySelector('.kits');
+    if (kits && c) { const af = w.code === 'afl'; if (foe) { const H = team(homeIn(i) ? c.team : foe), A = team(homeIn(i) ? foe : c.team), K = pickKits(H, A); kits.append(kitPicture(K.home, H.irish, 96, af), kitPicture(K.away, A.irish, 96, af)); } else kits.append(kitPicture(team(c.team).kit, team(c.team).irish, 120, af)); }
+    a.segs(e, (_k, v) => { this.level = v as Level; }); const nk = e.querySelector<HTMLInputElement>('#nk'); if (nk) nk.oninput = () => { D.nick = nk.value.slice(0, 16); };
+    const pick = (then: () => void) => D.choose(this.team, [], id => { this.team = id; then(); }), join = async () => { if (this.mine()) return; const t = this.team; this.word = ''; await this.write({ name: D.nick, team: t, at: Date.now(), res: [] }); this.show(); };
+    a.on(e, { back: () => { this.shut(); D.open(); }, team: () => pick(() => this.show()), in: () => { if (!D.named(nk!, e)) { this.word = e.querySelector('#st')!.textContent ?? ''; return; } this.word = ''; if (!this.team || !cardIn({ name: '', team: this.team, res: [] }, w)) { this.team = ''; pick(() => { this.show(); void join(); }); return; } void join(); }, play: () => this.play(i) }); this.page = e; a.show(e); if (top) e.scrollTop = top;
+  }
+  private half() { const L = lengthsOf(this.w.code); return L[Math.min(1, L.length - 1)][0]; }
+  private async write(c: Card) { const e = await this.d.me.write(ROOM(roomOf(this.w.n)), this.name(this.w.n), c); this.keep(this.w.n, [e, ...(this.room?.events ?? this.kept(this.w.n)).filter(x => x.pubkey !== e.pubkey)]); const R = this.room; if (R) void R.add(e).then(ok => { if (!ok && this.room === R) this.d.app.toast('You seem to be offline. It goes out when you are back.'); }); }
+  private play(i: number) {
+    const a = this.d.app, w = this.w, c = this.mine(); if (!c || c.res.length !== i) return this.show(); const fx = String(i), id = `gaa-hero-comps|${roomOf(w.n)}|${fx}`; if (savedTape()?.id === id && a.carryOn(id)) { this.d.begun(fx); return; }
+    const foe = foeOf(w, i, c.team), home = homeIn(i) ? c.team : foe, away = homeIn(i) ? foe : c.team, side: 0 | 1 = homeIn(i) ? 0 : 1, wx = shuffled<Weather>(['sunny', 'cloudy', 'evening', 'sunny', 'rain', 'night'], w.seed, `sky ${i}`)[0], level = this.level || a.p.level; a.p.code = w.code;
+    const o = Object.assign(a.setup('cpu'), { code: w.code, home, away, mySide: side, level, halfSecs: this.half() * 60, ground: groundFor(w, i, c.team), weather: wx, wet: wx === 'rain' ? 1 : 0, seed: w.seed + i, wind: { x: i % 2 ? 1.2 : -1, z: i % 3 ? .6 : -.5 }, extraTime: false, trophy: false, hand: undefined, pair: undefined, title: `${w.name}, match ${i + 1}`, squads: a.sides({ code: w.code, home, away, even: true }) } as Partial<Setup>); if (a.p.runs) o.runs = [side === 0, side === 1]; a.kick(o, id); this.d.begun(fx);
+  }
+  /** Writes down a result. Which side was yours comes from the match itself. */
+  finished(q: Session, n: number, i: number) {
+    this.w = weekOf(n); const c = this.mine(n); if (!c || c.res.length !== i) return; if (weekNo(Date.now()) !== n) { this.d.app.toast('That week is over, so this one doesn’t count. A new one has started.'); return; }
+    const m = q.b.m, g = m.pens && !m.pens.spots ? penGoals(m.pens) : null, s = q.s.mySide, r: Res = { level: q.s.level, text: [scoreline(m.score[s]), scoreline(m.score[1 - s])], pts: [total(m.score[s]) + (g ? g[s] : 0), total(m.score[1 - s]) + (g ? g[1 - s] : 0)] }; void this.write({ ...c, res: [...c.res, r] });
+  }
+}
