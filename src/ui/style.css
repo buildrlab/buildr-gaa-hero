@@ -315,3 +315,4 @@ table.lg caption { caption-side: bottom; text-align: left; padding-top: 7px; fon
 
 /* Scores from the other grounds, between the halves of a season match. */
 .around { max-width: 560px; margin: 14px auto 0; } .around h3 { color: var(--gold, #ffc93c); font-size: 18px; margin: 0 0 4px; text-align: center; }
+.howto .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; } .howto .top h3 { margin: 0; } @media (max-height: 520px) { .howto .top { margin-bottom: 6px; } }
