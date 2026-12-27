@@ -118,8 +118,9 @@ export class Net {
   /** Seconds between two reports of the buttons held. */ get beat() { const b = this.best(); return Math.max(25, b?.gap ?? 25) / 1000; }
   private slept = 0; private nap = () => { if (document.hidden) this.slept = Date.now(); else if (this.slept && Date.now() - this.slept > 3000) this.woke(); };
   private watch() { if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.nap); clearInterval(this.timer); let n = 0; this.timer = window.setInterval(() => { n++; this.tend(n); }, 500); }
+  private tended = 0;
   private tend(n: number) {
-    if (this.closed) return; const now = performance.now();
+    if (this.closed) return; const now = performance.now(), busy = this.tended ? now - this.tended - 500 : 0; this.tended = now; if (busy > 1000) { for (const r of this.roads) r.last = Math.min(now, r.last + busy); return; /* this phone was busy, with loading a ground for example, and what the friend sent meanwhile is still waiting to be read: that is not silence */ }
     if (this.open) { if (n % 2 === 0) for (const r of this.roads) if (r.open) r.msg({ t: 'ping', at: now, a: this.inN, g: r.got }); for (const r of [...this.roads]) if (r.open && now - r.last > 9000) { if (r.direct) this.drop(r); else r.open = false; } if (!this.roads.some(r => r.open)) return this.gone(); const b = this.best(); if (b) for (const o of this.out) if (now - o.at > 1300 + this.rtt) { o.at = now; b.msg({ t: '~', n: o.n, m: o.m, a: this.inN }); } }
     else if (this.away) { if (now - this.away > PATIENCE) return this.finish('The connection was lost.'); }
     else if (!this.host) { const t = now - this.since; if (t > this.patience) return this.fail(this.online ? 'peer-unavailable' : 'timeout'); if (t > 20000 && !this.online) return this.fail('timeout'); if (t > 4000 && this.online && n % 4 === 0) this.onWait(); }
