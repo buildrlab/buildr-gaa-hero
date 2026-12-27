@@ -11,7 +11,7 @@ export function sharpen(s: Sharp, ms: number, top: number): Sharp {
   const pace = s.pace ?? FULL;
   if (ms > pace * 1.38) {
     if (!s.lean) return { ...s, lean: true };
-    if (s.ratio > FLOOR) return { ...s, from: s.from ?? { ratio: s.ratio, ms }, ratio: Math.max(FLOOR, s.ratio * .86), cap: Math.min(s.cap, s.ratio * .92) };
+    if (s.ratio > FLOOR) return { ...s, from: s.from ?? { ratio: s.ratio, ms }, ratio: Math.max(FLOOR, s.ratio * Math.max(.62, Math.min(.86, Math.sqrt(pace * 1.1 / ms)))) /* a phone that is far behind gets there in two steps, not ten */, cap: Math.min(s.cap, s.ratio * .92) };
     if (s.from && ms > s.from.ms * .95) return { ...s, ratio: s.from.ratio, cap: s.from.ratio, pace: ms, from: undefined }; // fewer pixels made no difference, so there was no reason to blur the picture
     return s;
   }

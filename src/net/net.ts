@@ -99,7 +99,7 @@ export class Net {
 
   // ---------- keeping it going
   /** The road to use now: the direct one if it is alive, or else the quickest relay. It keeps to the one it is on unless another is clearly better, so that pictures don't overtake each other. */
-  private best(): Road | null { const now = performance.now(); let b: Road | null = null; const cost = (r: Road) => { const quiet = now - r.last; return (quiet > 2500 ? 1e6 + quiet : r.direct ? 0 : 1000 + (r.rtt || 400)) - (r === this.on ? 35 : 0); }; for (const r of this.roads) if (r.open && (!b || cost(r) < cost(b))) b = r; return this.on = b; } private on: Road | null = null;
+  private best(): Road | null { const now = performance.now(); let b: Road | null = null; const cost = (r: Road) => { const quiet = now - r.last; return (quiet > 1400 + r.rtt /* each is asked once a second */ ? 1e6 + quiet : r.direct ? 0 : 1000 + (r.rtt || 400)) - (r === this.on ? 35 : 0); }; for (const r of this.roads) if (r.open && (!b || cost(r) < cost(b))) b = r; return this.on = b; } private on: Road | null = null;
   /** Whether the match is going through a relay, which is a little slower. */
   get relayed() { const b = this.best(); return !!b && !b.direct; }
   private slept = 0; private nap = () => { if (document.hidden) this.slept = Date.now(); else if (this.slept && Date.now() - this.slept > 3000) this.woke(); };
@@ -123,8 +123,10 @@ export class Net {
 
   // ---------- speaking
   /** The buttons somebody is holding go out many times a second, and a lost one is made good by the next. Everything else has to arrive. */
-  send(m: NetMsg) { if (this.closed) return; const b = this.open ? this.best() : null; if (m.t === 'in') { b?.msg(m); return; } const o = { n: ++this.outN, m, at: b ? performance.now() : 0 }; this.out.push(o); if (this.out.length > 200) this.out.shift(); b?.msg({ t: '~', n: o.n, m, a: this.inN }); }
-  frame(b: ArrayBuffer) { const r = this.open ? this.best() : null; if (r?.frame(b)) this.sent++; }
+  send(m: NetMsg) { if (this.closed) return; const b = this.open ? this.best() : null; if (m.t === 'in') { b?.msg(m); if (b) this.second(b)?.msg(m); return; } const o = { n: ++this.outN, m, at: b ? performance.now() : 0 }; this.out.push(o); if (this.out.length > 200) this.out.shift(); b?.msg({ t: '~', n: o.n, m, a: this.inN }); }
+  /** While a match is on, the friend is heard many times a second. Half a second of silence means that the road may be gone, so everything goes by a second one too until that is known. */
+  private second(r: Road): Road | null { const now = performance.now(); if (now - r.last < 450) return null; let b: Road | null = null; for (const x of this.roads) if (x !== r && x.open && now - x.last < 1400 + x.rtt && (!b || x.rtt < b.rtt)) b = x; return b; }
+  frame(b: ArrayBuffer) { const r = this.open ? this.best() : null; if (r?.frame(b)) this.sent++; if (r) this.second(r)?.frame(b); }
   /** For good. Says goodbye first, so that the friend isn't left waiting. */
   close(bye = true) { if (this.closed) return; if (bye) this.all({ t: 'bye' }); this.closed = true; if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.nap); clearInterval(this.timer); this.open = false; const p = this.peer, roads = this.roads, lines = this.relays; setTimeout(() => { try { for (const r of roads) r.shut(); for (const r of lines) r.close(); p?.destroy(); } catch { /* already gone */ } }, bye ? 300 : 0); }
 }
