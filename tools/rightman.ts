@@ -1,0 +1,13 @@
+// Is the person given the right man? How often the man he controls is the one best placed for the ball, how often he is changed, and how often he is changed straight back.
+// npx tsx tools/rightman.ts <football|hurling|rules|afl> [matches] [level] [simple 1|0]
+import { startMatch } from '../src/afl/match'; import { enlistAll } from '../src/game/custom'; import { Bot } from './bots';
+enlistAll(); const [code = 'football', N = '5', level = 'medium', simple = '1'] = process.argv.slice(2), P: Record<string, [string, string]> = { football: ['kerry', 'dublin'], hurling: ['cork', 'limerick'], rules: ['ireland', 'australia'], afl: ['afl:geelong', 'afl:sydney'] };
+const S = { loose: [0, 0, 0], theirs: [0, 0, 0] }; let secs = 0, swaps = 0, quick = 0, back = 0, asked = 0; const far: number[] = [];
+for (let k = 0; k < +N; k++) {
+  const m = startMatch({ code, home: P[code][0], away: P[code][1], seed: k + 1, halfSecs: 150, level, human: [true, false], simple: [simple === '1', false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false } as unknown as Parameters<typeof startMatch>[0]), b = new Bot(simple === '1' ? 'newcomer' : 'decent', 0, k + 1); let last = -1, before = -1, at = 0, g = 0;
+  while (m.phase !== 'full' && g++ < 6e4) { const i = b.read(m); m.step([i, m.inputs[1]]); if (m.phase === 'break') m.resume(); const h = m.hs[0], a = m.pl[h.active]; if (m.phase !== 'play') { last = -1; continue; } secs += 1 / 60;
+    if (last >= 0 && h.active !== last) { if (i.hand) asked++; else { swaps++; if (m.tick - at < 36) quick++; if (h.active === before && m.tick - at < 90) back++; } before = last; at = m.tick; } last = h.active; if (m.owner >= 0 && m.pl[m.owner].side === 0 || m.owner < 0 && m.intended >= 0 && m.pl[m.intended].side === 0) continue;
+    const o = m.owner >= 0 ? m.pl[m.owner] : null, to = o ? { x: o.x + o.vx * .4, z: o.z + o.vz * .4 } : m.path.find(q => q.t > m.pathAge / 60 + .1 && q.y < 2.1) ?? m.ball, T = (p: typeof a) => Math.hypot(p.x + p.vx * .25 - to.x, p.z + p.vz * .25 - to.z), best = Math.min(...m.pl.filter(p => p.side === 0 && p.off <= 0 && p.slot).map(T)), gap = T(a) - best, R = o ? S.theirs : S.loose; R[0]++; if (gap < 1.5) R[1]++; if (gap > 5) R[2]++; if (gap > 5) far.push(gap); }
+}
+const pc = (a: number, b: number) => (100 * a / (b || 1)).toFixed(0) + '%', min = secs / 60; for (const [n, R] of Object.entries(S)) console.log(`${code} ${n.padEnd(7)} right man ${pc(R[1], R[0])}, more than 5 m further off than another ${pc(R[2], R[0])}`);
+console.log(`${code} changed by itself ${(swaps / min).toFixed(1)} times a minute, within .6 s of the last change ${(quick / min).toFixed(1)}, straight back again ${(back / min).toFixed(1)}; asked for ${(asked / min).toFixed(1)}`);

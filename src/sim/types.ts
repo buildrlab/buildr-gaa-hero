@@ -72,7 +72,7 @@ export interface Plan { attack: -1 | 0 | 1; defence: -1 | 0 | 1; kickouts: -1 | 
 export const EVEN: Plan = { attack: 0, defence: 0, kickouts: 0 };
 export interface Skill { speed: number; react: number; err: number; tackle: number; think: number; vision: number; foul: number }
 /** The best level in football, where holding on to the ball gives a good player more help than it does in hurling. */
-export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.153, react: .049, err: .232, tackle: 2.74, think: .032, vision: 1.54, foul: .765 };
+export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.165, react: .044, err: .21, tackle: 2.85, think: .032, vision: 1.54, foul: .765 };
 /** The best level in compromise rules, clear of hard. */
 export const TOP_RULES: Partial<Skill> = { speed: 1.151, react: 0.047, err: 0.222, tackle: 2.596, think: 0.103, vision: 1.374, foul: 0.805 };
 /** The best level in Aussie rules, with TOP_AFL on top. */
@@ -80,12 +80,12 @@ export const TOP_MARKS: Partial<Skill> = { speed: 1.095, react: .11, err: .45, t
 /** Medium in football: a shade sharper, so that somebody new wins about half the time. */
 export const MID_FOOTBALL: Partial<Skill> = { react: .29, err: .81, tackle: .98, think: .29, vision: .93 };
 /** Medium in hurling: a shade kinder, for the same reason. */
-export const MID_HURLING: Partial<Skill> = { err: .96, tackle: .92, think: .33, react: .38 };
+export const MID_HURLING: Partial<Skill> = { err: 1.08, tackle: .84, think: .33, react: .38 };
 /** Hard in the county games, for somebody who plays well: about six wins in ten. */
-export const HARD_FOOTBALL: Partial<Skill> = { speed: 1.125, react: .09, err: .35, tackle: 2.3, think: .11, vision: 1.35, foul: .845 };
+export const HARD_FOOTBALL: Partial<Skill> = { speed: 1.142, react: .064, err: .28, tackle: 2.52, think: .11, vision: 1.35, foul: .845 };
 export const HARD_HURLING: Partial<Skill> = { speed: 1.06, react: .158, err: .62, tackle: 1.49, think: .205, vision: 1.17, foul: .905 };
 /** The best level in hurling, set against a good player with even counties. */
-export const TOP_HURLING: Partial<Skill> = { speed: 1.085, react: .095, err: .385, tackle: 1.78, think: .08, vision: 1.46, foul: .78 };
+export const TOP_HURLING: Partial<Skill> = { speed: 1.091, react: .09, err: .367, tackle: 1.81, think: .08, vision: 1.46, foul: .78 };
 /** Hard in compromise rules: sharper, because marks give the person playing more time on the ball there. */
 export const HARD_RULES: Partial<Skill> = { speed: 1.091, react: 0.119, err: 0.469, think: 0.148, tackle: 1.936, vision: 1.284, foul: 0.88 };
 /** Medium in compromise rules: a touch sharper, now that one press of the button is enough to hold a man. */
@@ -108,7 +108,7 @@ const TUNED: Record<Level, Partial<Record<Code, Partial<Skill>>>> = {
 const UP: Record<Level, Level> = { easy: 'medium', medium: 'hard', hard: 'advanced', advanced: 'advanced' };
 /** How much sharper the computer gets, as a share of the step to the next level, each time a match is twice as long. */
 const LONGER: Record<Level, Record<Code, number>> = {
-  easy: { football: 0, hurling: 0, rules: 0, afl: 0 }, medium: { football: .17, hurling: .13, rules: .12, afl: .15 }, hard: { football: .35, hurling: .6, rules: .25, afl: .4 }, advanced: { football: .08, hurling: .3, rules: 0, afl: 0 },
+  easy: { football: 0, hurling: 0, rules: 0, afl: 0 }, medium: { football: .17, hurling: .13, rules: .12, afl: .15 }, hard: { football: .35, hurling: .74, rules: .25, afl: .4 }, advanced: { football: .08, hurling: .36, rules: 0, afl: 0 },
 };
 /** How well the computer plays. A small edge decides few short matches and nearly every long one, so the same level is a little sharper in a longer match, and as hard to beat. */
 /** How far a career man's team mates are towards the next level: when he is a back, a midfielder, and a forward, whose own scores make up for more. */

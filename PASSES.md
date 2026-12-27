@@ -925,3 +925,7 @@ Each pass is one look at the running game, one problem found, and one change che
 921. Hands jumped from one movement to the next, such as from a hand pass back to a run. They now travel there.
 922. In hurling the stick appeared in a new place as a tackle or a swing began, and the second hand left it at once. The stick is now carried round, and the hand comes off it gradually.
 923. A foot leaving the grass was at full speed at once, and its height dropped as it passed under the hips. It now gathers speed, and at a sprint a planted foot slides about a third as much as before.
+924. A penalty was no easier to score on Easy than on Advanced. The goalkeeper now guesses more on the lower levels, so in football about 72% go in on Easy, 64% on Medium and 55% on Advanced.
+925. When the other side kicked it long, you were left with a man near the kicker until the ball dropped. You now get the man nearest to where it will land, in all four games.
+926. The help with steering towards a dropping ball only worked for your own side's passes. It now works for any ball in the air, and more firmly with the two simple buttons.
+927. Having the right man changed how hard the levels were, so they were set again in football and hurling, for short and long matches: a beginner wins about half on Medium.
