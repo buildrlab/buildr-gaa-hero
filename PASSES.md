@@ -919,3 +919,9 @@ Each pass is one look at the running game, one problem found, and one change che
 915. A shot from right in front of the goalkeeper went past him before he could move. He now spreads himself at your feet as you strike it, more often on the harder levels. A well placed shot from in front beats him about half to two thirds of the time in football, and a little more often in hurling.
 916. With goals harder to get, Advanced had become too hard in football and hurling, so it was set again. A good player wins about 45 to 50% there.
 917. After a dive the goalkeeper's legs flew up over his head in a twentieth of a second. He now rolls up off his side, gets his feet under him and stands.
+918. A new check (tools/snaps.cjs) follows every joint of every man through real matches and lists each moment when one jumps instead of moving. It found about 250 a minute in football. It now finds about 30, and those are small.
+919. When a leg was nearly straight, the knee could flip from one side to the other in a single frame, by up to 40 cm. A knee now swings round no faster than a knee can.
+920. A man who won the ball on the ground was bolt upright in the next frame, his head 65 to 75 cm higher. He now straightens up from his stoop.
+921. Hands jumped from one movement to the next, such as from a hand pass back to a run. They now travel there.
+922. In hurling the stick appeared in a new place as a tackle or a swing began, and the second hand left it at once. The stick is now carried round, and the hand comes off it gradually.
+923. A foot leaving the grass was at full speed at once, and its height dropped as it passed under the hips. It now gathers speed, and at a sprint a planted foot slides about a third as much as before.

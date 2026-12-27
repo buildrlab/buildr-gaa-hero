@@ -57,7 +57,7 @@ export class Animator {
   constructor(public M: Motion, public J: Float32Array, public par: number[], public sk: DirectSkeleton) {}
 
   /** The legs on the move. `still`: 1 while he stands and steps only to turn. `hip`: how far the hips are turned from the chest, towards the way he runs. `dirn`: 1 running forwards, -1 backwards. `off`: how far each foot is held from where the clip has it, so that it stays where it landed. */
-  private gait = { still: 1, hip: 0, back: false, dirn: 1, rho: 0, sag: 0, feet: [0, 1].map(() => ({ on: false, x: 0, z: 0, ox: 0, oz: 0 })) };
+  private gait = { still: 1, hip: 0, back: false, dirn: 1, rho: 0, sag: 0, feet: [0, 1].map(() => ({ on: false, x: 0, z: 0, ox: 0, oz: 0, off: 1 })) };
   private measure() {
     const M = this.M, N = 48, keep = this.q.slice(); for (const n of GAITS) { const c = M.clips[n], at: number[][] = []; for (let j = 0; j < N; j++) { M.sample(n, j / N, this.q); norm(this.q); this.root[0] = this.root[1] = this.root[2] = 0; this.setPelvis(this.q, 0, 0, 0, 0); this.fk(0); at.push([0, 1].flatMap(k => { const T = (k ? B.toeR : B.toeL) * 3; return [this.p[T + 2], this.low(k)]; })); }
       let go = 0, m = 0; for (let j = 0; j < N; j++) for (const k of [0, 1]) { const a = at[j], b = at[(j + 1) % N]; if (a[k * 2 + 1] < .02 && b[k * 2 + 1] < .02) { go += a[k * 2] - b[k * 2]; m++; } } M.stride[n] = m ? go / m * N : c.speed * c.dur; } this.q.set(keep);
@@ -69,8 +69,10 @@ export class Animator {
   private was = [0, 0];
   st = new Stance(); private foot = [0, 0, 0, 0];
   /** A sidestep: which way he goes (1 left), how he was running before it, and where the outside foot is dug in. */ private cut = { left: 0, side: 0, vx: 0, vz: 0, x: 0, z: 0 };
+  /** The time step of the last picture. */ dt = 0;
   update(i: PoseIn, dt: number) {
-    this.fist[0] = this.fist[1] = 0; if (Math.hypot(i.x - this.was[0], i.z - this.was[1]) > 3) { /* the picture has cut to somewhere else: he stands there, with nothing left over from where he was */ for (const f of this.gait.feet) { f.on = false; f.ox = f.oz = 0; } this.loc[0] = i.vx * Math.cos(i.face) + i.vz * Math.sin(i.face); this.loc[1] = i.vx * Math.sin(i.face) - i.vz * Math.cos(i.face); this.pvx = i.vx; this.pvz = i.vz; this.lx = this.lz = 0; this.cutW = 0; } this.was[0] = i.x; this.was[1] = i.z;
+    this.dt = dt;
+    this.fist[0] = this.fist[1] = 0; if (Math.hypot(i.x - this.was[0], i.z - this.was[1]) > 3) { /* the picture has cut to somewhere else: he stands there, with nothing left over from where he was */ for (const f of this.gait.feet) { f.on = false; f.ox = f.oz = 0; } this.loc[0] = i.vx * Math.cos(i.face) + i.vz * Math.sin(i.face); this.loc[1] = i.vx * Math.sin(i.face) - i.vz * Math.cos(i.face); this.pvx = i.vx; this.pvz = i.vz; this.lx = this.lz = 0; this.cutW = 0; this.far = true; this.stoop = 0; for (const D of this.palm) D.ox = D.oy = D.oz = 0; } this.was[0] = i.x; this.was[1] = i.z;
     const M = this.M, q = this.q; const cos = Math.cos(i.face), sin = Math.sin(i.face);
     const ease = 1 - Math.exp(-dt * 12), fv = i.vx * cos + i.vz * sin, sv = i.vx * sin - i.vz * cos; // sv: to the player's left
     this.loc[0] += (fv - this.loc[0]) * ease; this.loc[1] += (sv - this.loc[1]) * ease; const f = this.loc[0], s = this.loc[1], sp = Math.hypot(f, s); this.sp = sp;
@@ -104,7 +106,8 @@ export class Animator {
     let pitch = clamp(this.lx, -.2, .3) + sp * .006, roll = clamp(this.lz, -.3, .3), dy = 0; const bell = T ? Math.sin(clamp(t / T.d, 0, 1) * Math.PI) : 0;
     // sidestep: he drops his hips and throws his weight the new way, with the shoulders held back over the foot he pushes from
     if (cut > 0) { roll = clamp(roll + .22 * cut * this.cut.side, -.36, .36); dy -= .06 * cut; this.bend(B.spine1, .05 * cut); pitch = Math.min(pitch, .12 + .18 * (1 - cut)); /* his head stays up to see the man he is beating */ }
-    if (i.act === ACT.pickup) { const k = Math.sin(clamp(t / T.d, 0, 1) * Math.PI); dy = -.33 * k; this.bend(B.spine1, .5 * k); this.bend(B.spine2, .42 * k); this.bend(B.spine3, .3 * k); this.bend(B.thighL, -.75 * k); this.bend(B.thighR, -.35 * k); this.bend(B.calfL, 1.0 * k); this.bend(B.calfR, .75 * k); }
+    { const want = i.act === ACT.pickup ? Math.sin(clamp(t / T.d, 0, 1) * Math.PI) : 0; this.stoop = want > this.stoop ? Math.min(want, this.stoop + dt * 9) : Math.max(want, this.stoop - dt * 4.5); } // with the ball won early he straightens up from there: he is not upright at once
+    if (this.stoop > .001 && i.act !== ACT.fall && i.act !== ACT.dive) { const k = this.stoop * this.stoop * (3 - 2 * this.stoop); dy = -.33 * k; this.bend(B.spine1, .5 * k); this.bend(B.spine2, .42 * k); this.bend(B.spine3, .3 * k); this.bend(B.thighL, -.75 * k); this.bend(B.thighR, -.35 * k); this.bend(B.calfL, 1.0 * k); this.bend(B.calfR, .75 * k); }
     // over a dead ball in hurling: down to lift it, or down through the whole stroke for a sideline cut
     if (i.hurl && (i.act === ACT.lift || i.act === ACT.place)) { const cut = i.act === ACT.place, k = cut ? ss(.3, .7, t) * (1 - ss(1.3, 1.7, t)) * .62 : ss(0, .28, t) * (1 - ss(.45, .78, t)) * .9; dy = -.27 * k; this.bend(B.spine1, .42 * k); this.bend(B.spine2, .34 * k); this.bend(B.spine3, .2 * k); this.bend(B.thighL, -.7 * k); this.bend(B.thighR, -.4 * k); this.bend(B.calfL, .95 * k); this.bend(B.calfR, .7 * k); }
     if (i.act === ACT.tackle) { dy = -.1 * bell; this.bend(B.spine2, .12 * bell); this.bend(B.thighR, -.35 * bell); this.bend(B.calfR, .4 * bell); }
@@ -146,12 +149,14 @@ export class Animator {
     // ----- world transform of every bone
     const yaw = Math.PI / 2 - i.face; this.yaw = yaw; this.root[0] = i.x + inX; this.root[1] = i.y + dy; this.root[2] = i.z + inZ; this.setPelvis(q, yaw, pitch, roll - diveRoll * (i.dir * Math.cos(i.face) > 0 ? -1 : 1) * 0, diveRoll * i.dir, G.hip); this.fk(0); const down = diving || i.act === ACT.fall; if (!down) { const up = -Math.min(this.low(0), this.low(1)); if (up > 0) for (let b = 0; b < NB; b++) this.p[b * 3 + 1] += up; } /* boots on the grass, not in it */ this.step(i.face, down ? 0 : (1 - G.still) * (1 - Math.max(w, this.cutOf * ss(0, 1, this.cutW)) /* his running feet come back from wherever they had got to */), reach, dt); this.brace(i, clip && !down && (i.act !== ACT.jump || i.y < .02) ? (i.act === ACT.jump && t < .3 ? ss(0, .035, t) : ss(.05, .5, w)) : 0, !clip ? 9 : clip.startsWith('kick') || clip === 'place' ? t - T.m : 9, sp, dt); if (st.free > .02) this.plant(i, G.still, dt); if (cut > 0) this.dig(i); { const d = this.crouch + this.give; if (Math.abs(d) > .002 && !down) this.sink(i.face, d); }
     if (diving || i.act === ACT.fall) { let lo = 9; for (const k of [B.pelvis, B.spine3, B.head]) lo = Math.min(lo, this.p[k * 3 + 1]); for (const k of [B.calfL, B.calfR, B.footL, B.footR]) lo = Math.min(lo, this.p[k * 3 + 1] + .08); const dv = i.act === ACT.dive && t < .75, H = dv ? .17 + .16 * Math.sin(Math.PI * clamp(t / .4, 0, 1)) : .17, up = (H - lo) * (lo < .17 ? 1 : dv ? ss(mix(0, .3, diveUp), mix(.16, .58, diveUp), t) : ss(.32, .46, t)); for (let k = 0; k < NB; k++) this.p[k * 3 + 1] += up; } // lies on the ground, never through it or over it
+    this.steady(i.face, dt, diving || i.act === ACT.fall);
     // ----- eyes follow the ball
     if (moved || Math.abs(this.chin) > .02) { const k = 1 - Math.exp(-dt * 6); this.headY += ((i.act === ACT.joy ? Math.sin(i.t * 1.7) * .35 : 0) - this.headY) * k; this.headP += (this.chin - this.headP) * k; } else if (i.look && i.act !== ACT.fall && !diving) { const hx = this.p[15], hy = this.p[16], hz = this.p[17]; const dx = i.look.x - hx, dy2 = i.look.y - hy, dz = i.look.z - hz; let y = Math.atan2(dx, dz) - yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); const pt = Math.atan2(dy2, Math.hypot(dx, dz)); const k = 1 - Math.exp(-dt * 7), lim = Math.abs(y) > 2 ? 0 : 1; this.headY += (clamp(y, -1.15, 1.15) * lim - this.headY) * k; this.headP += (clamp(pt, -.5, .8) - this.headP) * k; } else { this.headY *= .9; this.headP *= .9; }
     if (Math.abs(this.headY) + Math.abs(this.headP) > .01) { this.turn(B.neck, this.headY * .4, -this.headP * .4, yaw); this.turn(B.head, this.headY * .45, -this.headP * .45, yaw); this.fk(B.neck); }
     this.hands(i, dt, bell, cos, sin); if (this.wrapped?.holds && this.wrapW > .01) this.embrace(this.wrapped, ss(0, 1, this.wrapW)); else this.clear(i); if (i.shake) this.shakeW = Math.min(1, this.shakeW + dt * 3.2); else this.shakeW = Math.max(0, this.shakeW - dt * 4); if (i.shake) this.shaken = i.shake; if (this.shakeW > .01 && this.shaken && !i.act) this.greet(i, this.shaken, ss(0, 1, this.shakeW), cos, sin);
     { // fingers are never flat: loosely curled at rest, half shut on the run
       this.curl += ((i.act ? 0 : 1) - this.curl) * (1 - Math.exp(-dt * 12)); const k = this.curl * (1 - this.hold) * (.3 + .38 * ss(1.5, 5, sp)); if (k > .02) for (const e of [0, 1]) if (!i.hurl || e) this.grip([0, 1, 0], [0, 0, 0], 0, !!e, k * (1 - .8 * this.st.call)); }
+    this.glide(i, dt);
     this.write();
   }
 
@@ -281,11 +286,36 @@ export class Animator {
     for (const k of [0, 1] as const) this.leg(k, keep[k], i.face);
   }
   /** Two-bone leg to an ankle position and foot direction, knee forward. k 0 = left. */
-  private leg(k: 0 | 1, to: number[], face: number) {
+  private leg(k: 0 | 1, to: number[], face: number, pole?: number[]) {
     const u = k ? B.thighR : B.thighL, l = k ? B.calfR : B.calfL, h = k ? B.footR : B.footL, toe = k ? B.toeR : B.toeL, P = this.p, S = u * 3, La = dist(P, u, l), Lb = dist(P, l, h); let dx = to[0] - P[S], dy = to[1] - P[S + 1], dz = to[2] - P[S + 2]; const D = Math.hypot(dx, dy, dz) || 1, d = Math.min(D, (La + Lb) * .998); dx /= D; dy /= D; dz /= D;
     // the knee keeps the side it is on now, with a pull towards the front so that it can never fold backwards
-    let px = P[l * 3] - P[S], py = P[l * 3 + 1] - P[S + 1], pz = P[l * 3 + 2] - P[S + 2]; const m = px * dx + py * dy + pz * dz; px += Math.cos(face) * .06 - m * dx; py -= m * dy; pz += Math.sin(face) * .06 - m * dz; const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const pl = Math.hypot(px, py, pz) || 1, a = clamp((La * La + d * d - Lb * Lb) / (2 * d), -La, La), r = Math.sqrt(Math.max(0, La * La - a * a)) / pl;
+    let px = P[l * 3] - P[S], py = P[l * 3 + 1] - P[S + 1], pz = P[l * 3 + 2] - P[S + 2]; const m = px * dx + py * dy + pz * dz; px += Math.cos(face) * .12 - m * dx; py -= m * dy; pz += Math.sin(face) * .12 - m * dz; if (pole) { px = pole[0]; py = pole[1]; pz = pole[2]; } const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const pl = Math.hypot(px, py, pz) || 1, a = clamp((La * La + d * d - Lb * Lb) / (2 * d), -La, La), r = Math.sqrt(Math.max(0, La * La - a * a)) / pl;
     this.aim(u, l, dx * a + px * r, dy * a + py * r, dz * a + pz * r, 1); this.fkTo(u, toe); this.aim(l, h, P[S] + dx * d - P[l * 3], P[S + 1] + dy * d - P[l * 3 + 1], P[S + 2] + dz * d - P[l * 3 + 2], 1); this.fkTo(l, toe); this.setGlobal(h, to.slice(3)); this.fkTo(h, toe);
+  }
+  /** How far he is bent down to the ball. */ private stoop = 0;
+  /** Where each hand was meant to be a moment ago, from his own spot, how far it had come, and what is left of the way it still has to make up. */ private palm = [0, 1].map(() => ({ x: 0, y: 0, z: 0, v: 0, ox: 0, oy: 0, oz: 0, on: false }));
+  /** When one movement takes over from another, a hand travels from where it was to where it should be. It never appears there. */
+  private glide(i: PoseIn, dt: number) {
+    const P = this.p, c = Math.cos(i.face), s = Math.sin(i.face), fade = Math.exp(-dt * 15);
+    for (const e of [0, 1]) {
+      const D = this.palm[e], l = (e ? B.larmL : B.larmR) * 3, h = (e ? B.handL : B.handR) * 3, r = 1 + .05 / (Math.hypot(P[h] - P[l], P[h + 1] - P[l + 1], P[h + 2] - P[l + 2]) || 1), X = P[l] + (P[h] - P[l]) * r - i.x, y = P[l + 1] + (P[h + 1] - P[l + 1]) * r, Z = P[l + 2] + (P[h + 2] - P[l + 2]) * r - i.z, x = X * c + Z * s, z = X * s - Z * c;
+      const dx = D.x - x, dy = D.y - y, dz = D.z - z, d = Math.hypot(dx, dy, dz); D.ox *= fade; D.oy *= fade; D.oz *= fade; if (D.on && d > .1 + D.v * 1.6 && d < 2 && !this.far) { D.ox += dx; D.oy += dy; D.oz += dz; D.v *= 1.2; } else D.v = d;
+      D.x = x; D.y = y; D.z = z; D.on = true; if (Math.hypot(D.ox, D.oy, D.oz) > .012) { const u = x + D.ox, w = z + D.oz; this.ik(e, i.x + u * c + w * s, y + D.oy, i.z + u * s - w * c, 1, true); }
+    }
+    this.far = false;
+  }
+  /** The picture has cut to somewhere else, so nothing carries on from before. */ private far = false;
+  /** Which way each knee pointed a moment ago, as seen by the man himself: ahead, up and to his left. */ private bent = [[1, 0, 0], [1, 0, 0]];
+  /** A knee swings round no faster than a knee can. Near straight, a leg has no clear way to bend, and it used to flip from one side to the other in a frame. */
+  private steady(face: number, dt: number, free: boolean) {
+    const P = this.p, G = this.g, c = Math.cos(face), s = Math.sin(face);
+    for (const k of [0, 1] as const) {
+      const H = (k ? B.thighR : B.thighL) * 3, K = (k ? B.calfR : B.calfL) * 3, A = (k ? B.footR : B.footL) * 3, n = [0, 1, 2].map(j => P[A + j] - P[H + j]), l = Math.hypot(...n) || 1; for (let j = 0; j < 3; j++) n[j] /= l;
+      const flat = (v: number[]) => { const m = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; return v.map((x, j) => x - m * n[j]); }, o = flat([0, 1, 2].map(j => P[K + j] - P[H + j])), r = Math.hypot(...o), b = this.bent[k], w = flat([b[0] * c + b[2] * s, b[1], b[0] * s - b[2] * c]), q = Math.hypot(...w);
+      let d = r > .004 ? o.map(x => x / r) : w; if (!free && q > .05) { const u = w.map(x => x / q), cos = clamp(u[0] * d[0] + u[1] * d[1] + u[2] * d[2], -1, 1), ang = r > .004 ? Math.acos(cos) : 0, most = dt * (r < .05 ? 7 : 13);
+        if (ang > most) { let t = d.map((x, j) => x - cos * u[j]), m = Math.hypot(...t); if (m < 1e-3) { t = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]; m = 1; } d = u.map((x, j) => x * Math.cos(most) + t[j] / m * Math.sin(most)); const g = A / 3 * 4; this.leg(k, [P[A], P[A + 1], P[A + 2], G[g], G[g + 1], G[g + 2], G[g + 3]], face, d); } }
+      if (free || q > .05 || r > .004) this.bent[k] = [d[0] * c + d[2] * s, d[1], d[0] * s - d[2] * c];
+    }
   }
   /** Arms with nothing to do on the ball. Every part fades in and out, one over the other, so that a hand never jumps. */
   private rest(i: PoseIn, c: number, s: number, lx: number, lz: number, dt: number) {
@@ -305,11 +335,11 @@ export class Animator {
     const D = this.gait, P = this.p, G = this.g, h = face + D.hip, fx = Math.cos(h), fz = Math.sin(h), lx = fz, lz = -fx, ux = Math.cos(h + D.rho), uz = Math.sin(h + D.rho), side = Math.abs(Math.sin(D.rho)), to: number[][] = [], ease = Math.exp(-dt * 13); let sag = 0;
     if (w < .02) { for (const F of D.feet) { F.on = false; F.ox *= ease; F.oz *= ease; } D.sag *= ease; return; }
     for (const k of [0, 1] as const) {
-      const F = D.feet[k], t = (k ? B.toeR : B.toeL) * 3, f = (k ? B.footR : B.footL) * 3, hip = (k ? B.thighR : B.thighL) * 3, dx = P[t] - P[0], dz = P[t + 2] - P[2], low = this.low(k), up = ss(.06, .5, low), u0 = dx * fx + dz * fz, u = u0 * (reach > 1 ? mix(reach, u0 < 0 ? .8 : 1, up) : reach), l = dx * lx + dz * lz + (k ? -1 : 1) * .05 * side; /* the long stride is on the ground; behind him the heel folds up under the hip */
+      const F = D.feet[k], t = (k ? B.toeR : B.toeL) * 3, f = (k ? B.footR : B.footL) * 3, hip = (k ? B.thighR : B.thighL) * 3, dx = P[t] - P[0], dz = P[t + 2] - P[2], low = this.low(k), up = ss(.02, .8, low), u0 = dx * fx + dz * fz, u = u0 * (reach > 1 ? mix(reach, 1 - .2 * ss(0, .3, -u0), up) : reach), l = dx * lx + dz * lz + (k ? -1 : 1) * .05 * side; /* the long stride is on the ground; behind him the heel folds up under the hip */
       const x = mix(P[t], P[0] + ux * u + lx * l, w), z = mix(P[t + 2], P[2] + uz * u + lz * l, w), a = -.35 * D.rho * w, c = Math.cos(a), s = Math.sin(a), ax = P[f] - P[t], az = P[f + 2] - P[t + 2];
       if (low > .034 || Math.hypot(F.ox, F.oz) > .5) F.on = false; else if (!F.on && low < .02) { F.on = true; F.x = x + F.ox; F.z = z + F.oz; }
-      if (F.on) { F.ox = F.x - x; F.oz = F.z - z; } else { F.ox *= ease; F.oz *= ease; }
-      const X = x + F.ox * w + ax * c + az * s, Y = P[f + 1] + Math.max(0, -low) + (u0 < 0 ? .1 * up * clamp(reach - .9, 0, 1) * w : 0), Z = z + F.oz * w - ax * s + az * c;
+      if (F.on) { F.ox = F.x - x; F.oz = F.z - z; F.off = 0; } else { /* it leaves the ground slowly and then swings through */ F.off += dt; const go = Math.exp(-dt * Math.min(16, 3 + F.off * 170)); F.ox *= go; F.oz *= go; }
+      const X = x + F.ox * w + ax * c + az * s, Y = P[f + 1] + Math.max(0, -low) + .1 * ss(0, .3, -u0) * up * clamp(reach - .9, 0, 1) * w, Z = z + F.oz * w - ax * s + az * c;
       const La = dist(P, hip / 3, hip / 3 + 1) + dist(P, hip / 3 + 1, hip / 3 + 2), far = Math.hypot(X - P[hip], Z - P[hip + 2]), need = P[hip + 1] - Y - Math.sqrt(Math.max(0, (La * .995) ** 2 - far * far));
       if (F.on && need > 0) { sag = Math.max(sag, Math.min(need, .07)); if (need > .11) F.on = false; } to.push([X, Y, Z, ...qmul(qaxis(0, 1, 0, a), [G[f / 3 * 4], G[f / 3 * 4 + 1], G[f / 3 * 4 + 2], G[f / 3 * 4 + 3]])]);
     }
@@ -349,9 +379,9 @@ export class Animator {
   private turn(b: number, y: number, pt: number, yaw: number) { const ax = Math.cos(yaw), az = -Math.sin(yaw); const r = qmul(qaxis(0, 1, 0, y), qaxis(ax, 0, az, pt)); this.setGlobal(b, qmul(r, [this.g[b * 4], this.g[b * 4 + 1], this.g[b * 4 + 2], this.g[b * 4 + 3]])); }
   private setGlobal(b: number, w: number[]) { const A = this.par[b] * 4, g = this.g, l = qmul([-g[A], -g[A + 1], -g[A + 2], g[A + 3]], w), o = b * 4; for (let j = 0; j < 4; j++) this.q[o + j] = l[j]; }
   /** Two-bone reach. side 1 = left arm, 0 = right. */
-  ik(side: number, x: number, y: number, z: number, w: number) {
+  ik(side: number, x: number, y: number, z: number, w: number, keep = false) {
     if (w < .01) return; const u = side ? B.uarmL : B.uarmR, l = u + 1, h = u + 2, P = this.p, S = u * 3; const sx = P[S], sy = P[S + 1], sz = P[S + 2], La = dist(P, u, l), Lb = dist(P, l, h) + .05; let dx = x - sx, dy = y - sy, dz = z - sz, D = Math.hypot(dx, dy, dz) || 1; const m = (La + Lb) * .985, d = Math.min(D, m); dx /= D; dy /= D; dz /= D;
-    const f = Math.PI / 2 - this.yaw, c = Math.cos(f), s = Math.sin(f), k = side ? 1 : -1; let px = s * k * .75 - c * .35, py = -.8, pz = -c * k * .75 - s * .35; const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl; const a = clamp((La * La + d * d - Lb * Lb) / (2 * d), -La, La), o = Math.sqrt(Math.max(0, La * La - a * a));
+    const f = Math.PI / 2 - this.yaw, c = Math.cos(f), s = Math.sin(f), k = side ? 1 : -1; let px = s * k * .75 - c * .35, py = -.8, pz = -c * k * .75 - s * .35; if (keep) { /* the elbow stays on the side it is on */ px = P[l * 3] - sx + px * .03; py = P[l * 3 + 1] - sy + py * .03; pz = P[l * 3 + 2] - sz + pz * .03; } const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl; const a = clamp((La * La + d * d - Lb * Lb) / (2 * d), -La, La), o = Math.sqrt(Math.max(0, La * La - a * a));
     const ex = dx * a + px * o, ey = dy * a + py * o, ez = dz * a + pz * o; this.aim(u, l, ex, ey, ez, w); this.fkArm(u); const X = sx + dx * d, Y = sy + dy * d, Z = sz + dz * d; this.aim(l, h, X - P[l * 3], Y - P[l * 3 + 1], Z - P[l * 3 + 2], w); this.fkArm(l);
   }
   private aim(b: number, c: number, x: number, y: number, z: number, w: number) { const P = this.p; let ax = P[c * 3] - P[b * 3], ay = P[c * 3 + 1] - P[b * 3 + 1], az = P[c * 3 + 2] - P[b * 3 + 2]; const la = Math.hypot(ax, ay, az) || 1, lb = Math.hypot(x, y, z) || 1; ax /= la; ay /= la; az /= la; x /= lb; y /= lb; z /= lb; let q = [ay * z - az * y, az * x - ax * z, ax * y - ay * x, 1 + ax * x + ay * y + az * z]; const l = Math.hypot(...q) || 1; q = q.map(v => v / l); if (w < 1) { q = [q[0] * w, q[1] * w, q[2] * w, 1 + (q[3] - 1) * w]; const n = Math.hypot(...q); q = q.map(v => v / n); } const o = b * 4; this.setGlobal(b, qmul(q, [this.g[o], this.g[o + 1], this.g[o + 2], this.g[o + 3]])); }
