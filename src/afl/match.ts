@@ -134,7 +134,7 @@ export class AflMatch extends Match {
   }
   solo(p: Pl) { if (this.owner !== p.id || p.carry || this.busy(p)) return false; p.carry = 2; p.ct = 0; p.hops++; this.stats[p.side].runs++; this.ev('hop', p.side, p.id); return true; }
   protected grab(d: Pl) {
-    const was = this.held, n = this.stats[d.side].tackles; super.grab(d); this.stats[d.side].tackles = (this.held || this.owner < 0) && !was ? n + 1 : n; const H = this.held as Hold | null; if (!H || was) return; H.prior = (this.tick - this.gotAt) / 60 > 1.7; const c = this.pl[H.c], hum = this.isHuman(c.id); H.left = H.prior ? .95 : 1.35;
+    const was = this.held, n = this.stats[d.side].tackles; super.grab(d); this.stats[d.side].tackles = (this.held || this.owner < 0) && !was ? n + 1 : n; const H = this.held as Hold | null; if (!H || was) return; H.prior = (this.tick - this.gotAt) / 60 > 1.7; const c = this.pl[H.c], hum = this.isHuman(c.id); H.left = (H.prior ? .95 : 1.35) + (hum ? { easy: .6, medium: .3, hard: 0, advanced: 0 }[this.o.level] : 0);
     H.pin = this.r.chance(clamp((hum ? .22 : .85) + (d.at.str + d.at.tac - c.at.str - c.at.hands) * .5, .08, .92)); if (this.drill) H.pin = false;
   }
   /** How near the boundary this is: 0 in the middle, 1 on the line. */

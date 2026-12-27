@@ -913,3 +913,9 @@ Each pass is one look at the running game, one problem found, and one change che
 909. When a second defender stepped out to a long run, the forward he left just stood where he was. He now runs into the space, towards goal and away from the crowd.
 910. In Aussie rules a good player's shots also came after 30 metre runs. Defenders there now step out as well, and the run is about 16 metres on Hard and Advanced.
 911. In hurling the second man waited too long, because players score from much further out. He now comes earlier and from further away.
+912. In compromise and Aussie rules, the warning when you are held now names the button that gets you out of it, and Easy and Medium give you a moment longer to press it.
+913. Through on the goalkeeper with all the buttons, a hard shot at the corner went in 90 to 100% of the time, even on Advanced. Power now costs accuracy, most of all from an angle.
+914. The goalkeeper stood still while you drew back to shoot. He now shuffles across to stay between you and the goal, and comes about three metres out when you are through on your own.
+915. A shot from right in front of the goalkeeper went past him before he could move. He now spreads himself at your feet as you strike it, more often on the harder levels. A well placed shot from in front beats him about half to two thirds of the time in football, and a little more often in hurling.
+916. With goals harder to get, Advanced had become too hard in football and hurling, so it was set again. A good player wins about 45 to 50% there.
+917. After a dive the goalkeeper's legs flew up over his head in a twentieth of a second. He now rolls up off his side, gets his feet under him and stands.

@@ -72,7 +72,7 @@ export interface Plan { attack: -1 | 0 | 1; defence: -1 | 0 | 1; kickouts: -1 | 
 export const EVEN: Plan = { attack: 0, defence: 0, kickouts: 0 };
 export interface Skill { speed: number; react: number; err: number; tackle: number; think: number; vision: number; foul: number }
 /** The best level in football, where holding on to the ball gives a good player more help than it does in hurling. */
-export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.175, react: .038, err: .185, tackle: 2.95, think: .032, vision: 1.54, foul: .765 };
+export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.153, react: .049, err: .232, tackle: 2.74, think: .032, vision: 1.54, foul: .765 };
 /** The best level in compromise rules, clear of hard. */
 export const TOP_RULES: Partial<Skill> = { speed: 1.151, react: 0.047, err: 0.222, tackle: 2.596, think: 0.103, vision: 1.374, foul: 0.805 };
 /** The best level in Aussie rules, with TOP_AFL on top. */
@@ -85,7 +85,7 @@ export const MID_HURLING: Partial<Skill> = { err: .96, tackle: .92, think: .33, 
 export const HARD_FOOTBALL: Partial<Skill> = { speed: 1.125, react: .09, err: .35, tackle: 2.3, think: .11, vision: 1.35, foul: .845 };
 export const HARD_HURLING: Partial<Skill> = { speed: 1.06, react: .158, err: .62, tackle: 1.49, think: .205, vision: 1.17, foul: .905 };
 /** The best level in hurling, set against a good player with even counties. */
-export const TOP_HURLING: Partial<Skill> = { speed: 1.1, react: .083, err: .346, tackle: 1.853, think: .08, vision: 1.46, foul: .78 };
+export const TOP_HURLING: Partial<Skill> = { speed: 1.085, react: .095, err: .385, tackle: 1.78, think: .08, vision: 1.46, foul: .78 };
 /** Hard in compromise rules: sharper, because marks give the person playing more time on the ball there. */
 export const HARD_RULES: Partial<Skill> = { speed: 1.091, react: 0.119, err: 0.469, think: 0.148, tackle: 1.936, vision: 1.284, foul: 0.88 };
 /** Medium in compromise rules: a touch sharper, now that one press of the button is enough to hold a man. */
