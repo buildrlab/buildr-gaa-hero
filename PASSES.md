@@ -891,3 +891,5 @@ Each pass is one look at the running game, one problem found, and one change che
 887. A ball that dropped short, or bounced up at the goalkeeper, hit him in the chest while he watched it. His hands now go up to meet it.
 888. The man you control took over a second to face the other way after you turned him. He now plants his foot and brings his shoulders round in a third of a second, and stops in 1 metre where he needed 1.4.
 889. That sharper control made Hard and Advanced too easy: a capable player won about 8 in 10. The computer's men now turn as sharply as yours on those two levels, and read and tackle better, so he wins about two in three on Hard and just under half on Advanced.
+890. A hurling goalkeeper stood and watched when a shot was too fast for him to read. He now throws himself at it, even when he is too late.
+891. A career man with a strong county could sit on the bench for years, however well he played. A run of good marks out of ten now counts when the manager picks the team, and the page says what average would win him the place.

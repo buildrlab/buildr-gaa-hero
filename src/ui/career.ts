@@ -9,7 +9,7 @@ import { countsFor, dayOf, farewell, soFar, markFor, markSpent, skillsFor, sugge
 import { everyone } from '../game/custom';
 import { fixtureName, knockout, myFixture, myTable, newSeason, nextYear, points, standing, tallyText, topKey, type Fixture, type Season, type Tally } from '../game/season';
 import type { Session, Setup } from '../game/session';
-import { available, bestPick, mark, rival } from '../game/squad';
+import { available, bestPick, mark, trustMark, rival, trustOf } from '../game/squad';
 import { scoreline, type Level, type Sheet } from '../sim/types';
 import { kitPicture } from '../render/kit';
 import type { App } from './app';
@@ -46,7 +46,7 @@ export class CareerUI extends SeasonUI {
   // ---------- who plays
   /** At the club he is always picked. The county manager picks on merit, but he is always in the match-day panel. */
   protected sheetNow() {
-    const s = this.s!, h = this.h, k = heroAt(s.men, h); s.men[k].who = personOf(h); const pick = bestPick(s.men, this.folk()); if (available(s.men[k])) { const at = pick.indexOf(k), club = h.stage === 'club'; if (club && at !== h.slot) { const was = pick[h.slot]; if (at >= 0) pick[at] = was; else if (pick.length > 25) pick[25] = was; else pick.push(was); pick[h.slot] = k; } else if (at < 0) { if (pick.length > 25) pick[25] = k; else pick.push(k); } } s.pick = pick; return pick;
+    const s = this.s!, h = this.h, k = heroAt(s.men, h); s.men[k].who = personOf(h); s.men[k].trust = h.stage === 'club' ? 0 : trustOf(s.men[k].rated, s.men[k].trust); const pick = bestPick(s.men, this.folk()); if (available(s.men[k])) { const at = pick.indexOf(k), club = h.stage === 'club'; if (club && at !== h.slot) { const was = pick[h.slot]; if (at >= 0) pick[at] = was; else if (pick.length > 25) pick[25] = was; else pick.push(was); pick[h.slot] = k; } else if (at < 0) { if (pick.length > 25) pick[25] = k; else pick.push(k); } } s.pick = pick; return pick;
   }
   protected setupFor(f: Fixture): Setup { const o = super.setupFor(f), s = this.s!, k = heroAt(s.men, this.h); if (s.pick.includes(k)) o.hero = { side: o.mySide, name: this.h.name, slot: this.h.slot, want: `The manager wants: ${taskNow(this.h).text}` }; return o; }
   /** From the bench: the first half goes by with only the score to look at. */
@@ -66,8 +66,8 @@ export class CareerUI extends SeasonUI {
 
   /** For a man on the bench: whose place is within reach, and what would win it. */
   private chase(pick: number[], k: number) {
-    const s = this.s!, P = this.folk(), r = rival(s.men, P, pick, k); if (!r) return ''; const n = Math.max(1, Math.ceil(r.gap));
-    return ` ${P[r.k].name} has the place nearest to you. Get about ${n} point${n === 1 ? '' : 's'} better to take it: spend skill points, and play well.`;
+    const s = this.s!, P = this.folk(), r = rival(s.men, P, pick, k); if (!r) return ''; const n = Math.max(1, Math.ceil(r.gap)), want = trustMark((s.men[k].trust ?? 0) + r.gap);
+    return ` ${P[r.k].name} has the place nearest to you. ${want ? `Average ${want.toFixed(1)} out of ten over your last five matches to take it, or get about ${n} point${n === 1 ? '' : 's'} better by spending skill points.` : `Get about ${n} points better to take it: spend skill points, and every good mark counts too.`}`;
   }
 
   // ---------- the week ahead

@@ -4,7 +4,7 @@ import { LAST_AGE, afterDay, barOf, dayOf, soFar, heroAt, heroMan, improve, mark
 import { everyone } from '../src/game/custom';
 import { newSeason, nextYear } from '../src/game/season';
 import { Match } from '../src/sim/match';
-import { bestPick, rival, type Man } from '../src/game/squad';
+import { bestPick, trustMark, rival, trustOf, type Man } from '../src/game/squad';
 import { makePanel } from '../src/sim/people';
 import { Rng } from '../src/sim/rng';
 import { noInput, type MatchOpts, type Person, type Sheet } from '../src/sim/types';
@@ -91,6 +91,12 @@ describe('what the manager asks next', () => {
   });
 });
 describe('a man on the bench', () => {
+  it('wins a place with a run of good marks, and the mark he is told is enough', () => {
+    const P = makePanel('kerry', 'football'), men = P.map((p, i) => ({ i, slot: i < 15 ? i : 13, out: 0, what: '', ban: 0, form: 0, tired: 0, apps: 0, goals: 0, points: 0, reds: 0, rated: [] })) as Man[], me = P.length;
+    const folk = [...P, { ...P[13], name: 'Tomas Test', at: Object.fromEntries(Object.entries(P[13].at).map(([k, v]) => [k, v - .08])) as unknown as Person['at'] }]; men.push({ ...men[13], i: -1, slot: 13 }); const pick = bestPick(men, folk), want = trustMark(rival(men, folk, pick, me)!.gap)!; expect(pick.slice(0, 15)).not.toContain(me);
+    expect(want).toBeGreaterThan(6); men[me].trust = trustOf(Array(5).fill(want + .05)); expect(bestPick(men, folk).slice(0, 15)).toContain(me);
+    expect(trustOf([9, 9], 4)).toBe(4); expect(trustOf([4, 5, 4])).toBe(0); expect(trustMark(30)).toBeUndefined();
+  });
   it('is told the place nearest to him, and that much better does win it', () => {
     const P = makePanel('kerry', 'football'), men = P.map((p, i) => ({ i, slot: i < 15 ? i : 13, out: 0, what: '', ban: 0, form: 0, tired: 0, apps: 0, goals: 0, points: 0, reds: 0, rated: [] })) as Man[], me = P.length;
     const low = Object.fromEntries(Object.entries(P[13].at).map(([k, v]) => [k, v - 8])) as unknown as Person['at']; const folk = [...P, { ...P[13], name: 'Tomas Test', at: low }]; men.push({ ...men[13], i: -1, slot: 13 }); const pick = bestPick(men, folk); expect(pick.slice(0, 15)).not.toContain(me);

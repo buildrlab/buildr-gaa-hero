@@ -10,7 +10,7 @@ export interface Man {
   /** Place in the published panel, or -1 for a club player who was called up. */ i: number; /** Kept only for a call-up. */ who?: Person; club?: string; slot: number;
   /** Weeks to miss, and why. */ out: number; what: string; /** Matches to miss through suspension. */ ban: number; appealed?: boolean;
   /** From -1, badly out of form, to 1. */ form: number; /** 0 is fresh, 1 is out on his feet. */ tired: number;
-  apps: number; goals: number; points: number; reds: number; rated: number[];
+  apps: number; goals: number; points: number; reds: number; rated: number[]; /** Rating points the manager adds for a career man who keeps playing well. */ trust?: number;
   /** How far he is above or below what he was in the first year, from -.09 to .09. */ grow?: number; /** Called up in an earlier year, so he is one of the panel now. */ settled?: boolean;
 }
 export const MATCHDAY = 26;
@@ -60,7 +60,12 @@ export const TRAINING: { id: string; name: string; note: string; skills: (keyof 
   { id: 'fitness', name: 'Fitness', note: 'More running late in the match, but heavier legs to start.', skills: ['sta', 'spd'] },
 ];
 
-const useful = (p: Person, m: Man, slot: number) => overall(p.at, slot) * (slot === 0 || m.slot === 0 ? (slot === m.slot ? 1 : .3) : lineOf(slot) === lineOf(m.slot) ? 1 : .955) + m.form * 3 - m.tired * 7;
+const TRUST_FROM = 6, TRUST_EACH = 12, TRUST_MOST = 18;
+const useful = (p: Person, m: Man, slot: number) => overall(p.at, slot) * (slot === 0 || m.slot === 0 ? (slot === m.slot ? 1 : .3) : lineOf(slot) === lineOf(m.slot) ? 1 : .955) + m.form * 3 - m.tired * 7 + (m.trust ?? 0);
+/** What a run of good marks is worth when the team is picked, in rating points. It takes three matches to change the manager's mind, and he remembers most of it over the winter. */
+export const trustOf = (rated: number[], was = 0) => { const last = rated.slice(-5); return last.length < 3 ? was : clamp((last.reduce((a, b) => a + b, 0) / last.length - TRUST_FROM) * TRUST_EACH, 0, TRUST_MOST); };
+/** The average mark that earns so many points of trust, or nothing when no mark would. */
+export const trustMark = (points: number) => (points > TRUST_MOST ? undefined : Math.ceil((points / TRUST_EACH + TRUST_FROM) * 10) / 10);
 /** Fifteen starters in position and up to eleven more: last week's team where it can still stand, then the best man for each gap. */
 export function autoPick(men: Man[], P: Person[], last: number[] = []): number[] {
   const free = new Set(men.map((_, k) => k).filter(k => available(men[k]))), xi: number[] = Array(15).fill(-1);

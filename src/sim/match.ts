@@ -263,7 +263,7 @@ export class Match {
       const g = p.arg, own = g.kind === 'own', guess = this.shot?.set === 'penalty';
       if (p.t < 0) {
         g.y = -1; dx = dz = 0; const r = this.crossing(p); // his feet are set until he has read it, and then he goes across as far as there is time for
-        if (g.see !== undefined && this.tick >= g.see) { if (!r || this.phase !== 'play') { p.act = 0; p.arg = null; return; } g.dir = Math.sign(r.off) || 1; g.x = r.y; g.z = r.off; const far = Math.abs(r.off); if (far < NEAR && r.t < .34) { this.start(p, ACT.save, { ...g, y: 0, dir: 0 }); return; } if (far >= NEAR && r.t < Math.min(.5, .3 + Math.max(0, far - .9) * .12)) p.t = 0; else { p.t = -.2; dz = g.dir * Math.min(SHUFFLE, Math.max(0, far - NEAR * .5) * 7); } }
+        if (g.see !== undefined && (this.tick >= g.see || r && r.t < .1 /* too quick for him to read, so he throws himself at it anyway */)) { if (!r || this.phase !== 'play') { p.act = 0; p.arg = null; return; } g.dir = Math.sign(r.off) || 1; g.x = r.y; g.z = r.off; const far = Math.abs(r.off); if (far < NEAR && r.t < .34) { this.start(p, ACT.save, { ...g, y: 0, dir: 0 }); return; } if (far >= NEAR && r.t < Math.min(.5, .3 + Math.max(0, far - .9) * .12)) p.t = 0; else { p.t = -.2; dz = g.dir * Math.min(SHUFFLE, Math.max(0, far - NEAR * .5) * 7); } }
       }
       if (p.t >= 0) {
         if (g.y < 0) { const r = this.crossing(p); if (!guess && !own && (!r || this.phase !== 'play')) { p.act = 0; p.arg = null; return; } /* it is past him already: he is beaten where he stands */
