@@ -11,6 +11,8 @@ export class Sound {
   /** Everything that is heard, for the film of the highlights. */
   tap(): MediaStream | null { if (!this.c || !this.last) return null; if (!this.tapN) { this.tapN = this.c.createMediaStreamDestination(); this.last.connect(this.tapN); } return this.tapN.stream; }
   set code(c: string) { this.hurl = c === 'hurling'; this.afl = c === 'afl'; this.begin = true; }
+  /** Whether anything can be heard yet. A browser holds it back until somebody taps. */
+  get awake() { return this.c?.state === 'running'; }
   start() {
     /* an iPhone switched to silent mutes a web page unless it says that it is playing something, as a film does. With the volume at nothing, leave whatever else is playing alone */
     try { const A = (navigator as Navigator & { audioSession?: { type: string } }).audioSession; if (A) A.type = this.vol > 0 ? 'playback' : 'ambient'; } catch { /* an older one */ }

@@ -978,3 +978,7 @@ Each pass is one look at the running game, one problem found, and one change che
 974. The message about an unsuitable name vanished when the page renewed itself, and so could a name that was half typed. Both stay now.
 975. Somebody with nobody lined up to play found an empty list. There is now a competition that is always open: a new one every Monday, following the real year, with five matches that are the same for everybody and one table. A win on a harder level is worth more.
 976. On a phone held upright, the list of competitions hid what each one wanted of you, even "You have a match to play". It shows now.
+977. After every break in an online match, the friend who joined stayed on the break page while the match went on behind it. It was so in every online match until now. An earlier test only watched the clock, not what was on their screen. The page now closes by itself when play starts, even with substitutions open, and the tests look at both screens after each break.
+978. With an iPhone held sideways and Safari's bars showing, the buttons at half-time sat below the edge of the screen. Pages are now measured by what can really be seen.
+979. Somebody who joined by a link and touched only the stick heard nothing, because an iPhone wants a tap first. The game now offers "Tap for sound", and only then.
+980. Typing a name with a phone held sideways left the Join button hidden under the heading. The row comes back into view when the keyboard goes.

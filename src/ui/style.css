@@ -283,6 +283,8 @@ table.lg caption { caption-side: bottom; text-align: left; padding-top: 7px; fon
 @media (max-width: 950px) { .map .dot { transform-box: fill-box; transform-origin: center; transform: scale(1.35); } }
 /* a share of the window that stays right when the words are drawn bigger (src/ui/size.ts) */
 #ui { --vw: calc(1vw / var(--z, 1)); --vh: calc(1vh / var(--z, 1)); }
+/* Safari on an iPhone counts the part under its own bars in vh, which pushed the last row of a page off the bottom */
+@supports (height: 1dvh) { #ui { --vh: calc(1dvh / var(--z, 1)); } }
 /* changing a panel's names */
 .edits .lead, .edits .mlist, .edits > .bad, .edits .quick { max-width: 1120px; margin-inline: auto; } .edits > .bad { color: #ffb3a7; font-size: 17px; min-height: 1.4em; margin-block: 4px; }
 .mlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px 18px; } .em { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; } .em.on { border-color: var(--gold); } .em label { grid-column: 1 / -1; } .em b { color: var(--gold); } .em small { color: var(--dim); font-size: 14px; } .em input { min-width: 0; width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: #10231a; padding: 6px 12px; } .em .btn.on { border-color: var(--gold); color: var(--gold); }
@@ -328,3 +330,8 @@ table.lg caption { caption-side: bottom; text-align: left; padding-top: 7px; fon
 .tie > div > span { min-width: 0; overflow-wrap: anywhere; } .tie small { white-space: normal; }
 /* The lists of competitions: what each one wants of you is as much use as its name, so it shows on every screen. */
 .menu.lines { grid-template-columns: 1fr; } .menu.lines .btn { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; line-height: 1.15; } .menu.lines .btn small { display: block; margin-left: 0; white-space: normal; }
+/* An iPhone gives no sound until something has been tapped, and pushing the stick doesn't count */
+.unmute { position: absolute; left: max(16px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 36px); z-index: 2; background: rgba(4, 14, 9, .8); }
+@media (max-width: 760px) and (orientation: portrait) { .unmute { left: calc(max(12px, env(safe-area-inset-left)) + 52px); top: calc(62px + env(safe-area-inset-top)); min-height: 44px; } }
+@media (orientation: landscape), (min-width: 761px) { #ui:has(.say) .unmute { left: max(14px, env(safe-area-inset-left)); top: calc(110px + env(safe-area-inset-top)); min-height: 40px; } } /* under Say, in a match with a friend */
+@media (orientation: landscape) and (max-height: 520px) { #ui:has(.say) .unmute { top: calc(98px + env(safe-area-inset-top)); } }

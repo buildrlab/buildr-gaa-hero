@@ -34,7 +34,7 @@ export const CALM = .72;
 export interface Clip { kind: string; rank: number; title: string; min: number; half: number; score: [Score, Score]; frames: Frame[]; slow: number }
 const far = (f: Frame) => Math.min(60, Math.hypot(STAGE.hl - Math.abs(f.ball[0]), f.ball[2]));
 interface Back { tally: Map<number, number>; run: { side: number; n: number }; tick: number }
-export interface Hooks { event(e: Ev, s: Session): void; ended(s: Session): void; breakTime(s: Session): void }
+export interface Hooks { event(e: Ev, s: Session): void; ended(s: Session): void; breakTime(s: Session): void; /** Play has started again after a break. */ breakOver?(s: Session): void }
 
 export class Session {
   /** What player 2 is pressing, with two on one computer. */ second: Input = noInput();
@@ -82,7 +82,7 @@ export class Session {
       lerpFrame(this.a, this.b, Math.min(1, this.acc * 60), this.f);
     } else this.guest(dt, holding);
     if (this.lining && this.b.m) { const C: [number, number] = [this.captain(0), this.captain(1)], t = PARADE + ANTHEM - this.intro; if (t < PARADE) { march(this.f, this.men, C, t); this.world.parade({ x: frontOf(t), z: 0, t }, this.paused ? 0 : dt); this.marched = true; const beat = Math.floor(t * 4); if (beat !== this.beat && !this.paused) { this.beat = beat; this.snd.fans.drum(0, beat % 8 === 0 ? .9 : beat % 2 ? .28 : .55); } } else { lineUp(this.f, this.men, C); this.offParade(); } } else this.offParade();
-    if (this.b.m) { const ph = this.b.m.phase; if (ph === 'break' && !this.inBreak) { this.inBreak = true; this.hooks.breakTime(this); } if (ph !== 'break') this.inBreak = false; if (ph === 'full' && !this.ended) { this.ended = true; this.hooks.ended(this); } const lk = JSON.stringify(this.b.m.line); if (lk !== this.lineKey) { if (this.lineKey) this.world.setLine([0, 1].map(s => this.b.m.line[s].map(i => this.panels[s][i].name)) as [string[], string[]], this.b.m.line.map((l, s) => l.map(i => (this.s.code === 'afl' ? this.panels[s][i].num : i + 1))) as [number[], number[]], this.b.m.phase !== 'break' && this.b.m.phase !== 'full' && !this.replay); this.lineKey = lk; } }
+    if (this.b.m) { const ph = this.b.m.phase; if (ph === 'break' && !this.inBreak) { this.inBreak = true; this.hooks.breakTime(this); } if (ph !== 'break' && this.inBreak) { this.inBreak = false; this.hooks.breakOver?.(this); } if (ph === 'full' && !this.ended) { this.ended = true; this.hooks.ended(this); } const lk = JSON.stringify(this.b.m.line); if (lk !== this.lineKey) { if (this.lineKey) this.world.setLine([0, 1].map(s => this.b.m.line[s].map(i => this.panels[s][i].name)) as [string[], string[]], this.b.m.line.map((l, s) => l.map(i => (this.s.code === 'afl' ? this.panels[s][i].num : i + 1))) as [number[], number[]], this.b.m.phase !== 'break' && this.b.m.phase !== 'full' && !this.replay); this.lineKey = lk; } }
     if (this.wantReplay && this.t > this.wantReplay.at) { const w = this.wantReplay; this.wantReplay = null; if (this.replays && !this.paused && this.s.mode !== 'host' && this.s.mode !== 'guest') this.startReplay(w.from, w.kind); }
     this.crowd(dt);
   }
