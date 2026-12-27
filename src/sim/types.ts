@@ -71,13 +71,13 @@ export interface Plan { attack: -1 | 0 | 1; defence: -1 | 0 | 1; kickouts: -1 | 
 export const EVEN: Plan = { attack: 0, defence: 0, kickouts: 0 };
 export interface Skill { speed: number; react: number; err: number; tackle: number; think: number; vision: number; foul: number }
 /** The best level in football, where holding on to the ball gives a good player more help than it does in hurling. */
-export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.165, react: .048, err: .217, tackle: 2.785, think: .046, vision: 1.495, foul: .78 };
+export const TOP_FOOTBALL: Partial<Skill> = { speed: 1.175, react: .038, err: .185, tackle: 2.95, think: .032, vision: 1.54, foul: .765 };
 /** The best level in compromise rules, clear of hard. */
 export const TOP_RULES: Partial<Skill> = { speed: 1.151, react: 0.047, err: 0.222, tackle: 2.596, think: 0.103, vision: 1.374, foul: 0.805 };
 /** The best level in Aussie rules, with TOP_AFL on top. */
 export const TOP_MARKS: Partial<Skill> = { speed: 1.095, react: .11, err: .45, tackle: 1.8, think: .14, vision: 1.32 };
 /** Medium in football: a shade sharper, so that somebody new wins about half the time. */
-export const MID_FOOTBALL: Partial<Skill> = { react: .34, err: .98, tackle: .9, think: .33, vision: .87 };
+export const MID_FOOTBALL: Partial<Skill> = { react: .32, err: .93, tackle: .94, think: .31, vision: .9 };
 /** Medium in hurling: a shade kinder, for the same reason. */
 export const MID_HURLING: Partial<Skill> = { err: 1.46, tackle: .72, think: .4 };
 /** Hard in the county games, for somebody who plays well: about six wins in ten. */
@@ -123,5 +123,5 @@ export function matesSkill(level: Level, code: Code, halfSecs: number, slot: num
 }
 export function levelSkill(level: Level, code: Code, halfSecs: number): Skill {
   const at = (l: Level): Skill => ({ ...LEVELS[l], ...TUNED[l][code] }), a = at(level), top = level === 'advanced', b = at(top ? 'hard' : UP[level]), k = LONGER[level][code] * Math.max(0, Math.log2(halfSecs / 180)) * (top ? -1 : 1), out = { ...a };
-  for (const q of Object.keys(a) as (keyof Skill)[]) out[q] = q === 'speed' ? Math.min(Math.max(a[q], 1.1), a[q] + (b[q] - a[q]) * k) : Math.max(.05, a[q] + (b[q] - a[q]) * k); return out;
+  for (const q of Object.keys(a) as (keyof Skill)[]) out[q] = q === 'speed' ? Math.min(Math.max(a[q], 1.1), a[q] + (b[q] - a[q]) * k) : Math.max(.03, a[q] + (b[q] - a[q]) * k); return out;
 }

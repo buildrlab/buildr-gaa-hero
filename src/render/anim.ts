@@ -108,6 +108,8 @@ export class Animator {
     // over a dead ball in hurling: down to lift it, or down through the whole stroke for a sideline cut
     if (i.hurl && (i.act === ACT.lift || i.act === ACT.place)) { const cut = i.act === ACT.place, k = cut ? ss(.3, .7, t) * (1 - ss(1.3, 1.7, t)) * .62 : ss(0, .28, t) * (1 - ss(.45, .78, t)) * .9; dy = -.27 * k; this.bend(B.spine1, .42 * k); this.bend(B.spine2, .34 * k); this.bend(B.spine3, .2 * k); this.bend(B.thighL, -.7 * k); this.bend(B.thighR, -.4 * k); this.bend(B.calfL, .95 * k); this.bend(B.calfR, .7 * k); }
     if (i.act === ACT.tackle) { dy = -.1 * bell; this.bend(B.spine2, .12 * bell); this.bend(B.thighR, -.35 * bell); this.bend(B.calfR, .4 * bell); }
+    // blocking a kick he gets down low over the boot
+    if (i.act === ACT.block && !i.hurl) { dy = -.17 * bell; this.bend(B.spine1, .2 * bell); this.bend(B.spine2, .2 * bell); this.bend(B.spine3, .1 * bell); this.bend(B.thighL, -.5 * bell); this.bend(B.thighR, -.25 * bell); this.bend(B.calfL, .55 * bell); this.bend(B.calfR, .5 * bell); }
     if (i.act === ACT.shoulder) dy = -.06 * bell;
     // into the man: he leans until the hand or the shoulder is on him
     { const hit = i.act === ACT.tackle ? .36 : i.act === ACT.shoulder ? .46 : 0; if (hit && t < .3) this.short = clamp(this.short + this.miss * Math.min(1, dt * 24), 0, hit); else this.short *= Math.exp(-dt * 9); }
@@ -175,6 +177,9 @@ export class Animator {
     else if (i.act === ACT.tackle) this.grapple(i, c, s, dt);
     else if (i.act === ACT.shoulder && i.near?.foe) { // the arm on his side is folded in against the ribs, and the point of the shoulder meets him
       const f = i.near.foe, e = (f.x - i.x) * s - (f.z - i.z) * c > 0 ? 1 : 0, u = (e ? B.uarmL : B.uarmR) * 3, k = ss(0, .12, i.t) * (1 - ss(.32, .5, i.t)); this.miss = skin(f.p, P[u], P[u + 1], P[u + 2], this.skinAt) - .06; this.ik(e, P[B.spine1 * 3] + c * .2 + lx * (e ? .05 : -.05), P[B.spine1 * 3 + 1] + .06, P[B.spine1 * 3 + 2] + s * .2 + lz * (e ? .05 : -.05), k); }
+    else if (i.act === ACT.block && !i.hurl) { // both hands go across to where the boot meets the ball, and stay there once it is struck
+      const T = this.met, d = Math.hypot(b.x - i.x, b.z - i.z); if (i.t < .05) { T[0] = c * .6; T[1] = .8; T[2] = s * .6; } if (d < 1.9 && b.y < 1.5) { const r = Math.min(1, .75 / (d || 1)); T[0] = (b.x - i.x) * r; T[1] = Math.min(b.y, .85); T[2] = (b.z - i.z) * r; }
+      const k = ss(0, .14, i.t) * (1 - ss(.42, .6, i.t)); this.ik(1, i.x + T[0] + lx * .12, T[1], i.z + T[2] + lz * .12, k); this.ik(0, i.x + T[0] - lx * .12, T[1], i.z + T[2] - lz * .12, k); }
     else if (i.act === ACT.block) { const k = bell; this.ik(1, i.x + c * .55 + lx * .18, 1.15, i.z + s * .55 + lz * .18, k); this.ik(0, i.x + c * .55 - lx * .18, 1.15, i.z + s * .55 - lz * .18, k); }
     else if (i.act === ACT.joy) this.joy(i, c, s, lx, lz); else if (i.act === ACT.woe) this.woe(i, c, s, lx, lz);
   }

@@ -74,3 +74,12 @@ describe('a missed tackle', () => {
     expect(n).toBeGreaterThan(40); expect(far / n).toBeLessThan(2.5); // it was 2.9 m, and he never got back
   }, 120000);
 });
+
+describe('blocking a kick', () => {
+  const rate = (level: 'medium' | 'advanced') => { let n = 0, blocked = 0; for (let k = 0; k < 4; k++) { const m = new Match(opts({ seed: k + 1, level, human: [true, false], simple: [true, false] })); let T = 0, him = -1;
+    for (let t = 0; t < 40000 && m.phase !== 'full'; t++) { if (m.phase === 'break') { m.resume(); continue; } const o = m.owner >= 0 ? m.pl[m.owner] : null, d = m.pl[m.hs[0].active];
+      if (!T && m.phase === 'play' && o?.side === 1 && o.arg && (o.act === ACT.kick || o.act === ACT.shoot) && d.slot) { T = 1; him = o.id; }
+      if (T) { const c = m.pl[him], g = c.arg; if (T < 9 && g) { const a = Math.atan2(g.z - c.z, g.x - c.x) + 1; d.x = c.x + Math.cos(a) * 1.2; d.z = c.z + Math.sin(a) * 1.2; d.stun = d.cool = 0; } if (T === 8) m.block(d); } // beside him, not straight in front
+      const was = m.evN; m.step([noInput(), noInput()]); if (T && m.evs.some(e => e.n > was && e.type === 'block')) { blocked++; n++; T = 0; } else if (T && ++T > 60) { n++; T = 0; } } } return { n, r: blocked / n }; };
+  it('works from beside the kicker, and less often against the best', () => { const a = rate('medium'), b = rate('advanced'); expect(a.n).toBeGreaterThan(60); expect(a.r).toBeGreaterThan(.2); expect(b.r).toBeLessThan(a.r); }, 120000);
+});

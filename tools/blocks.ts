@@ -1,0 +1,10 @@
+// How often a person who presses in time, near a man who is kicking, blocks it. npx tsx tools/blocks.ts <football|hurling> <newcomer|decent> [metres] [ticks after his kick starts]
+import { startMatch } from '../src/afl/match'; import { noInput, ACT } from '../src/sim/types'; import { Bot } from './bots';
+const [code, kind, D0 = '3', delay = '12'] = process.argv.slice(2), G = code === 'football' ? [['kerry','mayo'],['clare','derry'],['galway','dublin']] : [['cork','limerick'],['galway','tipperary']]; const Z: any = {}, add = (k: string) => Z[k] = (Z[k] ?? 0) + 1;
+for (let k = 0; k < 14; k++) { const [h, a] = G[k % G.length], m = startMatch({ code, home: k % 2 ? a : h, away: k % 2 ? h : a, seed: k + 1, halfSecs: 180, level: 'medium', human: [true, false], simple: [kind === 'newcomer', false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false } as any) as any, b = new Bot(kind as any, 0, k + 3); let T: any = null, was = -1, seen = 0;
+  for (let t = 0; t < 120000 && m.phase !== 'full'; t++) { if (m.phase === 'break') { m.resume(); continue; } const i = b.read(m); if (T) { i.shoot = false; if (T.t >= +delay && T.t < +delay + 5) i.shoot = true; } m.step([i, noInput()]);
+    const o = m.owner >= 0 ? m.pl[m.owner] : null, A = m.pl[m.hs[0].active], K = o && [ACT.shoot, ACT.low, ACT.kick, ACT.strike].includes(o.act);
+    if (m.phase === 'play' && K && o.side === 1 && !T && was !== o.id && m.dist(A, o) < +D0) { T = { o: o.id, t: 0, a: 'nothing', me: A.id, d: m.dist(A, o), k: o.act }; add('kicks near'); }
+    was = K ? o.id : -1;
+    if (T) { T.t++; const q = m.pl[T.me]; if (q.act === ACT.block) T.a = 'block'; else if (q.act === ACT.tackle && T.a === 'nothing') T.a = q.arg?.kind === 'hook' ? 'hook' : 'tackle'; for (const e of m.evs) if (e.n > seen && ['block', 'hook', 'tackle', 'steal', 'foul'].includes(e.type)) T.r = e.type; if (T.t > 75) { add(`${T.a} -> ${T.r ?? 'away'}`); T = null; } } seen = m.evN; } }
+console.log(code, kind, `within ${D0} m, press after ${delay} ticks`, JSON.stringify(Z));
