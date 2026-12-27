@@ -180,6 +180,8 @@ export class App {
     let A = own(home, away), B = own(away, home); const d = strengthOf(A) - strengthOf(B); if (even && Math.abs(d) > 5) { if (d > 0) B = lifted(B, d / 100); else A = lifted(A, -d / 100); } else if (!isClub(home) && !isClub(away)) return undefined; return [A, B];
   }
   /** What each of two people at one computer plays with. */
+  /** There are keys or gamepads here for two people. */
+  get twoCan() { return !this.coarse || this.ctl.padSeen > 1; }
   hands(seat: 0 | 1, easy = seat ? this.p.simple2 : this.p.simple) {
     const n = [...navigator.getGamepads?.() ?? []].filter(p => p?.connected).length, pad = n > 1 || (n === 1 && seat === 1), K = pad ? KEYS.pad : seat ? KEYS.p2 : KEYS.p1, h = this.p.code === 'hurling'; if (this.coarse && !n) return 'Two players need a keyboard, or a controller each. With a phone each, play online instead.';
     const L = easy ? [['Move', K.move], ['Pass or switch', K.hand], ['Shoot or tackle', K.shoot]] : [['Move', K.move], ['Sprint', K.sprint], ['Hand pass', K.hand], [h ? 'Strike' : 'Kick', K.kick], ['Point or tackle', K.shoot], ['Goal or shoulder', K.low], ['Solo or jump', K.act]]; return `${pad ? 'Controller' : 'Keyboard'}: ${L.map(([a, b]) => `<span>${a} <kbd>${capOf(b)}</kbd></span>`).join(' ')}`;
