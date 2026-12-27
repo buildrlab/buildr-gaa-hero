@@ -43,6 +43,7 @@ const READS: Record<Level, number> = { easy: .2, medium: .7, hard: .85, advanced
 /** A person's man who misses a tackle stays on the other man's shoulder, as a real one does, and can go again: how much of his speed he keeps as he reaches, and for how long he is off balance. */
 const KEEPS = 1, ROOTED = .05;
 /** How long a man's chest stays on a hand pass after it has gone, in seconds. */ const THRU = .17;
+/** How long before a pass reaches a man on the run he opens his chest to it, in seconds, and how far round he can turn it. */ const OPENS = .4, TWIST = .95;
 /** How long a man's foot is planted in a sidestep, in seconds. */ const PLANT = .12;
 /** How hard a goalkeeper pushes off into a dive: up to full speed in about a tenth of a second. */ const SPRING = 62;
 const QUICK = [1.2, 1.4];
@@ -309,7 +310,9 @@ export class Match {
     // the legs go slowly, whatever the length of the match, and soonest in a man who runs hard and is not very fit
     if (this.live && !this.drill && !this.o.practice) p.legs = Math.max(.2, p.legs - s * (.6 + s * .1) * (1.55 - p.at.sta) * dt / (this.law.parts * this.halfSecs) * WEAR);
     const wish = Math.hypot(dx, dz), turning = led && wish > 2 && s > .7 && dx * p.vx + dz * p.vz < wish * s * .5; // turning sharply, he gets his head and shoulders round as he plants his foot, before his legs have gone the new way
-    const want = turning ? Math.atan2(dz, dx) : p.look !== null && s < 4.6 ? p.look : s > .7 ? Math.atan2(p.vz, p.vx) : p.look ?? p.face;
+    // running on to a pass, he opens his shoulders to it as it comes, as far as a man can twist without breaking his stride
+    let open = 0; if (this.owner < 0 && this.intended === p.id && s > 2.5 && !a && !this.ball.rest) { const b = this.ball, bx = b.x - p.x, bz = b.z - p.z; if (Math.hypot(bx, bz) < OPENS * Math.max(6, Math.hypot(b.vx, b.vz)) + .6) open = clamp(angDiff(Math.atan2(bz, bx), Math.atan2(p.vz, p.vx)), -TWIST, TWIST); }
+    const want = open ? Math.atan2(p.vz, p.vx) + open : turning ? Math.atan2(dz, dx) : p.look !== null && s < 4.6 ? p.look : s > .7 ? Math.atan2(p.vz, p.vx) : p.look ?? p.face;
     // whoever is about to strike the ball turns the whole body to where it is going
     if (a !== ACT.fall && a !== ACT.dive) { const thru = (a === ACT.hand || a === ACT.fist) && p.hit && p.arg && p.t < TIMING[a].m + THRU && !has, aim = thru ? Math.atan2(p.arg!.z - p.z, p.arg!.x - p.x) : this.aimOf(p) /* and stays with it until his arm has come through */, w = aim === null || (a === ACT.place && p.t < .5) ? want : aim, r = a === ACT.hand || a === ACT.fist ? 10 : s < 2 || aim !== null ? 9 : 7; p.face += clamp(angDiff(w, p.face), -r * dt, r * dt); }
     const m = this.phase === 'play' ? 1.2 : 3.5; [p.x, p.z] = this.within(p.x, p.z, -m);

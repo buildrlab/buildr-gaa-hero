@@ -78,7 +78,7 @@ export const TOP_RULES: Partial<Skill> = { speed: 1.123, react: .08, err: .34, t
 /** The best level in Aussie rules, with TOP_AFL on top. */
 export const TOP_MARKS: Partial<Skill> = { speed: 1.095, react: .11, err: .45, tackle: 1.8, think: .14, vision: 1.32 };
 /** Medium in football: a shade sharper, so that somebody new wins about half the time. */
-export const MID_FOOTBALL: Partial<Skill> = { react: .29, err: .81, tackle: .98, think: .29, vision: .93 };
+export const MID_FOOTBALL: Partial<Skill> = { speed: 1.02, react: .2, err: .6, tackle: 1.02, think: .2, vision: 1.1 };
 /** Medium in hurling: a shade kinder, for the same reason. */
 export const MID_HURLING: Partial<Skill> = { err: 1.08, tackle: .84, think: .33, react: .38 };
 /** Hard in the county games, for somebody who plays well: about six wins in ten. */

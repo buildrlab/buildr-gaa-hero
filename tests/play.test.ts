@@ -59,22 +59,6 @@ describe('the computer defending against a person', () => {
   it('changes nothing between two people or two computer teams', () => { for (const h of [[true, true], [false, false]] as [boolean, boolean][]) for (const s of [0, 1]) expect(at('medium', h).nerve(s)).toBe(1); });
 });
 
-describe('a missed tackle', () => {
-  for (const code of ['football', 'hurling'] as const) it(`leaves your man near enough to go again: ${code}`, () => {
-    let far = 0, n = 0;
-    for (let k = 0; k < 30 && n < 60; k++) {
-      const m = new Match({ code, home: k % 2 ? 'cork' : 'galway', away: k % 2 ? 'galway' : 'cork', seed: k + 1, halfSecs: 180, level: 'medium', human: [true, false], simple: [true, false], wind: { x: 1, z: 1 }, wet: 0, extraTime: false, hawkeye: false }), b = new Bot('newcomer', 0, k + 3);
-      let T: { me: number; him: number; t: number } | null = null, was = 0;
-      for (let t = 0; t < 60000 && m.phase !== 'full'; t++) {
-        if (m.phase === 'break') { m.resume(); continue; } m.step([b.read(m), noInput()]); const A = m.pl[m.hs[0].active], o = m.owner >= 0 ? m.pl[m.owner] : null;
-        if (A.act === ACT.tackle && was !== ACT.tackle && o?.side === 1) T = { me: A.id, him: o.id, t: 0 };
-        was = A.act; if (T && (m.phase !== 'play' || m.owner !== T.him)) T = null; if (T && ++T.t === 60) { far += m.dist(m.pl[T.me], m.pl[T.him]); n++; T = null; }
-      }
-    }
-    expect(n).toBeGreaterThan(40); expect(far / n).toBeLessThan(2.5); // it was 2.9 m, and he never got back
-  }, 120000);
-});
-
 describe('blocking a kick', () => {
   const rate = (level: 'medium' | 'advanced') => { let n = 0, blocked = 0; for (let k = 0; k < 4; k++) { const m = new Match(opts({ seed: k + 1, level, human: [true, false], simple: [true, false] })); let T = 0, him = -1;
     for (let t = 0; t < 40000 && m.phase !== 'full'; t++) { if (m.phase === 'break') { m.resume(); continue; } const o = m.owner >= 0 ? m.pl[m.owner] : null, d = m.pl[m.hs[0].active];

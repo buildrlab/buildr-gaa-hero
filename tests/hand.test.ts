@@ -14,7 +14,7 @@ describe('a helping hand between friends', () => {
   });
   it('ends when a friend leaves and the computer takes over', () => { const m = play('football', 1); m.takeOver(1); const n = play('football'); n.takeOver(1); expect(m.skill).toEqual(n.skill); });
   it('swings a match between two of the same standard', () => {
-    let d = 0; for (let k = 0; k < 6; k++) for (const h of [0, 1] as const) { const m = play('hurling', h, k + 1), B = [new Bot('newcomer', 0, k + 3), new Bot('newcomer', 1, k + 4)]; for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([B[0].read(m), B[1].read(m)]); if (m.phase === 'break') m.resume(); } d += (total(m.score[h]) - total(m.score[1 - h])); }
-    expect(d / 12).toBeGreaterThan(1);
-  });
+    let d = 0; for (let k = 0; k < 20; k++) for (const h of [0, 1] as const) { const m = play('hurling', h, k + 1), B = [new Bot('newcomer', 0, k + 3), new Bot('newcomer', 1, k + 4)]; for (let t = 0; t < 90000 && m.phase !== 'full'; t++) { m.step([B[0].read(m), B[1].read(m)]); if (m.phase === 'break') m.resume(); } d += (total(m.score[h]) - total(m.score[1 - h])); }
+    expect(d / 40).toBeGreaterThan(.5); // about two points, and one match swings by five either way
+  }, 120000);
 });

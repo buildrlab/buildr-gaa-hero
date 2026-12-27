@@ -943,3 +943,5 @@ Each pass is one look at the running game, one problem found, and one change che
 939. A goalkeeper went from standing still to a full-length dive, and stopped again, in no time. He now springs into it and slows as he lands, and saves as many as he did.
 940. In hurling, about one shoulder in four was on a man who was still in the air catching the ball. Defenders now wait for him to land, in all four games.
 941. After a hand pass to the side, a man's body turned back up to 100 degrees within a tenth of a second, so his arms followed through away from the ball. He now stays with the pass until his arm has come through.
+942. A man taking a pass on the run had his chest typically 64 degrees away from the ball. He now opens his shoulders to it as it comes, in all four games. Medium football was firmed up a little to match.
+943. Nobody reached for a pass: the ball simply arrived in his hands. Now they go out to meet it, both in football and the free hand in hurling, and draw it in to the chest.
