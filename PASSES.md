@@ -949,3 +949,6 @@ Each pass is one look at the running game, one problem found, and one change che
 945. Everybody knocked over fell on his back, even when he was pushed from behind, and so went down through the man who hit him. He now falls the way he was pushed: on to his hands from behind, on to his back from in front.
 946. Every man getting up off the ground, and every goalkeeper after a dive, was turned round to face the wrong way and then spun back. He now gets up facing the way he fell.
 947. A man lying on the ground was swept along at up to 3 metres a second by the players running past. They now step round him.
+948. Every man who jumped for a ball turned between 70 and 160 degrees in the air, away from it, because the men recorded had. Both jumps now stay facing the way he went up.
+949. A hurler spun more than 100 degrees within a tenth of a second as he struck, and finished with his side to the ball. He now turns half as far to draw back, and finishes facing it.
+950. In hurling the ball was carried round with the hands on the backswing, and the hurley came through after the ball had gone. He now throws the ball up in front of him, and the hurley meets it as it goes.

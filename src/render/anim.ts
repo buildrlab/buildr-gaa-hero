@@ -22,11 +22,15 @@ export class Motion {
     this.clips = head; const total = Object.values(head).reduce((a, c) => a + c.n, 0); this.data = new Float32Array(total * ST); let o = 0;
     for (const c of Object.values(head)) { const q = new Int16Array(buf, c.off, c.n * ST); void q; const base = o; for (let f = 0; f < c.n; f++) { for (let i = 0; i < NB * 4; i++) this.data[o + i] = q[f * NB * 4 + i] / 32767; for (let i = 0; i < 3; i++) this.data[o + NB * 4 + i] = q[c.n * NB * 4 + f * 3 + i] / 4000; o += ST; } c.off = base; }
     if (head.getup) this.swing(head.getup, 183 / 57.2958); // the man recorded getting up had his back to the way the game takes him to face
+    if (head.swing) this.swing(head.swing, -45 / 57.2958); // side on as he draws back, and facing the ball again once it is gone
+    for (const c of [head.leap, head.runleap]) if (c) this.straighten(c); // the men recorded jumping spun round in the air
   }
-  /** Turn everything in a clip about the upright through an angle. */
-  private swing(c: Clip, a: number) {
+  /** Take out of a clip any turning about the upright, so that he faces the way he set off. */
+  private straighten(c: Clip) { const D = this.data, to = (f: number) => { const [x, y, z, w] = D.subarray(c.off + f * ST, c.off + f * ST + 4); return Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)); }, first = to(0); for (let f = 0; f < c.n; f++) this.swing(c, first - to(f), f, f + 1); }
+  /** Turn everything in a clip, or in a few of its frames, about the upright through an angle. */
+  private swing(c: Clip, a: number, from = 0, end = c.n) {
     const D = this.data, s = Math.sin(a / 2), k = Math.cos(a / 2), S = Math.sin(a), K = Math.cos(a);
-    for (let f = 0; f < c.n; f++) { const o = c.off + f * ST, [x, y, z, w] = D.subarray(o, o + 4); D[o] = k * x + s * z; D[o + 1] = k * y + s * w; D[o + 2] = k * z - s * x; D[o + 3] = k * w - s * y; const p = o + NB * 4, X = D[p], Z = D[p + 2]; D[p] = K * X + S * Z; D[p + 2] = K * Z - S * X; }
+    for (let f = from; f < end; f++) { const o = c.off + f * ST, [x, y, z, w] = D.subarray(o, o + 4); D[o] = k * x + s * z; D[o + 1] = k * y + s * w; D[o + 2] = k * z - s * x; D[o + 3] = k * w - s * y; const p = o + NB * 4, X = D[p], Z = D[p + 2]; D[p] = K * X + S * Z; D[p + 2] = K * Z - S * X; }
   }
   /** Sample a clip into out (local quaternions, then pelvis position). t is 0..1 through a loop, or seconds for a one-off. */
   sample(name: string, t: number, out: Float32Array, w = 1, first = true) {
