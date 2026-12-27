@@ -38,7 +38,7 @@ export class FriendsUI {
     for (const i of e.querySelectorAll<HTMLInputElement>('[data-name]')) { i.oninput = () => { W[+i.dataset.name!].name = i.value; }; i.onfocus = () => { if (/^Player \d$/.test(i.value)) i.select(); }; }
     for (const b of e.querySelectorAll<HTMLElement>('[data-out]')) b.onclick = () => { W.splice(+b.dataset.out!, 1); redraw('[data-a=more]'); };
     for (const b of e.querySelectorAll<HTMLElement>('[data-team]')) b.onclick = () => { const k = +b.dataset.team!; a.pick(id => { const other = W.findIndex((w, i) => i !== k && w.team === id); if (other >= 0) W[other].team = W[k].team; W[k].team = id; redraw(`[data-team="${k}"]`); }, { title: `Choose a team for ${esc(W[k].name.trim() || `Player ${k + 1}`)}`, only: ['county', 'club'] }); };
-    a.segs(e, (k, v) => { if (k === 'code') { p.code = v as Code; redraw('[data-first]'); } else if (k === 'level') p.level = v as Level; else if (k === 'half') p.half = +v; else this.even = v === '1'; a.save(); });
+    a.segs(e, (k, v) => { if (k === 'code') { a.recode(v as Code); redraw('[data-first]'); } else if (k === 'level') p.level = v as Level; else if (k === 'half') p.half = +v; else this.even = v === '1'; a.save(); });
     a.on(e, { back: () => a.home(), more: () => { let n = W.length + 1; while (W.some(w => w.name === `Player ${n}`)) n++; W.push({ name: `Player ${n}`, team: '' }); redraw(`[data-name="${W.length - 1}"]`); }, go: () => this.start() }); a.show(e);
   }
   /** A phone or tablet with no controller: one set of controls between everybody. */
