@@ -85,11 +85,11 @@ export function solveKick(fx: number, fy: number, fz: number, tx: number, ty: nu
 const clampV = (v: number, a: number, b: number) => (v <= a || v >= b || !isFinite(v) ? (a + b) / 2 : v);
 
 /** Where and when a loose ball can next be met at a given height or lower. */
-export function predict(b: Ball, kind: BallKind, w: Wind, height: number, out: { x: number; z: number; t: number; y: number }[], n = 40, dt = 1 / 15) {
+export function predict(b: Ball, kind: BallKind, w: Wind, wet: number, out: { x: number; z: number; t: number; y: number }[], n = 40, dt = 1 / 15) {
   Object.assign(tmp, b); out.length = 0;
   for (let i = 0; i < n; i++) {
-    if (tmp.y > kind.r + .01 || tmp.vy > .3) accelerate(tmp, w, kind.k, dt); else { const s = Math.hypot(tmp.vx, tmp.vz), f = Math.max(0, s - (kind.roll + s * .22) * dt) / (s || 1); tmp.vx *= f; tmp.vz *= f; tmp.vy = 0; }
-    tmp.x += tmp.vx * dt; tmp.y += tmp.vy * dt; tmp.z += tmp.vz * dt; if (tmp.y < kind.r) { tmp.y = kind.r; tmp.vy = tmp.vy < -1 ? -tmp.vy * kind.bounce : 0; tmp.vx *= .8; tmp.vz *= .8; }
+    if (tmp.y > kind.r + .01 || tmp.vy > .3) accelerate(tmp, w, kind.k, dt); else { const s = Math.hypot(tmp.vx, tmp.vz), f = Math.max(0, s - (kind.roll * (1 - wet * .3) + s * .22) * dt) / (s || 1); tmp.vx *= f; tmp.vz *= f; tmp.vy = 0; }
+    tmp.x += tmp.vx * dt; tmp.y += tmp.vy * dt; tmp.z += tmp.vz * dt; if (tmp.y < kind.r) { tmp.y = kind.r; tmp.vy = tmp.vy < -1 ? -tmp.vy * kind.bounce * (1 - wet * .22) : 0; tmp.vx *= .8 + wet * .1; tmp.vz *= .8 + wet * .1; }
     out.push({ x: tmp.x, z: tmp.z, t: (i + 1) * dt, y: tmp.y });
   }
 }

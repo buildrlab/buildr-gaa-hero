@@ -212,7 +212,7 @@ export class Match {
     if (this.phase === 'dead') this.deadStep();
     if (this.phase === 'hawk') { if (this.pt > 7.2) this.hawkResult(); }
     if (this.phase === 'set') this.setStep(dt);
-    if (this.owner < 0 && ++this.pathAge > 5) { predict(this.ball, this.kind, this.o.wind, 0, this.path); this.pathAge = 0; }
+    if (this.owner < 0 && ++this.pathAge > 5) { predict(this.ball, this.kind, this.o.wind, this.o.wet, this.path); this.pathAge = 0; }
     this.minds(dt);
     for (const s of [0, 1] as Side[]) if (this.o.human[s] && !this.minded(s)) { const two = this.o.pair === s; if (two) this.pairUp(s); this.person(s, this.inputs[s], dt); if (two) { this.swap(s); this.seat = 1; this.person(s, this.inputs[s], dt); this.seat = 0; this.swap(s); } }
     for (const p of this.pl) { this.action(p, dt); this.move(p, dt); }

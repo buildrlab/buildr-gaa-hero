@@ -934,3 +934,5 @@ Each pass is one look at the running game, one problem found, and one change che
 930. A free man running towards a pass slowed down short of it and let it go past him, about a metre away. He now runs at the speed that gets him there on time: in football 94 in 100 of your hand passes reach him, up from 89, and 93 in 100 short kicks, up from 81.
 931. The computer's passes improved in the same way, which made Hard and Advanced football too difficult, so both were eased: a capable player wins 56% on Hard and 41% on Advanced.
 932. After a hurling match was won, men on their way to their captain ran straight through opponents who were standing still. They now go round them.
+933. On wet grass the ball bounces lower and skids further, but every player ran to where it would have gone on dry grass. They now read it right in the rain.
+934. In Aussie rules a spoiled mark was punched so hard that it ran clear with nobody near it. It now drops close to the pack: won 7 metres away, not 14, with men waiting for it.
