@@ -1,0 +1,13 @@
+import { expect, test } from 'vitest';
+import { HandsIn, HandsOut, type Look } from '../src/net/hands';
+/** Somebody taps a button for `hold` ms every `every` ms; what is sent goes through `road`, which says when it arrives, or -1 for never. */
+function tap(road: (n: number, now: number) => number, beat: number, hold = 90, every = 500, secs = 60) {
+  const O = new HandsOut(), I = new HandsIn(), way: { at: number; L: Look[] }[] = []; let was = '', sentAt = -1e9, n = 0, pressed = 0, felt = 0, down = false, late = 0, worst = 0, lengths = 0; const T: number[] = [];
+  for (let now = 0; now < secs * 1000; now += 1000 / 60) { const on = now % every < hold ? 1 : 0, v = [1, 0, 0, on, 0, 0, 0, 0], key = v.slice(2).join(''); if (on && was !== key) { pressed++; T.push(now); } if (key !== was || now - sentAt >= beat) { was = key; sentAt = now; const at = road(n++, now), L = O.look(v, now); if (at >= 0) way.push({ at, L: JSON.parse(JSON.stringify(L)) }); }
+    way.sort((a, b) => a.at - b.at); while (way.length && way[0].at <= now) I.take(way.shift()!.L); const r = I.read(); const d = !!r?.[3]; if (d) lengths++; if (d && !down) { const l = now - T[felt]; felt++; late += l; worst = Math.max(worst, l); } down = d; }
+  return { pressed, felt, late: late / felt, worst, steps: lengths / felt };
+}
+test('on a good line every press is felt at once, and as long as it was held', () => { const q = tap((_n, now) => now + 20, 25); expect(q.felt).toBe(q.pressed); expect(q.late).toBeLessThan(60); expect(Math.abs(q.steps - 6)).toBeLessThan(1.6); });
+test('no press is lost when a third of everything is dropped', () => { let r = 3; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; const q = tap((_n, now) => rnd() < .34 ? -1 : now + 40, 62); expect(q.pressed - q.felt).toBeLessThan(2); });
+test('presses that arrive in a bunch after a stall are played one by one', () => { let free = 0; const q = tap((_n, now) => { const s = Math.floor(now / 3000) * 3000; if (now - s > 2000 && now - s < 2600) return free = s + 2600 + 30; return Math.max(free, now + 30); }, 62, 90, 280); expect(q.pressed - q.felt).toBeLessThan(2); expect(q.late).toBeLessThan(260); });
+test('a friend who loads the page again is heard at once, and rubbish is ignored', () => { const I = new HandsIn(), O = new HandsOut(); for (let i = 0; i < 90; i++) { I.take(O.look([0, 1, 0, 0, 0, 0, 0, 0], i * 30 + 60000)); I.read(); } const N = new HandsOut(); I.take(N.look([1, 0, 0, 0, 1, 0, 0, 0], 500)); for (let i = 0; i < 3; i++) I.read(); expect(I.read()?.[0]).toBe(1); for (const x of [null, [], [[1, 2]], 'x', [[NaN]], [Array(10).fill('a')]]) I.take(x); expect(I.read()?.[4]).toBe(1); });
