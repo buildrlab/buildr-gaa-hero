@@ -238,7 +238,14 @@ export class Match {
   spot(slot: number, bu: number, bz: number): [number, number] { return brain.shape(this, slot, bu, bz); }
   idle(dt: number) {
     const lead = leadOf(this) + (this.o.ahead ?? 0), win = this.phase === 'full' && lead && this.pt > 1.4 ? (lead > 0 ? 0 : 1) : -1, cap = win < 0 ? null : this.pl.find(p => p.side === win && p.off <= 0 && p.who.cap) ?? this.pl[win * this.n + 8];
-    for (const p of this.pl) { p.mx = p.mz = 0; p.spd = 0; if (this.greet(p, dt)) { /* a hand for his opponent first */ } else if (cap && p.side === win && p.off <= 0) this.gather(p, cap); else if (cap && p.side !== win && this.dist(p, cap) < 11) { const d = this.dist(p, cap) || 1, x = (p.x - cap.x) / d + Math.sign(p.x - cap.x || 1), z = (p.z - cap.z) / d, l = Math.hypot(x, z); p.act = 0; p.mx = x / l; p.mz = z / l; p.spd = 4; p.look = null; } this.action(p, dt); this.move(p, dt); }
+    for (const p of this.pl) { p.mx = p.mz = 0; p.spd = 0; if (this.greet(p, dt)) { /* a hand for his opponent first */ } else if (cap && p.side === win && p.off <= 0) this.gather(p, cap); else if (cap && p.side !== win && this.dist(p, cap) < 11) { const d = this.dist(p, cap) || 1, x = (p.x - cap.x) / d + Math.sign(p.x - cap.x || 1), z = (p.z - cap.z) / d, l = Math.hypot(x, z); p.act = 0; p.mx = x / l; p.mz = z / l; p.spd = 4; p.look = null; } if (p.spd > .5) this.round(p); this.action(p, dt); this.move(p, dt); }
+    // nobody ends up standing where another man stands
+    if (this.phase === 'full') for (const p of this.pl) for (const q of this.pl) { if (q.id <= p.id || p.off > 0 || q.off > 0) continue; const x = q.x - p.x, z = q.z - p.z, d = Math.hypot(x, z) || .01; if (d >= .62) continue; const k = Math.min(.62 - d, 5 * dt) / 2 / d; p.x -= x * k; p.z -= z * k; q.x += x * k; q.z += z * k; }
+  }
+  /** After the whistle: a man on his way somewhere goes round whoever is standing in front of him. */
+  private round(p: Pl) {
+    const mate = this.shakes?.who[p.id] ?? -1; let side = 0, near = 4; for (const q of this.pl) { if (q === p || q.id === mate || q.off > 0) continue; const x = q.x - p.x, z = q.z - p.z, on = x * p.mx + z * p.mz, off = x * p.mz - z * p.mx; if (on > 0 && on < near && Math.abs(off) < .95) { near = on; side = (off >= 0 ? -1 : 1) * (1.15 - Math.abs(off)) * (on < 1 ? 1.6 : 1); } }
+    if (!side) return; const x = p.mx + p.mz * side, z = p.mz - p.mx * side, l = Math.hypot(x, z) || 1; p.mx = x / l; p.mz = z / l; if (near < 1.7) p.spd = Math.min(p.spd, 1.2 + near);
   }
   /** After the last whistle: the opponent each man goes to shake hands with, or -1, and for how long they have. */
   private shakes: { who: number[]; t: number[] } | null = null;

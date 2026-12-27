@@ -931,3 +931,6 @@ Each pass is one look at the running game, one problem found, and one change che
 927. Having the right man changed how hard the levels were, so they were set again in football and hurling, for short and long matches: a beginner wins about half on Medium.
 928. Chasing a ball rolling away, your man slowed down just out of reach and followed it until it stopped. He now runs onto it: 0.9 seconds to have it in his hands, down from 1.4.
 929. Men bent down for balls that were flying past them, and lost time straightening up. They now only bend for one they can reach: missed bends fell from 10 to 4 in a hundred in football and from 21 to 14 in hurling.
+930. A free man running towards a pass slowed down short of it and let it go past him, about a metre away. He now runs at the speed that gets him there on time: in football 94 in 100 of your hand passes reach him, up from 89, and 93 in 100 short kicks, up from 81.
+931. The computer's passes improved in the same way, which made Hard and Advanced football too difficult, so both were eased: a capable player wins 56% on Hard and 41% on Advanced.
+932. After a hurling match was won, men on their way to their captain ran straight through opponents who were standing still. They now go round them.
