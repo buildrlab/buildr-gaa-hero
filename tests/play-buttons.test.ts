@@ -38,3 +38,8 @@ describe('the computer defending against a person', () => {
   });
   it('changes nothing between two people or two computer teams', () => { for (const h of [[true, true], [false, false]] as [boolean, boolean][]) for (const s of [0, 1]) expect(at('medium', h).nerve(s)).toBe(1); });
 });
+
+it('goes up for a high ball whichever of the shooting buttons is pressed', () => {
+  for (const button of ['shoot', 'low', 'act'] as const) { const m = new Match(opts({ human: [true, false], simple: [false, false], halfSecs: 99999 })); for (let i = 0; i < 900 && m.phase !== 'play'; i++) m.step([noInput(), noInput()]);
+    const p = m.pl[m.hs[0].active]; m.owner = -1; m.shot = null; m.adv = null; m.intended = -1; Object.assign(m.ball, { x: p.x + 1, y: 6, z: p.z, vx: 0, vy: 0, vz: 0 }); m.step([noInput(), noInput()]); m.step([{ ...noInput(), [button]: true }, noInput()]); expect(m.pl[m.hs[0].active].act, button).toBe(ACT.jump); }
+});

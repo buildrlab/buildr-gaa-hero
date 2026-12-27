@@ -80,7 +80,7 @@ export const TOP_MARKS: Partial<Skill> = { speed: 1.095, react: .11, err: .45, t
 /** Medium in football: a shade sharper, so that somebody new wins about half the time. */
 export const MID_FOOTBALL: Partial<Skill> = { speed: 1.02, react: .2, err: .64, tackle: 1.02, think: .2, vision: 1.1 };
 /** Medium in hurling: a shade kinder, for the same reason. */
-export const MID_HURLING: Partial<Skill> = { err: 1.08, tackle: .84, think: .33, react: .38 };
+export const MID_HURLING: Partial<Skill> = { err: 1.17, tackle: .8, think: .35, react: .38 };
 /** Hard in the county games, for somebody who plays well: about six wins in ten. */
 export const HARD_FOOTBALL: Partial<Skill> = { speed: 1.1, react: .075, err: .43, tackle: 1.95, think: .11, vision: 1.35, foul: .845 };
 export const HARD_HURLING: Partial<Skill> = { speed: 1.053, react: .165, err: .64, tackle: 1.45, think: .205, vision: 1.17, foul: .905 };

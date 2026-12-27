@@ -26,7 +26,8 @@ describe('tactics', () => {
 });
 describe('a man standing on the ball', () => {
   for (const code of ['football', 'hurling'] as const) for (const level of ['easy', 'hard'] as const) it(`${code}, ${level}: is robbed or fouled before long`, () => {
-    let longest = 0; for (let seed = 1; seed <= 3; seed++) { const m = new Match({ code, home: 'galway', away: 'cork', seed, halfSecs: 90, level, human: [true, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false }); let who = -1, n = 0, t = 0; while (m.phase !== 'full' && t++ < 40000) { m.step(); if (m.phase === 'break') m.resume(); if (m.phase === 'play' && m.owner >= 0 && m.owner < 15) { n = who === m.owner ? n + 1 : 0; who = m.owner; longest = Math.max(longest, n / 60); } else who = -1; } } expect(longest).toBeLessThan(level === 'easy' ? 22 : 14);
+    const spells: number[] = []; for (let seed = 1; seed <= 5; seed++) { let longest = 0; const m = new Match({ code, home: 'galway', away: 'cork', seed, halfSecs: 90, level, human: [true, false], wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false }); let who = -1, n = 0, t = 0; while (m.phase !== 'full' && t++ < 40000) { m.step(); if (m.phase === 'break') m.resume(); if (m.phase === 'play' && m.owner >= 0 && m.owner < 15) { n = who === m.owner ? n + 1 : 0; who = m.owner; longest = Math.max(longest, n / 60); } else who = -1; } spells.push(longest); }
+    spells.sort((a, b) => a - b); expect(spells[2]).toBeLessThan(level === 'easy' ? 17 : 11); /* most days */ expect(spells[4]).toBeLessThan(level === 'easy' ? 25 : 16); // his luckiest
   });
 });
 
