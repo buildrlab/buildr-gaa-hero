@@ -1,0 +1,19 @@
+// How a person fares in goal in a player career: shots struck at him from close in and from further out, and penalties, when he leaves it alone, dives the right way sooner or later, or the wrong way.
+// npx tsx tools/ingoal.ts <football|hurling> [each] [level]
+import { startMatch } from '../src/afl/match'; import { noInput, type Input } from '../src/sim/types'; import { makePanel } from '../src/sim/people';
+const [code = 'football', N = '60', level = 'medium'] = process.argv.slice(2);
+const keeper = makePanel('clare', code as 'football')[0].name;
+type Way = { name: string; after: number; dir: number | null; /** held as it is struck, which is how a penalty is faced and a close shot guessed */ held?: boolean }; const ways: Way[] = [{ name: 'leaves it alone', after: -1, dir: null }, { name: 'right way at .10 s', after: .1, dir: 1 }, { name: 'right way at .20 s', after: .2, dir: 1 }, { name: 'right way at .30 s', after: .3, dir: 1 }, { name: 'button only at .20 s', after: .2, dir: null }, { name: 'wrong way at .20 s', after: .2, dir: -1 }, { name: 'right way as he draws', after: 0, dir: 1, held: true }, { name: 'wrong way as he draws', after: 0, dir: -1, held: true }];
+for (const where of (['close', 'far', 'penalty'] as const).filter(x => !process.argv[5] || process.argv[5] === x)) for (const w of ways) {
+  const out: Record<string, number> = {}; for (let n = 0; n < +N; n++) { const play = (want: number): [string, number] => {
+    const m = startMatch({ code, home: 'cork', away: 'clare', seed: n + 1, halfSecs: 900, level, human: [false, true], simple: [true, true], hero: { side: 1, slot: 0, name: keeper }, wind: { x: 0, z: 0 }, wet: 0, extraTime: false, hawkeye: false } as unknown as Parameters<typeof startMatch>[0]) as any; const me = (i: Partial<Input> = {}) => m.step([noInput(), { ...noInput(), ...i }]); for (let i = 0; i < 300; i++) me();
+    const dir = m.dir[0], gx = m.pitch.hl * dir, g = m.pl[m.n]; let seen = m.evN, side = 1; if (m.hero(1) !== g.id) throw new Error('nobody is in goal');
+    if (where === 'penalty') m.award({ type: 'penalty', side: 0, x: dir * (m.pitch.hl - (code === 'hurling' ? 20 : 11)), z: 0 }); else {
+      const p = m.pl[13], D = where === 'close' ? 8 + n % 4 : 14 + n % 6; m.set = null; m.phase = 'play'; m.owner = -1; m.shot = null; m.adv = null; for (const q of m.pl) if (q !== g && q !== p) { q.x = m.dir[q.side] * (q.slot < 8 ? -8 : 8); q.z = (q.slot - 7) * 5; q.act = 0; q.noTouch = 9; }
+      const hold = () => { p.x = gx - dir * D; p.z = 0; p.vx = p.vz = 0; p.act = 0; p.think = 9; p.run = null; p.face = dir > 0 ? 0 : Math.PI; }; hold(); g.act = 0; g.x = gx - dir * 1.5; g.z = 0; m.give(p); for (let i = 0; i < 45; i++) { m.phase = 'play'; m.set = null; if (m.owner !== p.id) { m.owner = -1; m.give(p); } hold(); me(); } m.shootLow(p, 0, .8, 0); p.arg.z = ((n * 7) % 11 - 5) * .5; p.arg.y = .3 + (n % 4) * .4; seen = m.evN;
+    }
+    let from = -1, res = ''; for (let t = 0; t < 1500 && !res; t++) { if (m.shot?.low && from < 0) { from = t; const T = Math.abs((g.x - m.ball.x) / (m.ball.vx || 1)); side = Math.sign(m.ball.z + m.ball.vz * T - g.z) || 1; } const press = from >= 0 && w.after >= 0 && t - from >= w.after * 60 && t - from < w.after * 60 + 8; me(w.held && from < 0 || w.held && t === from ? { shoot: where !== 'penalty' && t % 12 < 6, z: want } : press && !w.held ? { shoot: true, z: w.dir === null ? 0 : w.dir * side } : {}); for (const e of m.evs) if (e.n > seen && from >= 0 && ['goal', 'save', 'catch', 'wide', 'post', 'point', 'kickout', '45'].includes(e.type)) { res ||= e.type; } }
+    return [res || 'none', side]; }; let [res, side] = play(0); if (w.held) [res] = play(w.dir! * side); out[res] = (out[res] ?? 0) + 1;
+  }
+  const on = (out.goal ?? 0) + (out.save ?? 0) + (out.catch ?? 0); console.log(code, level, where.padEnd(8), w.name.padEnd(21), `kept out ${on ? Math.round(100 - 100 * (out.goal ?? 0) / on) : '-'}% of ${on}`, JSON.stringify(out));
+}

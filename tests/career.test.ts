@@ -103,3 +103,12 @@ describe('a man on the bench', () => {
     const r = rival(men, folk, pick, me)!; expect(r.gap).toBeGreaterThan(0); folk[me] = { ...folk[me], at: Object.fromEntries(Object.entries(low).map(([k, v]) => [k, (v as number) + Math.ceil(r.gap) + 1])) as unknown as Person['at'] }; expect(bestPick(men, folk).slice(0, 15)).toContain(me);
   });
 });
+
+describe('a career goalkeeper facing a shot', () => {
+  // The same shots at goal from 14 to 19 metres every time, all over the goal.
+  const kept = (way: number) => { let saved = 0; for (let n = 0; n < 45; n++) { const m = new Match(opts({ home: 'cork', away: 'clare', seed: n + 1, human: [false, true], simple: [true, true], hero: { side: 1, name: makePanel('clare', 'football')[0].name, slot: 0 } })); for (let i = 0; i < 200; i++) m.step();
+    const dir = m.dir[0], gx = m.pitch.hl * dir, g = m.pl[m.n], p = m.pl[13]; m.set = null; m.phase = 'play'; m.owner = -1; m.shot = null; for (const q of m.pl) if (q !== g && q !== p) { q.x = m.dir[q.side] * (q.slot < 8 ? -8 : 8); q.z = (q.slot - 7) * 5; q.act = 0; q.noTouch = 9; }
+    const hold = () => { p.x = gx - dir * (14 + n % 6); p.z = p.vx = p.vz = p.act = 0; p.think = 9; p.run = null; p.face = dir > 0 ? 0 : Math.PI; }; hold(); g.act = 0; g.x = gx - dir * 1.5; g.z = 0; m.give(p); for (let i = 0; i < 45; i++) { m.phase = 'play'; m.set = null; if (m.owner !== p.id) { m.owner = -1; m.give(p); } hold(); m.step(); } m.shootLow(p, 0, .8, 0); const z = p.arg!.z = ((n * 7) % 11 - 5) * .5; p.arg!.y = .3 + (n % 4) * .4;
+    const seen = m.evN; let done = ''; for (let t = 0; t < 300 && !done; t++) { m.step([noInput(), { ...noInput(), shoot: !!way && !m.shot && t % 12 < 6, z: Math.sign(z) * way }]); done = m.evs.find(e => e.n > seen && ['goal', 'save', 'wide', 'post'].includes(e.type))?.type ?? ''; } if (done === 'save') saved++; } return saved; };
+  it('saves more by diving the right way than by leaving it alone, and next to nothing the wrong way', () => { const alone = kept(0), right = kept(1), wrong = kept(-1); expect(right).toBeGreaterThan(alone); expect(wrong).toBeLessThan(alone / 2); });
+});
