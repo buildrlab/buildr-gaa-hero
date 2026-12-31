@@ -1,6 +1,6 @@
 // The two recorded voices. A sentence is put together from pieces: the words, which are recorded once, and the surnames and
 // counties, which are recorded apart, calm and excited. How they were made: docs/SOUND.md.
-import type { Clip, Deck } from './deck';
+import { turn, type Clip, type Deck } from './deck';
 import { idOf } from './lines';
 /** voice.json: every piece of speech in say.bin, and for each name the size of its two takes in who/<name>.bin. */
 interface Voices { /** Changes whenever the recordings do, so that an old copy is never used. */ v: string; say: Record<string, Clip>; /** The same for lines that only some games need, each lot in a file of its own: say-rules.bin and so on. */ more?: Record<string, Record<string, Clip>>; who: Record<string, [calm: number, loud: number]>; same: Record<string, string> }
@@ -19,7 +19,7 @@ export class Gantry {
   get ready() { return !!this.V; }
   /** On a phone each line is fetched when it is first said, so that a match costs about a megabyte. Otherwise they all come at once. */
   async load(few = false) {
-    try { const V = await (await fetch(this.base + 'voice.json', { cache: 'no-cache' })).json() as Voices, url = `${this.base}say.bin?${V.v}`; if (!few) { const r = await fetch(url); if (!r.ok) return; this.pack = await r.arrayBuffer(); } this.few = few; this.V = V; this.extra(...this.extras); const w = [...this.asked]; this.asked.clear(); this.meet(w); } catch { /* the browser's own voice, then */ }
+    await turn.come; try { const V = await (await fetch(this.base + 'voice.json', { cache: 'no-cache' })).json() as Voices, url = `${this.base}say.bin?${V.v}`; if (!few) { const r = await fetch(url); if (!r.ok) return; this.pack = await r.arrayBuffer(); } this.few = few; this.V = V; this.extra(...this.extras); const w = [...this.asked]; this.asked.clear(); this.meet(w); } catch { /* the browser's own voice, then */ }
   }
   /** The lines this kind of match needs on top of the usual ones. */
   extra(...packs: string[]) { this.extras = packs; if (this.V && !this.few) for (const n of packs) if (this.V.more?.[n] && !PIECES.includes(n)) void this.whole(n).catch(() => {}); }

@@ -3,7 +3,7 @@ import Peer, { type DataConnection } from 'peerjs';
 import { Relay } from './relay';
 export type NetMsg = { t: string; [k: string]: unknown };
 /** Raise this whenever a frame or a message changes, so that an old copy of the page is not matched with a new one. */
-export const VERSION = 56;
+export const VERSION = 57;
 const PRE = 'gaa-hero-2026-', AB = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', ASK = () => new URLSearchParams(location.search);
 /** Run by three different organisations, so that one of them being down doesn't matter. */
 const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];

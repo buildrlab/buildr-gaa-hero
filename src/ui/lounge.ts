@@ -9,6 +9,8 @@ import type { Setup } from '../game/session';
 import { lengthsOf, quarters, usual, CODES, type App } from './app';
 import { el, esc } from './hud';
 import { cleanPlan } from './tactics';
+import { remind } from './whatsnew';
+import { eightInIreland } from '../game/diary';
 
 const FAIL = 25000, ORDER: Code[] = ['football', 'hurling', 'rules', 'afl'];
 export class LoungeUI {
@@ -33,8 +35,8 @@ export class LoungeUI {
     const a = this.app; if (await renew({ find: '1' })) return; this.stop(); a.unknown = false; const c = a.p.code, codes = this.any ? [c, ...ORDER.filter(x => x !== c)] : [c]; this.room = new Room(codes, m => void this.meet(m), () => this.tell()); this.wait();
   }
   private wait() {
-    const a = this.app, c = a.p.code, e = this.page = el(`<div class="screen full"><div class="setup" style="max-width:760px"><header><button class="btn small" data-a="back">Stop looking</button><h2>Looking for somebody</h2></header><p class="lead" id="st" role="status">Connecting.</p><p class="status" id="more" style="text-align:left"></p><div class="row"><button class="btn go" data-a="cpu" data-first>Play the computer while you wait</button></div><p class="status" style="text-align:left">Your match against somebody starts by itself the moment they come. The one against the computer is kept for you, to carry on another time.</p>${a.meanwhile(c)}</div></div>`);
-    a.on(e, { back: () => { this.stop(); this.open(); }, cpu: () => { const o = a.setup('cpu'), home = this.mine(c), away = o.away !== home && canPlay(o.away, c) ? o.away : usual(c, home); a.kick(Object.assign(o, { home, away, mySide: 0, runs: undefined, boss: undefined, squads: a.sides({ code: c, home, away, even: true }) } as Partial<Setup>)); a.toast('We are still looking. Your match starts by itself when somebody comes.'); } }); a.show(e); this.tell();
+    const a = this.app, c = a.p.code, e = this.page = el(`<div class="screen full"><div class="setup" style="max-width:760px"><header><button class="btn small" data-a="back">Stop looking</button><h2>Looking for somebody</h2></header><p class="lead" id="st" role="status">Connecting.</p><p class="status" id="more" style="text-align:left"></p><div class="row"><button class="btn go" data-a="cpu" data-first>Play the computer while you wait</button><button class="btn" data-a="eight">Remind me at 8 o’clock</button></div><p class="status" style="text-align:left">Your match against somebody starts by itself the moment they come. The one against the computer is kept for you, to carry on another time.</p>${a.meanwhile(c)}</div></div>`);
+    a.on(e, { eight: () => remind(a, { id: `eight-${+eightInIreland(new Date())}`, title: 'Play somebody on GAA Hero', text: 'Open the game and press “Play somebody online now”. This is the time suggested to everybody.', at: eightInIreland(new Date()), mins: 30 }), back: () => { this.stop(); this.open(); }, cpu: () => { const o = a.setup('cpu'), home = this.mine(c), away = o.away !== home && canPlay(o.away, c) ? o.away : usual(c, home); a.kick(Object.assign(o, { home, away, mySide: 0, runs: undefined, boss: undefined, squads: a.sides({ code: c, home, away, even: true }) } as Partial<Setup>)); a.toast('We are still looking. Your match starts by itself when somebody comes.'); } }); a.show(e); this.tell();
   }
   private tell() {
     const r = this.room, e = this.page; if (!r || !e || this.app.screen !== e) return; const c = this.app.p.code, n = r.others, names = (x: Code) => CODES.find(q => q[0] === x)![1].toLowerCase(), other = this.any ? undefined : ORDER.find(x => x !== c && n.by[x] > 0), put = (s: string, t: string) => { const x = e.querySelector(s)!; if (x.textContent !== t) x.textContent = t; };

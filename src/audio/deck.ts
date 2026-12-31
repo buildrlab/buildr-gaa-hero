@@ -11,6 +11,8 @@ const PAD = .25;
 /** Recordings of the same thing, "kick0", "kick1" and on, gathered under "kick". */
 export function families(names: Iterable<string>): Map<string, string[]> { const m = new Map<string, string[]>(); for (const n of names) { const k = n.replace(/\d+$/, ''); m.set(k, [...(m.get(k) ?? []), n]); } return m; }
 
+/** The sounds wait until the players and the ground have come down the line. */
+export const turn = { come: Promise.resolve() as Promise<unknown> };
 export class Deck {
   /** What everything goes through: the ground's noise, the pitch, and the two people in the gantry. */
   crowd: GainNode; fx: GainNode; voice: GainNode; private echo: GainNode; /** The crowd and its echo, after it has dropped back for the commentary. */ stands: GainNode; private room: BiquadFilterNode;
@@ -21,7 +23,7 @@ export class Deck {
   }
   /** Fetch the list, then the pitch sounds, then the supporters. */
   async load(...packs: string[]) {
-    try { this.index = await (await fetch(this.base + 'index.json', { cache: 'no-cache' })).json() as Index; } catch { return; }
+    await turn.come; try { this.index = await (await fetch(this.base + 'index.json', { cache: 'no-cache' })).json() as Index; } catch { return; }
     for (const p of packs) { const names = Object.keys(this.index[p] ?? {}); for (const n of names) await this.get(p, n); for (const [k, a] of families(names.filter(n => this.bufs.has(n)))) this.fam.set(k, a); }
   }
   private file(p: string) { let f = this.files.get(p); if (!f) { const all = Object.values(this.index[p] ?? {}).reduce((a, q) => a + q[1], 0); /* a new recording means a new address, so an old copy is never read with a new list */ f = fetch(`${this.base}${p}.bin?${all}`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); this.files.set(p, f); } return f; }

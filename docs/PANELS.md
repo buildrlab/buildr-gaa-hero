@@ -48,6 +48,8 @@ Checked on 24 to 26 December 2026. Most counties had not named a 2027 squad by t
 
 The new starting fifteens are this game's own choice until each county plays a match.
 
+**Checked again on 31 December 2026.** Nobody else had retired since. Laois are the first county here with a team named for 2027 (O'Byrne Cup, https://www.laoistoday.ie/2026/12/31/debut-for-fitzpatrick-and-return-for-barry-as-laois-name-team-for-obyrne-cup-opener/). That fifteen starts, and six of the substitutes named with it are on the bench. The other five on the bench are 2026 men who were not in that list: Trevor Collins, Simon Fingleton, Mikie Dempsey, Ronan Coffey and Evan O'Carroll. Whether they are in the 2027 panel is not known.
+
 ## Ratings
 
 County and player ratings are this game's own guess from 2026 results. They are not anyone's official figures.

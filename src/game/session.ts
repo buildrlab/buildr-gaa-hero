@@ -10,7 +10,7 @@ import type { FirstTest } from './tests';
 import type { Other } from './elsewhere';
 import { Rewind } from './rewind';
 import type { Tape } from './tape';
-import { leadOf, noInput, scoreline, type Ev, type Input, type MatchOpts, type Score } from '../sim/types';
+import { leadOf, noInput, scoreline, type Ev, type Input, type MatchOpts, type Score, ACT } from '../sim/types';
 import { PITCH, STAGE, TRIAL_PITCH, setStage } from '../sim/pitch';
 import { firstSteps } from '../sim/basics';
 import { drillsFor, Drill } from '../sim/drills';
@@ -26,6 +26,7 @@ import type { Sound } from '../audio/sound';
 import type { Commentary, Talk } from '../audio/commentary';
 import type { Net } from '../net/net';
 import { Smooth } from '../net/smooth';
+import { Lead } from '../net/lead';
 import { HandsIn, HandsOut } from '../net/hands';
 
 export type Mode = 'cpu' | 'local' | 'host' | 'guest' | 'demo';
@@ -137,7 +138,13 @@ export class Session {
   /** Listening to the host: play their frames a fraction late so the motion stays smooth. */
   private guest(dt: number, holding: boolean) {
     if (!this.told && this.world.ready && this.net?.open) { this.told = true; this.net.send({ t: 'here' }); } this.netT += dt; if (this.netT > 1 / 40 && this.net) { const i = holding ? noInput() : this.mine, v = [+i.x.toFixed(2), +i.z.toFixed(2), +i.sprint, +i.hand, +i.kick, +i.shoot, +i.low, +i.act], key = v.slice(2).join(''); if (key !== this.pressed || this.netT >= this.net.beat) { this.netT = 0; this.pressed = key; this.net.send({ t: 'in', e: this.mineOut.look(v, performance.now()), h: +(this.smooth?.hold ?? 0).toFixed(2) }); } }
-    const Q = this.queue; if (!Q.length) return; this.clock = (this.smooth ??= this.evened()).tick(dt, performance.now() / 1000); while (Q.length > 2 && Q[1].time <= this.clock) Q.shift(); const A = Q[0], B = Q[1] ?? Q[0], k = B === A ? 1 : Math.max(0, Math.min(1, (this.clock - A.time) / (B.time - A.time || 1))); if (this.b !== B) { copyFrame(this.b, this.a); this.b = B; if (B.m.stats) this.statsF = B; } if (this.clock > B.time) runOn(B, this.clock - B.time, this.f); else lerpFrame(A, B, k, this.f); this.events(B.evs.filter(e => e.n > this.seen)); this.ringT += dt; if (this.ringT > 1 / 30) { this.ringT = 0; this.remember(this.f); }
+    const Q = this.queue; if (!Q.length) return; this.clock = (this.smooth ??= this.evened()).tick(dt, performance.now() / 1000); while (Q.length > 2 && Q[1].time <= this.clock) Q.shift(); const A = Q[0], B = Q[1] ?? Q[0], k = B === A ? 1 : Math.max(0, Math.min(1, (this.clock - A.time) / (B.time - A.time || 1))); if (this.b !== B) { copyFrame(this.b, this.a); this.b = B; if (B.m.stats) this.statsF = B; } if (this.clock > B.time) runOn(B, this.clock - B.time, this.f); else lerpFrame(A, B, k, this.f); this.leadHim(dt, holding); this.events(B.evs.filter(e => e.n > this.seen)); this.ringT += dt; if (this.ringT > 1 / 30) { this.ringT = 0; this.remember(this.f); }
+  }
+  private lead = new Lead();
+  /** His own man, and the ball in his hands, answer the stick before the news of it has been to the host and back. */
+  private leadHim(dt: number, holding: boolean) {
+    const f = this.f, m = f.m, id = m.hud?.[this.s.pair !== undefined ? 0 : this.s.mySide]?.active ?? -1, o = id * PN; if (id < 0) { this.lead.tick(dt, noInput(), false, .1, -1, false); return; } const own = m.owner === id, free = !holding && m.phase === 'play' && f.p[o + 6] === ACT.none && f.p[o + 2] < .05 && !f.p[o + 11] && m.held?.c !== id && m.held?.d !== id && !m.ruck?.includes(id);
+    const L = this.lead; L.tick(dt, holding ? noInput() : this.mine, !!this.s.simple?.[this.s.pair !== undefined ? 0 : this.s.mySide], (this.net?.rtt ?? 0) / 1000 + (this.smooth?.hold ?? 0), id, free); f.p[o] += L.x; f.p[o + 1] += L.z; f.p[o + 3] += L.vx; f.p[o + 4] += L.vz; if (own) { f.ball[0] += L.x; f.ball[2] += L.z; }
   }
   private evened() { return new Smooth(this.net?.relayed ? .17 : .09); }
   receive(f: Frame) { const Q = this.queue; if (f.m && this.s.pair !== undefined) f.m.hud = [f.m.hud[1], f.m.hud[0]]; /* on his own screen each is the first */ if (this.late && f.m) { this.late = false; for (const e of f.evs) this.seen = Math.max(this.seen, e.n); } if (Q.length && f.time <= Q[Q.length - 1].time) { if (f.m.tick < 5 || Q[Q.length - 1].time - f.time > 5) Q.length = 0; else return; } Q.push(f); (this.smooth ??= this.evened()).arrive(f.time, performance.now() / 1000); if (Q.length > 40) Q.splice(0, 20); }

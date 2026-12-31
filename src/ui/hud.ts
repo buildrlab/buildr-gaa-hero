@@ -1,4 +1,5 @@
 // What sits on top of the match: score, clock, power bar, radar, captions, the review screen and touch buttons.
+import { inIrish } from './gaeilge';
 import { fit } from './size';
 import { Vector3 } from 'three';
 import { WORDS, type Word } from './tactics';
@@ -63,7 +64,7 @@ export class Hud {
   private put(sel: string, v: string, html = false) { if (this.cache.get(sel) === v) return; this.cache.set(sel, v); const e = $(this.root, sel); if (html) e.innerHTML = v; else e.textContent = v; }
   /** Takes down what was said about something that has been taken back. */
   hush() { this.capT = 0; $(this.root, '.cap').classList.remove('on'); }
-  note(h: string, p = '', cls = '', d = 2) { const n = $(this.root, '.note'); n.className = 'note on ' + cls; $(n, 'h2').textContent = h; $(n, 'p').textContent = p; $(n, 'small').textContent = ''; this.noteT = d; this.noted = true; }
+  note(h: string, p = '', cls = '', d = 2) { const g = inIrish(h, this.s.s.code); if (g) { p ||= h; h = g; } const n = $(this.root, '.note'); n.className = 'note on ' + cls; $(n, 'h2').textContent = h; $(n, 'p').textContent = p; $(n, 'small').textContent = ''; this.noteT = d; this.noted = true; }
   /** Substitutions wait until whatever is up has been read: a free, a mark or a score matters more. */
   private subs: string[] = []; private subsT = 0;
   private noted = false;

@@ -13,7 +13,7 @@ const SHEETS: Record<'football' | 'hurling', Places> = {
     galway: '2 Johnny McGrath, 15 Liam Ó Conghaile',
     kerry: '2 Evan Looney, 11 Keith Evans, 14 Paul Geaney, 7 Armin Heinrich, 10 Micheál Burns, 13 Tony Brosnan, 12 Cillian Trant',
     kildare: '12 Tommy Gill, 10 Brian McLoughlin, 11 Darragh Swords, 15 Eoin Cully',
-    laois: '8 Ciarán Burke, 13 Paul Kingston, 13 Rioghan Murphy',
+    laois: '5 Patrick O\'Sullivan, 2 Alex Mohan, 3 Trevor Collins, 9 Robert Tyrrell, 6 Simon Fingleton, 10 Mikie Dempsey, 11 Ronan Coffey, 15 Evan O\'Carroll',
     leitrim: '9 Barry McNulty',
     limerick: '5 Mark McCarthy, 8 Colm McSweeney, 15 Peter Nash',
     london: '9 Tighe Barry, 10 Josh Obahor, 2 Nathan McElwaine',
