@@ -21,4 +21,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm test
+      # Whole matches are played in some tests, and these machines are slower than a laptop.
+      - run: npx vitest run --testTimeout=180000
