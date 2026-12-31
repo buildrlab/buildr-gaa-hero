@@ -10,7 +10,7 @@ export function pack(S: Store, when: Date): string { const data: Record<string, 
 /** The file's contents, or null if it isn't one of ours. Each part is checked again when the game reads it. */
 export function open(text: string): File | null {
   let f: File; try { f = JSON.parse(text) as File; } catch { return null; } if (!f || f.game !== 'GAA Hero' || f.v !== 1 || !f.data || typeof f.data !== 'object') return null; const L = Object.entries(f.data);
-  if (!L.length || !L.every(([k, v]) => OURS.test(k) && !HERE.has(k) && typeof v === 'string')) return null; try { for (const [, v] of L) JSON.parse(v); } catch { return null; } return f;
+  if (!L.length || !L.every(([k, v]) => OURS.test(k) && !HERE.has(k) && typeof v === 'string')) return null; try { for (const [k, v] of L) if (k !== 'gaa-hero-key' || !/^[0-9a-f]{64}$/.test(v) /* who this is in online competitions, which is not written like the rest */) JSON.parse(v); } catch { return null; } return f;
 }
 /** Puts the file in place of what is here. If it doesn't fit, everything goes back as it was. */
 export function restore(S: Store, f: File): boolean {

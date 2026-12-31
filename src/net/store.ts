@@ -3,7 +3,7 @@ import * as secp from '@noble/secp256k1';
 export interface Ev { id: string; pubkey: string; created_at: number; kind: number; tags: string[][]; content: string; sig: string }
 /** Each answered, took an entry from a new player and gave it back when this was written. They are run by different people. */
 const STORES = ['wss://relay.primal.net', 'wss://nos.lol', 'wss://relay.snort.social', 'wss://nostr.mom', 'wss://offchain.pub'], KIND = 30078, KEEP_DAYS = 200;
-const stores = () => { const q = new URLSearchParams(location.search).get('store'); return q ? q.split(',').map(x => 'ws://' + x) : STORES; };
+export const stores = () => { const q = new URLSearchParams(location.search).get('store'); return q ? q.split(',').map(x => 'ws://' + x) : STORES; };
 const enc = new TextEncoder(), hex = (b: Uint8Array) => Array.from(b, x => x.toString(16).padStart(2, '0')).join(''), raw = (h: string) => new Uint8Array(h.match(/../g)!.map(x => parseInt(x, 16)));
 export const sha = async (t: string) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(t))));
 const digest = (e: Omit<Ev, 'id' | 'sig'>) => sha(JSON.stringify([0, e.pubkey, e.created_at, e.kind, e.tags, e.content]));

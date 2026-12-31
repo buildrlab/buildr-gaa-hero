@@ -1,4 +1,5 @@
 // Runs a match for the screen: steps the engine (or listens to a friend's), keeps a short memory for replays, and feeds sound and commentary.
+import type { Dare } from './dare';
 import { Review } from './review';
 import * as THREE from 'three';
 import type { Match } from '../sim/match';
@@ -28,7 +29,7 @@ import { Smooth } from '../net/smooth';
 import { HandsIn, HandsOut } from '../net/hands';
 
 export type Mode = 'cpu' | 'local' | 'host' | 'guest' | 'demo';
-export interface Setup extends Omit<MatchOpts, 'human'> { mode: Mode; /** Whose buttons these are. When two people hand one phone over and back, it is whoever's turn it is. */ mySide: 0 | 1; /** Two people take penalties or frees in turn on one phone. */ turns?: boolean; ground: string; weather: WorldOpts['weather']; /** A cup for the winners. */ trophy?: boolean; /** What the match is, such as a final. */ title?: string; /** A drill: goes at it that have failed so far. */ failed?: number; /** The two people, when friends share a computer. */ names?: [string, string]; /** One of two tests, decided on the points of both. The second carries what happened in the first. */ tests?: { first?: FirstTest }; /** In a season: the matches going on at the other grounds. */ others?: Other[]; /** A training drill, by its id. */ drill?: string; /** A challenge, by its id. */ challenge?: string }
+export interface Setup extends Omit<MatchOpts, 'human'> { mode: Mode; /** Whose buttons these are. When two people hand one phone over and back, it is whoever's turn it is. */ mySide: 0 | 1; /** Two people take penalties or frees in turn on one phone. */ turns?: boolean; ground: string; weather: WorldOpts['weather']; /** A cup for the winners. */ trophy?: boolean; /** What the match is, such as a final. */ title?: string; /** A friend's result in the same match, to beat. */ beat?: Dare; /** A drill: goes at it that have failed so far. */ failed?: number; /** The two people, when friends share a computer. */ names?: [string, string]; /** One of two tests, decided on the points of both. The second carries what happened in the first. */ tests?: { first?: FirstTest }; /** In a season: the matches going on at the other grounds. */ others?: Other[]; /** A training drill, by its id. */ drill?: string; /** A challenge, by its id. */ challenge?: string }
 /** Part of the field, from the distance up it towards goal and the distance across. */
 export const whereabouts = (u: number, z: number) => (Math.abs(z) > 33 && u < 48 ? 'side' : u < -24 ? 'back' : u < 20 ? 'mid' : u < 48 ? 'near' : 'close');
 /** How fast a slower match goes. */
